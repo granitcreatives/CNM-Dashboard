@@ -194,11 +194,31 @@ class MentorWorkflowController {
             return $err;
         }
 
+        $scope = trim((string) ($request->get_param('scope') ?? ''));
+        if ($scope === 'cohort') {
+            if (!current_user_can('manage_options')) {
+                return $this->fail('forbidden', 'Administrator privileges required for cohort mentorship oversight.', 403);
+            }
+            try {
+                $overview = $this->service->getCohortMentorshipOverview();
+                return new WP_REST_Response([
+                    'success'  => true,
+                    'mentor_id'=> $mentorId,
+                    'scope'    => 'cohort',
+                    'overview' => $overview,
+                    'students' => $overview['cohort_students'] ?? [],
+                ], 200);
+            } catch (Throwable $ex) {
+                return $this->mapException($ex, 'Unable to load cohort mentorship overview.');
+            }
+        }
+
         try {
             $students = $this->service->listAssignedStudentsForMentor($mentorId);
             return new WP_REST_Response([
                 'success'  => true,
                 'mentor_id'=> $mentorId,
+                'scope'    => 'assigned',
                 'students' => $students,
             ], 200);
         } catch (Throwable $ex) {
@@ -218,9 +238,15 @@ class MentorWorkflowController {
         $params    = $this->extractParams($request);
         $studentId = (int) ($params['id'] ?? $params['student_id'] ?? 0);
         $weekKey   = isset($params['week_key']) && $params['week_key'] !== '' ? (string) $params['week_key'] : null;
+        $scope     = trim((string) ($params['scope'] ?? ''));
+
+        if ($scope === 'cohort' && !current_user_can('manage_options')) {
+            return $this->fail('forbidden', 'Administrator privileges required for cohort mentorship oversight.', 403);
+        }
+        $allowAdminOversight = ($scope === 'cohort' && current_user_can('manage_options'));
 
         try {
-            $detail = $this->service->getStudentWorkspaceForMentor($mentorId, $studentId, $weekKey);
+            $detail = $this->service->getStudentWorkspaceForMentor($mentorId, $studentId, $weekKey, $allowAdminOversight);
             return new WP_REST_Response($detail, 200);
         } catch (Throwable $ex) {
             return $this->mapException($ex, 'Unable to load student mentoring evidence.');
@@ -289,16 +315,33 @@ class MentorWorkflowController {
 
         $restNonce        = wp_create_nonce('wp_rest');
         $assignedStudents = $this->service->listAssignedStudentsForMentor($mentorId);
+        $isAdmin          = current_user_can('manage_options');
+        $cohortOverview   = $isAdmin ? $this->service->getCohortMentorshipOverview() : null;
+
+        $pluginMainFile = defined('CNM_DASHBOARD_DIR')
+            ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
+            : (dirname(__DIR__, 2) . '/cnm-dashboard.php');
+        $cssUrl  = plugins_url('assets/css/admin-mentoring.css', $pluginMainFile);
+        $cssDisk = dirname(__DIR__, 2) . '/assets/css/admin-mentoring.css';
+        $baseVer = defined('CNM_DASHBOARD_VERSION') ? (string) CNM_DASHBOARD_VERSION : '2.0.0';
+        $ver     = is_file($cssDisk) ? ($baseVer . '.' . (string) filemtime($cssDisk)) : $baseVer;
+
+        $viewData = [
+            'restNonce'             => $restNonce,
+            'mentorUser'            => $user,
+            'assignedStudents'      => $assignedStudents,
+            'isAdmin'               => $isAdmin,
+            'cohortOverview'        => $cohortOverview,
+            'admin_mentoring_css_url' => $cssUrl,
+            'version'               => $ver,
+        ];
 
         if ($this->view) {
-            echo $this->view->render('admin/mentoring-workspace', [
-                'restNonce'        => $restNonce,
-                'mentorUser'       => $user,
-                'assignedStudents' => $assignedStudents,
-            ]);
+            echo $this->view->render('admin/mentoring-workspace', $viewData);
             return;
         }
 
+        extract($viewData, EXTR_SKIP);
         $templatePath = dirname(__DIR__, 2) . '/templates/admin/mentoring-workspace.php';
         include $templatePath;
     }

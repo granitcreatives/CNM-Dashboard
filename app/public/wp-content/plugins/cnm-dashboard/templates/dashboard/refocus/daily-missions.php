@@ -673,7 +673,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     allPlannerMap = previousPlannerMap;
                     renderDailyMissionsUI();
                 }
-                alert('Failed to save study mission: ' + err.message);
+                if (window.CNMUI) window.CNMUI.toast('Failed to save study mission: ' + (err.message || 'Please try again.'), 'error');
             }
         });
     }

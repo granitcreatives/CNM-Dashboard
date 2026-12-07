@@ -18,7 +18,15 @@
  */
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<?php
+$cnmChkUid = !empty($currentUser->ID) ? (int) $currentUser->ID : 0;
+$cnmChkLang = function_exists('cnm_get_student_ui_lang') ? cnm_get_student_ui_lang($cnmChkUid) : 'en';
+$cnmChkHtmlAttrs = function_exists('cnm_get_student_html_attrs') ? cnm_get_student_html_attrs($cnmChkUid) : ('lang="' . esc_attr($cnmChkLang) . '" data-cnm-lang="' . esc_attr($cnmChkLang) . '"');
+$cnmChkPluginFile = dirname(__DIR__, 2) . '/cnm-dashboard.php';
+$cnmChkDictVer = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js') : '1.0.0';
+$cnmChkI18nVer = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') : '1.0.0';
+?>
+<html <?php echo $cnmChkHtmlAttrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -130,14 +138,48 @@
         .alert-danger { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: #fca5a5; }
         .alert-warning { background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); color: #fcd34d; }
         .alert-info { background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.3); color: #93c5fd; }
-        .nav-back { display: inline-block; color: var(--text-muted); text-decoration: none; font-size: 13px; margin-bottom: 16px; }
+        .nav-back { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-muted); text-decoration: none; font-size: 13px; font-weight: 600; margin-bottom: 16px; }
         .nav-back:hover { color: #fff; }
+        .cnm-switch-plan-strip { max-width: 920px; width: 100%; display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+        .cnm-switch-pill { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14); background: rgba(30,41,59,0.75); color: #cbd5e1; font-size: 12.5px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+        .cnm-switch-pill.is-active, .cnm-switch-pill:hover { border-color: var(--gold); color: var(--gold); background: rgba(214,175,54,0.14); }
+        html[data-cnm-theme="light"] body { background: #F3F6FB !important; color: #0F172A !important; }
+        html[data-cnm-theme="light"] .cnm-card { background: #FFFFFF !important; border-color: #D8E1EE !important; color: #0F172A !important; box-shadow: 0 8px 24px rgba(15,23,42,0.08) !important; }
+        html[data-cnm-theme="light"] h1, html[data-cnm-theme="light"] h2 { color: #0F172A !important; }
+        html[data-cnm-theme="light"] p.subtitle, html[data-cnm-theme="light"] .feature-list li, html[data-cnm-theme="light"] .price-terms, html[data-cnm-theme="light"] .price-label, html[data-cnm-theme="light"] .nav-back { color: #334155 !important; }
+        html[data-cnm-theme="light"] .price-value { color: #92400E !important; }
+        html[data-cnm-theme="light"] .price-box { background: #FFFBEB !important; border-color: #D97706 !important; }
+        html[data-cnm-theme="light"] .alert-info { background: #EFF6FF !important; border-color: #93C5FD !important; color: #1E3A8A !important; }
+        html[data-cnm-theme="light"] .alert-info .cnm-chk-subnote { color: #334155 !important; }
+        html[data-cnm-theme="light"] .cnm-chk-assurance-box { background: #ECFDF5 !important; border-color: #6EE7B7 !important; color: #065F46 !important; }
+        html[data-cnm-theme="light"] .cnm-chk-assurance-box .cnm-chk-subnote { color: #065F46 !important; }
+        html[data-cnm-theme="light"] .alert-warning { background: #FFFBEB !important; border-color: #FCD34D !important; color: #92400E !important; }
+        html[data-cnm-theme="light"] .alert-danger { background: #FEF2F2 !important; border-color: #FCA5A5 !important; color: #991B1B !important; }
+        html[data-cnm-theme="light"] .cnm-switch-pill { background: #FFFFFF !important; border-color: #CBD5E1 !important; color: #334155 !important; }
+        html[data-cnm-theme="light"] .cnm-switch-pill.is-active { background: #FFFBEB !important; border-color: #C88409 !important; color: #92400E !important; }
     </style>
 </head>
 <body>
-    <div style="max-width: 920px; width: 100%; margin-bottom: 12px;">
-        <a href="<?php echo esc_url(site_url('/dashboard/courses')); ?>" class="nav-back">&larr; Back to Catalogue</a>
+    <div style="max-width: 920px; width: 100%; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+        <a href="<?php echo esc_url(site_url('/dashboard/upgrade')); ?>" class="nav-back" style="margin-bottom: 0;">&larr; Back to Plans &amp; Workspace</a>
+        <?php if (function_exists('cnm_render_lang_toggle_html')) { echo cnm_render_lang_toggle_html($cnmChkLang, 'checkout'); } ?>
     </div>
+    <?php
+    $curOfferCode = (string) ($offer['offer_code'] ?? '');
+    $switchPlans = [
+        'full_cnm_pro'   => 'All-5R Pro Pass ₹14,999',
+        'reconnect_full' => 'RECONNECT ₹4,999',
+        'reinforce_full' => 'REINFORCE ₹4,999',
+        'refocus_full'   => 'REFOCUS ₹4,999',
+        'rewire_full'    => 'REWIRE ₹4,999',
+        'rise_full'      => 'RISE ₹4,999',
+    ];
+    ?>
+    <nav class="cnm-switch-plan-strip" aria-label="Switch Plan">
+        <?php foreach ($switchPlans as $spCode => $spLabel): ?>
+            <a href="<?php echo esc_url(home_url('/checkout?offer=' . rawurlencode($spCode))); ?>" class="cnm-switch-pill<?php echo $curOfferCode === $spCode ? ' is-active' : ''; ?>"><?php echo esc_html($spLabel); ?></a>
+        <?php endforeach; ?>
+    </nav>
 
     <div class="cnm-checkout-container">
         <!-- Left: Offer Showcase -->
@@ -146,16 +188,28 @@
             <h1><?php echo esc_html($offer['title']); ?></h1>
             <p class="subtitle"><?php echo esc_html($offer['description']); ?></p>
 
+            <?php
+            $offerFeatures = !empty($offer['features']) && is_array($offer['features']) ? $offer['features'] : [
+                'Conceptual video lectures & structured lecture notes',
+                'Topic PDF resources & chapter cheat sheets',
+                'Topic-linked multiple choice checkpoint practice',
+                'Concept & Practice cross-program curriculum navigation',
+                'Unified Student & Parent learning progress tracking',
+            ];
+            ?>
             <ul class="feature-list">
-                <li><span class="check">✓</span> <span>Conceptual video lectures & authoritative lecture notes</span></li>
-                <li><span class="check">✓</span> <span>Protected download & in-browser viewing of topic PDF resources</span></li>
-                <li><span class="check">✓</span> <span>Topic-linked multiple choice checkpoint evaluations</span></li>
-                <li><span class="check">✓</span> <span>Concept &harr; Practice cross-program curriculum navigation</span></li>
-                <li><span class="check">✓</span> <span>Unified Student & Parent learning progress tracking</span></li>
+                <?php foreach ($offerFeatures as $feat): ?>
+                    <li><span class="check">✓</span> <span><?php echo esc_html((string) $feat); ?></span></li>
+                <?php endforeach; ?>
             </ul>
 
             <div class="price-box">
-                <div class="price-label">Server-Authoritative Provisional Price</div>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                    <div class="price-label">Program Fee</div>
+                    <span class="cnm-badge" style="margin-bottom: 0;">
+                        <?php echo ($offer['offer_code'] ?? '') === 'full_cnm_pro' ? '~₹41 / day · Save ₹9,996' : '~₹14 / day · 365 Days'; ?>
+                    </span>
+                </div>
                 <div class="price-value">₹<?php echo esc_html(number_format($offer['amount'] / 100, 2)); ?> <span style="font-size: 14px; font-weight: normal; color: #94a3b8;"><?php echo esc_html($offer['currency']); ?></span></div>
                 <div class="price-terms">
                     Term: <strong><?php echo esc_html($offer['access_terms']['duration_days'] ?? 365); ?> Days (1 Year)</strong> from activation. Single payment; finite UTC expiry.
@@ -180,8 +234,12 @@
                 <?php if ($isLoggedIn): ?>
                     <div class="alert alert-info" style="display: block;">
                         <strong>Enrolling Active Student:</strong><br>
-                        <?php echo esc_html($currentUser->display_name); ?> (<?php echo esc_html($currentUser->user_email); ?>)<br>
-                        <span style="font-size: 12px; color: #cbd5e1;">Your account identity and existing course history will be preserved.</span>
+                        <span data-no-i18n="1"><?php echo esc_html($currentUser->display_name); ?> (<?php echo esc_html($currentUser->user_email); ?>)</span><br>
+                        <span class="cnm-chk-subnote" style="font-size: 12px; color: #cbd5e1;">Your account identity and existing course history will be preserved.</span>
+                    </div>
+                    <div class="cnm-chk-assurance-box" style="padding: 12px 14px; border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.08); font-size: 12.5px; line-height: 1.5; margin-top: 10px;">
+                        <strong style="display: block; color: #10b981; margin-bottom: 3px;">100% Progress Continuity</strong>
+                        <span class="cnm-chk-subnote">All your saved Rank Snapshot ratings, Focus Block minutes, and study notes transfer automatically the second payment verifies.</span>
                     </div>
                 <?php else: ?>
                     <div class="alert alert-warning" style="display: block;">
@@ -220,8 +278,9 @@
                         </button>
                     <?php endif; ?>
 
-                    <p style="text-align: center; font-size: 11px; color: #64748b; margin-top: 10px;">
-                        🔒 256-bit Encrypted &bull; Server-Verified &bull; Immediate Activation
+                    <p style="display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center; font-size: 11px; color: #64748b; margin-top: 10px;">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        <span>256-bit Encrypted &bull; Server-Verified &bull; Immediate Activation</span>
                     </p>
                 </div>
             </div>
@@ -367,5 +426,7 @@
             }
         }
     </script>
+<script src="<?php echo esc_url(plugins_url('assets/js/cnm-i18n-dict.js', $cnmChkPluginFile) . '?ver=' . rawurlencode($cnmChkDictVer)); ?>" defer></script>
+<script src="<?php echo esc_url(plugins_url('assets/js/cnm-i18n.js', $cnmChkPluginFile) . '?ver=' . rawurlencode($cnmChkI18nVer)); ?>" defer></script>
 </body>
 </html>

@@ -2,7 +2,6 @@
 namespace CNM\Dashboard\Services;
 
 use CNM\Dashboard\Contracts\CacheInterface;
-use CNM\Dashboard\Database\Migrations\AddBetaOperationsTablesMigration;
 
 /**
  * BetaOperationsService — Core Service managing Closed Beta operations.
@@ -22,10 +21,6 @@ class BetaOperationsService {
         global $wpdb;
         $this->wpdb  = $wpdb;
         $this->cache = $cache;
-
-        // Ensure database tables exist
-        $migration = new AddBetaOperationsTablesMigration();
-        $migration->up();
     }
 
     // ─────────────────────────────────────────────────────────────────────────

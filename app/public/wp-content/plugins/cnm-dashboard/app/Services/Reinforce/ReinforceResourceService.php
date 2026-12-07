@@ -81,7 +81,7 @@ class ReinforceResourceService {
     ): array {
         $this->resourceRepo->assertSchema();
 
-        $isEntitled = $this->hasEntitlement($studentId);
+        $isEntitled = $this->hasEntitlement($studentId) || (function_exists('cnm_evaluate_subtool_access') && !empty(cnm_evaluate_subtool_access($studentId, 'reinforce', 'reinforce_resources_preview', false)['allowed']));
 
         // Fetch all unfiltered published resources to calculate facets
         $allPublished = $this->resourceRepo->getResources($studentId, [], $includeFixtures, $isParentView);

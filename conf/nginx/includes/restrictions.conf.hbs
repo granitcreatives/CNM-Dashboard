@@ -11,11 +11,73 @@ location = /robots.txt {
 	access_log off;
 }
 
+# CNM Security Containment (Scope A): Loopback & Tunnel Enforcement
+allow 127.0.0.1;
+allow ::1;
+deny all;
+
+if ($http_x_real_ip !~ ^(?:127\.0\.0\.1|::1|)$) {
+	return 403;
+}
+
+if ($http_host ~* "(?:localsite\.io|ngrok|trycloudflare|loca\.lt)") {
+	return 403;
+}
+
+# CNM Security Containment (Scope A): High-precedence prefix blocks (^~)
+# Evaluated before any regex location (including location ~ \.php$)
+location ^~ /wp-content/plugins/cnm-dashboard/scratch/ {
+	deny all;
+	return 403;
+}
+
+location ^~ /wp-content/plugins/cnm-dashboard/tests/ {
+	deny all;
+	return 403;
+}
+
+location ^~ /wp-content/plugins/cnm-dashboard/founder_evidence/ {
+	deny all;
+	return 403;
+}
+
+location ^~ /scratch/ {
+	deny all;
+	return 403;
+}
+
+# CNM Security Containment (Scope A): Case-insensitive regex blocks (~*)
+# Included in site.conf before location ~ \.php$ so first-match regex wins on Windows NTFS
+location ~* ^/wp-content/plugins/cnm-dashboard/(?:scratch|tests|founder_evidence)(?:/|$) {
+	deny all;
+	return 403;
+}
+
+location ~* ^/wp-content/plugins/cnm-dashboard/(?:test_.*\.php|.*\.(?:zip|sha256|diff|patch|md|txt|ps1|sqlite|sqlite3))$ {
+	deny all;
+	return 403;
+}
+
+location ~* ^/scratch(?:/|$) {
+	deny all;
+	return 403;
+}
+
+location ~* ^/(?:reset-admin-pwd|run-migrations|trigger_migration|verify-scoring|info|local-xdebuginfo|test_mail)\.php(?:$|/) {
+	deny all;
+	return 403;
+}
+
+location ~* \.(?:zip|patch|diff|sqlite|sqlite3|ps1|hbs|sha256)$ {
+	deny all;
+	return 403;
+}
+
 # Deny all attempts to access hidden files such as .htaccess, .htpasswd, .DS_Store (Mac).
 # Keep logging the requests to parse later (or to pass to firewall utilities such as fail2ban)
 location ~ /\. {
 	deny all;
-	return 404;
+	return 403;
 }
 
 # Deny access to any files with a .php extension in the uploads directory
@@ -23,4 +85,5 @@ location ~ /\. {
 # Keep logging the requests to parse later (or to pass to firewall utilities such as fail2ban)
 location ~* /(?:uploads)/.*\.php$ {
 	deny all;
+	return 403;
 }

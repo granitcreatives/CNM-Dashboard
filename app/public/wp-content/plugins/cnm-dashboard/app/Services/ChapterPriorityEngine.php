@@ -155,6 +155,9 @@ class ChapterPriorityEngine {
                         'raw_question_count'          => $wInfo['raw_question_count'],
                         'weightage_label'             => $wInfo['weightage_label'],
                         'source_metric'               => $wInfo['source_metric'],
+                        'yield_tier'                  => $wInfo['yield_tier'] ?? 'UNAVAILABLE',
+                        'yield_label'                 => $wInfo['yield_label'] ?? 'Weightage unavailable',
+                        'yield_short'                 => $wInfo['yield_short'] ?? '',
                         'priority_score'              => $priorityScore,
                         'priority_level'              => !$isRated ? 'UNASSESSED' : 'MAINTENANCE',
                         'reason'                      => '',
@@ -252,7 +255,7 @@ class ChapterPriorityEngine {
     /**
      * Get Weekly Power Planner AI Recommended Focus Items
      */
-    public static function getWeeklyRecommendations(int $studentId, string $exam, string $classKey = 'all', int $limit = 3): array {
+    public static function getWeeklyRecommendations(int $studentId, string $exam, string $classKey = 'all', int $limit = 3, bool $balanceSubjects = true): array {
         $repo = function_exists('cnm_app') ? \cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class) : null;
 
         // 1. Fetch Rank Snapshot state
@@ -314,13 +317,8 @@ class ChapterPriorityEngine {
             }
         }
 
-        $recommendations = [];
-
+        $unscheduledCandidates = [];
         foreach ($candidates as $cand) {
-            if (count($recommendations) >= $limit) {
-                break;
-            }
-
             $normName = self::normalizeChapterName($cand['chapter']);
             $alreadyScheduled = $scheduledChapterCounts[$normName] ?? 0;
 
@@ -331,9 +329,51 @@ class ChapterPriorityEngine {
 
             $cand['recommended_blocks'] = 1;
             $cand['already_scheduled_blocks'] = $alreadyScheduled;
+            $unscheduledCandidates[] = $cand;
+        }
 
+        if (!$balanceSubjects || $limit <= 1 || count($unscheduledCandidates) <= $limit) {
+            return array_slice($unscheduledCandidates, 0, $limit);
+        }
+
+        // 3-Subject Pillar Balance (REFOCUS Session 4.2 & 4.5):
+        // First pick the top-priority unscheduled chapter from each distinct subject that has an eligible gap,
+        // then fill remaining slots by highest overall priority_score.
+        $recommendations = [];
+        $pickedChapIds = [];
+        $pickedSubjects = [];
+
+        foreach ($unscheduledCandidates as $cand) {
+            if (count($recommendations) >= $limit) {
+                break;
+            }
+            $subj = (string) ($cand['subject'] ?? '');
+            $cid = (string) ($cand['chap_id'] ?? $cand['chapter']);
+            if ($subj !== '' && !isset($pickedSubjects[$subj])) {
+                $pickedSubjects[$subj] = true;
+                $pickedChapIds[$cid] = true;
+                $recommendations[] = $cand;
+            }
+        }
+
+        foreach ($unscheduledCandidates as $cand) {
+            if (count($recommendations) >= $limit) {
+                break;
+            }
+            $cid = (string) ($cand['chap_id'] ?? $cand['chapter']);
+            if (isset($pickedChapIds[$cid])) {
+                continue;
+            }
+            $pickedChapIds[$cid] = true;
             $recommendations[] = $cand;
         }
+
+        usort($recommendations, static function (array $a, array $b): int {
+            if (($a['priority_score'] ?? 0) == ($b['priority_score'] ?? 0)) {
+                return ($b['normalized_weightage'] ?? 0) <=> ($a['normalized_weightage'] ?? 0);
+            }
+            return ($b['priority_score'] ?? 0) <=> ($a['priority_score'] ?? 0);
+        });
 
         return array_values($recommendations);
     }

@@ -349,32 +349,45 @@ assertHinglish(strpos($runtimeJs, "'c4': 'द'") !== false, "Runtime Options: c4
 assertHinglish(strpos($runtimeJs, "'N/A': 'लागू नहीं'") !== false, "Runtime Options: N/A -> लागू नहीं mapping present in cnm-i18n.js");
 assertHinglish(strpos($runtimeJs, "'A–D': 'अ–द'") !== false, "Runtime Options: A–D -> अ–द mapping present in cnm-i18n.js");
 
-// Verify that data-no-i18n="1" has been eliminated from all student content across courses, reinforce, rewire, rise
-$disallowedFiles = [
-    $pluginDir . '/templates/courses/lesson-player.php',
+// Verify UI navigation hubs stay translatable while STEM/user-authored academic content is protected with data-no-i18n="1"
+$translatableHubFiles = [
     $pluginDir . '/templates/courses/catalogue.php',
-    $pluginDir . '/templates/courses/doubts.php',
     $pluginDir . '/templates/reinforce/home.php',
-    $pluginDir . '/templates/reinforce/doubts.php',
     $pluginDir . '/templates/rewire/workspace.php',
-    $pluginDir . '/templates/rise/autopsy.php',
-    $pluginDir . '/templates/rise/results.php',
 ];
-$foundDisallowed = [];
-foreach ($disallowedFiles as $df) {
-    if (file_exists($df)) {
-        $dc = (string)file_get_contents($df);
-        if (strpos($dc, 'data-no-i18n') !== false) {
-            $foundDisallowed[] = basename($df);
+$blockedHubs = [];
+foreach ($translatableHubFiles as $hf) {
+    if (file_exists($hf)) {
+        $hc = (string)file_get_contents($hf);
+        if (strpos($hc, 'data-no-i18n') !== false) {
+            $blockedHubs[] = basename($hf);
         }
     }
 }
-assertHinglish(empty($foundDisallowed), "Template Unblocking: Zero data-no-i18n='1' on student content across courses, reinforce, rewire, rise" . (!empty($foundDisallowed) ? " (FOUND in: " . implode(', ', $foundDisallowed) . ")" : ""));
+assertHinglish(empty($blockedHubs), "Template Unblocking: Zero data-no-i18n='1' blocking UI hub templates (catalogue, reinforce/home, rewire/workspace)" . (!empty($blockedHubs) ? " (FOUND in: " . implode(', ', $blockedHubs) . ")" : ""));
 
-// In rise/cockpit.php, data-no-i18n="1" MUST appear ONLY once for #cnmCockpitClock
+$stemProtectedFiles = [
+    $pluginDir . '/templates/courses/lesson-player.php',
+    $pluginDir . '/templates/courses/doubts.php',
+    $pluginDir . '/templates/reinforce/doubts.php',
+    $pluginDir . '/templates/rise/autopsy.php',
+    $pluginDir . '/templates/rise/results.php',
+];
+$missingStemGuard = [];
+foreach ($stemProtectedFiles as $sf) {
+    if (file_exists($sf)) {
+        $sc = (string)file_get_contents($sf);
+        if (strpos($sc, 'data-no-i18n="1"') === false) {
+            $missingStemGuard[] = basename($sf);
+        }
+    }
+}
+assertHinglish(empty($missingStemGuard), "STEM Protection: Academic & doubt templates protect STEM/user-authored content with data-no-i18n='1'" . (!empty($missingStemGuard) ? " (MISSING in: " . implode(', ', $missingStemGuard) . ")" : ""));
+
+// In rise/cockpit.php, data-no-i18n="1" MUST protect #cnmCockpitClock live timer alongside academic question stems/choices
 $cockpitContent = (string)file_get_contents($pluginDir . '/templates/rise/cockpit.php');
 $cockpitNoI18nCount = substr_count($cockpitContent, 'data-no-i18n');
-assertHinglish($cockpitNoI18nCount === 1 && strpos($cockpitContent, 'id="cnmCockpitClock" data-no-i18n="1"') !== false, "Template Invariant: rise/cockpit.php preserves data-no-i18n='1' STRICTLY on #cnmCockpitClock live timer");
+assertHinglish($cockpitNoI18nCount >= 1 && strpos($cockpitContent, 'id="cnmCockpitClock" data-no-i18n="1"') !== false, "Template Invariant: rise/cockpit.php preserves data-no-i18n='1' on #cnmCockpitClock live timer and STEM exam items");
 
 // -------------------------------------------------------------------------
 // Section 10: Post-Test Academic Database Invariants Audit

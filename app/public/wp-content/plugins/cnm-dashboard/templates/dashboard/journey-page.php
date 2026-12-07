@@ -676,7 +676,7 @@ $weeklyActiveHrs = ($dto->weeklyActiveMinutes ?? 0) > 0 ? round($dto->weeklyActi
     function el(id) { return document.getElementById(id); }
 
     window.cnmShowLedgerModal = function(type) {
-        alert('Quick Action (' + type + '): Action modal coming soon.');
+        if (window.CNMUI) window.CNMUI.toast('Quick action (' + String(type || 'action') + ') is coming soon.', 'info');
     };
 
     function initLedgerTabs() {

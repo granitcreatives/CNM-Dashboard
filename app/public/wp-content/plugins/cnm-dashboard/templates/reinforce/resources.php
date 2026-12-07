@@ -47,6 +47,10 @@ wp_enqueue_style(
         </div>
     <?php endif; ?>
 
+    <?php if (!$isParentView && (!empty($is_trial_expired_readonly) || !empty($viewModel['is_trial_expired_readonly']) || !empty($payload['is_trial_expired_readonly'])) && function_exists('cnm_render_pro_upgrade_gate_html')): ?>
+        <?php echo cnm_render_pro_upgrade_gate_html(['program' => 'reinforce', 'is_readonly_banner' => true]); ?>
+    <?php endif; ?>
+
     <!-- Return Context Navigation Bar -->
     <?php if (!empty($returnTo)): ?>
         <div class="cnm-return-context-bar" id="cnm-return-context-bar">
@@ -61,6 +65,13 @@ wp_enqueue_style(
         <!-- Unentitled State -->
         <div class="cnm-reinforce-unentitled-card" id="cnm-reinforce-unentitled-card">
             <div class="cnm-unentitled-badge">REINFORCE PROGRAMME</div>
+            <div class="cnm-unentitled-actions" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px;">
+                <?php $rfTrial = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTrial['can_start_trial'])): ?>
+                    <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="reinforce_gate">Start 7-Day Free Trial</button>
+                <?php endif; ?>
+                <a href="<?php echo esc_url(home_url('/checkout?offer=reinforce_full')); ?>" class="cnm-upg-btn-primary">Upgrade to REINFORCE Pro &rarr;</a>
+                <a href="<?php echo esc_url(site_url('/dashboard/upgrade')); ?>" class="cnm-upg-btn-secondary">Compare All Plans</a>
+            </div>
             <h1 class="cnm-unentitled-title">Reference Library &amp; Cheat Sheets</h1>
             <p class="cnm-unentitled-desc">
                 Access curated exam-grade cheat sheets, high-resolution concept diagrams, formula summaries, and 1-on-1 contextual doubt assistance.

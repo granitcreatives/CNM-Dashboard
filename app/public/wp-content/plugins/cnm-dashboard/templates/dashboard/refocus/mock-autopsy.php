@@ -1351,8 +1351,18 @@ $restNonce = wp_create_nonce('wp_rest');
     const restNonce = '<?php echo esc_js($restNonce); ?>';
 
     // Store state in memory
-    let currentItems = <?php echo json_encode($items ?? []); ?>;
-    let currentFollowups = <?php echo json_encode($followups ?? []); ?>;
+    let currentItems = <?php echo wp_json_encode($items ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+    let currentFollowups = <?php echo wp_json_encode($followups ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+
+    function escapeHtml(value) {
+        if (value === null || value === undefined) return '';
+        return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
 
     // Helper: REST API caller with nonce
     async function apiCall(endpoint, method = 'GET', data = null) {
@@ -1536,7 +1546,7 @@ $restNonce = wp_create_nonce('wp_rest');
                 closeMistakeModal();
                 await reloadAutopsyData(currentScoreId);
             } catch (err) {
-                alert('Error saving mistake entry: ' + err.message);
+                if (window.CNMUI) window.CNMUI.toast('Error saving mistake entry: ' + (err.message || 'Please try again.'), 'error');
             } finally {
                 if (btnSave) {
                     btnSave.disabled = false;
@@ -1592,7 +1602,7 @@ $restNonce = wp_create_nonce('wp_rest');
             try {
                 const res = await apiCall('/mock-autopsy/schedule-task', 'POST', payload);
                 closeScheduleModal();
-                alert('✓ ' + res.message);
+                if (window.CNMUI) window.CNMUI.toast('✓ ' + (res.message || 'Scheduled task successfully.'), 'success');
                 
                 // Dispatch event so Planner and Daily Missions update dynamically
                 window.dispatchEvent(new CustomEvent('cnm:planner-updated', {
@@ -1601,7 +1611,7 @@ $restNonce = wp_create_nonce('wp_rest');
 
                 await reloadAutopsyData(currentScoreId);
             } catch (err) {
-                alert('Schedule error: ' + err.message);
+                if (window.CNMUI) window.CNMUI.toast('Schedule error: ' + (err.message || 'Please try again.'), 'error');
             }
         });
     }
@@ -1646,10 +1656,10 @@ $restNonce = wp_create_nonce('wp_rest');
             try {
                 const res = await apiCall('/mock-autopsy/add-to-review-queue', 'POST', payload);
                 closeReviewModal();
-                alert('✓ ' + res.message);
+                if (window.CNMUI) window.CNMUI.toast('✓ ' + (res.message || 'Added to review queue.'), 'success');
                 await reloadAutopsyData(currentScoreId);
             } catch (err) {
-                alert('Review Queue error: ' + err.message);
+                if (window.CNMUI) window.CNMUI.toast('Review Queue error: ' + (err.message || 'Please try again.'), 'error');
             }
         });
     }
@@ -1694,10 +1704,10 @@ $restNonce = wp_create_nonce('wp_rest');
             try {
                 const res = await apiCall('/mock-autopsy/followup', 'POST', payload);
                 closeFollowupModal();
-                alert('✓ Follow-up practice recorded successfully.');
+                if (window.CNMUI) window.CNMUI.toast('✓ Follow-up practice recorded successfully.', 'success');
                 await reloadAutopsyData(currentScoreId);
             } catch (err) {
-                alert('Follow-up error: ' + err.message);
+                if (window.CNMUI) window.CNMUI.toast('Follow-up error: ' + (err.message || 'Please try again.'), 'error');
             }
         });
     }
@@ -1713,7 +1723,7 @@ $restNonce = wp_create_nonce('wp_rest');
             const targetEntry = currentItems.find(i => i.primary_cause === cause);
             const entryUid = targetEntry ? targetEntry.entry_uid : (currentItems[0] ? currentItems[0].entry_uid : '');
             if (!entryUid) {
-                alert('Please record at least one question entry first.');
+                if (window.CNMUI) window.CNMUI.toast('Please record at least one question entry first.', 'warning');
                 return;
             }
             openScheduleModal(entryUid, title, dur);
@@ -1749,7 +1759,15 @@ $restNonce = wp_create_nonce('wp_rest');
             }
             // Delete
             else if (e.target.closest('.cnm-btn-delete-entry')) {
-                if (confirm(`Delete mistake diagnosis for ${entry.question_ref}?`)) {
+                const ok = window.CNMUI
+                    ? await window.CNMUI.confirm(`Delete mistake diagnosis for ${entry.question_ref}?`, {
+                        title: 'Delete Mistake Diagnosis',
+                        confirmText: 'Delete',
+                        cancelText: 'Cancel',
+                        danger: true
+                    })
+                    : false;
+                if (ok) {
                     try {
                         await apiCall('/mock-autopsy/entry', 'DELETE', {
                             student_id: studentId,
@@ -1757,7 +1775,7 @@ $restNonce = wp_create_nonce('wp_rest');
                         });
                         await reloadAutopsyData(currentScoreId);
                     } catch (err) {
-                        alert('Delete error: ' + err.message);
+                        if (window.CNMUI) window.CNMUI.toast('Delete error: ' + (err.message || 'Please try again.'), 'error');
                     }
                 }
             }
@@ -1777,7 +1795,7 @@ $restNonce = wp_create_nonce('wp_rest');
             if (banner && rList) {
                 if (data.reconciliation && data.reconciliation.has_conflict) {
                     banner.style.display = 'flex';
-                    rList.innerHTML = data.reconciliation.conflict_messages.map(m => `<li>${m}</li>`).join('');
+                    rList.innerHTML = data.reconciliation.conflict_messages.map(m => `<li>${escapeHtml(m)}</li>`).join('');
                 } else {
                     banner.style.display = 'none';
                     rList.innerHTML = '';
@@ -1845,7 +1863,7 @@ $restNonce = wp_create_nonce('wp_rest');
                         <div style="font-size: 22px; margin-bottom: 6px;">⚖️</div>
                         <strong style="color: #FBBF24; font-size: 13px; display: block; margin-bottom: 4px;">Minimum Sample Size Not Reached</strong>
                         <p style="font-size: 12px; margin: 0; max-width: 480px; margin: 0 auto; line-height: 1.5;">
-                            ${data.observations.sparse_message}
+                            ${escapeHtml(data.observations.sparse_message)}
                             Recording at least 3 reviewed mistakes with causes provides sufficient evidence to display descriptive student-reported patterns.
                         </p>
                     </div>`;
@@ -1855,11 +1873,11 @@ $restNonce = wp_create_nonce('wp_rest');
                         ${data.observations.items.map(obs => `
                             <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(214,175,54,0.25); border-left: 4px solid #D6AF36; border-radius: 8px; padding: 14px 16px;">
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                                    <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; color: #D6AF36; letter-spacing: 0.04em;">${obs.category}</span>
-                                    <span style="font-size: 11px; color: #94A3B8;">Scope: ${obs.scope}</span>
+                                    <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; color: #D6AF36; letter-spacing: 0.04em;">${escapeHtml(obs.category)}</span>
+                                    <span style="font-size: 11px; color: #94A3B8;">Scope: ${escapeHtml(obs.scope)}</span>
                                 </div>
-                                <div style="font-size: 13.5px; font-weight: 800; color: #FFFFFF; line-height: 1.35; margin-bottom: 6px;">${obs.title}</div>
-                                <div style="font-size: 12px; color: #CBD5E1; line-height: 1.4;">${obs.detail}</div>
+                                <div style="font-size: 13.5px; font-weight: 800; color: #FFFFFF; line-height: 1.35; margin-bottom: 6px;">${escapeHtml(obs.title)}</div>
+                                <div style="font-size: 12px; color: #CBD5E1; line-height: 1.4;">${escapeHtml(obs.detail)}</div>
                             </div>
                         `).join('')}
                     </div>`;
@@ -1889,53 +1907,54 @@ $restNonce = wp_create_nonce('wp_rest');
 
                         const isScheduled = !!it.action_task_published;
                         const isReviewQueue = !!it.review_item_uid;
+                        const safeEntryUid = escapeHtml(it.entry_uid);
 
                         return `
-                        <tr data-entry-uid="${it.entry_uid}">
+                        <tr data-entry-uid="${safeEntryUid}">
                             <td>
-                                <strong style="color: #FFFFFF; font-size: 13px;">${it.question_ref}</strong>
-                                <div style="font-size: 11px; color: #94A3B8;">${it.question_type || 'MCQ'}</div>
+                                <strong style="color: #FFFFFF; font-size: 13px;">${escapeHtml(it.question_ref)}</strong>
+                                <div style="font-size: 11px; color: #94A3B8;">${escapeHtml(it.question_type || 'MCQ')}</div>
                             </td>
                             <td>
-                                <strong style="color: #60A5FA;">${it.subject}</strong>
-                                ${it.chapter_link ? `<div style="font-size: 11.5px; color: #94A3B8;">${it.chapter_link}</div>` : ''}
+                                <strong style="color: #60A5FA;">${escapeHtml(it.subject)}</strong>
+                                ${it.chapter_link ? `<div style="font-size: 11.5px; color: #94A3B8;">${escapeHtml(it.chapter_link)}</div>` : ''}
                             </td>
                             <td>
                                 <span class="cnm-autopsy-badge ${badgeClass}">
-                                    ${(it.outcome || '').replace('_', ' ')}
+                                    ${escapeHtml((it.outcome || '').replace('_', ' '))}
                                 </span>
-                                ${(it.outcome === 'unattempted' && it.unattempted_reason) ? `<div style="font-size: 11px; color: #94A3B8; margin-top: 3px;">(${it.unattempted_reason.replace('_', ' ')})</div>` : ''}
+                                ${(it.outcome === 'unattempted' && it.unattempted_reason) ? `<div style="font-size: 11px; color: #94A3B8; margin-top: 3px;">(${escapeHtml(String(it.unattempted_reason).replace('_', ' '))})</div>` : ''}
                             </td>
                             <td>
                                 <span class="cnm-autopsy-badge cnm-badge-cause">
-                                    ${it.primary_cause}
+                                    ${escapeHtml(it.primary_cause)}
                                 </span>
                             </td>
                             <td>
                                 ${it.has_marking_data ? `
-                                    <div style="font-size: 12px; font-weight: 800; color: #D6AF36;">Diff: ${it.marks_difference}m</div>
-                                    <div style="font-size: 11px; color: #94A3B8;">Unearned: ${it.marks_unearned}m • Pen: ${it.marks_penalty}m</div>
-                                    <div style="font-size: 11px; color: #CBD5E1;">(${it.awarded_marks} / ${it.max_marks})</div>
+                                    <div style="font-size: 12px; font-weight: 800; color: #D6AF36;">Diff: ${escapeHtml(it.marks_difference)}m</div>
+                                    <div style="font-size: 11px; color: #94A3B8;">Unearned: ${escapeHtml(it.marks_unearned)}m • Pen: ${escapeHtml(it.marks_penalty)}m</div>
+                                    <div style="font-size: 11px; color: #CBD5E1;">(${escapeHtml(it.awarded_marks)} / ${escapeHtml(it.max_marks)})</div>
                                 ` : `<span style="font-size: 11.5px; color: #94A3B8; font-style: italic;">Omitted</span>`}
                             </td>
                             <td>
-                                ${it.what_happened ? `<div style="font-size: 12px; color: #CBD5E1; margin-bottom: 4px;"><strong style="color: #94A3B8;">Happened:</strong> ${it.what_happened}</div>` : ''}
-                                ${it.corrective_action ? `<div style="font-size: 11.5px; color: #34D399;"><strong>Fix:</strong> ${it.corrective_action}</div>` : ''}
+                                ${it.what_happened ? `<div style="font-size: 12px; color: #CBD5E1; margin-bottom: 4px;"><strong style="color: #94A3B8;">Happened:</strong> ${escapeHtml(it.what_happened)}</div>` : ''}
+                                ${it.corrective_action ? `<div style="font-size: 11.5px; color: #34D399;"><strong>Fix:</strong> ${escapeHtml(it.corrective_action)}</div>` : ''}
                             </td>
                             <td style="text-align: right;">
                                 <div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-end;">
                                     ${isScheduled 
                                         ? `<span class="cnm-autopsy-badge" style="background: rgba(16,185,129,0.15); color: #34D399; border: 1px solid rgba(16,185,129,0.3);">✓ In Planner</span>`
-                                        : `<button type="button" class="cnm-autopsy-btn-secondary cnm-btn-schedule-task" data-entry-uid="${it.entry_uid}" style="padding: 4px 8px; font-size: 11px;">⚡ Plan Task</button>`}
+                                        : `<button type="button" class="cnm-autopsy-btn-secondary cnm-btn-schedule-task" data-entry-uid="${safeEntryUid}" style="padding: 4px 8px; font-size: 11px;">⚡ Plan Task</button>`}
 
                                     ${isReviewQueue
                                         ? `<span class="cnm-autopsy-badge" style="background: rgba(214,175,54,0.15); color: #FDE047; border: 1px solid rgba(214,175,54,0.3);">🔁 In Review</span>`
-                                        : `<button type="button" class="cnm-autopsy-btn-secondary cnm-btn-add-review" data-entry-uid="${it.entry_uid}" style="padding: 4px 8px; font-size: 11px;">🔁 Review Queue</button>`}
+                                        : `<button type="button" class="cnm-autopsy-btn-secondary cnm-btn-add-review" data-entry-uid="${safeEntryUid}" style="padding: 4px 8px; font-size: 11px;">🔁 Review Queue</button>`}
 
                                     <div style="display: flex; gap: 4px; margin-top: 2px;">
-                                        <button type="button" class="cnm-autopsy-btn-secondary cnm-btn-log-followup" data-entry-uid="${it.entry_uid}" style="padding: 3px 6px; font-size: 10px;">🎯 Follow-Up</button>
-                                        <button type="button" class="cnm-autopsy-btn-secondary cnm-btn-edit-entry" data-entry-uid="${it.entry_uid}" style="padding: 3px 6px; font-size: 10px;">✏️</button>
-                                        <button type="button" class="cnm-autopsy-btn-secondary cnm-btn-delete-entry" data-entry-uid="${it.entry_uid}" style="padding: 3px 6px; font-size: 10px; color: #F87171;">🗑️</button>
+                                        <button type="button" class="cnm-autopsy-btn-secondary cnm-btn-log-followup" data-entry-uid="${safeEntryUid}" style="padding: 3px 6px; font-size: 10px;">🎯 Follow-Up</button>
+                                        <button type="button" class="cnm-autopsy-btn-secondary cnm-btn-edit-entry" data-entry-uid="${safeEntryUid}" style="padding: 3px 6px; font-size: 10px;">✏️</button>
+                                        <button type="button" class="cnm-autopsy-btn-secondary cnm-btn-delete-entry" data-entry-uid="${safeEntryUid}" style="padding: 3px 6px; font-size: 10px; color: #F87171;">🗑️</button>
                                     </div>
                                 </div>
                             </td>
@@ -1962,16 +1981,16 @@ $restNonce = wp_create_nonce('wp_rest');
                         const pct = (fl.questions_attempted > 0) ? Math.round((fl.questions_correct / fl.questions_attempted) * 100) : 0;
                         return `
                         <tr>
-                            <td>${fl.practice_date}</td>
-                            <td><strong style="color: #FFFFFF;">${fl.topic}</strong></td>
+                            <td>${escapeHtml(fl.practice_date)}</td>
+                            <td><strong style="color: #FFFFFF;">${escapeHtml(fl.topic)}</strong></td>
                             <td>
                                 <span class="cnm-autopsy-badge" style="background: rgba(59,130,246,0.15); color: #60A5FA; border: 1px solid rgba(59,130,246,0.3);">
                                     ${fl.is_repeat_of_original ? 'Re-solved Original' : 'New Fresh Practice'}
                                 </span>
                             </td>
-                            <td>${fl.questions_correct} / ${fl.questions_attempted} Qs</td>
+                            <td>${escapeHtml(fl.questions_correct)} / ${escapeHtml(fl.questions_attempted)} Qs</td>
                             <td><strong style="color: #34D399;">${pct}%</strong></td>
-                            <td style="color: #CBD5E1; font-size: 11.5px;">${fl.notes || ''}</td>
+                            <td style="color: #CBD5E1; font-size: 11.5px;">${escapeHtml(fl.notes || '')}</td>
                         </tr>`;
                     }).join('');
                 }

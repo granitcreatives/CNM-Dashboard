@@ -1939,3 +1939,87 @@ body.cnm-refocus-theme {
         scroll-behavior: auto !important;
     }
 }
+
+
+/* ==========================================================================
+   Daylight Light Mode Overrides (REFOCUS Weekly Planner — WCAG AA >= 4.5:1)
+   ========================================================================== */
+html[data-cnm-theme="light"] .cnm-refocus-theme {
+    --rh-bg: #F3F6FB;
+    --rh-rail-bg: #FFFFFF;
+    --rh-card: #FFFFFF;
+    --rh-card-elev: #F8FAFC;
+    --rh-border: #CBD5E1;
+    --rh-border-strong: #94A3B8;
+    --rh-text: #0F172A;
+    --rh-muted: #334155;
+    --rh-subtle: #475569;
+    --rh-gold: #8A5200;
+    --rh-gold-hover: #734400;
+    --rh-gold-text: #8A5200;
+    --rh-gold-soft: rgba(138, 82, 0, 0.10);
+    --rh-gold-border: rgba(138, 82, 0, 0.36);
+    --rh-gold-ink: #17120A;
+    --rh-emerald: #047857;
+    --rh-emerald-soft: #ECFDF5;
+    --rh-emerald-border: #6EE7B7;
+    --rh-danger: #B91C1C;
+    --rh-danger-text: #991B1B;
+    --rh-danger-soft: #FEF2F2;
+    --rh-danger-border: #FCA5A5;
+    --rh-attention: #92400E;
+    --rh-attention-text: #92400E;
+    --rh-attention-soft: #FEF3C7;
+    --rh-attention-border: #F59E0B;
+}
+
+html[data-cnm-theme="light"] .cnm-wp-agenda-card--fixed,
+html[data-cnm-theme="light"] .cnm-wp-banner--undo,
+html[data-cnm-theme="light"] .cnm-wp-btn--subtle,
+html[data-cnm-theme="light"] .cnm-wp-cal-day-col,
+html[data-cnm-theme="light"] .cnm-wp-cal-header,
+html[data-cnm-theme="light"] .cnm-wp-cal-time-axis,
+html[data-cnm-theme="light"] .cnm-wp-day-check-pill,
+html[data-cnm-theme="light"] .cnm-wp-history-item,
+html[data-cnm-theme="light"] .cnm-wp-modal-wrap {
+    background: #FFFFFF !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-wp-cal-block--physics {
+    background: #E0F2FE !important;
+    border-color: #0284C7 !important;
+    color: #0C4A6E !important;
+}
+
+html[data-cnm-theme="light"] .cnm-wp-cal-block--chemistry {
+    background: #ECFDF5 !important;
+    border-color: #059669 !important;
+    color: #064E3B !important;
+}
+
+html[data-cnm-theme="light"] .cnm-wp-cal-block--biology {
+    background: #D1FAE5 !important;
+    border-color: #047857 !important;
+    color: #064E3B !important;
+}
+
+html[data-cnm-theme="light"] .cnm-wp-cal-block--general {
+    background: #F8FAFC !important;
+    border-color: #94A3B8 !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-wp-alloc-bar__track,
+html[data-cnm-theme="light"] .cnm-wp-legend-swatch--unavail {
+    background: #E2E8F0 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-wp-input,
+html[data-cnm-theme="light"] .cnm-wp-select,
+html[data-cnm-theme="light"] .cnm-wp-textarea {
+    background: #FFFFFF !important;
+    border-color: #94A3B8 !important;
+    color: #0F172A !important;
+}

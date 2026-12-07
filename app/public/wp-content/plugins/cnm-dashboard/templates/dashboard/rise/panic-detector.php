@@ -795,7 +795,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 try {
                     data = JSON.parse(text);
                 } catch (parseErr) {
-                    alert('Submission Error: Server returned non-JSON response. Check browser console.');
+                    if (window.CNMUI) window.CNMUI.toast('We could not save your check-in right now. Please try again.', 'error');
                     if (btn) { btn.disabled = false; btn.textContent = 'Generate Study Support Summary →'; }
                     return;
                 }
@@ -803,12 +803,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (res.ok && data.success) {
                     window.location.reload();
                 } else {
-                    alert('Submission Error: ' + (data.error || data.message || 'Unknown server error occurred.'));
+                    if (window.CNMUI) window.CNMUI.toast('Submission Error: ' + (data.error || data.message || 'Unknown server error occurred.'), 'error');
                     if (btn) { btn.disabled = false; btn.textContent = 'Generate Study Support Summary →'; }
                 }
             })
             .catch(err => {
-                alert('Submission Error: ' + (err.message || 'Network communication error.'));
+                if (window.CNMUI) window.CNMUI.toast('Submission Error: ' + (err.message || 'Network communication error.'), 'error');
                 if (btn) { btn.disabled = false; btn.textContent = 'Generate Study Support Summary →'; }
             });
         });

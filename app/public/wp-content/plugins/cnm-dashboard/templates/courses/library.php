@@ -120,6 +120,7 @@ $splitFormulaExpression = static function (string $expr, string $fallbackName = 
     <section class="cnm-library-controls-card" id="cnm-library-controls-card" aria-label="Search and filter Concept Library">
         <form id="cnm-library-filter-form" method="get" action="<?php echo esc_url(site_url('/dashboard/courses/library')); ?>" novalidate>
             <div class="cnm-library-search-row">
+<?php if (!empty($is_trial_expired_readonly) || !empty($viewModel['is_trial_expired_readonly']) || !empty($payload['is_trial_expired_readonly'])) { if (function_exists('cnm_render_pro_upgrade_gate_html')) { echo cnm_render_pro_upgrade_gate_html(['program' => 'reconnect', 'is_readonly_banner' => true]); } } ?>
                 <div class="cnm-library-search-input-wrap">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9FB0C7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position: absolute; left: 13px; top: 50%; transform: translateY(-50%); pointer-events: none;">
                         <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
@@ -421,15 +422,15 @@ $splitFormulaExpression = static function (string $expr, string $fallbackName = 
                     </div>
 
                     <!-- Resource Title & Lesson Context -->
-                    <h2 class="cnm-library-card-title" style="margin: 0 0 4px 0; font-size: 16.5px; font-weight: 700; color: #F4F7FC; line-height: 1.35;">
+                    <h2 class="cnm-library-card-title" data-no-i18n="1" style="margin: 0 0 4px 0; font-size: 16.5px; font-weight: 700; color: #F4F7FC; line-height: 1.35;">
                         <?php echo esc_html($resTitle); ?>
                     </h2>
-                    <div class="mini" style="color: #F2B84B; font-size: 12.5px; margin-bottom: 10px; font-weight: 600;">
+                    <div class="mini" data-no-i18n="1" style="color: #F2B84B; font-size: 12.5px; margin-bottom: 10px; font-weight: 600;">
                         Lesson: <?php echo esc_html($lessonTitle); ?>
                     </div>
 
                     <!-- Type-Specific Preview Box -->
-                    <div class="cnm-library-card-preview">
+                    <div class="cnm-library-card-preview" data-no-i18n="1">
                         <?php if ($resType === 'visual'): ?>
                             <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;">
                                 <span class="mini" style="color: #38bdf8; font-weight: 700; font-size: 12px;">
@@ -989,9 +990,9 @@ document.addEventListener('DOMContentLoaded', function() {
                         '<span class="tag cnm-library-type-badge" style="' + typeBadgeStyle + ' font-weight: 700; font-size: 12px;">' + escapeHtml(resTypeLabel) + '</span>' +
                         '<span class="mini" style="color: #9FB0C7; font-size: 12.5px; font-weight: 600;">' + escapeHtml(subjName + ' · ' + chapTitle) + '</span>' +
                     '</div>' +
-                    '<h2 class="cnm-library-card-title" style="margin: 0 0 4px 0; font-size: 16.5px; font-weight: 700; color: #F4F7FC; line-height: 1.35;">' + escapeHtml(resTitle) + '</h2>' +
-                    '<div class="mini" style="color: #F2B84B; font-size: 12.5px; margin-bottom: 10px; font-weight: 600;">Lesson: ' + escapeHtml(lessonTitle) + '</div>' +
-                    '<div class="cnm-library-card-preview">' + previewInner + '</div>' +
+                    '<h2 class="cnm-library-card-title" data-no-i18n="1" style="margin: 0 0 4px 0; font-size: 16.5px; font-weight: 700; color: #F4F7FC; line-height: 1.35;">' + escapeHtml(resTitle) + '</h2>' +
+                    '<div class="mini" data-no-i18n="1" style="color: #F2B84B; font-size: 12.5px; margin-bottom: 10px; font-weight: 600;">Lesson: ' + escapeHtml(lessonTitle) + '</div>' +
+                    '<div class="cnm-library-card-preview" data-no-i18n="1">' + previewInner + '</div>' +
                 '</div>' +
                 '<div>' +
                     '<div class="cnm-library-card-actions">' +
@@ -1178,6 +1179,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 });
                 resultsGridEl.innerHTML = cardsHtml;
                 resultsGridEl.style.display = 'grid';
+                if (typeof window.cnmRenderMath === 'function') {
+                    window.cnmRenderMath(resultsGridEl);
+                }
                 restoreAllPendingCardRecoveries();
                 if (typeof syncLibraryOcclusionDom === 'function') {
                     syncLibraryOcclusionDom();

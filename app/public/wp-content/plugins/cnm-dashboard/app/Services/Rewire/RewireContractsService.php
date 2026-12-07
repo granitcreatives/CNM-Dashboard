@@ -55,7 +55,7 @@ class RewireContractsService extends RewireWorkspaceService
 
     public function getContractsPayload(int $currentUserId, int $targetStudentId): array
     {
-        $this->assertAccess($currentUserId, $targetStudentId, 'read');
+        $this->assertAccess($currentUserId, $targetStudentId, 'read', 'rewire_contracts');
 
         $state = $this->contracts->getWorkspaceState($targetStudentId);
 
@@ -124,7 +124,7 @@ class RewireContractsService extends RewireWorkspaceService
 
     public function saveCircleOfControl(int $currentUserId, int $targetStudentId, array $data, array $options = []): array
     {
-        $this->assertAccess($currentUserId, $targetStudentId, 'write');
+        $this->assertAccess($currentUserId, $targetStudentId, 'write', 'rewire_contracts');
 
         $worries = [];
         foreach ((array) ($data['worries'] ?? []) as $w) {
@@ -153,7 +153,7 @@ class RewireContractsService extends RewireWorkspaceService
 
     public function addStudyBug(int $currentUserId, int $targetStudentId, array $data, array $options = []): array
     {
-        $this->assertAccess($currentUserId, $targetStudentId, 'write');
+        $this->assertAccess($currentUserId, $targetStudentId, 'write', 'rewire_contracts');
 
         $pattern = trim(sanitize_text_field((string) ($data['pattern'] ?? '')));
         if ($pattern === '') {
@@ -171,7 +171,7 @@ class RewireContractsService extends RewireWorkspaceService
 
     public function updateStudyBugStatus(int $currentUserId, int $targetStudentId, string $bugId, string $status, array $options = []): array
     {
-        $this->assertAccess($currentUserId, $targetStudentId, 'write');
+        $this->assertAccess($currentUserId, $targetStudentId, 'write', 'rewire_contracts');
 
         $bugId = sanitize_text_field($bugId);
         if ($bugId === '') {
@@ -184,7 +184,7 @@ class RewireContractsService extends RewireWorkspaceService
 
     public function saveResetSession(int $currentUserId, int $targetStudentId, array $data, array $options = []): array
     {
-        $this->assertAccess($currentUserId, $targetStudentId, 'write');
+        $this->assertAccess($currentUserId, $targetStudentId, 'write', 'rewire_reset');
 
         $validStepIds = array_column($this->getResetProtocol()['steps'], 'id');
         $completed    = [];
@@ -217,7 +217,7 @@ class RewireContractsService extends RewireWorkspaceService
 
     public function shareWithMentor(int $currentUserId, int $targetStudentId, array $data, array $options = []): array
     {
-        $this->assertAccess($currentUserId, $targetStudentId, 'write');
+        $this->assertAccess($currentUserId, $targetStudentId, 'write', 'rewire_contracts');
 
         $assigned = $this->describeAssignedMentor($targetStudentId);
         if ($assigned === null) {
@@ -249,7 +249,7 @@ class RewireContractsService extends RewireWorkspaceService
 
     public function revokeMentorShare(int $currentUserId, int $targetStudentId, string $snapshotUid, array $options = []): array
     {
-        $this->assertAccess($currentUserId, $targetStudentId, 'write');
+        $this->assertAccess($currentUserId, $targetStudentId, 'write', 'rewire_contracts');
         $snapshotUid = sanitize_text_field($snapshotUid);
         if ($snapshotUid === '') {
             throw new InvalidArgumentException('snapshot_uid is required.', 400);
@@ -276,7 +276,7 @@ class RewireContractsService extends RewireWorkspaceService
             ];
         }
 
-        $this->assertAccess($currentUserId, $targetStudentId, 'read');
+        $this->assertAccess($currentUserId, $targetStudentId, 'read', 'rewire_contracts');
         return [
             'view'   => 'student',
             'shares' => $this->redactContractsPayload(

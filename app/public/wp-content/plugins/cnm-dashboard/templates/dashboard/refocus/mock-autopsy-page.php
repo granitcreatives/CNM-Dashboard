@@ -175,6 +175,7 @@ $bootPayload = [
         </header>
 
         <main class="cnm-ma-main" id="cnmMaMainContent">
+<?php if (!empty($is_trial_expired_readonly) || !empty($viewModel['is_trial_expired_readonly']) || !empty($payload['is_trial_expired_readonly'])) { if (function_exists('cnm_render_pro_upgrade_gate_html')) { echo cnm_render_pro_upgrade_gate_html(['program' => 'refocus', 'is_readonly_banner' => true]); } } ?>
             <?php if ($status === 'restricted'): ?>
                 <section class="cnm-ma-state-card cnm-ma-restricted-card" id="cnmMaRestrictedCard" role="alert">
                     <span class="cnm-ma-kicker">REFOCUS · Access Required</span>
@@ -182,7 +183,15 @@ $bootPayload = [
                     <p><?php echo esc_html((string) ($autopsy_envelope['error_message'] ?? 'Active REFOCUS entitlement is required.')); ?></p>
                     <div class="cnm-ma-state-actions">
                         <a class="cnm-ma-btn cnm-ma-btn-gold" href="<?php echo esc_url(site_url('/dashboard#programs')); ?>">View Programs</a>
-                    </div>
+                    
+                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+                    <?php $rfTr = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTr['can_start_trial'])): ?>
+                        <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="refocus_gate">Start 7-Day Free Trial</button>
+                    <?php endif; ?>
+                    <a href="<?php echo esc_url(home_url('/checkout?offer=refocus_full')); ?>" class="cnm-upg-btn-primary">Upgrade to REFOCUS Pro &rarr;</a>
+                    <a href="<?php echo esc_url(site_url('/dashboard/upgrade')); ?>" class="cnm-upg-btn-secondary">All-5R Pro Pass</a>
+                </div>
+</div>
                 </section>
             <?php elseif ($status === 'unavailable' || $homeView === null): ?>
                 <section class="cnm-ma-state-card cnm-ma-unavailable-card" id="cnmMaUnavailableCard" role="alert">
@@ -432,12 +441,12 @@ $bootPayload = [
                             </div>
 
                             <!-- Desktop Table & Mobile Stacked Cards -->
-                            <div id="cnmMaQuestionsDesktopTableWrap" class="cnm-ma-table-wrap"></div>
-                            <div id="cnmMaQuestionsMobileListWrap" class="cnm-ma-mobile-q-list"></div>
+                            <div id="cnmMaQuestionsDesktopTableWrap" class="cnm-ma-table-wrap" data-no-i18n="1"></div>
+                            <div id="cnmMaQuestionsMobileListWrap" class="cnm-ma-mobile-q-list" data-no-i18n="1"></div>
                         </div>
 
                         <!-- Contextual Question Detail Card / Drawer -->
-                        <div class="cnm-ma-detail-panel" id="cnmMaQuestionDetailPanel" hidden aria-live="polite"></div>
+                        <div class="cnm-ma-detail-panel" id="cnmMaQuestionDetailPanel" data-no-i18n="1" hidden aria-live="polite"></div>
 
                         <div class="cnm-ma-step-footer" id="cnmMaStep1Footer">
                             <button type="button" class="cnm-ma-btn cnm-ma-btn-outline cnm-ma-btn-lg" id="cnmMaStep1ReturnLaterBtn">Return later</button>
@@ -469,7 +478,7 @@ $bootPayload = [
 
                 <!-- VIEW C: Saved Analysis Detail (Separated Original Analysis vs Live Follow-Through) -->
                 <section id="cnmMaSavedDetailView" class="cnm-ma-view" hidden>
-                    <div id="cnmMaSavedDetailContent"></div>
+                    <div id="cnmMaSavedDetailContent" data-no-i18n="1"></div>
                 </section>
             <?php endif; ?>
         </main>

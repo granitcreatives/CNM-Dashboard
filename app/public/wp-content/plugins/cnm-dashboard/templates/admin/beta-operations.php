@@ -129,7 +129,10 @@ document.addEventListener('DOMContentLoaded', function() {
         .then(function(r) { return r.json(); })
         .then(function(res) {
             if (res.report) {
-                alert('🚀 Beta Review Report Generated Successfully!\n\nTitle: ' + res.report.title + '\nStudents Onboarded: ' + res.report.cohort_count + '\nFeedback Count: ' + res.report.feedback_submissions + '\nErrors Logged: ' + res.report.system_errors_logged);
+                var summary = 'Title: ' + res.report.title + '\nStudents Onboarded: ' + res.report.cohort_count + '\nFeedback Count: ' + res.report.feedback_submissions + '\nErrors Logged: ' + res.report.system_errors_logged;
+                if (window.CNMUI) {
+                    window.CNMUI.alert(summary, { title: '🚀 Beta Review Report Generated', tone: 'success', okText: 'Close' });
+                }
             }
         });
     });

@@ -2047,3 +2047,86 @@ body.sidebar-collapsed .cnm-rw-sidebar-subnav {
     border-width: 0 !important;
 }
 
+
+/* ==========================================================================
+   Daylight Light Mode Overrides (REWIRE — WCAG AA >= 4.5:1)
+   ========================================================================== */
+html[data-cnm-theme="light"] .cnm-rewire-container {
+    color: #0F172A;
+    font-family: var(--cnm-font-sans, 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif);
+}
+
+html[data-cnm-theme="light"] .cnm-rewire-hero {
+    background: linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 100%) !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-cnm-theme="light"] .cnm-rewire-hero-badge {
+    background: #FEF3C7 !important;
+    border-color: #D97706 !important;
+    color: #8A5200 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-rewire-hero h1 {
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-rewire-hero-lead {
+    color: #334155 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-mvd-item,
+html[data-cnm-theme="light"] .cnm-nav-subtag,
+html[data-cnm-theme="light"] .cnm-next-step-why-item,
+html[data-cnm-theme="light"] .cnm-progressive-drawer__toggle,
+html[data-cnm-theme="light"] .cnm-rewire-btn-secondary,
+html[data-cnm-theme="light"] .cnm-rewire-entry-card,
+html[data-cnm-theme="light"] .cnm-rewire-privacy-pill,
+html[data-cnm-theme="light"] .cnm-rewire-tab-btn,
+html[data-cnm-theme="light"] .cnm-rw7-form,
+html[data-cnm-theme="light"] .cnm-rw7-recent-empty,
+html[data-cnm-theme="light"] .cnm-rw7-step,
+html[data-cnm-theme="light"] .cnm-rw7-worry-row,
+html[data-cnm-theme="light"] .cnm-rw-bio-proto,
+html[data-cnm-theme="light"] .cnm-rw-cog-tile,
+html[data-cnm-theme="light"] .cnm-rw-empty-callout,
+html[data-cnm-theme="light"] .cnm-rw-filter-pill,
+html[data-cnm-theme="light"] .cnm-rw-identity-col,
+html[data-cnm-theme="light"] .cnm-rw-modal-card,
+html[data-cnm-theme="light"] .cnm-rw-modal-preview-box,
+html[data-cnm-theme="light"] .cnm-rw-next-step-card,
+html[data-cnm-theme="light"] .cnm-rw-preset-btn,
+html[data-cnm-theme="light"] .cnm-rw-privacy-tag,
+html[data-cnm-theme="light"] .cnm-rw-quicklog-form,
+html[data-cnm-theme="light"] .cnm-rw-summary-pod,
+html[data-cnm-theme="light"] .cnm-rw-tab-pill {
+    background: #FFFFFF !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-rewire-input,
+html[data-cnm-theme="light"] .cnm-rewire-select,
+html[data-cnm-theme="light"] .cnm-rewire-textarea,
+html[data-cnm-theme="light"] .cnm-rw-search-input {
+    background: #FFFFFF !important;
+    border-color: #94A3B8 !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-rw-battery-seg,
+html[data-cnm-theme="light"] .cnm-rw-coc-bar,
+html[data-cnm-theme="light"] .cnm-rw-mini-bar,
+html[data-cnm-theme="light"] .cnm-rw-squash-bar {
+    background: #E2E8F0 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-rewire-tab-btn.is-active,
+html[data-cnm-theme="light"] .cnm-rw-tab-pill.is-active,
+html[data-cnm-theme="light"] .cnm-rw-filter-pill.is-active {
+    background: #FEF3C7 !important;
+    border-color: #B45309 !important;
+    color: #8A5200 !important;
+}

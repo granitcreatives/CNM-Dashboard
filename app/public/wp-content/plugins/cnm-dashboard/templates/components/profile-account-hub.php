@@ -234,8 +234,43 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
     <!-- TAB 2: MY 5R PROGRAMS & RECEIPTS -->
     <!-- ==================================================================== -->
     <div class="cnm-acc-pane" id="cnmAccPanePrograms" role="tabpanel" data-acc-pane="programs" hidden>
+        <?php
+        $accTrial = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status($targetStudentId) : [];
+        $accTrialState = (string) ($accTrial['state'] ?? '');
+        if ($accTrialState !== '' && $accTrialState !== 'pro_full'): ?>
+            <div class="cnm-set-card" style="display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
+                <div>
+                    <strong style="display: block; font-size: 15px; margin-bottom: 4px;">
+                        <?php echo $accTrialState === 'active'
+                            ? esc_html('7-Day Free Trial Active · ' . (int) ($accTrial['days_remaining'] ?? 0) . ' days remaining')
+                            : ($accTrialState === 'expired' ? 'Your 7-Day Free Trial Has Ended' : '7-Day Free Trial Available'); ?>
+                    </strong>
+                    <span class="cnm-set-card-desc">
+                        <?php echo $accTrialState === 'expired'
+                            ? 'Your logged study progress is safely preserved. Upgrade anytime to unlock all 5 programs.'
+                            : 'Unlock full access to all 5 study programs or compare individual program plans.'; ?>
+                    </span>
+                </div>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <?php if (!empty($accTrial['can_start_trial'])): ?>
+                        <button type="button" class="cnm-set-btn-primary" data-cnm-start-trial="profile_programs">Start 7-Day Free Trial</button>
+                    <?php endif; ?>
+                    <a href="<?php echo esc_url(site_url('/dashboard/upgrade')); ?>" class="cnm-set-btn-secondary">Compare All Plans &rarr;</a>
+                </div>
+            </div>
+        <?php endif; ?>
         <div class="cnm-acc-prog-grid">
-            <?php foreach ($programs as $prog):
+            <?php
+            $accOfferMap = [
+                'reconnect' => 'reconnect_full',
+                'reinforce' => 'reinforce_full',
+                'refocus'   => 'refocus_full',
+                'rewire'    => 'rewire_full',
+                'rise'      => 'rise_full',
+            ];
+            foreach ($programs as $prog):
+                $pCode = strtolower((string) ($prog['code'] ?? ''));
+                $pOffer = $accOfferMap[$pCode] ?? 'full_cnm_pro';
                 $pStatus = (string) ($prog['status'] ?? 'not_enrolled');
                 $badgeCls = $pStatus === 'active' ? 'active' : ($pStatus === 'expired' ? 'expired' : 'none');
                 $badgeLabel = $pStatus === 'active' ? 'Active' : ($pStatus === 'expired' ? 'Expired' : 'Not Enrolled');
@@ -269,6 +304,8 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                         }
                     ?>
                         <a href="<?php echo esc_url($progHref); ?>" class="cnm-set-btn-secondary" style="margin-top: auto;">Open Program &rarr;</a>
+                    <?php else: ?>
+                        <a href="<?php echo esc_url(home_url('/checkout?offer=' . rawurlencode($pOffer))); ?>" class="cnm-set-btn-primary" style="margin-top: auto;">Upgrade to Pro &rarr;</a>
                     <?php endif; ?>
                 </div>
             <?php endforeach; ?>

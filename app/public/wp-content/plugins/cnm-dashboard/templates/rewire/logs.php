@@ -26,6 +26,12 @@ $initialTab = in_array($reqTabRaw, ['critic', 'ledger', 'wins'], true) ? $reqTab
 $ledgerTotal    = count($mistakes);
 $ledgerReviewed = 0;
 $ledgerDueNow   = 0;
+$ledgerTypeCounts = [
+    'A' => 0,
+    'B' => 0,
+    'C' => 0,
+    'D' => 0,
+];
 foreach ($mistakes as $mItem) {
     $isRev = (($mItem['status'] ?? '') === 'reviewed');
     if ($isRev) {
@@ -36,8 +42,61 @@ foreach ($mistakes as $mItem) {
             $ledgerDueNow++;
         }
     }
+    $mTypeCode = strtoupper(trim((string) ($mItem['error_type'] ?? 'A')));
+    if (isset($ledgerTypeCounts[$mTypeCode])) {
+        $ledgerTypeCounts[$mTypeCode]++;
+    } else {
+        $ledgerTypeCounts['A']++;
+    }
 }
-$ledgerPending = max(0, $ledgerTotal - $ledgerReviewed);
+$ledgerPending        = max(0, $ledgerTotal - $ledgerReviewed);
+$ledgerMarksReclaimed = $ledgerReviewed * 4;
+$ledgerClosurePct     = $ledgerTotal > 0 ? (int) round(($ledgerReviewed / $ledgerTotal) * 100) : 0;
+
+$ledgerDominantBadge = '4 Error Types';
+if ($ledgerTotal > 0) {
+    $topTypeKey = 'A';
+    $topTypeVal = -1;
+    foreach ($ledgerTypeCounts as $typeKey => $typeCnt) {
+        if ($typeCnt > $topTypeVal) {
+            $topTypeVal = $typeCnt;
+            $topTypeKey = $typeKey;
+        }
+    }
+    $ledgerDominantBadge = 'Top: Type ' . $topTypeKey;
+}
+
+$bugFunnelChartData = [
+    'stages' => [
+        ['label' => 'Captured Bugs',    'value' => $ledgerTotal,          'color' => '#38BDF8'],
+        ['label' => 'Active Queue',     'value' => $ledgerPending,        'color' => '#F59E0B'],
+        ['label' => 'Bugs Squashed',    'value' => $ledgerReviewed,       'color' => '#10B981'],
+        ['label' => '+Marks Protected', 'value' => $ledgerMarksReclaimed, 'color' => '#A855F7'],
+    ],
+];
+
+$bugDnaChartData = [
+    'centerValue' => (string) $ledgerTotal,
+    'centerLabel' => $ledgerTotal === 1 ? 'Bug Logged' : 'Bugs Logged',
+    'slices'      => [
+        ['label' => 'Type A Calc Rush',     'value' => $ledgerTypeCounts['A'], 'color' => '#F59E0B'],
+        ['label' => 'Type B Concept Gap',   'value' => $ledgerTypeCounts['B'], 'color' => '#38BDF8'],
+        ['label' => 'Type C Misread',       'value' => $ledgerTypeCounts['C'], 'color' => '#A855F7'],
+        ['label' => 'Type D Time Pressure', 'value' => $ledgerTypeCounts['D'], 'color' => '#F43F5E'],
+    ],
+];
+
+$bugClosureSublabel = $ledgerTotal === 0
+    ? 'Log First Bug'
+    : ($ledgerClosurePct >= 75 ? 'High Closure' : ($ledgerClosurePct >= 40 ? 'Closing Fast' : 'Queue Active'));
+$bugClosureChartData = [
+    'value'    => $ledgerClosurePct,
+    'max'      => 100,
+    'label'    => 'Squashed',
+    'sublabel' => $bugClosureSublabel,
+    'unit'     => '%',
+    'accent'   => 'emerald',
+];
 
 // Precompute initial Critic stats
 $criticTotal    = count($criticLogs);
@@ -52,10 +111,10 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
 <div class="cnm-rewire-container" id="cnm-rewire-logs-root" data-revision="<?php echo esc_attr((string) $revision); ?>" data-student-id="<?php echo esc_attr((string) $studentId); ?>" data-initial-tab="<?php echo esc_attr($initialTab); ?>" data-today-ymd="<?php echo esc_attr($todayYmd); ?>">
     <!-- Header -->
     <div class="cnm-rewire-hero">
-        <div class="cnm-rewire-hero-badge">REWIRE &middot; High-Frequency Evidence &amp; Mistake Logs</div>
-        <h1>Mindset &amp; Pattern Logs</h1>
-        <p class="cnm-rewire-hero-lead">
-            Fast, private evidence journals that turn unhelpful self-talk into objective reframes, errors into closed conceptual gaps, and daily effort into proof of persistence.
+        <div class="cnm-rewire-hero-badge" data-cnm-lex="rewire.logs.badge"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rewire.logs.badge', (int) $studentId, 'PRIVATE STUDY NOTEBOOK') : 'REWIRE · High-Frequency Evidence & Mistake Logs'); ?></div>
+        <h1 data-cnm-lex="rewire.logs.title"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rewire.logs.title', (int) $studentId, 'Mistake & Study Notebook') : 'Mindset & Pattern Logs'); ?></h1>
+        <p class="cnm-rewire-hero-lead" data-cnm-lex="rewire.logs.sub">
+            <?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rewire.logs.sub', (int) $studentId, 'Write down tricky mistakes so you never repeat them, reset stressful thoughts, and note daily wins.') : 'Fast, private evidence journals.'); ?>
         </p>
         <div class="cnm-rewire-privacy-pill" role="status">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false">
@@ -71,7 +130,7 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
         <button type="button" class="cnm-rewire-tab-btn <?php echo $initialTab === 'critic' ? 'active' : ''; ?>" role="tab" aria-selected="<?php echo $initialTab === 'critic' ? 'true' : 'false'; ?>" aria-controls="section-critic" id="tab-critic" data-tab-key="critic">
             <span class="cnm-rw-tab-left">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                <span>Inner Critic Log (<span id="tab-count-critic"><?php echo (int) $criticTotal; ?></span>)</span>
+                <span><span data-cnm-lex="rewire.logs.tab_critic"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rewire.logs.tab_critic', (int) $studentId, 'Negative Thought Reset') : 'Inner Critic Log'); ?></span> (<span id="tab-count-critic"><?php echo (int) $criticTotal; ?></span>)</span>
             </span>
             <span class="cnm-rw-tab-meta">
                 <span class="cnm-rw-tab-pill">Reframe</span>
@@ -81,7 +140,7 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
         <button type="button" class="cnm-rewire-tab-btn <?php echo $initialTab === 'ledger' ? 'active' : ''; ?>" role="tab" aria-selected="<?php echo $initialTab === 'ledger' ? 'true' : 'false'; ?>" aria-controls="section-ledger" id="tab-ledger" data-tab-key="ledger">
             <span class="cnm-rw-tab-left">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-                <span>Learning Ledger (<span id="tab-count-ledger"><?php echo (int) $ledgerTotal; ?></span>)</span>
+                <span><span data-cnm-lex="rewire.logs.tab_ledger"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rewire.logs.tab_ledger', (int) $studentId, 'Mistake Log') : 'Learning Ledger'); ?></span> (<span id="tab-count-ledger"><?php echo (int) $ledgerTotal; ?></span>)</span>
             </span>
             <span class="cnm-rw-tab-meta">
                 <span class="cnm-rw-tab-pill" id="tab-pill-ledger"><?php echo $ledgerPending > 0 ? ((int) $ledgerPending . ' Open') : 'Hourly'; ?></span>
@@ -91,7 +150,7 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
         <button type="button" class="cnm-rewire-tab-btn <?php echo $initialTab === 'wins' ? 'active' : ''; ?>" role="tab" aria-selected="<?php echo $initialTab === 'wins' ? 'true' : 'false'; ?>" aria-controls="section-wins" id="tab-wins" data-tab-key="wins">
             <span class="cnm-rw-tab-left">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.45 1-1 1H7"/><path d="M14 14.66V17c0 .55.45 1 1 1h2"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/></svg>
-                <span>Daily Win Log (<span id="tab-count-wins"><?php echo count($dailyWins); ?></span>)</span>
+                <span><span data-cnm-lex="rewire.logs.tab_wins"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rewire.logs.tab_wins', (int) $studentId, "Today's Good Moments") : 'Daily Win Log'); ?></span> (<span id="tab-count-wins"><?php echo count($dailyWins); ?></span>)</span>
             </span>
             <span class="cnm-rw-tab-meta">
                 <span class="cnm-rw-tab-pill">Daily</span>
@@ -223,7 +282,7 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
                         </div>
                     </div>
 
-                    <div id="critic-entries-list" class="cnm-rewire-entry-list">
+                    <div id="critic-entries-list" class="cnm-rewire-entry-list" data-no-i18n="1">
                         <?php if (empty($criticLogs)): ?>
                             <p style="color: #7E8B9B; font-size: 13.5px;" id="empty-critic-msg">No critic moments logged yet. Tap a thinking-trap starter on the left whenever exam anxiety arises.</p>
                         <?php else: ?>
@@ -262,10 +321,49 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
         <div class="cnm-rewire-card">
             <div class="cnm-rewire-card-header">
                 <div>
-                    <h2 class="cnm-rewire-card-title">The Learning Ledger: Hourly Mistake Logger</h2>
-                    <p class="cnm-rewire-card-sub">Capture practice and mock errors in 10 seconds right as they happen. Tap a subject, tap an error pattern, and lock in a corrective drill.</p>
+                    <h2 class="cnm-rewire-card-title" data-cnm-lex="rewire.ledger.title"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rewire.ledger.title', (int) $studentId, 'Mistake Log') : 'The Learning Ledger: Hourly Mistake Logger'); ?></h2>
+                    <p class="cnm-rewire-card-sub" data-cnm-lex="rewire.ledger.sub"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rewire.ledger.sub', (int) $studentId, 'Record any question you got wrong, note the right method, and revise it in 3 days.') : 'Capture practice and mock errors in 10 seconds right as they happen.'); ?></p>
                 </div>
             </div>
+
+            <!-- Gamified Mode Only: Bug Tracker Telemetry Deck -->
+            <section class="cnm-gchart-grid cnm-gchart-grid--3 cnm-gamified-only" id="cnmBugTrackerCharts" aria-label="Bug Tracker Telemetry Deck" style="margin-bottom: 20px;">
+                <div class="cnm-gchart-card">
+                    <div class="cnm-gchart-head">
+                        <span class="cnm-gchart-eyebrow">BUG RECOVERY FUNNEL</span>
+                        <span class="cnm-gchart-badge" id="cnmBugFunnelBadge">+<?php echo (int) $ledgerMarksReclaimed; ?> Marks</span>
+                    </div>
+                    <div class="cnm-gchart-mount"
+                         id="cnmBugFunnelChart"
+                         data-cnm-chart="funnel-bars"
+                         data-cnm-chart-data="<?php echo esc_attr((string) wp_json_encode($bugFunnelChartData, JSON_UNESCAPED_SLASHES)); ?>">
+                    </div>
+                </div>
+
+                <div class="cnm-gchart-card">
+                    <div class="cnm-gchart-head">
+                        <span class="cnm-gchart-eyebrow">ERROR-TYPE BUG DNA</span>
+                        <span class="cnm-gchart-badge" id="cnmBugDnaBadge"><?php echo esc_html($ledgerDominantBadge); ?></span>
+                    </div>
+                    <div class="cnm-gchart-mount"
+                         id="cnmBugDnaChart"
+                         data-cnm-chart="donut-ring"
+                         data-cnm-chart-data="<?php echo esc_attr((string) wp_json_encode($bugDnaChartData, JSON_UNESCAPED_SLASHES)); ?>">
+                    </div>
+                </div>
+
+                <div class="cnm-gchart-card">
+                    <div class="cnm-gchart-head">
+                        <span class="cnm-gchart-eyebrow">BUG SQUASH CLOSURE</span>
+                        <span class="cnm-gchart-badge" id="cnmBugClosureBadge"><?php echo (int) $ledgerReviewed; ?> / <?php echo (int) $ledgerTotal; ?> Closed</span>
+                    </div>
+                    <div class="cnm-gchart-mount"
+                         id="cnmBugClosureChart"
+                         data-cnm-chart="radial-gauge"
+                         data-cnm-chart-data="<?php echo esc_attr((string) wp_json_encode($bugClosureChartData, JSON_UNESCAPED_SLASHES)); ?>">
+                    </div>
+                </div>
+            </section>
 
             <div class="cnm-rw-log-split">
                 <!-- Left Column: 10-Second Mistake Logger -->
@@ -295,7 +393,24 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
                     <div class="cnm-rw-2col-grid">
                         <div>
                             <label for="ledger-subject" class="cnm-rewire-label">Subject &amp; Topic:</label>
-                            <input type="text" id="ledger-subject" class="cnm-rewire-input" style="min-height: 44px;" required placeholder="e.g. Physics · Rotational Motion">
+                            <input type="text" id="ledger-subject" list="cnmRwLedgerChaptersList" class="cnm-rewire-input" style="min-height: 44px;" required placeholder="e.g. Physics · Rotational Motion">
+                            <datalist id="cnmRwLedgerChaptersList">
+                                <?php
+                                $rwLedgerExam = (string) get_user_meta((int) get_current_user_id(), 'cnm_target_exam', true);
+                                $rwCatalog = \CNM\Dashboard\Services\ChapterWeightageData::getEnrichedCatalogForExam($rwLedgerExam !== '' ? $rwLedgerExam : 'ALL');
+                                foreach ($rwCatalog as $rwSubj => $rwClasses):
+                                    foreach ($rwClasses as $rwCls => $rwChaps):
+                                        foreach ($rwChaps as $rwCh):
+                                            $rwVal = sprintf('%s · %s', $rwSubj, (string) $rwCh['clean_title']);
+                                            $rwLbl = sprintf('%s (%s%s)', $rwCls, (string) $rwCh['weightage_label'], !empty($rwCh['yield_short']) ? ' · ' . $rwCh['yield_short'] : '');
+                                ?>
+                                    <option value="<?php echo esc_attr($rwVal); ?>" label="<?php echo esc_attr($rwLbl); ?>"></option>
+                                <?php
+                                        endforeach;
+                                    endforeach;
+                                endforeach;
+                                ?>
+                            </datalist>
                         </div>
                         <div>
                             <label for="ledger-error-type" class="cnm-rewire-label">Error Type:</label>
@@ -345,8 +460,8 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
 
                     <div id="ledger-inline-error" class="cnm-rw-inline-error" role="alert"></div>
 
-                    <button type="submit" id="btn-submit-ledger" class="cnm-rewire-btn cnm-rewire-btn-primary" style="width: 100%;">
-                        Record Mistake in Ledger
+                    <button type="submit" id="btn-submit-ledger" class="cnm-rewire-btn cnm-rewire-btn-primary" style="width: 100%;" data-cnm-lex="rewire.ledger.add_btn">
+                        <?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rewire.ledger.add_btn', (int) $studentId, 'Save Mistake') : 'Record Mistake in Ledger'); ?>
                     </button>
                 </form>
 
@@ -384,7 +499,7 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
                         </div>
                     </div>
 
-                    <div id="ledger-entries-list" class="cnm-rewire-entry-list">
+                    <div id="ledger-entries-list" class="cnm-rewire-entry-list" data-no-i18n="1">
                         <?php if (empty($mistakes)): ?>
                             <p style="color: #7E8B9B; font-size: 13.5px;" id="empty-ledger-msg">No mistakes logged yet. Every mistake logged on the left is a gap permanently closed.</p>
                         <?php else: ?>
@@ -530,7 +645,7 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
                         </div>
                     </div>
 
-                    <div id="win-entries-list" class="cnm-rewire-entry-list">
+                    <div id="win-entries-list" class="cnm-rewire-entry-list" data-no-i18n="1">
                         <?php if (empty($dailyWins)): ?>
                             <p style="color: #7E8B9B; font-size: 13.5px;" id="empty-win-msg">No wins logged yet. Tap a 1-tap starter on the left or record your proof of persistence at the end of every study block.</p>
                         <?php else: ?>
@@ -773,6 +888,10 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
         const targetSection = document.getElementById(targetId);
         if (targetSection) {
             targetSection.style.display = 'block';
+            if (tabKey === 'ledger' && window.CNM_GAMIFIED_CHARTS && typeof window.CNM_GAMIFIED_CHARTS.mountAll === 'function') {
+                const deck = document.getElementById('cnmBugTrackerCharts');
+                if (deck) window.CNM_GAMIFIED_CHARTS.mountAll(deck);
+            }
         }
 
         if (pushHistory && window.history && window.history.replaceState) {
@@ -923,10 +1042,17 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
         let total = 0;
         let reviewed = 0;
         let due = 0;
+        const typeCounts = { a: 0, b: 0, c: 0, d: 0 };
         cards.forEach(c => {
             total++;
             const st = c.getAttribute('data-ledger-status') || '';
             const rDate = c.getAttribute('data-review-date') || '';
+            const errType = (c.getAttribute('data-error-type') || 'a').toLowerCase();
+            if (Object.prototype.hasOwnProperty.call(typeCounts, errType)) {
+                typeCounts[errType]++;
+            } else {
+                typeCounts.a++;
+            }
             if (st === 'reviewed') {
                 reviewed++;
             } else if (!rDate || !todayYmd || rDate <= todayYmd) {
@@ -934,6 +1060,8 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
             }
         });
         const pending = Math.max(0, total - reviewed);
+        const marksReclaimed = reviewed * 4;
+        const closurePct = total > 0 ? Math.round((reviewed / total) * 100) : 0;
         const totEl = document.getElementById('cnmRwLedgerTotal');
         const pendEl = document.getElementById('cnmRwLedgerPending');
         const revEl = document.getElementById('cnmRwLedgerReviewed');
@@ -944,6 +1072,73 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
         if (revEl) revEl.textContent = String(reviewed);
         if (tabCnt) tabCnt.textContent = String(total);
         if (tabPill) tabPill.textContent = pending > 0 ? `${pending} Open` : 'Hourly';
+
+        // Sync Gamified Bug Tracker Telemetry Deck
+        const deck = document.getElementById('cnmBugTrackerCharts');
+        if (deck) {
+            const funnelEl = document.getElementById('cnmBugFunnelChart');
+            const dnaEl = document.getElementById('cnmBugDnaChart');
+            const closureEl = document.getElementById('cnmBugClosureChart');
+            const funnelBadge = document.getElementById('cnmBugFunnelBadge');
+            const dnaBadge = document.getElementById('cnmBugDnaBadge');
+            const closureBadge = document.getElementById('cnmBugClosureBadge');
+
+            let topBadge = '4 Error Types';
+            if (total > 0) {
+                let topKey = 'a';
+                let topVal = -1;
+                ['a', 'b', 'c', 'd'].forEach(k => {
+                    if (typeCounts[k] > topVal) {
+                        topVal = typeCounts[k];
+                        topKey = k;
+                    }
+                });
+                topBadge = `Top: Type ${topKey.toUpperCase()}`;
+            }
+
+            if (funnelBadge) funnelBadge.textContent = `+${marksReclaimed} Marks`;
+            if (dnaBadge) dnaBadge.textContent = topBadge;
+            if (closureBadge) closureBadge.textContent = `${reviewed} / ${total} Closed`;
+
+            if (funnelEl) {
+                funnelEl.setAttribute('data-cnm-chart-data', JSON.stringify({
+                    stages: [
+                        { label: 'Captured Bugs', value: total, color: '#38BDF8' },
+                        { label: 'Active Queue', value: pending, color: '#F59E0B' },
+                        { label: 'Bugs Squashed', value: reviewed, color: '#10B981' },
+                        { label: '+Marks Protected', value: marksReclaimed, color: '#A855F7' }
+                    ]
+                }));
+            }
+            if (dnaEl) {
+                dnaEl.setAttribute('data-cnm-chart-data', JSON.stringify({
+                    centerValue: String(total),
+                    centerLabel: total === 1 ? 'Bug Logged' : 'Bugs Logged',
+                    slices: [
+                        { label: 'Type A Calc Rush', value: typeCounts.a, color: '#F59E0B' },
+                        { label: 'Type B Concept Gap', value: typeCounts.b, color: '#38BDF8' },
+                        { label: 'Type C Misread', value: typeCounts.c, color: '#A855F7' },
+                        { label: 'Type D Time Pressure', value: typeCounts.d, color: '#F43F5E' }
+                    ]
+                }));
+            }
+            if (closureEl) {
+                const sublabel = total === 0
+                    ? 'Log First Bug'
+                    : (closurePct >= 75 ? 'High Closure' : (closurePct >= 40 ? 'Closing Fast' : 'Queue Active'));
+                closureEl.setAttribute('data-cnm-chart-data', JSON.stringify({
+                    value: closurePct,
+                    max: 100,
+                    label: 'Squashed',
+                    sublabel: sublabel,
+                    unit: '%',
+                    accent: 'emerald'
+                }));
+            }
+            if (window.CNM_GAMIFIED_CHARTS && typeof window.CNM_GAMIFIED_CHARTS.mountAll === 'function') {
+                window.CNM_GAMIFIED_CHARTS.mountAll(deck);
+            }
+        }
     }
 
     // Submit Learning Ledger Entry
@@ -1060,7 +1255,8 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
                             action_id: actionId,
                             expected_revision: currentRevision,
                             entry_id: id,
-                            status: status
+                            status: status,
+                            self_verified: (status === 'reviewed')
                         })
                     });
                     if (res.status === 409) {
@@ -1073,7 +1269,8 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
                             currentRevision = d.data.revision;
                         }
                         const isRev = (status === 'reviewed');
-                        btn.textContent = isRev ? '✓ Reviewed' : 'Mark Reviewed';
+                        const isGamified = document.documentElement && document.documentElement.getAttribute('data-cnm-mode') === 'gamified';
+                        btn.textContent = isRev ? (isGamified ? 'Bug Squashed' : 'Revised') : (isGamified ? 'Squash Bug (+90 XP)' : 'Mark as Revised');
                         btn.className = `cnm-rewire-btn ${isRev ? 'cnm-rewire-btn-ghost' : 'cnm-rewire-btn-secondary'} btn-toggle-ledger-status`;
                         btn.setAttribute('data-status', isRev ? 'pending_review' : 'reviewed');
                         const parentCard = btn.closest('.cnm-rewire-entry-card');
@@ -1081,7 +1278,16 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
                             parentCard.setAttribute('data-ledger-status', isRev ? 'reviewed' : 'pending_review');
                         }
                         updateLedgerCounters();
-                        showToast(isRev ? 'Mistake marked as reviewed.' : 'Mistake reopened.');
+                        if (isRev && d.data && d.data.xp_event && d.data.xp_event.awarded) {
+                            window.dispatchEvent(new CustomEvent('cnm:xp-awarded', {
+                                detail: {
+                                    xp_awarded: d.data.xp_event.xp_awarded,
+                                    label: isGamified ? 'Bug Squashed!' : 'Mistake Revised',
+                                    sfx_cue: d.data.xp_event.sfx_cue || 'bug_squash'
+                                }
+                            }));
+                        }
+                        showToast(isRev ? (isGamified ? 'Bug squashed and XP credited.' : 'Mistake marked as revised.') : 'Reopened for review.');
                     } else {
                         showToast('Failed to update status: ' + (d.error || 'Server error'));
                     }

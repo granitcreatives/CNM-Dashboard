@@ -174,6 +174,7 @@ $bootPayload = [
         </header>
 
         <main class="cnm-ss-main" id="cnmSsMainContent">
+<?php if (!empty($is_trial_expired_readonly) || !empty($viewModel['is_trial_expired_readonly']) || !empty($payload['is_trial_expired_readonly'])) { if (function_exists('cnm_render_pro_upgrade_gate_html')) { echo cnm_render_pro_upgrade_gate_html(['program' => 'refocus', 'is_readonly_banner' => true]); } } ?>
             <?php if ($status === 'restricted'): ?>
                 <section class="cnm-ss-state-card cnm-ss-state-restricted" id="cnmSsRestrictedCard" role="alert">
                     <div class="cnm-ss-eyebrow">PROGRAM ACCESS REQUIRED</div>
@@ -181,7 +182,12 @@ $bootPayload = [
                     <p class="cnm-ss-body-copy">
                         <?php echo esc_html((string) ($strategy_envelope['error_message'] ?? 'Active REFOCUS program entitlement is required to access Strategy Sessions.')); ?>
                     </p>
-                    <div class="cnm-ss-state-actions">
+                    <div class="cnm-ss-state-actions" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                        <?php $rfTr = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTr['can_start_trial'])): ?>
+                            <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="refocus_gate">Start 7-Day Free Trial</button>
+                        <?php endif; ?>
+                        <a href="<?php echo esc_url(home_url('/checkout?offer=refocus_full')); ?>" class="cnm-upg-btn-primary">Upgrade to REFOCUS Pro &rarr;</a>
+                        <a href="<?php echo esc_url(site_url('/dashboard/upgrade')); ?>" class="cnm-upg-btn-secondary">All-5R Pro Pass</a>
                         <a class="cnm-ss-btn cnm-ss-btn-secondary" href="<?php echo esc_url((string) $backWorkspace['url']); ?>">
                             &larr; Return to Workspace
                         </a>

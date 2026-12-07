@@ -67,8 +67,13 @@ $hubUrl   = site_url('/dashboard/reinforce/drills') . $qs();
     <?php if ($isParentView): ?>
         <div class="cnm-reinforce-banner cnm-parent-notice-banner" id="cnmParentNotice">
             <span class="cnm-banner-icon" aria-hidden="true">👁️</span>
-            <div class="cnm-banner-text"><strong>Parent Observer Mode</strong>: drill summaries are read-only. Question text, answers and feedback stay private to the student.</div>
+            <div class="cnm-banner-text">
+<strong>Parent Observer Mode</strong>: drill summaries are read-only. Question text, answers and feedback stay private to the student.</div>
         </div>
+    <?php endif; ?>
+
+    <?php if (!$isParentView && (!empty($is_trial_expired_readonly) || !empty($viewModel['is_trial_expired_readonly']) || !empty($payload['is_trial_expired_readonly'])) && function_exists('cnm_render_pro_upgrade_gate_html')): ?>
+        <?php echo cnm_render_pro_upgrade_gate_html(['program' => 'reinforce', 'is_readonly_banner' => true]); ?>
     <?php endif; ?>
 
     <?php if (!empty($returnToUrl)): ?>
@@ -82,6 +87,13 @@ $hubUrl   = site_url('/dashboard/reinforce/drills') . $qs();
     <?php if (!$hasAccess): ?>
         <div class="cnm-reinforce-unentitled-card" id="cnm-drills-unentitled-card">
             <div class="cnm-unentitled-badge">REINFORCE PROGRAMME</div>
+            <div class="cnm-unentitled-actions" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px;">
+                <?php $rfTrial = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTrial['can_start_trial'])): ?>
+                    <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="reinforce_gate">Start 7-Day Free Trial</button>
+                <?php endif; ?>
+                <a href="<?php echo esc_url(home_url('/checkout?offer=reinforce_full')); ?>" class="cnm-upg-btn-primary">Upgrade to REINFORCE Pro &rarr;</a>
+                <a href="<?php echo esc_url(site_url('/dashboard/upgrade')); ?>" class="cnm-upg-btn-secondary">Compare All Plans</a>
+            </div>
             <h1 class="cnm-unentitled-title">Timed Drills &amp; Reassessment</h1>
             <p class="cnm-unentitled-desc">Timed drills and the mistake queue need an active REINFORCE entitlement.</p>
             <div class="cnm-unentitled-actions">
@@ -184,12 +196,12 @@ $hubUrl   = site_url('/dashboard/reinforce/drills') . $qs();
                 <form id="cnmDrillForm" onsubmit="return false;">
                     <?php foreach ($drill['questions'] as $i => $q): ?>
                         <fieldset class="cnm-drill-q" data-question-id="<?php echo (int) $q['id']; ?>">
-                            <legend><span class="cnm-drill-qno">Q<?php echo (int) ($i + 1); ?></span> <?php echo esc_html($q['question_text']); ?></legend>
+                            <legend><span class="cnm-drill-qno">Q<?php echo (int) ($i + 1); ?></span> <span data-no-i18n="1"><?php echo esc_html($q['question_text']); ?></span></legend>
                             <?php foreach ($q['choices'] as $c): ?>
                                 <label class="cnm-drill-choice">
                                     <input type="radio" name="q_<?php echo (int) $q['id']; ?>" value="<?php echo esc_attr($c['id']); ?>"
                                         <?php checked($q['selected_choice_id'] ?? null, $c['id']); ?>>
-                                    <span><strong><?php echo esc_html($c['id']); ?>.</strong> <?php echo esc_html($c['text']); ?></span>
+                                    <span><strong><?php echo esc_html($c['id']); ?>.</strong> <span data-no-i18n="1"><?php echo esc_html($c['text']); ?></span></span>
                                 </label>
                             <?php endforeach; ?>
                         </fieldset>
@@ -309,7 +321,7 @@ $hubUrl   = site_url('/dashboard/reinforce/drills') . $qs();
                         <div class="cnm-drill-result-item" data-question-id="<?php echo $rQid; ?>">
                             <div class="cnm-drill-result-row cnm-drill-<?php echo esc_attr($r['status']); ?>">
                                 <span class="cnm-drill-badge"><?php echo esc_html(strtoupper($r['status'])); ?></span>
-                                <span class="cnm-drill-result-text"><?php echo esc_html($r['question_text']); ?></span>
+                                <span class="cnm-drill-result-text" data-no-i18n="1"><?php echo esc_html($r['question_text']); ?></span>
                                 <span class="cnm-drill-marks"><?php echo (int) $r['marks'] > 0 ? '+' : ''; ?><?php echo (int) $r['marks']; ?></span>
                             </div>
                             <?php if ($rQid > 0 && $rLessonId > 0): ?>
@@ -734,14 +746,17 @@ $hubUrl   = site_url('/dashboard/reinforce/drills') . $qs();
                 var f = res.data.feedback;
                 var html = '<h3 class="cnm-drill-fb-title">Assisted feedback <span class="cnm-drill-badge cnm-drill-assisted">NOT COUNTED AS INDEPENDENT</span></h3>';
                 f.items.forEach(function (it, idx) {
-                    html += '<div class="cnm-drill-fb-item"><p class="cnm-drill-fb-q">' + esc(it.question_text) + '</p>';
+                    html += '<div class="cnm-drill-fb-item"><p class="cnm-drill-fb-q" data-no-i18n="1">' + esc(it.question_text) + '</p>';
                     html += '<p class="cnm-meta-text">Your answer: ' + esc(it.selected_choice_id || 'unanswered') + ' · Correct: <strong>' + esc(it.correct_choice_id) + '</strong></p>';
-                    if (it.explanation) html += '<p class="cnm-drill-fb-exp">' + esc(it.explanation) + '</p>';
+                    if (it.explanation) html += '<p class="cnm-drill-fb-exp" data-no-i18n="1">' + esc(it.explanation) + '</p>';
                     html += renderDnaTaggerHtml(it.question_id || it.id || 0, 'Q' + (idx + 1));
                     html += '</div>';
                 });
                 box.innerHTML = html;
                 box.classList.remove('cnm-drill-hidden');
+                if (typeof window.cnmRenderMath === 'function') {
+                    window.cnmRenderMath(box);
+                }
             });
         });
     }

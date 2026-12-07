@@ -156,7 +156,7 @@ $totalQ      = count($questions);
                              style="<?php echo $qIdx === 0 ? '' : 'display: none;'; ?>"
                              aria-labelledby="cnmQTitle_<?php echo (int)$q['id']; ?>">
                         
-                        <div class="cnm-rise-q-text" id="cnmQTitle_<?php echo (int)$q['id']; ?>">
+                        <div class="cnm-rise-q-text" id="cnmQTitle_<?php echo (int)$q['id']; ?>" data-no-i18n="1">
                             <?php echo esc_html($q['question_text']); ?>
                         </div>
 
@@ -172,7 +172,7 @@ $totalQ      = count($questions);
                                            value="<?php echo esc_attr($c['id']); ?>"
                                            <?php checked($isSelected, true); ?>>
                                     <span class="cnm-rise-choice-bullet"><?php echo esc_html(strtoupper($c['id'])); ?></span>
-                                    <span class="cnm-rise-choice-content"><?php echo esc_html($c['text']); ?></span>
+                                    <span class="cnm-rise-choice-content" data-no-i18n="1"><?php echo esc_html($c['text']); ?></span>
                                 </label>
                             <?php endforeach; ?>
                         </div>
@@ -683,7 +683,7 @@ $totalQ      = count($questions);
 
                 window.location.href = '/dashboard/rise/rehearsal/' + encodeURIComponent(uid) + '/results';
             } catch (err) {
-                alert('Submission error: ' + (err.message || 'Unknown error'));
+                if (window.CNMUI) window.CNMUI.toast('Submission error: ' + (err.message || 'Unknown error'), 'error');
                 confirmSubmitBtn.disabled = false;
                 confirmSubmitBtn.textContent = 'Confirm & Submit Exam';
             }

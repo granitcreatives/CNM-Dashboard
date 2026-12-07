@@ -2630,8 +2630,16 @@
                         'data-mentor-action': 'discuss',
                         style: 'min-height:38px; padding:6px 12px;'
                     }, 'Discuss');
-                    discussBtn.addEventListener('click', function () {
-                        var note = window.prompt('Enter your question or comment for your mentor about this proposal:', 'Could we adjust the scope of this task?');
+                    discussBtn.addEventListener('click', async function () {
+                        var note = window.CNMUI
+                            ? await window.CNMUI.prompt('Enter your question or comment for your mentor about this proposal:', {
+                                title: 'Discuss Proposal with Mentor',
+                                defaultValue: 'Could we adjust the scope of this task?',
+                                placeholder: 'Write your question or comment...',
+                                confirmText: 'Send Note',
+                                cancelText: 'Cancel'
+                            })
+                            : null;
                         if (!note) return;
                         submitMentorProposalDecision(ws, fb.id, fb.version || 1, pId, 'discuss', mp, note);
                     });

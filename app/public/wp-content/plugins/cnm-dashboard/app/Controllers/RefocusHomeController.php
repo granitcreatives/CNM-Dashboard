@@ -160,15 +160,22 @@ class RefocusHomeController
                 : false);
 
         if (!$hasRefocusAccess) {
-            return [
-                $targetStudentId,
-                new WP_REST_Response([
-                    'status'     => 'restricted',
-                    'error_code' => 'entitlement_required',
-                    'error'      => 'Active REFOCUS program entitlement is required to access REFOCUS Overview.',
-                ], 403),
-                $isParentViewer,
-            ];
+            $subtoolAccess = function_exists('cnm_evaluate_subtool_access')
+                ? cnm_evaluate_subtool_access($targetStudentId, 'refocus', 'refocus_home', false)
+                : ['allowed' => false];
+            if (!empty($subtoolAccess['allowed'])) {
+                $hasRefocusAccess = true;
+            } else {
+                return [
+                    $targetStudentId,
+                    new WP_REST_Response([
+                        'status'     => 'restricted',
+                        'error_code' => $subtoolAccess['error_code'] ?? 'entitlement_required',
+                        'error'      => 'Active REFOCUS program entitlement is required to access REFOCUS Overview.',
+                    ], 403),
+                    $isParentViewer,
+                ];
+            }
         }
 
         return [$targetStudentId, null, $isParentViewer];
@@ -359,10 +366,15 @@ class RefocusHomeController
      */
     protected function renderHomeTemplate(array $homeModel): void
     {
+        $eval = function_exists('cnm_evaluate_subtool_access') ? cnm_evaluate_subtool_access((int) ($homeModel['student']['id'] ?? 0), 'refocus', 'refocus_home', false) : [];
+        $isTrialExpiredReadonly = (($eval['tier'] ?? '') === 'trial_expired_readonly');
+
         $templateData = [
-            'home'          => $homeModel,
-            'rest_home_url' => esc_url_raw(rest_url('cnm-dashboard/v1/refocus/home')),
-            'rest_nonce'    => wp_create_nonce('wp_rest'),
+            'home'                      => $homeModel,
+            'is_trial_expired_readonly' => $isTrialExpiredReadonly,
+            'can_edit'                  => $isTrialExpiredReadonly ? false : ($homeModel['can_edit'] ?? true),
+            'rest_home_url'             => esc_url_raw(rest_url('cnm-dashboard/v1/refocus/home')),
+            'rest_nonce'                => wp_create_nonce('wp_rest'),
         ];
 
         if ($this->view !== null) {
@@ -428,6 +440,33 @@ class RefocusHomeController
                 'Unauthorized Access',
                 ['response' => $statusCode]
             );
+        }
+
+        // Blueprint is strictly Pro-only
+        $hasProAccess = user_can($targetStudentId, 'manage_options')
+            || current_user_can('manage_options')
+            || ($this->auth !== null && $this->auth->hasStudentProductAccess($targetStudentId, 'refocus'));
+        if (!$hasProAccess) {
+            status_header(403);
+            nocache_headers();
+            $stuUser = get_userdata($targetStudentId);
+            $stuName = ($stuUser && !empty($stuUser->display_name)) ? (string) $stuUser->display_name : 'Student';
+            $restrictedModel = [
+                'status'        => 'restricted',
+                'can_edit'      => false,
+                'error_code'    => 'entitlement_required',
+                'error_message' => 'The 90-Day Blueprint requires an active REFOCUS Pro entitlement.',
+                'student'       => [
+                    'id'             => $targetStudentId,
+                    'display_name'   => $stuName,
+                    'initials'       => $this->computeDisplayInitials($stuName),
+                    'is_parent_view' => $isParentViewer,
+                ],
+                'navigation'    => $this->service->buildProgramNavigation($targetStudentId, $isParentViewer, 'blueprint'),
+                'blueprint'     => null,
+            ];
+            $this->renderBlueprintTemplate($restrictedModel);
+            return;
         }
 
         $stuUser = get_userdata($targetStudentId);

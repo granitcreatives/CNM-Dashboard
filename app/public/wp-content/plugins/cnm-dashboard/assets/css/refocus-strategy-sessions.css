@@ -1525,3 +1525,69 @@ body.cnm-refocus-theme {
         width: 100%;
     }
 }
+
+
+/* ==========================================================================
+   Daylight Light Mode Overrides (REFOCUS Strategy Sessions — WCAG AA >= 4.5:1)
+   ========================================================================== */
+html[data-cnm-theme="light"] .cnm-refocus-theme {
+    --rh-bg: #F3F6FB;
+    --rh-rail-bg: #FFFFFF;
+    --rh-card: #FFFFFF;
+    --rh-card-elev: #F8FAFC;
+    --rh-inset: #F1F5F9;
+    --rh-border: #CBD5E1;
+    --rh-border-strong: #94A3B8;
+    --rh-text: #0F172A;
+    --rh-muted: #334155;
+    --rh-subtle: #475569;
+    --rh-gold: #8A5200;
+    --rh-gold-hover: #734400;
+    --rh-gold-text: #8A5200;
+    --rh-gold-soft: rgba(138, 82, 0, 0.10);
+    --rh-gold-border: rgba(138, 82, 0, 0.36);
+    --rh-gold-ink: #17120A;
+}
+
+html[data-cnm-theme="light"] .cnm-ss-badge,
+html[data-cnm-theme="light"] .cnm-ss-btn-secondary,
+html[data-cnm-theme="light"] .cnm-ss-caption-banner,
+html[data-cnm-theme="light"] .cnm-ss-card,
+html[data-cnm-theme="light"] .cnm-ss-cat-pill,
+html[data-cnm-theme="light"] .cnm-ss-chapter-btn,
+html[data-cnm-theme="light"] .cnm-ss-comparison-col,
+html[data-cnm-theme="light"] .cnm-ss-context-drawer,
+html[data-cnm-theme="light"] .cnm-ss-ctrl-btn,
+html[data-cnm-theme="light"] .cnm-ss-ctrl-select,
+html[data-cnm-theme="light"] .cnm-ss-hamburger-btn,
+html[data-cnm-theme="light"] .cnm-ss-honesty-footer,
+html[data-cnm-theme="light"] .cnm-ss-method-action-box,
+html[data-cnm-theme="light"] .cnm-ss-method-card,
+html[data-cnm-theme="light"] .cnm-ss-modal,
+html[data-cnm-theme="light"] .cnm-ss-outcome-btn,
+html[data-cnm-theme="light"] .cnm-ss-player-column,
+html[data-cnm-theme="light"] .cnm-ss-relevant-card,
+html[data-cnm-theme="light"] .cnm-ss-segment,
+html[data-cnm-theme="light"] .cnm-ss-session-card,
+html[data-cnm-theme="light"] .cnm-ss-starting-point-card,
+html[data-cnm-theme="light"] .cnm-ss-state-card,
+html[data-cnm-theme="light"] .cnm-ss-subtab {
+    background: #FFFFFF !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-ss-badge-green {
+    background: #ECFDF5 !important;
+    border-color: #6EE7B7 !important;
+    color: #065F46 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-ss-input,
+html[data-cnm-theme="light"] .cnm-ss-search-input,
+html[data-cnm-theme="light"] .cnm-ss-select,
+html[data-cnm-theme="light"] .cnm-ss-textarea {
+    background: #FFFFFF !important;
+    border-color: #94A3B8 !important;
+    color: #0F172A !important;
+}

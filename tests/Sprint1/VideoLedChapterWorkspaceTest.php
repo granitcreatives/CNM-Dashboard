@@ -142,6 +142,7 @@ $courseId = $courseRepo->createCourse([
     'slug'                      => 'fluid-mechanics-ws-' . $uidSuffix,
     'product_code'              => 'reconnect',
     'status'                    => 'published',
+    'is_test_fixture'           => 1,
     'completion_threshold_pct'  => 80,
     'created_by'                => $adminId,
 ]);

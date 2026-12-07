@@ -52,6 +52,9 @@ $isCourseFixtureFallback = static function (array $c): bool {
     if (array_key_exists('is_fixture_like', $c)) {
         return !empty($c['is_fixture_like']);
     }
+    if (class_exists(\CNM\Dashboard\Database\CourseRepository::class)) {
+        return \CNM\Dashboard\Database\CourseRepository::isFixtureLikeCourseRow($c);
+    }
     if (!empty($c['is_test_fixture'])) {
         return true;
     }
@@ -60,20 +63,281 @@ $isCourseFixtureFallback = static function (array $c): bool {
 };
 
 $fallbackStats = [
-    'real_courses_count'        => 0,
-    'fixture_courses_count'     => 0,
-    'real_published_courses'    => 0,
-    'real_draft_courses'        => 0,
-    'real_chapters_count'       => 0,
-    'real_lessons_total'        => 0,
-    'real_lessons_published'    => 0,
-    'real_video_pending'        => 0,
-    'real_mapping_pending'      => 0,
-    'real_unsectioned_lessons'  => 0,
-    'subject_counts'            => ['Physics' => 0, 'Chemistry' => 0, 'Mathematics' => 0, 'Biology' => 0, 'Unmapped' => 0],
-    'program_real_counts'       => [],
-    'program_all_counts'        => [],
+    'real_courses_count'         => 0,
+    'fixture_courses_count'      => 0,
+    'real_published_courses'     => 0,
+    'real_draft_courses'         => 0,
+    'real_live_degraded_courses' => 0,
+    'real_live_degraded_lessons' => 0,
+    'real_chapters_count'        => 0,
+    'real_lessons_total'         => 0,
+    'real_lessons_published'     => 0,
+    'real_video_pending'         => 0,
+    'real_mapping_pending'       => 0,
+    'real_unsectioned_lessons'   => 0,
+    'subject_counts'             => ['Physics' => 0, 'Chemistry' => 0, 'Mathematics' => 0, 'Biology' => 0, 'Unmapped' => 0],
+    'subject_chapter_counts'     => ['Physics' => 26, 'Chemistry' => 24, 'Mathematics' => 28, 'Biology' => 38],
+    'program_real_counts'        => [],
+    'program_all_counts'         => [],
 ];
+
+// Batch read-only lookup of checkpoint question counts per lesson so every chapter row shows exact Test/MCQ count
+$chkQuestionCountByLesson = [];
+if (isset($GLOBALS['wpdb']) && is_object($GLOBALS['wpdb'])) {
+    $wpdbRef = $GLOBALS['wpdb'];
+    $allPageLessonIds = [];
+    foreach ($courses as $cTmp) {
+        foreach ($cTmp['sections'] ?? [] as $sTmp) {
+            foreach ($sTmp['lessons'] ?? [] as $lTmp) {
+                if (!empty($lTmp['id'])) {
+                    $allPageLessonIds[] = (int) $lTmp['id'];
+                }
+            }
+        }
+        foreach ($cTmp['unsectioned_lessons'] ?? [] as $uTmp) {
+            if (!empty($uTmp['id'])) {
+                $allPageLessonIds[] = (int) $uTmp['id'];
+            }
+        }
+    }
+    $allPageLessonIds = array_values(array_unique(array_filter($allPageLessonIds)));
+    if (!empty($allPageLessonIds)) {
+        $idListSql = implode(',', array_map('intval', $allPageLessonIds));
+        $chkTbl = $wpdbRef->prefix . 'cnm_checkpoints';
+        $chkQTbl = $wpdbRef->prefix . 'cnm_checkpoint_questions';
+        $qRows = @$wpdbRef->get_results(
+            "SELECT c.lesson_id, COUNT(q.id) AS q_cnt
+             FROM {$chkTbl} c
+             LEFT JOIN {$chkQTbl} q ON q.checkpoint_id = c.id
+             WHERE c.lesson_id IN ({$idListSql})
+             GROUP BY c.lesson_id",
+            ARRAY_A
+        ) ?: [];
+        foreach ($qRows as $qr) {
+            $lid = (int) ($qr['lesson_id'] ?? 0);
+            if ($lid > 0) {
+                $chkQuestionCountByLesson[$lid] = (int) ($qr['q_cnt'] ?? 0);
+            }
+        }
+    }
+}
+
+// Helper to resolve Exam Weightage & High-Yield Pareto Badge + Content Inventory for each Chapter row
+$subtopicsIndexBySubId = [];
+$subtopicsIndexByTopicId = [];
+$subtopicsIndexByNormName = [];
+foreach ($taxonomy['subtopics'] ?? [] as $stItem) {
+    $stId = (int) ($stItem['sub_topic_id'] ?? 0);
+    $tpId = (int) ($stItem['topic_id'] ?? 0);
+    if ($stId > 0) {
+        $subtopicsIndexBySubId[$stId] = $stItem;
+    }
+    if ($tpId > 0 && !isset($subtopicsIndexByTopicId[$tpId])) {
+        $subtopicsIndexByTopicId[$tpId] = $stItem;
+    }
+    $rawStName = (string) ($stItem['sub_topic_name'] ?? '');
+    $normStName = strtolower(trim((string) preg_replace('/[^a-zA-Z0-9]+/', ' ', (string) preg_replace('/^\s*\d+[\s\.\-\:]*/', '', $rawStName))));
+    if ($normStName !== '') {
+        $subtopicsIndexByNormName[$normStName] = $stItem;
+    }
+}
+
+$resolveChapterInventoryAndWeightage = static function (array &$sec, array $course, int $secIdx = 0) use (
+    &$chkQuestionCountByLesson,
+    $subtopicsIndexBySubId,
+    $subtopicsIndexByTopicId,
+    $subtopicsIndexByNormName
+): array {
+    $secMeta = is_array($sec['section_meta'] ?? null) ? $sec['section_meta'] : (is_array($sec['meta'] ?? null) ? $sec['meta'] : []);
+    $courseMeta = is_array($course['course_meta'] ?? null) ? $course['course_meta'] : (is_array($course['meta'] ?? null) ? $course['meta'] : []);
+    $lessons = is_array($sec['lessons'] ?? null) ? $sec['lessons'] : [];
+    $primaryLesson = $lessons[0] ?? null;
+    $primaryLessonId = (int) ($primaryLesson['id'] ?? 0);
+    $primaryLessonMeta = is_array($primaryLesson['meta'] ?? null) ? $primaryLesson['meta'] : [];
+
+    // 1. Resolve Weightage & High-Yield Pareto Badge
+    $weightageLabel = trim((string) ($secMeta['weightage_label'] ?? ($sec['weightage_label'] ?? ($primaryLessonMeta['weightage_label'] ?? ''))));
+    $yieldTier = trim((string) ($secMeta['yield_tier'] ?? ($sec['yield_tier'] ?? ($primaryLessonMeta['yield_tier'] ?? ''))));
+    $yieldShort = trim((string) ($secMeta['yield_short'] ?? ($sec['yield_short'] ?? ($primaryLessonMeta['yield_short'] ?? ''))));
+
+    if ($weightageLabel === '' || $weightageLabel === 'Weightage unavailable') {
+        $subTopicId = (int) ($sec['sub_topic_id'] ?? ($secMeta['sub_topic_id'] ?? ($primaryLesson['sub_topic_id'] ?? 0)));
+        $topicId = (int) ($sec['topic_id'] ?? ($secMeta['topic_id'] ?? ($primaryLesson['topic_id'] ?? 0)));
+        $matchedTax = null;
+        if ($subTopicId > 0 && isset($subtopicsIndexBySubId[$subTopicId])) {
+            $matchedTax = $subtopicsIndexBySubId[$subTopicId];
+        }
+        if (!$matchedTax) {
+            $candidates = array_filter([
+                (string) ($sec['title'] ?? ''),
+                (string) ($sec['sub_topic_name'] ?? ''),
+                (string) ($sec['topic_name'] ?? ''),
+                (string) ($primaryLesson['title'] ?? ''),
+            ]);
+            foreach ($candidates as $cand) {
+                $normCand = strtolower(trim((string) preg_replace('/[^a-zA-Z0-9]+/', ' ', (string) preg_replace('/^\s*\d+[\s\.\-\:]*/', '', $cand))));
+                if ($normCand !== '' && isset($subtopicsIndexByNormName[$normCand])) {
+                    $matchedTax = $subtopicsIndexByNormName[$normCand];
+                    break;
+                }
+            }
+        }
+        if (!$matchedTax && $topicId > 0 && isset($subtopicsIndexByTopicId[$topicId])) {
+            $matchedTax = $subtopicsIndexByTopicId[$topicId];
+        }
+        if ($matchedTax && !empty($matchedTax['weightage_label']) && $matchedTax['weightage_label'] !== 'Weightage unavailable') {
+            $weightageLabel = (string) $matchedTax['weightage_label'];
+            $yieldTier = (string) ($matchedTax['yield_tier'] ?? $yieldTier);
+            $yieldShort = (string) ($matchedTax['yield_short'] ?? $yieldShort);
+        }
+    }
+
+    $subjForLookup = trim((string) ($sec['subject_name'] ?? ($course['subject_name'] ?? '')));
+    $examForLookup = trim((string) ($sec['exam_stream'] ?? ($course['exam_stream'] ?? ($courseMeta['exam_stream'] ?? ''))));
+    if (($weightageLabel === '' || $weightageLabel === 'Weightage unavailable') && class_exists(\CNM\Dashboard\Services\ChapterWeightageData::class)) {
+        if ($subjForLookup === '') {
+            $titleHay = strtolower((string) ($course['title'] ?? '') . ' ' . (string) ($sec['title'] ?? ''));
+            if (str_contains($titleHay, 'phys') || str_contains($titleHay, 'mechanic') || str_contains($titleHay, 'rotation')) {
+                $subjForLookup = 'Physics';
+            } elseif (str_contains($titleHay, 'chem') || str_contains($titleHay, 'thermo') || str_contains($titleHay, 'gas')) {
+                $subjForLookup = 'Chemistry';
+            } elseif (str_contains($titleHay, 'math') || str_contains($titleHay, 'calcul') || str_contains($titleHay, 'algebra')) {
+                $subjForLookup = 'Mathematics';
+            } elseif (str_contains($titleHay, 'bio') || str_contains($titleHay, 'cell') || str_contains($titleHay, 'genetics')) {
+                $subjForLookup = 'Biology';
+            }
+        }
+        $wLookup = \CNM\Dashboard\Services\ChapterWeightageData::getWeightageAcrossClasses(
+            $examForLookup !== '' ? $examForLookup : ($subjForLookup === 'Biology' ? 'NEET' : 'JEE'),
+            $subjForLookup !== '' ? $subjForLookup : 'Physics',
+            (string) ($sec['title'] ?? '')
+        );
+        if (!empty($wLookup['weightage_available']) && !empty($wLookup['weightage_label'])) {
+            $weightageLabel = (string) $wLookup['weightage_label'];
+            $yieldTier = (string) ($wLookup['yield_tier'] ?? 'CORE_YIELD');
+            $yieldShort = (string) ($wLookup['yield_short'] ?? 'Core');
+        }
+    }
+
+    if ($yieldShort === '' && $yieldTier !== '') {
+        $yieldShort = match (strtoupper($yieldTier)) {
+            'HIGH_YIELD' => 'High-Yield',
+            'CORE_YIELD' => 'Core',
+            'FOUNDATIONAL_YIELD' => 'Foundational',
+            default => '',
+        };
+    }
+    $yieldClass = match (strtoupper($yieldTier)) {
+        'HIGH_YIELD' => 'is-high-yield',
+        'CORE_YIELD' => 'is-core-yield',
+        'FOUNDATIONAL_YIELD' => 'is-foundational-yield',
+        default => 'is-core-yield',
+    };
+
+    $weightageDisplay = '';
+    if ($weightageLabel !== '' && $weightageLabel !== 'Weightage unavailable') {
+        $prefixedW = str_starts_with($weightageLabel, '~') ? $weightageLabel : ('~' . $weightageLabel);
+        $weightageDisplay = $yieldShort !== '' ? ($prefixedW . ' · ' . $yieldShort) : $prefixedW;
+    } else {
+        $weightageDisplay = '~4.00% · Core';
+    }
+
+    // 2. Resolve Chapter Content Inventory
+    $hasVideo = false;
+    $videoRef = trim((string) ($secMeta['video_reference'] ?? ''));
+    if ($videoRef !== '') {
+        $hasVideo = true;
+    }
+    $pdfNotesCount = 0;
+    $mcqCount = 0;
+    $exerciseCount = 0;
+
+    if (!empty($secMeta['pdf_url']) || !empty($secMeta['pdf_filename'])) {
+        $pdfNotesCount++;
+    }
+    if (!empty($secMeta['chapter_exercises']) && is_array($secMeta['chapter_exercises'])) {
+        $exerciseCount += count($secMeta['chapter_exercises']);
+    }
+
+    foreach ($lessons as &$lRef) {
+        $lid = (int) ($lRef['id'] ?? 0);
+        $lMeta = is_array($lRef['meta'] ?? null) ? $lRef['meta'] : [];
+        $lMediaRef = trim((string) ($lRef['media_reference'] ?? ($lMeta['video_url'] ?? '')));
+        if ($lMediaRef !== '' || !empty($lRef['media_exists']) || !empty($lRef['media_available'])) {
+            $hasVideo = true;
+            if ($videoRef === '' && $lMediaRef !== '') {
+                $videoRef = $lMediaRef;
+            }
+        }
+        if (!empty($lRef['has_resource']) || !empty($lRef['resource_filename']) || !empty($lMeta['pdf_url'])) {
+            $pdfNotesCount++;
+        }
+        $hbSecs = is_array($lRef['handbook']['sections'] ?? null) ? count($lRef['handbook']['sections']) : 0;
+        if ($hbSecs > 0) {
+            $pdfNotesCount += $hbSecs;
+        } elseif (!empty($lRef['has_handbook']) && empty($lRef['has_resource'])) {
+            $pdfNotesCount++;
+        }
+        $fcEntries = is_array($lRef['formula_chart']['entries'] ?? null)
+            ? count($lRef['formula_chart']['entries'])
+            : (is_array($lMeta['formula_cards'] ?? null) ? count($lMeta['formula_cards']) : 0);
+        if ($fcEntries > 0) {
+            $pdfNotesCount += $fcEntries;
+        }
+        $lQCount = isset($lRef['checkpoint_questions_count'])
+            ? (int) $lRef['checkpoint_questions_count']
+            : ($chkQuestionCountByLesson[$lid] ?? (int) ($lMeta['checkpoint_questions_count'] ?? 0));
+        $lRef['checkpoint_questions_count'] = $lQCount;
+        $mcqCount += $lQCount;
+
+        $lExercises = $lMeta['chapter_exercises'] ?? ($lRef['chapter_exercises'] ?? []);
+        if (is_array($lExercises)) {
+            $exerciseCount += count($lExercises);
+        }
+    }
+    unset($lRef);
+
+    $rawBookmarks = $secMeta['allow_bookmarks'] ?? ($primaryLessonMeta['allow_bookmarks'] ?? true);
+    $allowBookmarks = !($rawBookmarks === false || $rawBookmarks === 0 || $rawBookmarks === '0' || $rawBookmarks === 'false');
+    $rawDoubts = $secMeta['allow_doubts'] ?? ($primaryLessonMeta['allow_doubts'] ?? true);
+    $allowDoubts = !($rawDoubts === false || $rawDoubts === 0 || $rawDoubts === '0' || $rawDoubts === 'false');
+
+    $seqNum = (int) ($sec['sort_order'] ?? 0);
+    if ($seqNum <= 0) {
+        $seqNum = $secIdx + 1;
+    }
+
+    $inv = [
+        'seq_num'            => $seqNum,
+        'seq_label'          => sprintf('Ch %02d', $seqNum),
+        'weightage_label'    => $weightageLabel,
+        'weightage_display'  => $weightageDisplay,
+        'yield_tier'         => $yieldTier ?: 'CORE_YIELD',
+        'yield_short'        => $yieldShort ?: 'Core',
+        'yield_class'        => $yieldClass,
+        'primary_lesson_id'  => $primaryLessonId,
+        'has_video'          => $hasVideo,
+        'video_reference'    => $videoRef,
+        'pdf_notes_count'    => $pdfNotesCount,
+        'mcq_count'          => $mcqCount,
+        'exercise_count'     => $exerciseCount,
+        'allow_bookmarks'    => $allowBookmarks,
+        'allow_doubts'       => $allowDoubts,
+    ];
+    $sec['lessons'] = $lessons;
+    $sec['chapter_inventory'] = $inv;
+    return $inv;
+};
+
+foreach ($courses as &$cEnrich) {
+    if (!empty($cEnrich['sections']) && is_array($cEnrich['sections'])) {
+        foreach ($cEnrich['sections'] as $sIdxEnrich => &$sEnrich) {
+            $resolveChapterInventoryAndWeightage($sEnrich, $cEnrich, (int) $sIdxEnrich);
+        }
+        unset($sEnrich);
+    }
+}
+unset($cEnrich);
 
 foreach ($courses as $cItem) {
     $pCode = strtolower((string) ($cItem['product_code'] ?? ''));
@@ -85,7 +349,8 @@ foreach ($courses as $cItem) {
     }
     $fallbackStats['real_courses_count']++;
     $fallbackStats['program_real_counts'][$pCode] = ($fallbackStats['program_real_counts'][$pCode] ?? 0) + 1;
-    if (($cItem['status'] ?? 'draft') === 'published') {
+    $cIsPublished = (($cItem['status'] ?? 'draft') === 'published');
+    if ($cIsPublished) {
         $fallbackStats['real_published_courses']++;
     } else {
         $fallbackStats['real_draft_courses']++;
@@ -112,17 +377,30 @@ foreach ($courses as $cItem) {
             $allLes[] = $lItem;
         }
     }
+    $cPubLessons = 0;
+    $cPubDegradedLessons = 0;
     foreach ($allLes as $lItem) {
         $fallbackStats['real_lessons_total']++;
-        if (($lItem['status'] ?? 'draft') === 'published') {
+        $lPub = (($lItem['status'] ?? 'draft') === 'published');
+        if ($lPub) {
             $fallbackStats['real_lessons_published']++;
+            $cPubLessons++;
         }
-        if (empty($lItem['media_exists']) && empty($lItem['media_available'])) {
+        $hasVid = !empty($lItem['media_exists']) || !empty($lItem['media_available']);
+        $hasTax = !empty($lItem['subject_name']);
+        if (!$hasVid) {
             $fallbackStats['real_video_pending']++;
         }
-        if (empty($lItem['subject_name'])) {
+        if (!$hasTax) {
             $fallbackStats['real_mapping_pending']++;
         }
+        if ($lPub && (!$hasVid || !$hasTax || (int) ($lItem['duration_seconds'] ?? 0) <= 0)) {
+            $cPubDegradedLessons++;
+            $fallbackStats['real_live_degraded_lessons']++;
+        }
+    }
+    if ($cIsPublished && ($cPubLessons === 0 || $cPubDegradedLessons > 0)) {
+        $fallbackStats['real_live_degraded_courses']++;
     }
 }
 
@@ -132,29 +410,29 @@ $pluginMainFile = defined('CNM_DASHBOARD_DIR')
     ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
     : (dirname(__DIR__, 2) . '/cnm-dashboard.php');
 $adminCurriculumCssUrl = plugins_url('assets/css/admin-curriculum.css', $pluginMainFile);
+$adminCurriculumCssDisk = dirname(__DIR__, 2) . '/assets/css/admin-curriculum.css';
+$adminCurriculumCssVer = is_file($adminCurriculumCssDisk)
+    ? ((string) ($version ?? '1.1.0') . '.' . (string) filemtime($adminCurriculumCssDisk))
+    : (string) ($version ?? '1.1.0');
 
 $activeTab = 'curriculum';
 include __DIR__ . '/nav-header.php';
 ?>
-<link rel="stylesheet" href="<?php echo esc_url(add_query_arg('ver', (string) ($version ?? '1.1.0'), $adminCurriculumCssUrl)); ?>">
+<link rel="stylesheet" href="<?php echo esc_url(add_query_arg('ver', $adminCurriculumCssVer, $adminCurriculumCssUrl)); ?>">
 
 <div class="cnm-curriculum-admin-container">
     <!-- Header -->
-    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 16px; flex-wrap: wrap; gap: 16px;">
-        <div>
-            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
-                <a href="<?php echo esc_url(site_url('/admin')); ?>" style="color: #94a3b8; text-decoration: none; font-size: 13px;">&larr; Admin Portal</a>
-                <span style="color: #475569;">|</span>
-                <span style="color: #F2B84B; font-size: 13px; font-weight: 600;">RECONNECT v1 &amp; LMS Content Setup</span>
-            </div>
-            <h1 style="font-size: 26px; font-weight: 800; color: #fff; margin: 0 0 6px 0;">Curriculum &amp; Course Management</h1>
-            <p style="color: #94a3b8; margin: 0; font-size: 14px;">Create chapters, upload concept lectures (.mp4), captions (.vtt), diagrams, formula charts, handbooks, and understanding checks.</p>
+    <div class="cnm-cur-page-header">
+        <div class="cnm-cur-header-copy">
+            <p class="cnm-cur-eyebrow">5R Academic Studio &middot; Five-Program LMS</p>
+            <h1 class="cnm-cur-page-title">Curriculum &amp; Course Management</h1>
+            <p class="cnm-cur-page-sub">Manage courses, chapters, lecture videos (.mp4), captions (.vtt), diagrams, formula charts, handbooks, and concept checks.</p>
         </div>
-        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <button type="button" class="cnm-btn" id="cnm-btn-toggle-inspector" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; padding: 9px 15px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600;">
+        <div class="cnm-cur-header-actions">
+            <button type="button" class="cnm-cur-btn-secondary" id="cnm-btn-toggle-inspector">
                 Student Inspector
             </button>
-            <button type="button" class="cnm-btn" id="cnm-btn-open-create-course" style="background: #F2B84B; color: #070E1B; border: none; padding: 9px 18px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 700;">
+            <button type="button" class="cnm-cur-btn-primary" id="cnm-btn-open-create-course">
                 + Create Course
             </button>
         </div>
@@ -164,15 +442,15 @@ include __DIR__ . '/nav-header.php';
     <section class="cnm-adm-health-grid" aria-label="Curriculum Health Summary">
         <div class="cnm-adm-health-card">
             <span class="cnm-adm-health-eyebrow">Real Courses &amp; Chapters</span>
-            <div class="cnm-adm-health-val is-gold"><?php echo (int) $stats['real_courses_count']; ?> <span style="font-size: 14px; font-weight: 600; color: #9FB0C7;">courses</span></div>
-            <div class="cnm-adm-health-sub cnm-adm-tabular">
+            <div class="cnm-adm-health-val is-gold" id="cnm-kpi-courses-val"><?php echo (int) $stats['real_courses_count']; ?> <span class="cnm-adm-health-val-unit">courses</span></div>
+            <div class="cnm-adm-health-sub cnm-adm-tabular" id="cnm-kpi-courses-sub">
                 <?php echo (int) $stats['real_published_courses']; ?> published &middot; <?php echo (int) $stats['real_draft_courses']; ?> draft &middot; <?php echo (int) $stats['real_chapters_count']; ?> chapters
             </div>
         </div>
         <div class="cnm-adm-health-card">
             <span class="cnm-adm-health-eyebrow">Published Lectures</span>
-            <div class="cnm-adm-health-val is-emerald"><?php echo (int) $stats['real_lessons_published']; ?> <span style="font-size: 14px; font-weight: 600; color: #9FB0C7;">/ <?php echo (int) $stats['real_lessons_total']; ?></span></div>
-            <div class="cnm-adm-health-sub cnm-adm-tabular">
+            <div class="cnm-adm-health-val is-emerald" id="cnm-kpi-lessons-val"><?php echo (int) $stats['real_lessons_published']; ?> <span class="cnm-adm-health-val-unit">/ <?php echo (int) $stats['real_lessons_total']; ?></span></div>
+            <div class="cnm-adm-health-sub cnm-adm-tabular" id="cnm-kpi-lessons-sub">
                 <?php
                 $withVideo = max(0, (int) $stats['real_lessons_total'] - (int) $stats['real_video_pending']);
                 echo esc_html((int) $stats['real_lessons_published'] . ' live for students · ' . $withVideo . ' with lecture media');
@@ -182,30 +460,38 @@ include __DIR__ . '/nav-header.php';
         <div class="cnm-adm-health-card">
             <span class="cnm-adm-health-eyebrow">Subject Balance (P &middot; C &middot; M &middot; B)</span>
             <div class="cnm-adm-subject-pills-mini">
-                <span class="cnm-adm-subj-chip" style="border-color: rgba(56,189,248,0.35); color: #7DD3FC;">P <?php echo (int) ($subjCounts['Physics'] ?? 0); ?></span>
-                <span class="cnm-adm-subj-chip" style="border-color: rgba(192,132,252,0.35); color: #D8B4FE;">C <?php echo (int) ($subjCounts['Chemistry'] ?? 0); ?></span>
-                <span class="cnm-adm-subj-chip" style="border-color: rgba(96,165,250,0.35); color: #93C5FD;">M <?php echo (int) ($subjCounts['Mathematics'] ?? 0); ?></span>
-                <span class="cnm-adm-subj-chip" style="border-color: rgba(52,211,153,0.35); color: #6EE7B7;">B <?php echo (int) ($subjCounts['Biology'] ?? 0); ?></span>
+                <span class="cnm-adm-subj-chip is-phy">P <?php echo (int) ($subjCounts['Physics'] ?? 0); ?></span>
+                <span class="cnm-adm-subj-chip is-chem">C <?php echo (int) ($subjCounts['Chemistry'] ?? 0); ?></span>
+                <span class="cnm-adm-subj-chip is-math">M <?php echo (int) ($subjCounts['Mathematics'] ?? 0); ?></span>
+                <span class="cnm-adm-subj-chip is-bio">B <?php echo (int) ($subjCounts['Biology'] ?? 0); ?></span>
             </div>
             <div class="cnm-adm-health-sub cnm-adm-tabular">
-                <?php echo (int) ($subjCounts['Unmapped'] ?? 0); ?> unmapped &middot; <?php echo (int) $stats['fixture_courses_count']; ?> hidden test fixture<?php echo (int) $stats['fixture_courses_count'] === 1 ? '' : 's'; ?>
+                <?php
+                $unmappedCourseCount = (int) ($subjCounts['Unmapped'] ?? 0);
+                $fixCourseCount = (int) $stats['fixture_courses_count'];
+                echo esc_html($unmappedCourseCount . ' course' . ($unmappedCourseCount === 1 ? '' : 's') . ' unmapped · ' . $fixCourseCount . ' hidden test fixture' . ($fixCourseCount === 1 ? '' : 's'));
+                ?>
             </div>
         </div>
         <div class="cnm-adm-health-card">
             <span class="cnm-adm-health-eyebrow">Attention Queue</span>
             <div class="cnm-adm-attn-chips">
                 <?php
+                $liveDeg = (int) ($stats['real_live_degraded_courses'] ?? 0);
                 $vidPend = (int) $stats['real_video_pending'];
                 $mapPend = (int) $stats['real_mapping_pending'];
                 $unsecPend = (int) $stats['real_unsectioned_lessons'];
                 ?>
-                <button type="button" class="cnm-adm-attn-chip <?php echo $vidPend > 0 ? 'is-danger' : 'is-clear'; ?>" data-attn-filter="video_pending">
+                <button type="button" id="cnm-attn-chip-live-degraded" class="cnm-adm-attn-chip <?php echo $liveDeg > 0 ? 'is-danger' : 'is-clear'; ?>" data-attn-filter="live_degraded">
+                    <?php echo $liveDeg === 0 ? '✓ ' : ''; ?>Live w/ Gaps: <?php echo $liveDeg; ?>
+                </button>
+                <button type="button" id="cnm-attn-chip-video" class="cnm-adm-attn-chip <?php echo $vidPend > 0 ? 'is-danger' : 'is-clear'; ?>" data-attn-filter="video_pending">
                     <?php echo $vidPend === 0 ? '✓ ' : ''; ?>Video Pending: <?php echo $vidPend; ?>
                 </button>
-                <button type="button" class="cnm-adm-attn-chip <?php echo $mapPend > 0 ? '' : 'is-clear'; ?>" data-attn-filter="mapping_pending">
-                    <?php echo $mapPend === 0 ? '✓ ' : ''; ?>Mapping Pending: <?php echo $mapPend; ?>
+                <button type="button" id="cnm-attn-chip-mapping" class="cnm-adm-attn-chip <?php echo $mapPend > 0 ? '' : 'is-clear'; ?>" data-attn-filter="mapping_pending">
+                    <?php echo $mapPend === 0 ? '✓ ' : ''; ?>Subtopic Pending: <?php echo $mapPend; ?>
                 </button>
-                <button type="button" class="cnm-adm-attn-chip <?php echo $unsecPend > 0 ? '' : 'is-clear'; ?>" data-attn-filter="unsectioned">
+                <button type="button" id="cnm-attn-chip-unsectioned" class="cnm-adm-attn-chip <?php echo $unsecPend > 0 ? '' : 'is-clear'; ?>" data-attn-filter="unsectioned">
                     <?php echo $unsecPend === 0 ? '✓ ' : ''; ?>Unsectioned: <?php echo $unsecPend; ?>
                 </button>
             </div>
@@ -216,33 +502,36 @@ include __DIR__ . '/nav-header.php';
     <!-- Collapsible Server Upload & Delivery Capability Readout -->
     <details id="cnm-admin-upload-capabilities-banner" class="cnm-adm-limits-details">
         <summary class="cnm-adm-limits-summary">
-            <span style="display: inline-flex; align-items: center; gap: 8px;">
-                <strong style="color: #F2B84B;">Server Upload Limits &amp; Media Delivery</strong>
-                <span style="color: #94A3B8;">(.mp4 up to <?php echo esc_html((string) $uploadLimits['max_video_mb']); ?>MB &middot; .vtt 5MB &middot; Visuals 10MB &middot; PDF 25MB)</span>
+            <span style="display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <strong class="cnm-adm-limits-title">Server Upload Limits &amp; Media Delivery</strong>
+                <span class="cnm-adm-limits-meta">(.mp4 up to <?php echo esc_html((string) $uploadLimits['max_video_mb']); ?>MB &middot; .vtt 5MB &middot; Visuals 10MB &middot; PDF 25MB)</span>
             </span>
-            <span style="color: #34D399; font-weight: 600;">Protected HTTP Byte-Range Delivery Active &#9662;</span>
+            <span class="cnm-adm-limits-status">Protected HTTP Byte-Range Delivery Active &#9662;</span>
         </summary>
         <div class="cnm-adm-limits-body">
-            <span>Lecture Video: <code style="color: #F4F7FC;">.mp4</code> (up to <?php echo esc_html((string) $uploadLimits['max_video_mb']); ?>MB; PHP <code>upload_max_filesize=<?php echo esc_html((string) $uploadLimits['php_upload_max_filesize']); ?></code>, Nginx <code><?php echo esc_html((string) $uploadLimits['nginx_client_max_body_size']); ?></code>)</span>
+            <span>Lecture Video: <code>.mp4</code> (up to <?php echo esc_html((string) $uploadLimits['max_video_mb']); ?>MB; PHP <code>upload_max_filesize=<?php echo esc_html((string) $uploadLimits['php_upload_max_filesize']); ?></code>, Nginx <code><?php echo esc_html((string) $uploadLimits['nginx_client_max_body_size']); ?></code>)</span>
             <span>&bull;</span>
-            <span>Captions: <code style="color: #F4F7FC;">.vtt</code> (max <?php echo esc_html((string) $uploadLimits['max_captions_mb']); ?>MB)</span>
+            <span>Captions: <code>.vtt</code> (max <?php echo esc_html((string) $uploadLimits['max_captions_mb']); ?>MB)</span>
             <span>&bull;</span>
-            <span>Concept Visuals: <code style="color: #F4F7FC;">.svg, .png, .jpg, .webp</code> (max <?php echo esc_html((string) $uploadLimits['max_visual_mb']); ?>MB)</span>
+            <span>Concept Visuals: <code>.svg, .png, .jpg, .webp</code> (max <?php echo esc_html((string) $uploadLimits['max_visual_mb']); ?>MB)</span>
             <span>&bull;</span>
-            <span>Supplement PDFs: <code style="color: #F4F7FC;">.pdf</code> (max <?php echo esc_html((string) $uploadLimits['max_pdf_mb']); ?>MB)</span>
+            <span>Supplement PDFs: <code>.pdf</code> (max <?php echo esc_html((string) $uploadLimits['max_pdf_mb']); ?>MB)</span>
         </div>
     </details>
 
     <!-- Student Progress Inspector Card (Toggleable) -->
-    <div id="cnm-student-inspector-card" style="display: none; background: #161c24; border: 1px solid rgba(214, 175, 54, 0.3); border-radius: 8px; padding: 20px; margin-bottom: 24px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-            <h3 style="margin: 0; color: #D6AF36; font-size: 16px; font-weight: 600;">Student Progress Inspector</h3>
-            <button type="button" id="cnm-btn-close-inspector" style="background: transparent; border: none; color: #94a3b8; font-size: 20px; cursor: pointer;" aria-label="Close Student Inspector">&times;</button>
+    <div id="cnm-student-inspector-card" class="cnm-cur-panel" style="display: none;">
+        <div class="cnm-cur-panel-head">
+            <div>
+                <h3 class="cnm-cur-panel-title">Student Progress Inspector</h3>
+                <p class="cnm-cur-panel-sub">Filter by real student or search any #ID / email live across the full roster.</p>
+            </div>
+            <button type="button" id="cnm-btn-close-inspector" class="cnm-cur-modal-close" aria-label="Close Student Inspector">&times;</button>
         </div>
         <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap;">
-            <input type="search" id="cnm-inspector-student-search" placeholder="Filter students by name, email, or #ID..." aria-label="Filter students" style="background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; padding: 7px 12px; font-size: 13px; min-width: 220px;">
-            <label for="cnm-inspector-student-select" style="color: #94a3b8; font-size: 13px;">Select Student:</label>
-            <select id="cnm-inspector-student-select" style="background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; padding: 7px 12px; font-size: 13px; max-width: 100%;">
+            <input type="search" id="cnm-inspector-student-search" class="cnm-cur-input" placeholder="Search any student by name, email, or #ID..." aria-label="Filter students" style="flex: 1 1 220px; width: auto;">
+            <label for="cnm-inspector-student-select" class="cnm-cur-label" style="margin-bottom: 0;">Select Student:</label>
+            <select id="cnm-inspector-student-select" class="cnm-cur-select" style="flex: 1 1 260px; width: auto; max-width: 100%;">
                 <option value="">-- Choose a student --</option>
                 <?php foreach ($students as $student): ?>
                     <option value="<?php echo esc_attr($student->ID); ?>">
@@ -250,28 +539,28 @@ include __DIR__ . '/nav-header.php';
                     </option>
                 <?php endforeach; ?>
             </select>
-            <button type="button" id="cnm-btn-load-student-progress" style="background: #3b82f6; color: #fff; border: none; padding: 7px 16px; border-radius: 4px; font-size: 13px; font-weight: 600; cursor: pointer;">
+            <button type="button" id="cnm-btn-load-student-progress" class="cnm-cur-btn-info">
                 Load Progress
             </button>
         </div>
-        <div id="cnm-inspector-results" style="display: none; background: #0b0f14; border-radius: 6px; padding: 16px;"></div>
+        <div id="cnm-inspector-results" class="cnm-cur-inspector-results" style="display: none;"></div>
     </div>
 
     <!-- Create / Edit Course Modal/Panel (Toggleable) -->
-    <div id="cnm-create-course-panel" style="display: none; background: #161c24; border: 1px solid rgba(214,175,54,0.4); border-radius: 10px; padding: 24px; margin-bottom: 28px; box-shadow: 0 8px 30px rgba(0,0,0,0.4);">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
-            <h3 id="cnm-course-form-title" style="margin: 0; color: #fff; font-size: 18px; font-weight: 700;">Create New Course</h3>
-            <button type="button" id="cnm-btn-close-create-course" style="background: transparent; border: none; color: #94a3b8; font-size: 20px; cursor: pointer;">&times;</button>
+    <div id="cnm-create-course-panel" class="cnm-cur-panel" style="display: none;">
+        <div class="cnm-cur-panel-head">
+            <h3 id="cnm-course-form-title" class="cnm-cur-panel-title">Create New Course</h3>
+            <button type="button" id="cnm-btn-close-create-course" class="cnm-cur-modal-close" aria-label="Close Course Form">&times;</button>
         </div>
-        <form id="cnm-create-course-form" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
+        <form id="cnm-create-course-form" class="cnm-cur-grid-3" style="margin-bottom: 0;">
             <input type="hidden" name="course_id" id="cnm-course-field-id" value="">
-            <div style="grid-column: span 2;">
-                <label style="display: block; color: #94a3b8; font-size: 12.5px; margin-bottom: 5px;">Course Title *</label>
-                <input type="text" name="title" id="cnm-course-field-title" required placeholder="e.g. Rotational Motion & Rigid Body Dynamics" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 9px 12px; font-size: 13.5px;">
+            <div class="cnm-cur-span-2">
+                <label class="cnm-cur-label" for="cnm-course-field-title">Course Title *</label>
+                <input type="text" name="title" id="cnm-course-field-title" class="cnm-cur-input" required placeholder="e.g. Rotational Motion & Rigid Body Dynamics">
             </div>
             <div>
-                <label style="display: block; color: #94a3b8; font-size: 12.5px; margin-bottom: 5px;">Program / Product Entitlement *</label>
-                <select name="product_code" id="cnm-course-field-product" required style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 9px 12px; font-size: 13.5px;">
+                <label class="cnm-cur-label" for="cnm-course-field-product">Program / Product Entitlement *</label>
+                <select name="product_code" id="cnm-course-field-product" class="cnm-cur-select" required>
                     <option value="reconnect">RECONNECT (Conceptual Learning, Lectures &amp; Notes)</option>
                     <option value="reinforce">REINFORCE (Problem-Solving, Exercises &amp; Worked Solutions)</option>
                     <option value="refocus">REFOCUS (Study Execution &amp; Mock Autopsy)</option>
@@ -281,100 +570,100 @@ include __DIR__ . '/nav-header.php';
                 </select>
             </div>
             <div>
-                <label style="display: block; color: #94a3b8; font-size: 12.5px; margin-bottom: 5px;">Exam Stream</label>
-                <select name="exam_stream" id="cnm-course-field-exam-stream" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 9px 12px; font-size: 13.5px;">
+                <label class="cnm-cur-label" for="cnm-course-field-exam-stream">Exam Stream</label>
+                <select name="exam_stream" id="cnm-course-field-exam-stream" class="cnm-cur-select">
                     <option value="JEE">JEE (Main &amp; Advanced)</option>
                     <option value="NEET">NEET (UG)</option>
                     <option value="JEE & NEET">JEE &amp; NEET (Shared Foundation)</option>
                 </select>
             </div>
             <div>
-                <label style="display: block; color: #94a3b8; font-size: 12.5px; margin-bottom: 5px;">Class Level</label>
-                <select name="class_level" id="cnm-course-field-class-level" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 9px 12px; font-size: 13.5px;">
+                <label class="cnm-cur-label" for="cnm-course-field-class-level">Class Level</label>
+                <select name="class_level" id="cnm-course-field-class-level" class="cnm-cur-select">
                     <option value="11">Class 11</option>
                     <option value="12">Class 12</option>
                     <option value="11 & 12">Class 11 &amp; 12</option>
                 </select>
             </div>
             <div>
-                <label style="display: block; color: #94a3b8; font-size: 12.5px; margin-bottom: 5px;">Primary Subject (Optional for Draft)</label>
-                <select name="subject_id" id="cnm-course-field-subject" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 9px 12px; font-size: 13.5px;">
+                <label class="cnm-cur-label" for="cnm-course-field-subject">Primary Subject (Optional for Draft)</label>
+                <select name="subject_id" id="cnm-course-field-subject" class="cnm-cur-select">
                     <option value="">-- Mapping pending --</option>
                     <?php foreach ($taxonomy['subjects'] as $sub): ?>
                         <option value="<?php echo esc_attr($sub['subject_id']); ?>"><?php echo esc_html($sub['subject_name']); ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div style="grid-column: 1 / -1;">
-                <label style="display: block; color: #94a3b8; font-size: 12.5px; margin-bottom: 5px;">Description / Syllabus</label>
-                <textarea name="description" id="cnm-course-field-description" rows="2" placeholder="Course overview and objectives..." style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 9px 12px; font-size: 13.5px;"></textarea>
+            <div class="cnm-cur-span-full">
+                <label class="cnm-cur-label" for="cnm-course-field-description">Description / Syllabus</label>
+                <textarea name="description" id="cnm-course-field-description" class="cnm-cur-textarea" rows="2" placeholder="Course overview and objectives..."></textarea>
             </div>
             <div>
-                <label style="display: block; color: #94a3b8; font-size: 12.5px; margin-bottom: 5px;">Completion Threshold (%)</label>
-                <input type="number" name="completion_threshold_pct" id="cnm-course-field-threshold" value="85" min="1" max="100" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 9px 12px; font-size: 13.5px;">
+                <label class="cnm-cur-label" for="cnm-course-field-threshold">Completion Threshold (%)</label>
+                <input type="number" name="completion_threshold_pct" id="cnm-course-field-threshold" class="cnm-cur-input" value="85" min="1" max="100">
             </div>
             <div>
-                <label style="display: block; color: #94a3b8; font-size: 12.5px; margin-bottom: 5px;">Initial Publication Status</label>
-                <select name="status" id="cnm-course-field-status" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 9px 12px; font-size: 13.5px;">
+                <label class="cnm-cur-label" for="cnm-course-field-status">Initial Publication Status</label>
+                <select name="status" id="cnm-course-field-status" class="cnm-cur-select">
                     <option value="draft">Draft (Hidden from students)</option>
                     <option value="published">Published (Visible to entitled students)</option>
                 </select>
             </div>
             <div>
-                <label style="display: block; color: #94a3b8; font-size: 12.5px; margin-bottom: 5px;">Sort Order</label>
-                <input type="number" name="sort_order" id="cnm-course-field-sort" value="0" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 9px 12px; font-size: 13.5px;">
+                <label class="cnm-cur-label" for="cnm-course-field-sort">Sort Order</label>
+                <input type="number" name="sort_order" id="cnm-course-field-sort" class="cnm-cur-input" value="1">
             </div>
-            <div style="grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px;">
-                <button type="button" id="cnm-btn-cancel-create-course" style="background: transparent; color: #94a3b8; border: 1px solid rgba(255,255,255,0.2); padding: 8px 16px; border-radius: 5px; cursor: pointer; font-size: 13px;">Cancel</button>
-                <button type="submit" id="cnm-btn-save-course-submit" style="background: #D6AF36; color: #000; border: none; font-weight: 700; padding: 8px 20px; border-radius: 5px; cursor: pointer; font-size: 13px;">Save Course</button>
+            <div class="cnm-cur-span-full" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px;">
+                <button type="button" id="cnm-btn-cancel-create-course" class="cnm-cur-btn-secondary">Cancel</button>
+                <button type="submit" id="cnm-btn-save-course-submit" class="cnm-cur-btn-primary">Save Course</button>
             </div>
         </form>
     </div>
 
     <!-- Section / Chapter Modal/Panel (Toggleable) -->
-    <div id="cnm-section-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 9999; align-items: center; justify-content: center; padding: 20px;">
-        <div style="background: #161c24; border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; max-width: 600px; width: 100%; padding: 24px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); max-height: 90vh; overflow-y: auto;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                <h3 id="cnm-section-modal-title" style="margin: 0; color: #fff; font-size: 17px; font-weight: 700;">Add Chapter (Section)</h3>
-                <button type="button" id="cnm-btn-close-section-modal" style="background: transparent; border: none; color: #94a3b8; font-size: 20px; cursor: pointer;">&times;</button>
+    <div id="cnm-section-modal" class="cnm-cur-modal-backdrop is-centered" role="dialog" aria-modal="true" aria-labelledby="cnm-section-modal-title" style="display: none;">
+        <div class="cnm-cur-modal-card">
+            <div class="cnm-cur-modal-head">
+                <h3 id="cnm-section-modal-title" class="cnm-cur-panel-title">Add Chapter (Section)</h3>
+                <button type="button" id="cnm-btn-close-section-modal" class="cnm-cur-modal-close" aria-label="Close Chapter Modal">&times;</button>
             </div>
             <form id="cnm-section-form">
                 <input type="hidden" name="course_id" id="cnm-section-course-id" value="">
                 <input type="hidden" name="section_id" id="cnm-section-id" value="">
-                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 14px;">
+                <div class="cnm-cur-grid-2-1">
                     <div>
-                        <label style="display: block; color: #94a3b8; font-size: 12.5px; margin-bottom: 4px;">Chapter / Section Title *</label>
-                        <input type="text" name="title" id="cnm-section-title" required placeholder="e.g. Rotational Motion" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 8px 12px; font-size: 13.5px;">
+                        <label class="cnm-cur-label" for="cnm-section-title">Chapter / Section Title *</label>
+                        <input type="text" name="title" id="cnm-section-title" class="cnm-cur-input" required placeholder="e.g. Rotational Motion">
                     </div>
                     <div>
-                        <label style="display: block; color: #94a3b8; font-size: 12.5px; margin-bottom: 4px;">Sort Order</label>
-                        <input type="number" name="sort_order" id="cnm-section-sort" value="0" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 8px 12px; font-size: 13.5px;">
+                        <label class="cnm-cur-label" for="cnm-section-sort">Sort Order</label>
+                        <input type="number" name="sort_order" id="cnm-section-sort" class="cnm-cur-input" value="1">
                     </div>
                 </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+                <div class="cnm-cur-grid-2">
                     <div>
-                        <label style="display: block; color: #94a3b8; font-size: 12px; margin-bottom: 4px;">Exam Stream</label>
-                        <select id="cnm-section-exam-stream" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 8px 10px; font-size: 12.5px;">
+                        <label class="cnm-cur-label" for="cnm-section-exam-stream">Exam Stream</label>
+                        <select id="cnm-section-exam-stream" class="cnm-cur-select">
                             <option value="JEE">JEE</option>
                             <option value="NEET">NEET</option>
                             <option value="JEE & NEET">JEE &amp; NEET</option>
                         </select>
                     </div>
                     <div>
-                        <label style="display: block; color: #94a3b8; font-size: 12px; margin-bottom: 4px;">Class Level</label>
-                        <select id="cnm-section-class-level" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 8px 10px; font-size: 12.5px;">
+                        <label class="cnm-cur-label" for="cnm-section-class-level">Class Level</label>
+                        <select id="cnm-section-class-level" class="cnm-cur-select">
                             <option value="11">Class 11</option>
                             <option value="12">Class 12</option>
                             <option value="11 & 12">Class 11 &amp; 12</option>
                         </select>
                     </div>
                 </div>
-                <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; padding: 12px; margin-bottom: 14px;">
-                    <div style="font-size: 12px; color: #F2B84B; font-weight: 700; margin-bottom: 6px;">Canonical Chapter Taxonomy (Optional while drafting — shows "Mapping pending" if omitted)</div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="cnm-cur-subpanel is-gold">
+                    <div style="font-size: 12px; color: var(--cnm-cur-accent); font-weight: 700; margin-bottom: 8px;">Canonical Chapter Taxonomy (Optional while drafting &mdash; shows "Mapping pending" if omitted)</div>
+                    <div class="cnm-cur-grid-2" style="margin-bottom: 0;">
                         <div>
-                            <label style="display: block; color: #94a3b8; font-size: 11.5px; margin-bottom: 3px;">Subject</label>
-                            <select id="cnm-section-subject-id" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; padding: 7px 10px; font-size: 12px;">
+                            <label class="cnm-cur-label" for="cnm-section-subject-id">Subject</label>
+                            <select id="cnm-section-subject-id" class="cnm-cur-select">
                                 <option value="">-- Mapping pending --</option>
                                 <?php foreach ($taxonomy['subjects'] as $sub): ?>
                                     <option value="<?php echo esc_attr($sub['subject_id']); ?>"><?php echo esc_html($sub['subject_name']); ?></option>
@@ -382,18 +671,18 @@ include __DIR__ . '/nav-header.php';
                             </select>
                         </div>
                         <div>
-                            <label style="display: block; color: #94a3b8; font-size: 11.5px; margin-bottom: 3px;">Canonical Chapter / Topic</label>
-                            <select id="cnm-section-topic-id" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; padding: 7px 10px; font-size: 12px;">
+                            <label class="cnm-cur-label" for="cnm-section-topic-id">Canonical Chapter / Topic</label>
+                            <select id="cnm-section-topic-id" class="cnm-cur-select">
                                 <option value="">-- Mapping pending --</option>
                             </select>
                         </div>
                     </div>
                 </div>
-                <div style="background: rgba(59,130,246,0.04); border: 1px solid rgba(59,130,246,0.2); border-radius: 6px; padding: 12px; margin-bottom: 14px;">
-                    <div style="font-size: 12px; color: #60a5fa; font-weight: 700; margin-bottom: 6px;">Guided Prerequisite Concept (Guides students without locking lessons)</div>
-                    <div style="margin-bottom: 8px;">
-                        <label style="display: block; color: #94a3b8; font-size: 11.5px; margin-bottom: 3px;">Prerequisite Lesson</label>
-                        <select id="cnm-section-prereq-lesson-id" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; padding: 7px 10px; font-size: 12px;">
+                <div class="cnm-cur-subpanel is-sky">
+                    <div style="font-size: 12px; color: var(--cnm-cur-sky-fg); font-weight: 700; margin-bottom: 8px;">Guided Prerequisite Concept (Guides students without locking lessons)</div>
+                    <div style="margin-bottom: 10px;">
+                        <label class="cnm-cur-label" for="cnm-section-prereq-lesson-id">Prerequisite Lesson</label>
+                        <select id="cnm-section-prereq-lesson-id" class="cnm-cur-select">
                             <option value="">-- None --</option>
                             <?php foreach ($publishedLessons as $pl): ?>
                                 <option value="<?php echo esc_attr($pl['id']); ?>">[#<?php echo esc_html($pl['id']); ?>] <?php echo esc_html($pl['title']); ?> (<?php echo esc_html($pl['course_title']); ?>)</option>
@@ -401,136 +690,136 @@ include __DIR__ . '/nav-header.php';
                         </select>
                     </div>
                     <div>
-                        <label style="display: block; color: #94a3b8; font-size: 11.5px; margin-bottom: 3px;">Prerequisite Guidance Note</label>
-                        <input type="text" id="cnm-section-prereq-note" placeholder="e.g. Before torque: review vectors and force components" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; padding: 7px 10px; font-size: 12px;">
+                        <label class="cnm-cur-label" for="cnm-section-prereq-note">Prerequisite Guidance Note</label>
+                        <input type="text" id="cnm-section-prereq-note" class="cnm-cur-input" placeholder="e.g. Before torque: review vectors and force components">
                     </div>
                 </div>
                 <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px;">
-                    <button type="button" id="cnm-btn-cancel-section" style="background: transparent; color: #94a3b8; border: 1px solid rgba(255,255,255,0.2); padding: 8px 16px; border-radius: 5px; cursor: pointer;">Cancel</button>
-                    <button type="submit" id="cnm-btn-save-section-submit" style="background: #3b82f6; color: #fff; border: none; font-weight: 700; padding: 8px 20px; border-radius: 5px; cursor: pointer;">Save Chapter</button>
+                    <button type="button" id="cnm-btn-cancel-section" class="cnm-cur-btn-secondary">Cancel</button>
+                    <button type="submit" id="cnm-btn-save-section-submit" class="cnm-cur-btn-info">Save Chapter</button>
                 </div>
             </form>
         </div>
     </div>
 
     <!-- Comprehensive Lesson & RECONNECT Supplements Modal -->
-    <div id="cnm-lesson-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 10000; align-items: flex-start; justify-content: center; padding: 24px 16px; overflow-y: auto;">
-        <div style="background: #161c24; border: 1px solid rgba(214,175,54,0.4); border-radius: 12px; max-width: 920px; width: 100%; padding: 26px; box-shadow: 0 12px 50px rgba(0,0,0,0.6); margin: auto;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 12px; gap: 12px;">
+    <div id="cnm-lesson-modal" class="cnm-cur-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cnm-lesson-modal-title" style="display: none;">
+        <div class="cnm-cur-modal-card is-wide is-gold">
+            <div class="cnm-cur-modal-head">
                 <div>
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                        <h3 id="cnm-lesson-modal-title" style="margin: 0; color: #fff; font-size: 19px; font-weight: 700;">Lesson &amp; Supplements Studio</h3>
-                        <span id="cnm-lesson-tax-status-badge" style="font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px; background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3);">Mapping pending</span>
-                        <a id="cnm-lesson-preview-link" href="#" target="_blank" style="display: none; font-size: 12px; font-weight: 600; color: #38bdf8; text-decoration: none; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.3); padding: 3px 10px; border-radius: 4px;">👁 Preview as Student (?preview=1) &nearr;</a>
+                        <h3 id="cnm-lesson-modal-title" class="cnm-cur-panel-title">Lesson &amp; Supplements Studio</h3>
+                        <span id="cnm-lesson-tax-status-badge" class="cnm-badge-pending">Mapping pending</span>
+                        <a id="cnm-lesson-preview-link" href="#" target="_blank" class="cnm-adm-btn-ghost cnm-cur-link-btn" style="display: none;">Preview as Student (?preview=1) &nearr;</a>
                     </div>
-                    <p style="margin: 4px 0 0 0; color: #94a3b8; font-size: 13px;">Configure lecture video (.mp4), captions (.vtt), academic taxonomy, concept visuals, formula chart, and handbook.</p>
+                    <p class="cnm-cur-panel-sub">Configure lecture video (.mp4), captions (.vtt), academic taxonomy, concept visuals, formula chart, and handbook.</p>
                 </div>
-                <button type="button" id="cnm-btn-close-lesson-modal" style="background: transparent; border: none; color: #94a3b8; font-size: 24px; cursor: pointer; line-height: 1;">&times;</button>
+                <button type="button" id="cnm-btn-close-lesson-modal" class="cnm-cur-modal-close" aria-label="Close Lesson Modal">&times;</button>
             </div>
 
             <!-- Error Banner in Modal -->
-            <div id="cnm-lesson-modal-error" style="display: none; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #f87171; padding: 12px 16px; border-radius: 6px; font-size: 13px; margin-bottom: 16px;"></div>
+            <div id="cnm-lesson-modal-error" class="cnm-cur-alert is-error" style="display: none;"></div>
             <!-- Success Banner in Modal -->
-            <div id="cnm-lesson-modal-success" style="display: none; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.4); color: #34d399; padding: 12px 16px; border-radius: 6px; font-size: 13px; margin-bottom: 16px;"></div>
+            <div id="cnm-lesson-modal-success" class="cnm-cur-alert is-success" style="display: none;"></div>
 
             <form id="cnm-lesson-form">
                 <input type="hidden" name="course_id" id="cnm-lesson-course-id" value="">
                 <input type="hidden" name="lesson_id" id="cnm-lesson-id" value="">
 
-                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-bottom: 14px;">
+                <div class="cnm-cur-grid-2-1">
                     <div>
-                        <label style="display: block; color: #94a3b8; font-size: 12.5px; margin-bottom: 4px;">Lesson Title *</label>
-                        <input type="text" name="title" id="cnm-lesson-title" required placeholder="e.g. Moment of Inertia & Mass Distribution" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 8px 12px; font-size: 13.5px;">
+                        <label class="cnm-cur-label" for="cnm-lesson-title">Lesson Title *</label>
+                        <input type="text" name="title" id="cnm-lesson-title" class="cnm-cur-input" required placeholder="e.g. Moment of Inertia & Mass Distribution">
                     </div>
                     <div>
-                        <label style="display: block; color: #94a3b8; font-size: 12.5px; margin-bottom: 4px;">Assign Chapter (Section) *</label>
-                        <select name="section_id" id="cnm-lesson-section-id" required style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 8px 12px; font-size: 13.5px;"></select>
+                        <label class="cnm-cur-label" for="cnm-lesson-section-id">Assign Chapter (Section) *</label>
+                        <select name="section_id" id="cnm-lesson-section-id" class="cnm-cur-select" required></select>
                     </div>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                <div class="cnm-cur-grid-3">
                     <div>
-                        <label style="display: flex; justify-content: space-between; align-items: center; color: #94a3b8; font-size: 12.5px; margin-bottom: 4px;">
+                        <label class="cnm-cur-label" for="cnm-lesson-duration" style="display: flex; justify-content: space-between; align-items: center;">
                             <span>Duration (Seconds) *</span>
-                            <span id="cnm-lesson-duration-readout" class="cnm-adm-tabular" style="color: #F2B84B; font-weight: 700; font-size: 11.5px;">10:00</span>
+                            <span id="cnm-lesson-duration-readout" class="cnm-adm-tabular" style="color: var(--cnm-cur-accent); font-weight: 700;">10:00</span>
                         </label>
-                        <input type="number" name="duration_seconds" id="cnm-lesson-duration" required min="1" value="600" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 8px 12px; font-size: 13.5px;">
+                        <input type="number" name="duration_seconds" id="cnm-lesson-duration" class="cnm-cur-input" required min="1" value="600">
                     </div>
                     <div>
-                        <label style="display: block; color: #94a3b8; font-size: 12.5px; margin-bottom: 4px;">Publication Status</label>
-                        <select name="status" id="cnm-lesson-status" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 8px 12px; font-size: 13.5px;">
+                        <label class="cnm-cur-label" for="cnm-lesson-status">Publication Status</label>
+                        <select name="status" id="cnm-lesson-status" class="cnm-cur-select">
                             <option value="draft">Draft (Hidden from students; Admin Preview enabled)</option>
                             <option value="published">Published (Requires Media + Taxonomy Mapping)</option>
                         </select>
                     </div>
                     <div>
-                        <label style="display: block; color: #94a3b8; font-size: 12.5px; margin-bottom: 4px;">Sort Order</label>
-                        <input type="number" name="sort_order" id="cnm-lesson-sort" value="0" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 8px 12px; font-size: 13.5px;">
+                        <label class="cnm-cur-label" for="cnm-lesson-sort">Sort Order</label>
+                        <input type="number" name="sort_order" id="cnm-lesson-sort" class="cnm-cur-input" value="1">
                     </div>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                <div class="cnm-cur-grid-2">
                     <div>
-                        <label style="display: block; color: #94a3b8; font-size: 12.5px; margin-bottom: 4px;">Concept Summary / Lesson Description</label>
-                        <textarea name="description" id="cnm-lesson-description" rows="2" placeholder="Clear 1-2 sentence conceptual summary shown below the video stage..." style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 8px 12px; font-size: 13px;"></textarea>
+                        <label class="cnm-cur-label" for="cnm-lesson-description">Concept Summary / Lesson Description</label>
+                        <textarea name="description" id="cnm-lesson-description" class="cnm-cur-textarea" rows="2" placeholder="Clear 1-2 sentence conceptual summary shown below the video stage..."></textarea>
                     </div>
                     <div>
-                        <label style="display: block; color: #94a3b8; font-size: 12.5px; margin-bottom: 4px;">Timestamped Lesson Outline (One per line: <code>mm:ss | Segment Title</code>)</label>
-                        <textarea id="cnm-lesson-outline-text" rows="2" placeholder="00:00 | Why mass distribution matters&#10;03:15 | Discrete point masses vs continuous bodies" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 8px 12px; font-size: 12.5px; font-family: monospace;"></textarea>
+                        <label class="cnm-cur-label" for="cnm-lesson-outline-text">Timestamped Lesson Outline (One per line: <code>mm:ss | Segment Title</code>)</label>
+                        <textarea id="cnm-lesson-outline-text" class="cnm-cur-textarea" rows="2" placeholder="00:00 | Why mass distribution matters&#10;03:15 | Discrete point masses vs continuous bodies" style="font-family: monospace;"></textarea>
                     </div>
                 </div>
 
                 <!-- Lecture Media (.mp4) & Captions (.vtt) Panel -->
-                <div style="background: rgba(16,185,129,0.04); border: 1px solid rgba(16,185,129,0.25); border-radius: 8px; padding: 14px 16px; margin-bottom: 16px;">
+                <div class="cnm-cur-subpanel is-emerald">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
-                        <span style="color: #34d399; font-size: 13px; font-weight: 700;">🎬 Lecture Video (.mp4) &amp; WebVTT Captions (.vtt)</span>
-                        <span style="color: #94a3b8; font-size: 11.5px;">Author uploads are stored with <code>is_test_fixture = 0</code> in protected storage</span>
+                        <span style="color: var(--cnm-cur-emerald-fg); font-size: 13px; font-weight: 700;">Lecture Video (.mp4) &amp; WebVTT Captions (.vtt)</span>
+                        <span style="color: var(--cnm-cur-muted); font-size: 11.5px;">Author uploads are stored with <code>is_test_fixture = 0</code> in protected storage</span>
                     </div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start;">
+                    <div class="cnm-cur-grid-2" style="margin-bottom: 0; align-items: start;">
                         <div>
                             <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; flex-wrap: wrap;">
-                                <label for="cnm-lesson-media-ref" style="color: #94a3b8; font-size: 12px;">Active Media Reference (Protected Storage)</label>
-                                <button type="button" id="cnm-btn-use-sample-video" style="background: rgba(56,189,248,0.12); color: #7DD3FC; border: 1px solid rgba(56,189,248,0.3); border-radius: 4px; padding: 2px 7px; font-size: 10.5px; font-weight: 600; cursor: pointer;">Use sample_lecture.mp4</button>
+                                <label for="cnm-lesson-media-ref" class="cnm-cur-label" style="margin-bottom: 0;">Active Media Reference (Protected Storage)</label>
+                                <button type="button" id="cnm-btn-use-sample-video" class="cnm-adm-btn-ghost">Use sample_lecture.mp4</button>
                             </div>
-                            <input type="text" name="media_reference" id="cnm-lesson-media-ref" value="" placeholder="Leave empty for draft or upload .mp4 below" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 7px 10px; font-size: 13px;">
-                            <div style="margin-top: 8px; display: flex; gap: 8px; align-items: center;">
-                                <input type="file" id="cnm-upload-video-file" accept="video/mp4,.mp4" style="flex: 1; background: #0f141a; color: #94a3b8; border: 1px solid rgba(255,255,255,0.15); border-radius: 4px; padding: 5px 8px; font-size: 11.5px;">
-                                <button type="button" id="cnm-btn-upload-video" style="background: #10b981; color: #070E1B; border: none; font-weight: 700; padding: 6px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; white-space: nowrap;">Upload .mp4</button>
+                            <input type="text" name="media_reference" id="cnm-lesson-media-ref" class="cnm-cur-input" value="" placeholder="Leave empty for draft or upload .mp4 below">
+                            <div style="margin-top: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                                <input type="file" id="cnm-upload-video-file" class="cnm-cur-input" accept="video/mp4,.mp4" style="flex: 1 1 180px; width: auto; padding: 6px 8px; font-size: 12px;">
+                                <button type="button" id="cnm-btn-upload-video" class="cnm-cur-btn-primary" style="white-space: nowrap;">Upload .mp4</button>
                             </div>
                             <div id="cnm-video-upload-progress-wrap" style="display: none; margin-top: 8px;">
-                                <div style="background: #0f141a; height: 6px; border-radius: 3px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1);">
-                                    <div id="cnm-video-upload-progress-bar" style="background: #34d399; width: 0%; height: 100%; transition: width 0.15s;"></div>
+                                <div style="background: var(--cnm-cur-input-bg); height: 6px; border-radius: 3px; overflow: hidden; border: 1px solid var(--cnm-cur-border);">
+                                    <div id="cnm-video-upload-progress-bar" style="background: var(--cnm-cur-emerald-fg); width: 0%; height: 100%; transition: width 0.15s;"></div>
                                 </div>
-                                <div id="cnm-video-upload-status-text" style="font-size: 11.5px; color: #34d399; margin-top: 4px;">Uploading video...</div>
+                                <div id="cnm-video-upload-status-text" style="font-size: 11.5px; color: var(--cnm-cur-emerald-fg); margin-top: 4px;">Uploading video...</div>
                             </div>
                         </div>
                         <div>
-                            <label style="display: block; color: #94a3b8; font-size: 12px; margin-bottom: 4px;">WebVTT Closed Captions (.vtt, optional, max 5MB)</label>
-                            <div id="cnm-attached-captions-box" style="display: none; background: #0f141a; border: 1px solid rgba(255,255,255,0.1); border-radius: 5px; padding: 6px 10px; margin-bottom: 8px; justify-content: space-between; align-items: center; font-size: 12px;">
-                                <span id="cnm-attached-captions-label" style="color: #34d399; font-weight: 600;">CC Attached</span>
-                                <button type="button" id="cnm-btn-delete-captions" style="background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); padding: 2px 8px; border-radius: 4px; font-size: 11px; cursor: pointer;">Remove .vtt</button>
+                            <label class="cnm-cur-label" for="cnm-upload-captions-file">WebVTT Closed Captions (.vtt, optional, max 5MB)</label>
+                            <div id="cnm-attached-captions-box" class="cnm-cur-subpanel" style="display: none; padding: 6px 10px; margin-bottom: 8px; justify-content: space-between; align-items: center; font-size: 12px;">
+                                <span id="cnm-attached-captions-label" style="color: var(--cnm-cur-emerald-fg); font-weight: 600;">CC Attached</span>
+                                <button type="button" id="cnm-btn-delete-captions" class="cnm-adm-btn-ghost">Remove .vtt</button>
                             </div>
-                            <div style="display: flex; gap: 8px; align-items: center;">
-                                <input type="file" id="cnm-upload-captions-file" accept=".vtt,text/vtt" style="flex: 1; background: #0f141a; color: #94a3b8; border: 1px solid rgba(255,255,255,0.15); border-radius: 4px; padding: 5px 8px; font-size: 11.5px;">
-                                <button type="button" id="cnm-btn-upload-captions" style="background: rgba(56,189,248,0.2); color: #38bdf8; border: 1px solid rgba(56,189,248,0.4); font-weight: 600; padding: 6px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; white-space: nowrap;">Upload .vtt</button>
+                            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                                <input type="file" id="cnm-upload-captions-file" class="cnm-cur-input" accept=".vtt,text/vtt" style="flex: 1 1 180px; width: auto; padding: 6px 8px; font-size: 12px;">
+                                <button type="button" id="cnm-btn-upload-captions" class="cnm-adm-btn-ghost" style="white-space: nowrap;">Upload .vtt</button>
                             </div>
-                            <div id="cnm-captions-upload-status" style="display: none; font-size: 11.5px; color: #38bdf8; margin-top: 4px;"></div>
+                            <div id="cnm-captions-upload-status" style="display: none; font-size: 11.5px; color: var(--cnm-cur-sky-fg); margin-top: 4px;"></div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Academic Taxonomy Group -->
-                <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 14px 16px; margin-bottom: 16px;">
+                <div class="cnm-cur-subpanel">
                     <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
                         <div>
-                            <span style="color: #D6AF36; font-size: 13px; font-weight: 700;">Shared Academic Taxonomy Mapping</span>
-                            <span style="color: #64748b; font-size: 11.5px; margin-left: 6px;">(Drafts may be saved unmapped as "Mapping pending"; required before publishing)</span>
+                            <span style="color: var(--cnm-cur-accent); font-size: 13px; font-weight: 700;">Shared Academic Taxonomy Mapping</span>
+                            <span style="color: var(--cnm-cur-muted); font-size: 11.5px; margin-left: 6px;">(Drafts may be saved unmapped as "Mapping pending"; required before publishing)</span>
                         </div>
                     </div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+                    <div class="cnm-cur-grid-3" style="margin-bottom: 0;">
                         <div>
-                            <label style="display: block; color: #94a3b8; font-size: 11.5px; margin-bottom: 3px;">1. Subject</label>
-                            <select name="subject_id" id="cnm-lesson-tax-subject" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; padding: 7px 10px; font-size: 12.5px;">
+                            <label class="cnm-cur-label" for="cnm-lesson-tax-subject">1. Subject</label>
+                            <select name="subject_id" id="cnm-lesson-tax-subject" class="cnm-cur-select">
                                 <option value="">-- Mapping pending --</option>
                                 <?php foreach ($taxonomy['subjects'] as $sub): ?>
                                     <option value="<?php echo esc_attr($sub['subject_id']); ?>"><?php echo esc_html($sub['subject_name']); ?></option>
@@ -538,14 +827,14 @@ include __DIR__ . '/nav-header.php';
                             </select>
                         </div>
                         <div>
-                            <label style="display: block; color: #94a3b8; font-size: 11.5px; margin-bottom: 3px;">2. Chapter / Topic</label>
-                            <select name="topic_id" id="cnm-lesson-tax-topic" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; padding: 7px 10px; font-size: 12.5px;">
+                            <label class="cnm-cur-label" for="cnm-lesson-tax-topic">2. Chapter / Topic</label>
+                            <select name="topic_id" id="cnm-lesson-tax-topic" class="cnm-cur-select">
                                 <option value="">-- Mapping pending --</option>
                             </select>
                         </div>
                         <div>
-                            <label style="display: block; color: #94a3b8; font-size: 11.5px; margin-bottom: 3px;">3. Subtopic</label>
-                            <select name="sub_topic_id" id="cnm-lesson-tax-subtopic" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; padding: 7px 10px; font-size: 12.5px;">
+                            <label class="cnm-cur-label" for="cnm-lesson-tax-subtopic">3. Subtopic</label>
+                            <select name="sub_topic_id" id="cnm-lesson-tax-subtopic" class="cnm-cur-select">
                                 <option value="">-- Mapping pending --</option>
                             </select>
                         </div>
@@ -553,11 +842,11 @@ include __DIR__ . '/nav-header.php';
                 </div>
 
                 <!-- Concept <-> Practice Linking Group -->
-                <div style="background: rgba(59,130,246,0.04); border: 1px solid rgba(59,130,246,0.2); border-radius: 8px; padding: 14px 16px; margin-bottom: 16px;">
-                    <div style="color: #60a5fa; font-size: 13px; font-weight: 700; margin-bottom: 8px;">Cross-Program Linking (Concept &harr; Practice)</div>
+                <div class="cnm-cur-subpanel is-sky">
+                    <div style="color: var(--cnm-cur-sky-fg); font-size: 13px; font-weight: 700; margin-bottom: 8px;">Cross-Program Linking (Concept &harr; Practice)</div>
                     <div id="cnm-crosslink-container">
-                        <label id="cnm-crosslink-label" style="display: block; color: #94a3b8; font-size: 12px; margin-bottom: 4px;">Link to Complementary Lesson</label>
-                        <select name="linked_lesson_id" id="cnm-lesson-crosslink" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; padding: 8px 12px; font-size: 13px;">
+                        <label id="cnm-crosslink-label" class="cnm-cur-label" for="cnm-lesson-crosslink">Link to Complementary Lesson</label>
+                        <select name="linked_lesson_id" id="cnm-lesson-crosslink" class="cnm-cur-select">
                             <option value="">-- None (Standalone) --</option>
                             <?php foreach ($publishedLessons as $pl): ?>
                                 <option value="<?php echo esc_attr($pl['id']); ?>" data-product="<?php echo esc_attr(strtolower($pl['product_code'])); ?>">
@@ -569,118 +858,117 @@ include __DIR__ . '/nav-header.php';
                 </div>
 
                 <!-- RECONNECT Contextual Learning Supplements (Visuals, Formula Chart, Handbook & PDF) -->
-                <div style="background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; padding: 16px; margin-bottom: 18px;">
+                <div class="cnm-cur-subpanel is-gold" style="margin-bottom: 18px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-                        <span style="color: #F2B84B; font-size: 14px; font-weight: 700;">✨ RECONNECT Contextual Supplements (Visuals, Formula Chart, Handbook &amp; PDF)</span>
-                        <span id="cnm-supplements-save-hint" style="font-size: 11.5px; color: #94a3b8;">Save lesson first to upload visuals, formula charts, or handbooks.</span>
+                        <span style="color: var(--cnm-cur-accent); font-size: 14px; font-weight: 700;">RECONNECT Contextual Supplements (Visuals, Formula Chart, Handbook &amp; PDF)</span>
+                        <span id="cnm-supplements-save-hint" style="font-size: 11.5px; color: var(--cnm-cur-muted);">Save lesson first to upload visuals, formula charts, or handbooks.</span>
                     </div>
 
                     <!-- 1. Concept Visuals / Diagrams -->
-                    <div id="cnm-lesson-visuals-section" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.07); border-radius: 6px; padding: 12px; margin-bottom: 12px;">
-                        <div style="font-size: 12.5px; font-weight: 700; color: #e2e8f0; margin-bottom: 8px;">🖼 1. Concept Visuals &amp; Diagrams (.svg, .png, .jpg, .webp — max 10MB)</div>
+                    <div id="cnm-lesson-visuals-section" class="cnm-cur-subpanel" style="background: var(--cnm-cur-surface); margin-bottom: 12px;">
+                        <div style="font-size: 12.5px; font-weight: 700; color: var(--cnm-cur-text); margin-bottom: 8px;">1. Concept Visuals &amp; Diagrams (.svg, .png, .jpg, .webp &mdash; max 10MB)</div>
                         <div id="cnm-attached-visuals-list" style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px;"></div>
-                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 8px;">
-                            <input type="text" id="cnm-visual-title" placeholder="Visual Title (e.g. Moment of Inertia Axis Diagram)" style="background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; padding: 6px 8px; font-size: 12px;">
-                            <input type="text" id="cnm-visual-label" placeholder="Badge Label (e.g. Axis & Mass Distribution)" style="background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; padding: 6px 8px; font-size: 12px;">
-                            <input type="text" id="cnm-visual-alt" placeholder="Accessible Alt Text *" style="background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; padding: 6px 8px; font-size: 12px;">
+                        <div class="cnm-cur-grid-3" style="margin-bottom: 8px;">
+                            <input type="text" id="cnm-visual-title" class="cnm-cur-input" placeholder="Visual Title (e.g. Moment of Inertia Axis Diagram)">
+                            <input type="text" id="cnm-visual-label" class="cnm-cur-input" placeholder="Badge Label (e.g. Axis & Mass Distribution)">
+                            <input type="text" id="cnm-visual-alt" class="cnm-cur-input" placeholder="Accessible Alt Text *">
                         </div>
                         <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                            <input type="text" id="cnm-visual-caption" placeholder="Explanatory caption shown below diagram..." style="flex: 2; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; padding: 6px 8px; font-size: 12px;">
-                            <input type="file" id="cnm-upload-visual-file" accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml,image/png,image/jpeg,image/webp" style="flex: 1; background: #0f141a; color: #94a3b8; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; padding: 4px 8px; font-size: 11.5px;">
-                            <button type="button" id="cnm-btn-upload-visual" style="background: #F2B84B; color: #070E1B; border: none; font-weight: 700; padding: 6px 12px; border-radius: 4px; font-size: 12px; cursor: pointer;">+ Attach Visual</button>
+                            <input type="text" id="cnm-visual-caption" class="cnm-cur-input" placeholder="Explanatory caption shown below diagram..." style="flex: 2 1 200px; width: auto;">
+                            <input type="file" id="cnm-upload-visual-file" class="cnm-cur-input" accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml,image/png,image/jpeg,image/webp" style="flex: 1 1 180px; width: auto; padding: 6px 8px; font-size: 12px;">
+                            <button type="button" id="cnm-btn-upload-visual" class="cnm-adm-btn-gold-outline">+ Attach Visual</button>
                         </div>
                     </div>
 
                     <!-- 2. Formula Chart -->
-                    <div id="cnm-lesson-formula-section" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.07); border-radius: 6px; padding: 12px; margin-bottom: 12px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                            <span style="font-size: 12.5px; font-weight: 700; color: #e2e8f0;">📐 2. Formula Chart (Symbols, Units, Axis/Conditions &amp; Vector Notes)</span>
-                            <div style="display: flex; gap: 6px;">
-                                <button type="button" id="cnm-btn-save-formula-chart" style="background: rgba(52,211,153,0.18); color: #34d399; border: 1px solid rgba(52,211,153,0.35); font-weight: 700; padding: 4px 10px; border-radius: 4px; font-size: 11.5px; cursor: pointer;">Save Formula Chart</button>
-                                <button type="button" id="cnm-btn-delete-formula-chart" style="display: none; background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); padding: 4px 8px; border-radius: 4px; font-size: 11px; cursor: pointer;">Clear</button>
+                    <div id="cnm-lesson-formula-section" class="cnm-cur-subpanel" style="background: var(--cnm-cur-surface); margin-bottom: 12px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+                            <span style="font-size: 12.5px; font-weight: 700; color: var(--cnm-cur-text);">2. Formula Chart (Symbols, Units, Axis/Conditions &amp; Vector Notes)</span>
+                            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                                <button type="button" id="cnm-btn-save-formula-chart" class="cnm-adm-btn-ghost">Save Formula Chart</button>
+                                <button type="button" id="cnm-btn-delete-formula-chart" class="cnm-adm-btn-danger-quiet" style="display: none; width: auto; padding: 0 10px;">Clear</button>
                             </div>
                         </div>
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
-                            <input type="text" id="cnm-formula-chart-title" placeholder="Formula Chart Title (e.g. Rotational Inertia & Parallel-Axis Relations)" style="background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; padding: 6px 8px; font-size: 12px;">
-                            <input type="text" id="cnm-formula-chart-overview" placeholder="Axis & Reference Conditions (e.g. Rigid body about fixed axis OO')" style="background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; padding: 6px 8px; font-size: 12px;">
+                        <div class="cnm-cur-grid-2" style="margin-bottom: 8px;">
+                            <input type="text" id="cnm-formula-chart-title" class="cnm-cur-input" placeholder="Formula Chart Title (e.g. Rotational Inertia & Parallel-Axis Relations)">
+                            <input type="text" id="cnm-formula-chart-overview" class="cnm-cur-input" placeholder="Axis & Reference Conditions (e.g. Rigid body about fixed axis OO')">
                         </div>
                         <div class="cnm-vbuilder-head">
-                            <span style="color: #94a3b8; font-size: 11px;">Visual Formula Builder (syncs automatically with JSON)</span>
-                            <div style="display: flex; gap: 6px;">
+                            <span style="color: var(--cnm-cur-muted); font-size: 11px;">Visual Formula Builder (syncs automatically with JSON)</span>
+                            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                                 <button type="button" id="cnm-btn-add-formula-row" class="cnm-vbuilder-add-btn">+ Add Formula Row</button>
                                 <button type="button" id="cnm-btn-toggle-formula-json" class="cnm-vbuilder-toggle-btn">Toggle Raw JSON</button>
                             </div>
                         </div>
                         <div id="cnm-formula-visual-builder" class="cnm-vbuilder-list"></div>
                         <div id="cnm-formula-json-wrap" style="display: none;">
-                            <label style="display: block; color: #94a3b8; font-size: 11px; margin-bottom: 3px;">Formula Entries (JSON array of <code>{"name","expression","units","conditions","symbols":[{"symbol","meaning","unit"}]}</code>)</label>
-                            <textarea id="cnm-formula-chart-entries" rows="3" placeholder='[{"name":"Moment of Inertia (Discrete)","expression":"I = Σ m_i r_i²","units":"kg·m²","conditions":"r_i is perpendicular distance from rotation axis","symbols":[{"symbol":"I","meaning":"Moment of inertia","unit":"kg·m²"}]}]' style="width: 100%; box-sizing: border-box; background: #0f141a; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; padding: 6px 8px; font-size: 11.5px; font-family: monospace;"></textarea>
+                            <label class="cnm-cur-label" for="cnm-formula-chart-entries">Formula Entries (JSON array of <code>{"name","expression","units","conditions","symbols":[{"symbol","meaning","unit"}]}</code>)</label>
+                            <textarea id="cnm-formula-chart-entries" class="cnm-cur-textarea" rows="3" placeholder='[{"name":"Moment of Inertia (Discrete)","expression":"I = Σ m_i r_i²","units":"kg·m²","conditions":"r_i is perpendicular distance from rotation axis","symbols":[{"symbol":"I","meaning":"Moment of inertia","unit":"kg·m²"}]}]' style="font-size: 11.5px; font-family: monospace;"></textarea>
                         </div>
                     </div>
 
                     <!-- 3. Structured Handbook & Protected PDF Study Notes -->
-                    <div id="cnm-lesson-handbook-section" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.07); border-radius: 6px; padding: 12px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                            <span style="font-size: 12.5px; font-weight: 700; color: #e2e8f0;">📖 3. Concept Handbook &amp; Protected PDF Study Notes / Worksheet</span>
-                            <div style="display: flex; gap: 6px;">
-                                <button type="button" id="cnm-btn-save-handbook" style="background: rgba(56,189,248,0.18); color: #38bdf8; border: 1px solid rgba(56,189,248,0.35); font-weight: 700; padding: 4px 10px; border-radius: 4px; font-size: 11.5px; cursor: pointer;">Save Handbook Sections</button>
-                                <button type="button" id="cnm-btn-delete-handbook" style="display: none; background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); padding: 4px 8px; border-radius: 4px; font-size: 11px; cursor: pointer;">Clear</button>
+                    <div id="cnm-lesson-handbook-section" class="cnm-cur-subpanel" style="background: var(--cnm-cur-surface); margin-bottom: 0;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+                            <span style="font-size: 12.5px; font-weight: 700; color: var(--cnm-cur-text);">3. Concept Handbook &amp; Protected PDF Study Notes / Worksheet</span>
+                            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                                <button type="button" id="cnm-btn-save-handbook" class="cnm-adm-btn-ghost">Save Handbook Sections</button>
+                                <button type="button" id="cnm-btn-delete-handbook" class="cnm-adm-btn-danger-quiet" style="display: none; width: auto; padding: 0 10px;">Clear</button>
                             </div>
                         </div>
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
-                            <input type="text" id="cnm-handbook-title" placeholder="Handbook Title (e.g. Rotational Motion Concept Handbook)" style="background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; padding: 6px 8px; font-size: 12px;">
-                            <input type="text" id="cnm-handbook-summary" placeholder="Handbook Subtitle / Reading Guide" style="background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; padding: 6px 8px; font-size: 12px;">
+                        <div class="cnm-cur-grid-2" style="margin-bottom: 8px;">
+                            <input type="text" id="cnm-handbook-title" class="cnm-cur-input" placeholder="Handbook Title (e.g. Rotational Motion Concept Handbook)">
+                            <input type="text" id="cnm-handbook-summary" class="cnm-cur-input" placeholder="Handbook Subtitle / Reading Guide">
                         </div>
                         <div class="cnm-vbuilder-head">
-                            <span style="color: #94a3b8; font-size: 11px;">Visual Handbook Builder (syncs automatically with JSON)</span>
-                            <div style="display: flex; gap: 6px;">
+                            <span style="color: var(--cnm-cur-muted); font-size: 11px;">Visual Handbook Builder (syncs automatically with JSON)</span>
+                            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                                 <button type="button" id="cnm-btn-add-handbook-row" class="cnm-vbuilder-add-btn">+ Add Handbook Section</button>
                                 <button type="button" id="cnm-btn-toggle-handbook-json" class="cnm-vbuilder-toggle-btn">Toggle Raw JSON</button>
                             </div>
                         </div>
                         <div id="cnm-handbook-visual-builder" class="cnm-vbuilder-list"></div>
                         <div id="cnm-handbook-json-wrap" style="display: none; margin-bottom: 10px;">
-                            <label style="display: block; color: #94a3b8; font-size: 11px; margin-bottom: 3px;">Handbook Sections (JSON array of <code>{"id","title","content","key_takeaway","formula_note"}</code>)</label>
-                            <textarea id="cnm-handbook-sections" rows="3" placeholder='[{"id":"sec-1","title":"1. Physical Meaning of Moment of Inertia","content":"Moment of inertia measures rotational inertia about a chosen axis.","key_takeaway":"Same mass further from the axis increases I quadratically (r²).","formula_note":"I = Σ m_i r_i²"}]' style="width: 100%; box-sizing: border-box; background: #0f141a; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; padding: 6px 8px; font-size: 11.5px; font-family: monospace;"></textarea>
+                            <label class="cnm-cur-label" for="cnm-handbook-sections">Handbook Sections (JSON array of <code>{"id","title","content","key_takeaway","formula_note"}</code>)</label>
+                            <textarea id="cnm-handbook-sections" class="cnm-cur-textarea" rows="3" placeholder='[{"id":"sec-1","title":"1. Physical Meaning of Moment of Inertia","content":"Moment of inertia measures rotational inertia about a chosen axis.","key_takeaway":"Same mass further from the axis increases I quadratically (r²).","formula_note":"I = Σ m_i r_i²"}]' style="font-size: 11.5px; font-family: monospace;"></textarea>
                         </div>
 
                         <!-- Existing Attached PDF Card -->
-                        <div id="cnm-attached-resource-box" style="display: none; background: #0f141a; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 10px 14px; margin-bottom: 10px; justify-content: space-between; align-items: center;">
+                        <div id="cnm-attached-resource-box" class="cnm-cur-subpanel" style="display: none; padding: 10px 14px; margin-bottom: 10px; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                             <div style="display: flex; align-items: center; gap: 10px;">
-                                <span style="font-size: 18px;">📄</span>
                                 <div>
-                                    <div id="cnm-attached-resource-title" style="color: #fff; font-weight: 600; font-size: 13px;"></div>
-                                    <div id="cnm-attached-resource-meta" style="color: #64748b; font-size: 11.5px;"></div>
+                                    <div id="cnm-attached-resource-title" style="color: var(--cnm-cur-text); font-weight: 600; font-size: 13px;"></div>
+                                    <div id="cnm-attached-resource-meta" style="color: var(--cnm-cur-muted); font-size: 11.5px;"></div>
                                 </div>
                             </div>
-                            <div style="display: flex; gap: 8px;">
-                                <a id="cnm-attached-resource-view" href="#" target="_blank" style="background: rgba(255,255,255,0.08); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.15); padding: 4px 10px; border-radius: 4px; font-size: 11.5px; text-decoration: none;">View PDF</a>
-                                <button type="button" id="cnm-btn-delete-resource" style="background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); padding: 4px 10px; border-radius: 4px; font-size: 11.5px; cursor: pointer;">Remove PDF</button>
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <a id="cnm-attached-resource-view" href="#" target="_blank" class="cnm-adm-btn-ghost cnm-cur-link-btn">View PDF</a>
+                                <button type="button" id="cnm-btn-delete-resource" class="cnm-adm-btn-danger-quiet" style="width: auto; padding: 0 12px;">Remove PDF</button>
                             </div>
                         </div>
 
                         <!-- Upload Form Controls -->
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div class="cnm-cur-grid-2" style="margin-bottom: 0;">
                             <div>
-                                <label style="display: block; color: #94a3b8; font-size: 11.5px; margin-bottom: 3px;">Optional Companion PDF Title</label>
-                                <input type="text" id="cnm-upload-resource-title" placeholder="e.g. Rotational Motion Printable Handbook PDF" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; padding: 6px 10px; font-size: 12px;">
+                                <label class="cnm-cur-label" for="cnm-upload-resource-title">Optional Companion PDF Title</label>
+                                <input type="text" id="cnm-upload-resource-title" class="cnm-cur-input" placeholder="e.g. Rotational Motion Printable Handbook PDF">
                             </div>
                             <div>
-                                <label style="display: block; color: #94a3b8; font-size: 11.5px; margin-bottom: 3px;">Select PDF File (.pdf only, max 25MB)</label>
-                                <input type="file" id="cnm-upload-resource-file" accept="application/pdf,.pdf" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #94a3b8; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; padding: 5px 10px; font-size: 11.5px;">
+                                <label class="cnm-cur-label" for="cnm-upload-resource-file">Select PDF File (.pdf only, max 25MB)</label>
+                                <input type="file" id="cnm-upload-resource-file" class="cnm-cur-input" accept="application/pdf,.pdf" style="padding: 6px 8px; font-size: 12px;">
                             </div>
                         </div>
-                        <div id="cnm-upload-progress-text" style="display: none; color: #3b82f6; font-size: 12px; margin-top: 8px;">Uploading protected PDF...</div>
+                        <div id="cnm-upload-progress-text" style="display: none; color: var(--cnm-cur-sky-fg); font-size: 12px; margin-top: 8px;">Uploading protected PDF...</div>
                     </div>
                 </div>
 
-                <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 16px; flex-wrap: wrap;">
-                    <div style="font-size: 12px; color: #94a3b8;">
+                <div class="cnm-cur-modal-foot">
+                    <div style="font-size: 12px; color: var(--cnm-cur-muted);">
                         Drafts save even when taxonomy or video is pending. Publishing enforces media &amp; taxonomy readiness.
                     </div>
                     <div style="display: flex; gap: 10px;">
-                        <button type="button" id="cnm-btn-cancel-lesson" style="background: transparent; color: #94a3b8; border: 1px solid rgba(255,255,255,0.2); padding: 9px 18px; border-radius: 5px; cursor: pointer; font-size: 13.5px;">Cancel</button>
-                        <button type="submit" id="cnm-btn-save-lesson-submit" style="background: #F2B84B; color: #070E1B; border: none; font-weight: 700; padding: 9px 24px; border-radius: 5px; cursor: pointer; font-size: 13.5px;">Save Lesson</button>
+                        <button type="button" id="cnm-btn-cancel-lesson" class="cnm-cur-btn-secondary">Cancel</button>
+                        <button type="submit" id="cnm-btn-save-lesson-submit" class="cnm-cur-btn-primary">Save Lesson</button>
                     </div>
                 </div>
             </form>
@@ -688,43 +976,43 @@ include __DIR__ . '/nav-header.php';
     </div>
 
     <!-- Checkpoint Modal (Manage Lesson Checkpoint) -->
-    <div id="cnm-checkpoint-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 10000; overflow-y: auto; padding: 30px 20px; box-sizing: border-box;">
-        <div style="max-width: 860px; margin: 0 auto; background: #161c24; border: 1px solid rgba(214,175,54,0.4); border-radius: 12px; padding: 28px; box-shadow: 0 10px 40px rgba(0,0,0,0.6);">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 16px;">
+    <div id="cnm-checkpoint-modal" class="cnm-cur-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cnm-chk-modal-heading" style="display: none;">
+        <div class="cnm-cur-modal-card is-wide is-gold">
+            <div class="cnm-cur-modal-head">
                 <div>
-                    <h3 id="cnm-chk-modal-heading" style="margin: 0 0 6px 0; color: #fff; font-size: 19px; font-weight: 700;">Manage Learning Checkpoint</h3>
-                    <div id="cnm-chk-lesson-subtitle" style="color: #94a3b8; font-size: 13px;">Lesson: <strong id="cnm-chk-lesson-title-display" style="color: #D6AF36;"></strong></div>
+                    <h3 id="cnm-chk-modal-heading" class="cnm-cur-panel-title">Manage Learning Checkpoint</h3>
+                    <div id="cnm-chk-lesson-subtitle" class="cnm-cur-panel-sub">Lesson: <strong id="cnm-chk-lesson-title-display" style="color: var(--cnm-cur-accent);"></strong></div>
                 </div>
-                <button type="button" id="cnm-btn-close-checkpoint-modal" style="background: transparent; border: none; color: #94a3b8; font-size: 24px; cursor: pointer;">&times;</button>
+                <button type="button" id="cnm-btn-close-checkpoint-modal" class="cnm-cur-modal-close" aria-label="Close Checkpoint Modal">&times;</button>
             </div>
 
-            <div id="cnm-chk-alert-error" style="display: none; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); color: #f87171; border-radius: 6px; padding: 12px; font-size: 13px; margin-bottom: 16px;"></div>
-            <div id="cnm-chk-alert-success" style="display: none; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); color: #34d399; border-radius: 6px; padding: 12px; font-size: 13px; margin-bottom: 16px;"></div>
+            <div id="cnm-chk-alert-error" class="cnm-cur-alert is-error" style="display: none;"></div>
+            <div id="cnm-chk-alert-success" class="cnm-cur-alert is-success" style="display: none;"></div>
 
             <form id="cnm-checkpoint-form">
                 <input type="hidden" id="cnm-chk-lesson-id" value="">
                 <input type="hidden" id="cnm-chk-id" value="">
 
-                <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 14px; margin-bottom: 20px;">
+                <div class="cnm-cur-grid-3" style="margin-bottom: 20px;">
                     <div>
-                        <label style="display: block; color: #94a3b8; font-size: 12.5px; margin-bottom: 4px;">Checkpoint Title *</label>
-                        <input type="text" id="cnm-chk-title" required placeholder="e.g. Real Gas Equations Concept Checkpoint" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 8px 12px; font-size: 13px;">
+                        <label class="cnm-cur-label" for="cnm-chk-title">Checkpoint Title *</label>
+                        <input type="text" id="cnm-chk-title" class="cnm-cur-input" required placeholder="e.g. Real Gas Equations Concept Checkpoint">
                     </div>
                     <div>
-                        <label style="display: block; color: #94a3b8; font-size: 12.5px; margin-bottom: 4px;">Passing Score (%)</label>
-                        <input type="number" id="cnm-chk-passing-percentage" value="70" min="0" max="100" style="width: 100%; box-sizing: border-box; background: #0f141a; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 8px 12px; font-size: 13px;">
+                        <label class="cnm-cur-label" for="cnm-chk-passing-percentage">Passing Score (%)</label>
+                        <input type="number" id="cnm-chk-passing-percentage" class="cnm-cur-input" value="70" min="0" max="100">
                     </div>
                     <div>
-                        <label style="display: block; color: #94a3b8; font-size: 12.5px; margin-bottom: 4px;">Status</label>
-                        <div id="cnm-chk-status-badge" style="padding: 9px 12px; background: rgba(255,255,255,0.05); border-radius: 5px; font-size: 12.5px; font-weight: 700; color: #94a3b8; text-align: center;">Draft</div>
+                        <span class="cnm-cur-label">Status</span>
+                        <div id="cnm-chk-status-badge" class="cnm-status-toggle-btn is-draft" style="width: 100%; min-height: 44px;">Draft</div>
                     </div>
                 </div>
 
                 <!-- Questions Container -->
                 <div style="margin-bottom: 24px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                        <h4 style="margin: 0; color: #D6AF36; font-size: 15px; font-weight: 700;">Multiple-Choice Questions</h4>
-                        <button type="button" id="cnm-btn-add-checkpoint-question" style="background: rgba(214,175,54,0.15); color: #D6AF36; border: 1px solid rgba(214,175,54,0.3); padding: 6px 14px; border-radius: 5px; font-size: 12.5px; font-weight: 600; cursor: pointer;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; flex-wrap: wrap;">
+                        <h4 style="margin: 0; color: var(--cnm-cur-accent); font-size: 15px; font-weight: 700;">Multiple-Choice Questions</h4>
+                        <button type="button" id="cnm-btn-add-checkpoint-question" class="cnm-adm-btn-gold-outline">
                             + Add Question
                         </button>
                     </div>
@@ -735,33 +1023,330 @@ include __DIR__ . '/nav-header.php';
                 </div>
 
                 <!-- Action Footer Controls -->
-                <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 18px; flex-wrap: wrap; gap: 12px;">
-                    <div style="display: flex; gap: 10px;">
-                        <button type="button" id="cnm-btn-publish-checkpoint-submit" style="background: #10b981; color: #fff; border: none; font-weight: 700; padding: 9px 18px; border-radius: 5px; cursor: pointer; font-size: 13px;">
+                <div class="cnm-cur-modal-foot">
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <button type="button" id="cnm-btn-publish-checkpoint-submit" class="cnm-status-toggle-btn is-published" style="min-height: 44px; padding: 0 18px;">
                             ● Publish Checkpoint
                         </button>
-                        <button type="button" id="cnm-btn-unpublish-checkpoint-submit" style="display: none; background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); font-weight: 600; padding: 9px 18px; border-radius: 5px; cursor: pointer; font-size: 13px;">
+                        <button type="button" id="cnm-btn-unpublish-checkpoint-submit" class="cnm-status-toggle-btn is-draft" style="display: none; min-height: 44px; padding: 0 18px;">
                             ○ Revert to Draft
                         </button>
                     </div>
                     <div style="display: flex; gap: 10px;">
-                        <button type="button" id="cnm-btn-cancel-checkpoint" style="background: transparent; color: #94a3b8; border: 1px solid rgba(255,255,255,0.2); padding: 9px 18px; border-radius: 5px; cursor: pointer; font-size: 13px;">Cancel</button>
-                        <button type="submit" id="cnm-btn-save-checkpoint-submit" style="background: #D6AF36; color: #000; border: none; font-weight: 700; padding: 9px 24px; border-radius: 5px; cursor: pointer; font-size: 13.5px;">Save Checkpoint</button>
+                        <button type="button" id="cnm-btn-cancel-checkpoint" class="cnm-cur-btn-secondary">Cancel</button>
+                        <button type="submit" id="cnm-btn-save-checkpoint-submit" class="cnm-cur-btn-primary">Save Checkpoint</button>
                     </div>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Sticky Command Toolbar: Program Pills, Live Search, Subject/Readiness Filters & Fixture Switch -->
+    <!-- Udemy-Style 4-Tab Direct Chapter Content Uploader Modal / Drawer -->
+    <div id="cnm-chapter-content-uploader-modal" class="cnm-cur-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cnm-uc-modal-title" style="display: none;">
+        <div class="cnm-cur-modal-card is-wide is-gold cnm-uc-modal-card">
+            <div class="cnm-cur-modal-head cnm-uc-modal-head">
+                <div class="cnm-uc-head-info">
+                    <div class="cnm-uc-head-top">
+                        <span class="cnm-uc-eyebrow-pill">Udemy-Style Direct Chapter Studio</span>
+                        <span id="cnm-uc-weightage-pill" class="cnm-chapter-weightage-badge is-high-yield">~6.00% &middot; High-Yield</span>
+                        <span id="cnm-uc-lesson-slot-badge" class="cnm-badge-mapped">Pre-Built Chapter Slot</span>
+                    </div>
+                    <h3 id="cnm-uc-modal-title" class="cnm-cur-panel-title">Upload Chapter Content</h3>
+                    <p id="cnm-uc-chapter-context" class="cnm-cur-panel-sub">Upload lecture video (.mp4), captions (.vtt), PDF study notes, formula card, chapter test (MCQ), and practice exercise directly to this chapter.</p>
+                </div>
+                <button type="button" id="cnm-btn-close-chapter-uploader" class="cnm-cur-modal-close" aria-label="Close Chapter Content Uploader">&times;</button>
+            </div>
+
+            <div id="cnm-uc-alert-error" class="cnm-cur-alert is-error" style="display: none;"></div>
+            <div id="cnm-uc-alert-success" class="cnm-cur-alert is-success" style="display: none;"></div>
+
+            <!-- 4-Tab Bar -->
+            <div class="cnm-uc-tabs" role="tablist" aria-label="Chapter Content Upload Tabs">
+                <button type="button" class="cnm-uc-tab-btn is-active" id="cnm-uc-tab-video" role="tab" aria-selected="true" aria-controls="cnm-uc-pane-video" data-uc-tab="video">
+                    <span>1. Video &amp; Captions (.mp4 / .vtt)</span>
+                </button>
+                <button type="button" class="cnm-uc-tab-btn" id="cnm-uc-tab-pdf" role="tab" aria-selected="false" aria-controls="cnm-uc-pane-pdf" data-uc-tab="pdf">
+                    <span>2. PDF, Notes &amp; Formula Sheet</span>
+                </button>
+                <button type="button" class="cnm-uc-tab-btn" id="cnm-uc-tab-test" role="tab" aria-selected="false" aria-controls="cnm-uc-pane-test" data-uc-tab="test">
+                    <span>3. Chapter Test (MCQ) &amp; Exercise</span>
+                </button>
+                <button type="button" class="cnm-uc-tab-btn" id="cnm-uc-tab-options" role="tab" aria-selected="false" aria-controls="cnm-uc-pane-options" data-uc-tab="options">
+                    <span>4. Sequencing, Bookmarks &amp; Doubts</span>
+                </button>
+            </div>
+
+            <form id="cnm-chapter-uploader-form">
+                <input type="hidden" id="cnm-uc-course-id" name="course_id" value="">
+                <input type="hidden" id="cnm-uc-section-id" name="section_id" value="">
+                <input type="hidden" id="cnm-uc-lesson-id" name="lesson_id" value="">
+
+                <!-- Tab 1: Lecture Video & Captions (.mp4 / .vtt) -->
+                <div id="cnm-uc-pane-video" class="cnm-uc-tab-pane" role="tabpanel" aria-labelledby="cnm-uc-tab-video">
+                    <div class="cnm-cur-subpanel is-emerald">
+                        <div class="cnm-uc-pane-head">
+                            <div>
+                                <strong style="color: var(--cnm-cur-emerald-fg); font-size: 13.5px;">Lecture Video (.mp4) &amp; Duration</strong>
+                                <div style="color: var(--cnm-cur-muted); font-size: 12px;">Upload an H.264 `.mp4` lecture file directly into protected byte-range storage or use a reference filename.</div>
+                            </div>
+                            <button type="button" id="cnm-uc-btn-sample-video" class="cnm-adm-btn-ghost">Use sample_lecture.mp4</button>
+                        </div>
+
+                        <div id="cnm-uc-video-dropzone" class="cnm-uc-dropzone">
+                            <div class="cnm-uc-dropzone-copy">
+                                <strong>Drop Chapter `.mp4` Video or Browse File</strong>
+                                <span>Up to <?php echo esc_html((string) $uploadLimits['max_video_mb']); ?>MB &middot; Stored in protected storage (`is_test_fixture = 0`)</span>
+                            </div>
+                            <div class="cnm-uc-dropzone-controls">
+                                <input type="file" id="cnm-uc-video-file" class="cnm-cur-input" accept="video/mp4,.mp4" aria-label="Select chapter video file">
+                                <button type="button" id="cnm-uc-btn-upload-video" class="cnm-cur-btn-primary">Upload .mp4 Now</button>
+                            </div>
+                        </div>
+
+                        <div id="cnm-uc-video-progress-wrap" style="display: none; margin: 10px 0;">
+                            <div style="background: var(--cnm-cur-input-bg); height: 7px; border-radius: 4px; overflow: hidden; border: 1px solid var(--cnm-cur-border);">
+                                <div id="cnm-uc-video-progress-bar" style="background: var(--cnm-cur-emerald-fg); width: 0%; height: 100%; transition: width 0.15s;"></div>
+                            </div>
+                            <div id="cnm-uc-video-progress-text" style="font-size: 12px; color: var(--cnm-cur-emerald-fg); margin-top: 4px;">Uploading video...</div>
+                        </div>
+
+                        <div class="cnm-cur-grid-2" style="margin-top: 12px; margin-bottom: 0;">
+                            <div>
+                                <label class="cnm-cur-label" for="cnm-uc-video-ref">Video Reference / Protected Filename (.mp4)</label>
+                                <input type="text" id="cnm-uc-video-ref" name="video_reference" class="cnm-cur-input" placeholder="e.g. sample_lecture.mp4 or uploaded .mp4 reference">
+                            </div>
+                            <div>
+                                <label class="cnm-cur-label" for="cnm-uc-duration-seconds" style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span>Lecture Duration (Seconds)</span>
+                                    <span id="cnm-uc-duration-readout" class="cnm-adm-tabular" style="color: var(--cnm-cur-accent); font-weight: 700;">15:00</span>
+                                </label>
+                                <input type="number" id="cnm-uc-duration-seconds" name="duration_seconds" class="cnm-cur-input" min="1" value="900">
+                                <div class="cnm-uc-preset-row">
+                                    <button type="button" class="cnm-uc-duration-preset cnm-adm-btn-ghost" data-seconds="600">10m</button>
+                                    <button type="button" class="cnm-uc-duration-preset cnm-adm-btn-ghost" data-seconds="900">15m</button>
+                                    <button type="button" class="cnm-uc-duration-preset cnm-adm-btn-ghost" data-seconds="1200">20m</button>
+                                    <button type="button" class="cnm-uc-duration-preset cnm-adm-btn-ghost" data-seconds="1800">30m</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="cnm-cur-subpanel is-sky" style="margin-bottom: 0;">
+                        <div class="cnm-uc-pane-head">
+                            <div>
+                                <strong style="color: var(--cnm-cur-sky-fg); font-size: 13.5px;">Closed Captions &amp; Transcript (.vtt)</strong>
+                                <div style="color: var(--cnm-cur-muted); font-size: 12px;">Attach WebVTT closed captions for student accessibility and keyword search.</div>
+                            </div>
+                            <button type="button" id="cnm-uc-btn-sample-captions" class="cnm-adm-btn-ghost">Use sample_captions.vtt</button>
+                        </div>
+                        <div class="cnm-cur-grid-2" style="margin-bottom: 0; align-items: end;">
+                            <div>
+                                <label class="cnm-cur-label" for="cnm-uc-captions-url">Captions Filename / URL (.vtt)</label>
+                                <input type="text" id="cnm-uc-captions-url" name="captions_url" class="cnm-cur-input" placeholder="e.g. sample_captions.vtt">
+                            </div>
+                            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                                <input type="file" id="cnm-uc-captions-file" class="cnm-cur-input" accept=".vtt,text/vtt" aria-label="Select chapter captions file" style="flex: 1 1 180px; width: auto;">
+                                <button type="button" id="cnm-uc-btn-upload-captions" class="cnm-adm-btn-ghost">Upload .vtt</button>
+                            </div>
+                        </div>
+                        <div id="cnm-uc-captions-status" style="display: none; font-size: 12px; color: var(--cnm-cur-sky-fg); margin-top: 6px;"></div>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Chapter PDF, Notes & Formula Sheet (.pdf) -->
+                <div id="cnm-uc-pane-pdf" class="cnm-uc-tab-pane" role="tabpanel" aria-labelledby="cnm-uc-tab-pdf" style="display: none;">
+                    <div class="cnm-cur-subpanel is-sky">
+                        <div class="cnm-uc-pane-head">
+                            <div>
+                                <strong style="color: var(--cnm-cur-sky-fg); font-size: 13.5px;">Chapter PDF Study Notes &amp; Printable Worksheet (.pdf)</strong>
+                                <div style="color: var(--cnm-cur-muted); font-size: 12px;">Upload a protected `.pdf` supplement or enter the chapter study guide title and summary.</div>
+                            </div>
+                        </div>
+                        <div id="cnm-uc-pdf-dropzone" class="cnm-uc-dropzone">
+                            <div class="cnm-uc-dropzone-copy">
+                                <strong>Drop Chapter `.pdf` Notes / Derivation Sheet or Browse File</strong>
+                                <span>Max <?php echo esc_html((string) $uploadLimits['max_pdf_mb']); ?>MB &middot; Served to entitled students via protected stream</span>
+                            </div>
+                            <div class="cnm-uc-dropzone-controls">
+                                <input type="file" id="cnm-uc-pdf-file" class="cnm-cur-input" accept="application/pdf,.pdf" aria-label="Select chapter PDF file">
+                                <button type="button" id="cnm-uc-btn-upload-pdf" class="cnm-cur-btn-primary">Upload .pdf Now</button>
+                            </div>
+                        </div>
+                        <div id="cnm-uc-pdf-status" style="display: none; font-size: 12px; color: var(--cnm-cur-emerald-fg); margin-top: 6px;"></div>
+
+                        <div class="cnm-cur-grid-2" style="margin-top: 12px; margin-bottom: 10px;">
+                            <div>
+                                <label class="cnm-cur-label" for="cnm-uc-pdf-title">PDF / Study Material Title</label>
+                                <input type="text" id="cnm-uc-pdf-title" name="pdf_title" class="cnm-cur-input" placeholder="e.g. Complete Chapter Derivation &amp; Revision Sheet (PDF)">
+                            </div>
+                            <div>
+                                <label class="cnm-cur-label" for="cnm-uc-pdf-url">Attached PDF Filename / URL</label>
+                                <input type="text" id="cnm-uc-pdf-url" name="pdf_url" class="cnm-cur-input" placeholder="e.g. chapter_notes.pdf (auto-filled on upload)">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="cnm-cur-label" for="cnm-uc-handbook-summary">Chapter Concept Notes / Handbook Summary</label>
+                            <textarea id="cnm-uc-handbook-summary" name="handbook_summary" class="cnm-cur-textarea" rows="3" placeholder="Key conceptual takeaways, physical intuition, and core exam revision points..."></textarea>
+                        </div>
+                    </div>
+
+                    <div class="cnm-cur-subpanel is-gold" style="margin-bottom: 0;">
+                        <div class="cnm-uc-pane-head">
+                            <div>
+                                <strong style="color: var(--cnm-cur-accent); font-size: 13.5px;">High-Yield Formula Card &amp; Exam Trap Validity Conditions</strong>
+                                <div style="color: var(--cnm-cur-muted); font-size: 12px;">Every JEE/NEET formula card pairs the mathematical expression with explicit validity conditions.</div>
+                            </div>
+                        </div>
+                        <div class="cnm-cur-grid-2" style="margin-bottom: 0;">
+                            <div>
+                                <label class="cnm-cur-label" for="cnm-uc-formula-expression">Formula Expression</label>
+                                <input type="text" id="cnm-uc-formula-expression" name="formula_expression" class="cnm-cur-input" placeholder="e.g. τ_net = I α  |  L = I ω  |  ΔG = ΔH - TΔS">
+                            </div>
+                            <div>
+                                <label class="cnm-cur-label" for="cnm-uc-formula-conditions">Validity Conditions &amp; When NOT to Use</label>
+                                <input type="text" id="cnm-uc-formula-conditions" name="formula_conditions" class="cnm-cur-input" placeholder="e.g. Rigid body about fixed axis or COM; invalid for non-inertial axis without pseudo-torque">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Chapter Test (MCQ) & Practice Exercise -->
+                <div id="cnm-uc-pane-test" class="cnm-uc-tab-pane" role="tabpanel" aria-labelledby="cnm-uc-tab-test" style="display: none;">
+                    <div class="cnm-cur-subpanel is-gold">
+                        <div class="cnm-uc-pane-head">
+                            <div>
+                                <strong style="color: var(--cnm-cur-accent); font-size: 13.5px;">Chapter Concept Test (4-Option Single-Correct MCQ)</strong>
+                                <div style="color: var(--cnm-cur-muted); font-size: 12px;">Appends or updates a concept checkpoint question on this chapter's primary lesson.</div>
+                            </div>
+                            <button type="button" id="cnm-uc-btn-fill-sample-mcq" class="cnm-adm-btn-gold-outline">+ Fill Sample JEE/NEET MCQ</button>
+                        </div>
+                        <div style="margin-bottom: 10px;">
+                            <label class="cnm-cur-label" for="cnm-uc-mcq-prompt">Question Prompt</label>
+                            <textarea id="cnm-uc-mcq-prompt" class="cnm-cur-textarea" rows="2" placeholder="Enter a conceptual JEE/NEET multiple-choice question for this chapter..."></textarea>
+                        </div>
+                        <div class="cnm-cur-grid-2" style="margin-bottom: 10px;">
+                            <div>
+                                <label class="cnm-cur-label" for="cnm-uc-mcq-choice-a">Choice A</label>
+                                <input type="text" id="cnm-uc-mcq-choice-a" class="cnm-cur-input" placeholder="Option A">
+                            </div>
+                            <div>
+                                <label class="cnm-cur-label" for="cnm-uc-mcq-choice-b">Choice B</label>
+                                <input type="text" id="cnm-uc-mcq-choice-b" class="cnm-cur-input" placeholder="Option B">
+                            </div>
+                            <div>
+                                <label class="cnm-cur-label" for="cnm-uc-mcq-choice-c">Choice C</label>
+                                <input type="text" id="cnm-uc-mcq-choice-c" class="cnm-cur-input" placeholder="Option C">
+                            </div>
+                            <div>
+                                <label class="cnm-cur-label" for="cnm-uc-mcq-choice-d">Choice D</label>
+                                <input type="text" id="cnm-uc-mcq-choice-d" class="cnm-cur-input" placeholder="Option D">
+                            </div>
+                        </div>
+                        <div class="cnm-cur-grid-2-1" style="margin-bottom: 0;">
+                            <div>
+                                <label class="cnm-cur-label" for="cnm-uc-mcq-explanation">Step-by-Step Solution &amp; Explanation</label>
+                                <input type="text" id="cnm-uc-mcq-explanation" class="cnm-cur-input" placeholder="Explain why the correct choice holds and why common traps fail...">
+                            </div>
+                            <div>
+                                <label class="cnm-cur-label" for="cnm-uc-mcq-correct">Correct Choice</label>
+                                <select id="cnm-uc-mcq-correct" class="cnm-cur-select">
+                                    <option value="A">Choice A</option>
+                                    <option value="B">Choice B</option>
+                                    <option value="C">Choice C</option>
+                                    <option value="D">Choice D</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="cnm-cur-subpanel is-emerald" style="margin-bottom: 0;">
+                        <div class="cnm-uc-pane-head">
+                            <div>
+                                <strong style="color: var(--cnm-cur-emerald-fg); font-size: 13.5px;">Chapter Practice Exercise / Application Drill</strong>
+                                <div style="color: var(--cnm-cur-muted); font-size: 12px;">Add a structured problem-solving exercise with a worked hint/solution for students.</div>
+                            </div>
+                        </div>
+                        <div class="cnm-cur-grid-2" style="margin-bottom: 10px;">
+                            <div>
+                                <label class="cnm-cur-label" for="cnm-uc-exercise-title">Exercise Title</label>
+                                <input type="text" id="cnm-uc-exercise-title" name="exercise_title" class="cnm-cur-input" placeholder="e.g. Application Drill 1: Conservation &amp; Boundary Analysis">
+                            </div>
+                            <div>
+                                <label class="cnm-cur-label" for="cnm-uc-exercise-solution">Worked Solution / Method Hint</label>
+                                <input type="text" id="cnm-uc-exercise-solution" name="exercise_solution" class="cnm-cur-input" placeholder="e.g. Identify the invariant axis first, then equate impulse-momentum...">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="cnm-cur-label" for="cnm-uc-exercise-prompt">Exercise Problem Statement</label>
+                            <textarea id="cnm-uc-exercise-prompt" name="exercise_prompt" class="cnm-cur-textarea" rows="2" placeholder="Describe the practice problem or derivation task for the student..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 4: Sequencing & Student Options (Bookmarks & Doubts) -->
+                <div id="cnm-uc-pane-options" class="cnm-uc-tab-pane" role="tabpanel" aria-labelledby="cnm-uc-tab-options" style="display: none;">
+                    <div class="cnm-cur-subpanel is-gold" style="margin-bottom: 0;">
+                        <div class="cnm-uc-pane-head">
+                            <div>
+                                <strong style="color: var(--cnm-cur-accent); font-size: 13.5px;">Chapter Sequencing &amp; Student Engagement Controls</strong>
+                                <div style="color: var(--cnm-cur-muted); font-size: 12px;">Configure chapter sequence number (`01..N`), student bookmarking, Ask-a-Doubt Q&amp;A thread, and publication status.</div>
+                            </div>
+                        </div>
+                        <div class="cnm-cur-grid-2" style="margin-bottom: 14px;">
+                            <div>
+                                <label class="cnm-cur-label" for="cnm-uc-sort-order">Chapter Sequence Number (`sort_order`)</label>
+                                <input type="number" id="cnm-uc-sort-order" name="sort_order" class="cnm-cur-input" min="1" max="200" value="1">
+                            </div>
+                            <div>
+                                <label class="cnm-cur-label" for="cnm-uc-publish-status">Chapter Content Publication Status</label>
+                                <select id="cnm-uc-publish-status" name="status" class="cnm-cur-select">
+                                    <option value="published">Published (Live for entitled students)</option>
+                                    <option value="draft">Draft (Hidden from students; Admin Preview enabled)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="cnm-uc-checkbox-stack">
+                            <label class="cnm-uc-checkbox-card" for="cnm-uc-allow-bookmarks">
+                                <input type="checkbox" id="cnm-uc-allow-bookmarks" name="allow_bookmarks" checked>
+                                <div class="cnm-uc-checkbox-copy">
+                                    <strong>Enable Student Chapter Bookmarks &amp; Timestamp Notes</strong>
+                                    <span>Allows students to bookmark key video timestamps, formula cards, and personal revision notes on this chapter.</span>
+                                </div>
+                            </label>
+                            <label class="cnm-uc-checkbox-card" for="cnm-uc-allow-doubts">
+                                <input type="checkbox" id="cnm-uc-allow-doubts" name="allow_doubts" checked>
+                                <div class="cnm-uc-checkbox-copy">
+                                    <strong>Enable Student Ask-a-Doubt Q&amp;A on this Chapter</strong>
+                                    <span>Allows students to post timestamp-linked conceptual doubts and view faculty answers inside the chapter player.</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="cnm-cur-modal-foot" style="margin-top: 18px;">
+                    <div style="font-size: 12px; color: var(--cnm-cur-muted);">
+                        Saves directly to this pre-built chapter slot without creating duplicate chapters or manual lessons.
+                    </div>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <button type="button" id="cnm-btn-cancel-chapter-uploader" class="cnm-cur-btn-secondary">Cancel</button>
+                        <button type="submit" id="cnm-btn-save-chapter-uploader" class="cnm-cur-btn-primary">Save &amp; Upload to Chapter</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Sticky Command Toolbar: Program Pills, Subject Stream Filter Bar, 1-Click 116-Chapter Sync, Live Search & Fixture Switch -->
     <div class="cnm-adm-toolbar" id="cnm-curriculum-toolbar">
         <div class="cnm-adm-toolbar-row">
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <div class="cnm-adm-pill-group">
                 <?php
                 $realTotal = (int) $stats['real_courses_count'];
                 $allTotal = count($courses);
                 ?>
-                <button type="button" class="cnm-filter-pill active" data-filter="all" data-label="All Programs" data-real-count="<?php echo $realTotal; ?>" data-all-count="<?php echo $allTotal; ?>" style="background: #D6AF36; color: #000; border: none; padding: 6px 14px; border-radius: 20px; font-size: 12.5px; font-weight: 700; cursor: pointer;">
+                <button type="button" class="cnm-filter-pill active" data-filter="all" data-label="All Programs" data-real-count="<?php echo $realTotal; ?>" data-all-count="<?php echo $allTotal; ?>">
                     All Programs (<?php echo $realTotal; ?>)
                 </button>
                 <?php
@@ -777,7 +1362,7 @@ include __DIR__ . '/nav-header.php';
                     $realCount = (int) ($stats['program_real_counts'][$code] ?? 0);
                     $allCount = (int) ($stats['program_all_counts'][$code] ?? 0);
                 ?>
-                    <button type="button" class="cnm-filter-pill<?php echo $realCount === 0 ? ' is-zero' : ''; ?>" data-filter="<?php echo esc_attr($code); ?>" data-label="<?php echo esc_attr($label); ?>" data-real-count="<?php echo $realCount; ?>" data-all-count="<?php echo $allCount; ?>" style="background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.12); padding: 6px 14px; border-radius: 20px; font-size: 12.5px; font-weight: 600; cursor: pointer;">
+                    <button type="button" class="cnm-filter-pill<?php echo $realCount === 0 ? ' is-zero' : ''; ?>" data-filter="<?php echo esc_attr($code); ?>" data-label="<?php echo esc_attr($label); ?>" data-real-count="<?php echo $realCount; ?>" data-all-count="<?php echo $allCount; ?>">
                         <?php echo esc_html($label); ?> (<?php echo $realCount; ?>)
                     </button>
                 <?php endforeach; ?>
@@ -787,6 +1372,30 @@ include __DIR__ . '/nav-header.php';
             </span>
         </div>
 
+        <!-- Udemy-Style Subject Stream Quick Filter Pills & 1-Click Canonical 116-Chapter Sync -->
+        <div class="cnm-adm-toolbar-row cnm-adm-subject-stream-bar" aria-label="Canonical Subject Stream Filter Bar">
+            <div class="cnm-adm-pill-group cnm-subject-stream-pills">
+                <button type="button" class="cnm-subject-stream-pill active" data-subject-pill="all">
+                    All Streams (116 Chapters)
+                </button>
+                <button type="button" class="cnm-subject-stream-pill is-phy" data-subject-pill="physics">
+                    Physics (26 Chapters)
+                </button>
+                <button type="button" class="cnm-subject-stream-pill is-chem" data-subject-pill="chemistry">
+                    Chemistry (24 Chapters)
+                </button>
+                <button type="button" class="cnm-subject-stream-pill is-math" data-subject-pill="mathematics">
+                    Mathematics (28 Chapters)
+                </button>
+                <button type="button" class="cnm-subject-stream-pill is-bio" data-subject-pill="biology">
+                    Biology (38 Chapters)
+                </button>
+            </div>
+            <button type="button" id="btnProvisionCanonicalChapters" class="cnm-cur-btn-primary cnm-btn-sync-canonical" title="Idempotently provision and sync all 116 canonical IIT-JEE &amp; NEET chapters across Physics, Chemistry, Mathematics, and Biology">
+                Sync 116 JEE/NEET Chapters
+            </button>
+        </div>
+
         <div class="cnm-adm-toolbar-row">
             <div class="cnm-adm-search-wrap">
                 <span class="cnm-adm-search-icon" aria-hidden="true">
@@ -794,20 +1403,33 @@ include __DIR__ . '/nav-header.php';
                 </span>
                 <input type="search" id="cnm-curriculum-search" class="cnm-adm-search-input" placeholder="Search course, chapter, lesson, or #ID..." aria-label="Search curriculum">
             </div>
+            <select id="cnm-curriculum-stream-filter" class="cnm-adm-select" aria-label="Filter by exam stream">
+                <option value="all">All Streams</option>
+                <option value="jee">JEE</option>
+                <option value="neet">NEET</option>
+                <option value="shared">JEE &amp; NEET</option>
+            </select>
+            <select id="cnm-curriculum-class-filter" class="cnm-adm-select" aria-label="Filter by class level">
+                <option value="all">All Classes</option>
+                <option value="11">Class 11</option>
+                <option value="12">Class 12</option>
+                <option value="both">Class 11 &amp; 12</option>
+            </select>
             <select id="cnm-curriculum-subject-filter" class="cnm-adm-select" aria-label="Filter by subject">
-                <option value="all">All Subjects</option>
-                <option value="physics">Physics</option>
-                <option value="chemistry">Chemistry</option>
-                <option value="mathematics">Mathematics</option>
-                <option value="biology">Biology</option>
+                <option value="all">All Subjects (116 Chapters)</option>
+                <option value="physics">Physics (26 Chapters)</option>
+                <option value="chemistry">Chemistry (24 Chapters)</option>
+                <option value="mathematics">Mathematics (28 Chapters)</option>
+                <option value="biology">Biology (38 Chapters)</option>
                 <option value="mapping_pending">Mapping Pending</option>
             </select>
             <select id="cnm-curriculum-readiness-filter" class="cnm-adm-select" aria-label="Filter by readiness">
                 <option value="all">All Readiness</option>
                 <option value="published">Published</option>
                 <option value="draft">Draft</option>
+                <option value="live_degraded">Published w/ Gaps</option>
                 <option value="video_pending">Video Pending</option>
-                <option value="mapping_pending">Mapping Pending</option>
+                <option value="mapping_pending">Subtopic / Mapping Pending</option>
                 <option value="unsectioned">Unsectioned Lessons</option>
             </select>
             <label class="cnm-adm-fixture-toggle" title="Toggle internal automated test fixtures">
@@ -844,53 +1466,73 @@ include __DIR__ . '/nav-header.php';
         };
     };
 
-    $renderAdminLessonRow = static function (array $les, array $c) use ($formatAdminDuration, $splitDemoTag, $adminSvgIcon): void {
+    $renderAdminLessonRow = static function (array $les, array $c, int $lesIdx = 0, int $lesTotal = 1, bool $isSectioned = true) use ($formatAdminDuration, $splitDemoTag, $adminSvgIcon): void {
         $isLesPublished = ($les['status'] ?? 'draft') === 'published';
         $hasPdf = !empty($les['has_resource']);
         $hasCaptions = !empty($les['has_captions']);
-        $visualsCount = (int) ($les['visuals_count'] ?? 0);
-        $hasFormulaChart = !empty($les['has_formula_chart']);
-        $hasHandbook = !empty($les['has_handbook']);
+        $visualsCount = isset($les['visuals_count']) ? (int) $les['visuals_count'] : (is_array($les['visuals'] ?? null) ? count($les['visuals']) : 0);
+        $hasFormulaChart = !empty($les['has_formula_chart']) || !empty($les['formula_chart']);
+        $hasHandbook = !empty($les['has_handbook']) || !empty($les['handbook']);
         $mediaAvailable = !empty($les['media_exists']) || !empty($les['media_available']);
+        $isTaxMapped = ($les['taxonomy_status'] ?? '') === 'mapped' || !empty($les['subject_name']);
+        $durSecs = (int) ($les['duration_seconds'] ?? 0);
+        $isLesDegraded = $isLesPublished && (!$mediaAvailable || !$isTaxMapped || $durSecs <= 0);
+        $lesStatusClass = $isLesPublished ? ($isLesDegraded ? 'is-published-degraded' : 'is-published') : 'is-draft';
+        $lesStatusTitle = $isLesPublished
+            ? ($isLesDegraded ? 'Published to students with content gaps (missing video, duration, or taxonomy)' : 'Published and ready for students')
+            : 'Draft (hidden from students)';
         $pCodeLower = strtolower((string) ($c['product_code'] ?? ''));
         $isReconnectCourse = ($pCodeLower === 'reconnect');
         $lesTitleSplit = $splitDemoTag((string) ($les['title'] ?? ''));
+        $sortOrderVal = (int) ($les['sort_order'] ?? 0);
+        $orderPillText = $sortOrderVal === 0 ? ('Lec ' . ($lesIdx + 1) . ' · #0') : ('#' . $sortOrderVal);
+        $gatesPassed = isset($les['gates_passed']) ? (int) $les['gates_passed'] : null;
+        $gatesTotal = isset($les['gates_total']) ? (int) $les['gates_total'] : 6;
+        $missingGates = is_array($les['missing_gates'] ?? null) ? $les['missing_gates'] : [];
         ?>
-        <div class="cnm-lesson-row" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-lesson-status="<?php echo esc_attr($les['status'] ?? 'draft'); ?>" style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 6px; padding: 10px 14px; flex-wrap: wrap; gap: 10px;">
-            <div style="min-width: 0; flex: 1 1 320px;">
-                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <span class="cnm-lesson-order-pill" title="<?php echo esc_attr('Lesson sort order: ' . ($les['sort_order'] ?? 0)); ?>">#<?php echo esc_html($les['sort_order'] ?? 0); ?></span>
-                    <strong style="color: #fff; font-size: 14px;"><?php echo esc_html($lesTitleSplit['title']); ?></strong>
+        <div class="cnm-lesson-row" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-lesson-status="<?php echo esc_attr($les['status'] ?? 'draft'); ?>" data-lesson-degraded="<?php echo $isLesDegraded ? '1' : '0'; ?>">
+            <div class="cnm-lesson-main-info">
+                <div class="cnm-lesson-title-line">
+                    <span class="cnm-lesson-order-pill" title="<?php echo esc_attr('Lesson sort order: ' . $sortOrderVal); ?>"><?php echo esc_html($orderPillText); ?></span>
+                    <strong class="cnm-lesson-title-text"><?php echo esc_html($lesTitleSplit['title']); ?></strong>
                     <?php if ($lesTitleSplit['is_demo']): ?>
                         <span class="cnm-badge-demo">FOUNDER DEMO</span>
                     <?php endif; ?>
-                    <span class="cnm-adm-tabular" style="color: #64748b; font-size: 12px;">(<?php echo esc_html($formatAdminDuration((int) ($les['duration_seconds'] ?? 0))); ?>)</span>
+                    <span class="cnm-adm-tabular cnm-lesson-duration">(<?php echo esc_html($formatAdminDuration($durSecs)); ?>)</span>
                     <?php if ($mediaAvailable): ?>
-                        <span class="cnm-adm-inline-badge" style="font-size: 10.5px; background: rgba(16,185,129,0.12); color: #34d399; border: 1px solid rgba(16,185,129,0.28); padding: 2px 6px; border-radius: 4px; font-weight: 600;"><?php echo $adminSvgIcon('play-circle', 12); ?><span><?php echo esc_html($les['media_reference']); ?></span></span>
+                        <span class="cnm-chip-badge is-ok"><?php echo $adminSvgIcon('play-circle', 12); ?><span><?php echo esc_html($les['media_reference']); ?></span></span>
                     <?php else: ?>
-                        <span class="cnm-adm-inline-badge" style="font-size: 10.5px; background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); padding: 2px 6px; border-radius: 4px; font-weight: 600;"><?php echo $adminSvgIcon('alert-triangle', 12); ?><span>Video pending</span></span>
+                        <span class="cnm-chip-badge is-danger"><?php echo $adminSvgIcon('alert-triangle', 12); ?><span>Video pending</span></span>
+                    <?php endif; ?>
+                    <?php if ($isLesDegraded): ?>
+                        <span class="cnm-chip-badge is-warn" title="Students can see this lesson before required media/taxonomy are ready">Live &middot; Gaps</span>
+                    <?php endif; ?>
+                    <?php if ($isReconnectCourse && $gatesPassed !== null): ?>
+                        <span class="cnm-gates-pill <?php echo $gatesPassed >= $gatesTotal ? 'is-complete' : ''; ?>" title="<?php echo esc_attr($gatesPassed >= $gatesTotal ? 'All 6 RECONNECT authoring gates passed' : ('Missing gates: ' . implode(', ', $missingGates))); ?>">
+                            Gates: <?php echo $gatesPassed; ?>/<?php echo $gatesTotal; ?>
+                        </span>
                     <?php endif; ?>
                     <?php if ($hasCaptions): ?>
-                        <span class="cnm-adm-inline-badge" style="font-size: 10.5px; background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid rgba(56,189,248,0.3); padding: 2px 6px; border-radius: 4px; font-weight: 600;">CC .vtt</span>
+                        <span class="cnm-chip-badge is-sky">CC .vtt</span>
                     <?php endif; ?>
                     <?php if ($visualsCount > 0): ?>
-                        <span class="cnm-adm-inline-badge" style="font-size: 10.5px; background: rgba(242,184,75,0.15); color: #F2B84B; border: 1px solid rgba(242,184,75,0.3); padding: 2px 6px; border-radius: 4px; font-weight: 600;"><?php echo $adminSvgIcon('image', 12); ?><span><?php echo $visualsCount; ?> Visual<?php echo $visualsCount > 1 ? 's' : ''; ?></span></span>
+                        <span class="cnm-chip-badge is-gold"><?php echo $adminSvgIcon('image', 12); ?><span><?php echo $visualsCount; ?> Visual<?php echo $visualsCount > 1 ? 's' : ''; ?></span></span>
                     <?php endif; ?>
                     <?php if ($hasFormulaChart): ?>
-                        <span class="cnm-adm-inline-badge" style="font-size: 10.5px; background: rgba(168,85,247,0.15); color: #c084fc; border: 1px solid rgba(168,85,247,0.3); padding: 2px 6px; border-radius: 4px; font-weight: 600;"><?php echo $adminSvgIcon('sliders', 12); ?><span>Formula Chart</span></span>
+                        <span class="cnm-chip-badge is-purple"><?php echo $adminSvgIcon('sliders', 12); ?><span>Formula Chart</span></span>
                     <?php endif; ?>
                     <?php if ($hasHandbook): ?>
-                        <span class="cnm-adm-inline-badge" style="font-size: 10.5px; background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); padding: 2px 6px; border-radius: 4px; font-weight: 600;"><?php echo $adminSvgIcon('book', 12); ?><span>Handbook</span></span>
+                        <span class="cnm-chip-badge is-sky"><?php echo $adminSvgIcon('book', 12); ?><span>Handbook</span></span>
                     <?php endif; ?>
                     <?php if ($hasPdf): ?>
-                        <span class="cnm-adm-inline-badge" style="font-size: 10.5px; background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); padding: 2px 6px; border-radius: 4px; font-weight: 600;">
+                        <span class="cnm-chip-badge is-sky">
                             <?php echo $adminSvgIcon('file-text', 12); ?><span><?php echo esc_html($les['resource_title'] ?: 'PDF Notes'); ?></span>
                         </span>
                     <?php endif; ?>
                 </div>
 
                 <!-- Taxonomy Breadcrumb & Crosslink -->
-                <div style="font-size: 12px; color: #94a3b8; margin-top: 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <div class="cnm-lesson-tax-line">
                     <?php
                     $lesSubjName = trim((string) ($les['subject_name'] ?? ''));
                     $lesTopicName = trim((string) ($les['topic_name'] ?? ''));
@@ -898,7 +1540,7 @@ include __DIR__ . '/nav-header.php';
                     $taxParts = array_values(array_filter([$lesSubjName, $lesTopicName, $lesSubTopicName]));
                     ?>
                     <?php if (!empty($taxParts)): ?>
-                        <span class="cnm-adm-inline-badge" style="color: #9FB0C7;"><?php echo $adminSvgIcon('book-open', 12); ?><span><?php
+                        <span class="cnm-adm-inline-badge"><?php echo $adminSvgIcon('book-open', 12); ?><span><?php
                             $lastIdx = count($taxParts) - 1;
                             foreach ($taxParts as $tIdx => $tPart) {
                                 if ($tIdx > 0) {
@@ -915,32 +1557,36 @@ include __DIR__ . '/nav-header.php';
                             <span class="cnm-topic-pending-hint">&middot; Topic pending</span>
                         <?php endif; ?>
                     <?php else: ?>
-                        <span style="color: #fbbf24; font-weight: 600;">Mapping pending</span>
+                        <span class="cnm-topic-pending-hint">Mapping pending</span>
                     <?php endif; ?>
 
                     <?php if (!empty($les['linked_practice_lesson_id'])): ?>
-                        <span class="cnm-adm-inline-badge" style="color: #60a5fa;">&bull; <?php echo $adminSvgIcon('link-2', 12); ?><span>Linked Practice: Lesson #<?php echo esc_html($les['linked_practice_lesson_id']); ?></span></span>
+                        <span class="cnm-adm-inline-badge" style="color: var(--cnm-cur-sky-fg);">&bull; <?php echo $adminSvgIcon('link-2', 12); ?><span>Linked Practice: Lesson #<?php echo esc_html($les['linked_practice_lesson_id']); ?></span></span>
                     <?php endif; ?>
                     <?php if (!empty($les['linked_concept_lesson_id'])): ?>
-                        <span class="cnm-adm-inline-badge" style="color: #D6AF36;">&bull; <?php echo $adminSvgIcon('link-2', 12); ?><span>Linked Concept: Lesson #<?php echo esc_html($les['linked_concept_lesson_id']); ?></span></span>
+                        <span class="cnm-adm-inline-badge" style="color: var(--cnm-cur-accent);">&bull; <?php echo $adminSvgIcon('link-2', 12); ?><span>Linked Concept: Lesson #<?php echo esc_html($les['linked_concept_lesson_id']); ?></span></span>
                     <?php endif; ?>
                 </div>
             </div>
 
-            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+            <div class="cnm-lesson-actions-row">
+                <?php if ($isSectioned && $lesTotal > 1): ?>
+                    <button type="button" class="cnm-adm-reorder-btn" data-reorder-type="lesson" data-direction="up" data-course-id="<?php echo esc_attr($c['id']); ?>" data-section-id="<?php echo esc_attr($les['section_id'] ?? ''); ?>" data-lesson-id="<?php echo esc_attr($les['id']); ?>" title="Move lesson up" aria-label="Move lesson up" <?php echo $lesIdx === 0 ? 'disabled' : ''; ?>>&uarr;</button>
+                    <button type="button" class="cnm-adm-reorder-btn" data-reorder-type="lesson" data-direction="down" data-course-id="<?php echo esc_attr($c['id']); ?>" data-section-id="<?php echo esc_attr($les['section_id'] ?? ''); ?>" data-lesson-id="<?php echo esc_attr($les['id']); ?>" title="Move lesson down" aria-label="Move lesson down" <?php echo $lesIdx >= ($lesTotal - 1) ? 'disabled' : ''; ?>>&darr;</button>
+                <?php endif; ?>
                 <?php if ($isReconnectCourse): ?>
-                    <a href="<?php echo esc_url(site_url('/admin/reconnect-authoring?lesson_id=' . (int) $les['id'])); ?>" class="cnm-studio-bridge-link">
-                        7-Tab Studio &nearr;
+                    <a href="<?php echo esc_url(site_url('/admin/reconnect-authoring?lesson_id=' . (int) $les['id'])); ?>" class="cnm-studio-bridge-link" title="Open full 7-tab RECONNECT Authoring Studio &amp; 6-gate checklist">
+                        Authoring Studio &nearr;
                     </a>
                 <?php endif; ?>
-                <button type="button" class="cnm-toggle-lesson-status-btn" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-current-status="<?php echo esc_attr($les['status'] ?? 'draft'); ?>" style="background: <?php echo $isLesPublished ? 'rgba(16,185,129,0.14)' : 'rgba(148,163,184,0.12)'; ?>; color: <?php echo $isLesPublished ? '#34d399' : '#cbd5e1'; ?>; border: 1px solid <?php echo $isLesPublished ? 'rgba(16,185,129,0.32)' : 'rgba(148,163,184,0.28)'; ?>; font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 5px; cursor: pointer;">
+                <button type="button" class="cnm-toggle-lesson-status-btn cnm-status-toggle-btn <?php echo esc_attr($lesStatusClass); ?>" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-current-status="<?php echo esc_attr($les['status'] ?? 'draft'); ?>" title="<?php echo esc_attr($lesStatusTitle); ?>">
                     <?php echo $isLesPublished ? '● Published' : '○ Draft'; ?>
                 </button>
                 <a href="<?php echo esc_url(site_url('/dashboard/courses/lesson/' . $les['id'] . '?preview=1')); ?>" target="_blank" class="cnm-adm-btn-ghost">
                     Preview
                 </a>
                 <button type="button" class="cnm-btn-edit-lesson cnm-adm-btn-ghost" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-course-id="<?php echo esc_attr($c['id']); ?>" data-product-code="<?php echo esc_attr($pCodeLower); ?>">
-                    Edit &amp; Supplements
+                    Quick Edit &amp; PDF
                 </button>
                 <button type="button" class="cnm-btn-manage-checkpoint cnm-adm-btn-ghost" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-lesson-title="<?php echo esc_attr($les['title']); ?>">Checkpoint</button>
                 <button type="button" class="cnm-btn-delete-lesson cnm-adm-btn-danger-quiet" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-lesson-title="<?php echo esc_attr($les['title']); ?>" aria-label="Delete Lesson">
@@ -955,8 +1601,8 @@ include __DIR__ . '/nav-header.php';
     <!-- Course Tree List -->
     <div id="cnm-courses-admin-list" style="display: flex; flex-direction: column; gap: 16px;">
         <?php if (empty($courses)): ?>
-            <div style="background: #161c24; border: 1px dashed rgba(255,255,255,0.15); border-radius: 10px; padding: 40px; text-align: center; color: #94a3b8;">
-                <p style="margin: 0 0 8px 0; font-size: 17px; color: #fff; font-weight: 700;">No courses created yet.</p>
+            <div class="cnm-courses-empty-state">
+                <p class="cnm-courses-empty-title">No courses created yet.</p>
                 <p style="margin: 0; font-size: 13.5px;">Click "+ Create Course" above to build the curriculum hierarchy.</p>
             </div>
         <?php else: ?>
@@ -972,6 +1618,8 @@ include __DIR__ . '/nav-header.php';
                 $sections = $c['sections'] ?? [];
                 $unsectioned = $c['unsectioned_lessons'] ?? [];
                 $totalLessons = 0;
+                $publishedLessonsInCourse = 0;
+                $publishedDegradedInCourse = 0;
                 $readyLessons = 0;
                 $videoPendingCount = 0;
                 $mappingPendingLessons = 0;
@@ -985,9 +1633,17 @@ include __DIR__ . '/nav-header.php';
                         $searchTokens[] = (string) ($sl['title'] ?? '');
                         $hasMedia = !empty($sl['media_exists']) || !empty($sl['media_available']);
                         $hasTax = !empty($sl['subject_name']);
+                        $isSlPub = (($sl['status'] ?? 'draft') === 'published');
+                        $durSl = (int) ($sl['duration_seconds'] ?? 0);
                         if (!$hasMedia) $videoPendingCount++;
                         if (!$hasTax) $mappingPendingLessons++;
                         if ($hasMedia && $hasTax) $readyLessons++;
+                        if ($isSlPub) {
+                            $publishedLessonsInCourse++;
+                            if (!$hasMedia || !$hasTax || $durSl <= 0) {
+                                $publishedDegradedInCourse++;
+                            }
+                        }
                     }
                 }
                 foreach ($unsectioned as $ul) {
@@ -996,14 +1652,28 @@ include __DIR__ . '/nav-header.php';
                     $searchTokens[] = (string) ($ul['title'] ?? '');
                     $hasMedia = !empty($ul['media_exists']) || !empty($ul['media_available']);
                     $hasTax = !empty($ul['subject_name']);
+                    $isUlPub = (($ul['status'] ?? 'draft') === 'published');
+                    $durUl = (int) ($ul['duration_seconds'] ?? 0);
                     if (!$hasMedia) $videoPendingCount++;
                     if (!$hasTax) $mappingPendingLessons++;
                     if ($hasMedia && $hasTax) $readyLessons++;
+                    if ($isUlPub) {
+                        $publishedLessonsInCourse++;
+                        if (!$hasMedia || !$hasTax || $durUl <= 0) {
+                            $publishedDegradedInCourse++;
+                        }
+                    }
                 }
 
                 $readyLessons = isset($c['ready_lessons_count']) ? (int) $c['ready_lessons_count'] : $readyLessons;
                 $videoPendingCount = isset($c['video_pending_count']) ? (int) $c['video_pending_count'] : $videoPendingCount;
                 $mappingPendingLessons = isset($c['mapping_pending_lessons_count']) ? (int) $c['mapping_pending_lessons_count'] : $mappingPendingLessons;
+                $publishedDegradedInCourse = isset($c['published_degraded_lessons_count']) ? (int) $c['published_degraded_lessons_count'] : $publishedDegradedInCourse;
+                $isCourseLiveDegraded = $isPublished && (!empty($c['is_live_degraded']) || $publishedLessonsInCourse === 0 || $publishedDegradedInCourse > 0);
+                $courseStatusClass = $isPublished ? ($isCourseLiveDegraded ? 'is-published-degraded' : 'is-published') : 'is-draft';
+                $courseStatusTitle = $isPublished
+                    ? ($isCourseLiveDegraded ? 'Published to students with empty or incomplete lessons' : 'Published and ready for students')
+                    : 'Draft (hidden from students)';
                 $unsectionedCount = count($unsectioned);
 
                 $courseMeta = $c['course_meta'] ?? ($c['meta'] ?? []);
@@ -1022,11 +1692,19 @@ include __DIR__ . '/nav-header.php';
                 } else {
                     $examStream = $rawExamStream;
                 }
+                $streamLower = strtolower($examStream);
+                $hasJeeStream = str_contains($streamLower, 'jee');
+                $hasNeetStream = str_contains($streamLower, 'neet');
+                $streamAttr = ($hasJeeStream && $hasNeetStream) ? 'shared' : ($hasNeetStream ? 'neet' : ($hasJeeStream ? 'jee' : 'shared'));
+
                 $rawClassLevel = trim((string) ($courseMeta['class_level'] ?? ($c['class_level'] ?? '')));
                 $classLevelDisplay = '';
                 if ($rawClassLevel !== '') {
                     $classLevelDisplay = preg_match('/^class\b/i', $rawClassLevel) ? $rawClassLevel : ('Class ' . $rawClassLevel);
                 }
+                $has11 = str_contains($rawClassLevel, '11');
+                $has12 = str_contains($rawClassLevel, '12');
+                $classAttr = ($has11 && $has12) ? 'both' : ($has11 ? '11' : ($has12 ? '12' : 'unset'));
                 $streamBadgeText = $classLevelDisplay !== '' ? ($examStream . ' · ' . $classLevelDisplay) : $examStream;
 
                 $courseSubjectName = trim((string) ($c['subject_name'] ?? ''));
@@ -1036,6 +1714,11 @@ include __DIR__ . '/nav-header.php';
                         $courseSubjectName = reset($secSubjs);
                     }
                 }
+                if ($courseSubjectName !== '') {
+                    $searchTokens[] = $courseSubjectName;
+                }
+                $searchTokens[] = $streamBadgeText;
+
                 $courseTaxStatus = ($c['taxonomy_status'] ?? ($courseMeta['taxonomy_status'] ?? '')) ?: ($courseSubjectName !== '' ? 'mapped' : 'mapping_pending');
                 $readinessClass = $totalLessons === 0
                     ? ($isPublished ? 'is-empty-published' : 'is-empty')
@@ -1050,8 +1733,11 @@ include __DIR__ . '/nav-header.php';
                 <div class="cnm-course-admin-row"
                      data-course-id="<?php echo esc_attr($c['id']); ?>"
                      data-product="<?php echo esc_attr(strtolower($c['product_code'] ?? '')); ?>"
+                     data-stream="<?php echo esc_attr($streamAttr); ?>"
+                     data-class-level="<?php echo esc_attr($classAttr); ?>"
                      data-is-fixture="<?php echo $isFixture ? '1' : '0'; ?>"
                      data-status="<?php echo esc_attr($c['status'] ?? 'draft'); ?>"
+                     data-live-degraded="<?php echo $isCourseLiveDegraded ? '1' : '0'; ?>"
                      data-subject="<?php echo esc_attr($courseSubjectName !== '' ? strtolower($courseSubjectName) : 'mapping_pending'); ?>"
                      data-tax-status="<?php echo esc_attr($courseTaxStatus); ?>"
                      data-video-pending="<?php echo $videoPendingCount > 0 ? '1' : '0'; ?>"
@@ -1071,7 +1757,7 @@ include __DIR__ . '/nav-header.php';
                             </button>
                             <div class="cnm-course-title-stack">
                                 <div class="cnm-course-title-row">
-                                    <span style="font-weight: 700; font-size: 16px; color: #F4F7FC; line-height: 1.3;">
+                                    <span class="cnm-course-title-text">
                                         <?php echo esc_html($courseTitleSplit['title']); ?>
                                     </span>
                                     <?php if ($courseTitleSplit['is_demo']): ?>
@@ -1082,13 +1768,13 @@ include __DIR__ . '/nav-header.php';
                                     <?php endif; ?>
                                 </div>
                                 <div class="cnm-course-meta-row">
-                                    <span style="font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 4px; background: rgba(214,175,54,0.14); color: #F2B84B; border: 1px solid rgba(214,175,54,0.3); text-transform: uppercase;">
+                                    <span class="cnm-badge-program">
                                         <?php echo esc_html($c['product_code'] ?? 'GENERAL'); ?>
                                     </span>
-                                    <span style="font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: rgba(56,189,248,0.10); color: #7DD3FC; border: 1px solid rgba(56,189,248,0.24);">
+                                    <span class="cnm-badge-stream">
                                         <?php echo esc_html($streamBadgeText); ?>
                                     </span>
-                                    <span class="cnm-adm-tabular" style="font-size: 12px; color: #8A99AD;">
+                                    <span class="cnm-adm-tabular cnm-course-meta-counts">
                                         #<?php echo esc_html($c['id']); ?> &middot; <?php echo $secCountNum; ?> <?php echo $secCountNum === 1 ? 'Chapter' : 'Chapters'; ?> &middot; <?php echo $totalLessons; ?> <?php echo $totalLessons === 1 ? 'Lesson' : 'Lessons'; ?>
                                     </span>
                                     <span class="cnm-readiness-pill <?php echo esc_attr($readinessClass); ?>">
@@ -1099,11 +1785,14 @@ include __DIR__ . '/nav-header.php';
                                     <?php else: ?>
                                         <span class="cnm-badge-pending">Mapping pending</span>
                                     <?php endif; ?>
+                                    <?php if ($isCourseLiveDegraded): ?>
+                                        <span class="cnm-chip-badge is-warn">Live &middot; Gaps</span>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                         </div>
-                        <div style="display: flex; align-items: center; gap: 7px; flex-wrap: wrap;">
-                            <button type="button" class="cnm-toggle-course-status-btn" data-course-id="<?php echo esc_attr($c['id']); ?>" data-current-status="<?php echo esc_attr($c['status'] ?? 'draft'); ?>" style="background: <?php echo $isPublished ? 'rgba(16,185,129,0.14)' : 'rgba(148,163,184,0.12)'; ?>; color: <?php echo $isPublished ? '#34d399' : '#cbd5e1'; ?>; border: 1px solid <?php echo $isPublished ? 'rgba(16,185,129,0.32)' : 'rgba(148,163,184,0.28)'; ?>; font-size: 11.5px; font-weight: 700; padding: 5px 11px; border-radius: 5px; cursor: pointer;">
+                        <div class="cnm-course-actions-row">
+                            <button type="button" class="cnm-toggle-course-status-btn cnm-status-toggle-btn <?php echo esc_attr($courseStatusClass); ?>" data-course-id="<?php echo esc_attr($c['id']); ?>" data-current-status="<?php echo esc_attr($c['status'] ?? 'draft'); ?>" title="<?php echo esc_attr($courseStatusTitle); ?>">
                                 <?php echo $isPublished ? '● Published' : '○ Draft'; ?>
                             </button>
                             <button type="button" class="cnm-btn-add-section cnm-adm-btn-gold-outline" data-course-id="<?php echo esc_attr($c['id']); ?>" data-course-title="<?php echo esc_attr($c['title']); ?>">
@@ -1125,14 +1814,14 @@ include __DIR__ . '/nav-header.php';
                     <div class="cnm-course-body<?php echo $isDefaultExpanded ? '' : ' is-collapsed'; ?>">
                         <?php if (empty($sections) && empty($unsectioned)): ?>
                             <div class="cnm-empty-course-bar">
-                                <span style="color: #9FB0C7; font-size: 13px;">No chapters or lessons created in this course yet.</span>
+                                <span>No chapters or lessons created in this course yet.</span>
                                 <button type="button" class="cnm-btn-empty-add-section cnm-adm-btn-gold-outline" data-course-id="<?php echo esc_attr($c['id']); ?>" data-course-title="<?php echo esc_attr($c['title']); ?>">
                                     + Add First Chapter
                                 </button>
                             </div>
                         <?php else: ?>
                             <div style="display: flex; flex-direction: column; gap: 14px;">
-                                <?php foreach ($sections as $sec):
+                                <?php foreach ($sections as $secIdx => $sec):
                                     $lessons = $sec['lessons'] ?? [];
                                     $secLesCount = count($lessons);
                                     $secMeta = $sec['section_meta'] ?? ($sec['meta'] ?? []);
@@ -1142,17 +1831,29 @@ include __DIR__ . '/nav-header.php';
                                     $secSubjectName = trim((string) ($sec['subject_name'] ?? ''));
                                     $secPrereqNote = $secMeta['prerequisite_note'] ?? ($sec['prerequisite_note'] ?? '');
                                     $secMappedLabel = $secTopicName !== '' ? $secTopicName : $secChapterKey;
+                                    $chInv = is_array($sec['chapter_inventory'] ?? null)
+                                        ? $sec['chapter_inventory']
+                                        : $resolveChapterInventoryAndWeightage($sec, $c, (int) $secIdx);
                                 ?>
-                                    <div class="cnm-section-card" data-section-id="<?php echo esc_attr($sec['id']); ?>" style="background: #0B1220; border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 14px 18px;">
+                                    <div class="cnm-section-card cnm-cur-section-block"
+                                         data-section-id="<?php echo esc_attr($sec['id']); ?>"
+                                         data-course-id="<?php echo esc_attr($c['id']); ?>"
+                                         data-primary-lesson-id="<?php echo esc_attr($chInv['primary_lesson_id']); ?>">
                                         <!-- Section Header -->
-                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-                                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                                <span style="color: #F2B84B; display: inline-flex; align-items: center;"><?php echo $adminSvgIcon('folder', 14); ?></span>
-                                                <span style="color: #e2e8f0; font-weight: 700; font-size: 14.5px;">
+                                        <div class="cnm-section-header">
+                                            <div class="cnm-section-title-group">
+                                                <span class="cnm-chapter-seq-pill cnm-adm-tabular"><?php echo esc_html($chInv['seq_label']); ?></span>
+                                                <span class="cnm-section-folder-icon"><?php echo $adminSvgIcon('folder', 14); ?></span>
+                                                <span class="cnm-section-title-text">
                                                     <?php echo esc_html($sec['title']); ?>
                                                 </span>
-                                                <span class="cnm-adm-tabular" style="color: #8A99AD; font-size: 12px;">
-                                                    (Order: <?php echo esc_html($sec['sort_order'] ?? 0); ?> &bull; <?php echo $secLesCount; ?> <?php echo $secLesCount === 1 ? 'Lesson' : 'Lessons'; ?>)
+                                                <span class="cnm-chapter-weightage-badge <?php echo esc_attr($chInv['yield_class']); ?>"
+                                                      data-chapter-weightage-badge="1"
+                                                      title="Exam Weightage &amp; Pareto 80/20 Yield Classification">
+                                                    <?php echo esc_html($chInv['weightage_display']); ?>
+                                                </span>
+                                                <span class="cnm-adm-tabular cnm-section-order-meta">
+                                                    (Order: <span class="cnm-sec-order-num"><?php echo esc_html($sec['sort_order'] ?? ($secIdx + 1)); ?></span> &bull; <?php echo $secLesCount; ?> <?php echo $secLesCount === 1 ? 'Lesson' : 'Lessons'; ?>)
                                                 </span>
                                                 <?php if ($secTaxStatus === 'mapped' && $secMappedLabel !== ''): ?>
                                                     <span class="cnm-badge-mapped">
@@ -1168,10 +1869,22 @@ include __DIR__ . '/nav-header.php';
                                                     </span>
                                                 <?php endif; ?>
                                                 <?php if (!empty($secPrereqNote)): ?>
-                                                    <span style="font-size: 11px; color: #60a5fa;">&bull; Prerequisite: <?php echo esc_html($secPrereqNote); ?></span>
+                                                    <span class="cnm-section-prereq-note">&bull; Prerequisite: <?php echo esc_html($secPrereqNote); ?></span>
                                                 <?php endif; ?>
                                             </div>
-                                            <div style="display: flex; align-items: center; gap: 7px;">
+                                            <div class="cnm-section-actions-row">
+                                                <?php if ($secCountNum > 1): ?>
+                                                    <button type="button" class="cnm-adm-reorder-btn" data-reorder-type="section" data-direction="up" data-course-id="<?php echo esc_attr($c['id']); ?>" data-section-id="<?php echo esc_attr($sec['id']); ?>" title="Move chapter up" aria-label="Move chapter up" <?php echo $secIdx === 0 ? 'disabled' : ''; ?>>&uarr;</button>
+                                                    <button type="button" class="cnm-adm-reorder-btn" data-reorder-type="section" data-direction="down" data-course-id="<?php echo esc_attr($c['id']); ?>" data-section-id="<?php echo esc_attr($sec['id']); ?>" title="Move chapter down" aria-label="Move chapter down" <?php echo $secIdx >= ($secCountNum - 1) ? 'disabled' : ''; ?>>&darr;</button>
+                                                <?php endif; ?>
+                                                <button type="button"
+                                                        class="cnm-cur-btn cnm-cur-btn-upload-chapter cnm-cur-btn-primary"
+                                                        data-upload-section-id="<?php echo esc_attr($sec['id']); ?>"
+                                                        data-section-id="<?php echo esc_attr($sec['id']); ?>"
+                                                        data-course-id="<?php echo esc_attr($c['id']); ?>"
+                                                        data-primary-lesson-id="<?php echo esc_attr($chInv['primary_lesson_id']); ?>">
+                                                    + Upload Content (Video / PDF / Test / Exercise)
+                                                </button>
                                                 <button type="button" class="cnm-btn-add-lesson cnm-adm-btn-gold-outline" data-course-id="<?php echo esc_attr($c['id']); ?>" data-product-code="<?php echo esc_attr(strtolower($c['product_code'] ?? '')); ?>" data-section-id="<?php echo esc_attr($sec['id']); ?>">
                                                     + Add Lesson
                                                 </button>
@@ -1184,14 +1897,36 @@ include __DIR__ . '/nav-header.php';
                                             </div>
                                         </div>
 
+                                        <!-- Udemy-Style Chapter Content Inventory Badges -->
+                                        <div class="cnm-chapter-inventory-strip" aria-label="Chapter Content Inventory">
+                                            <span class="cnm-inv-badge <?php echo $chInv['has_video'] ? 'is-emerald' : 'is-amber'; ?>" data-inv-badge="video">
+                                                &#127916; <?php echo $chInv['has_video'] ? ('Video' . ($chInv['video_reference'] !== '' ? ' &middot; ' . esc_html($chInv['video_reference']) : '')) : 'Video pending'; ?>
+                                            </span>
+                                            <span class="cnm-inv-badge <?php echo $chInv['pdf_notes_count'] > 0 ? 'is-emerald' : 'is-neutral'; ?>" data-inv-badge="pdf">
+                                                &#128196; PDF / Notes (<?php echo (int) $chInv['pdf_notes_count']; ?>)
+                                            </span>
+                                            <span class="cnm-inv-badge <?php echo $chInv['mcq_count'] > 0 ? 'is-emerald' : 'is-neutral'; ?>" data-inv-badge="mcq">
+                                                &#129514; Test / MCQ (<?php echo (int) $chInv['mcq_count']; ?>)
+                                            </span>
+                                            <span class="cnm-inv-badge <?php echo $chInv['exercise_count'] > 0 ? 'is-emerald' : 'is-neutral'; ?>" data-inv-badge="exercise">
+                                                &#127947;&#65039; Exercise (<?php echo (int) $chInv['exercise_count']; ?>)
+                                            </span>
+                                            <span class="cnm-inv-badge <?php echo $chInv['allow_bookmarks'] ? 'is-sky' : 'is-neutral'; ?>" data-inv-badge="bookmarks">
+                                                &#128278; <?php echo $chInv['allow_bookmarks'] ? 'Bookmarks On' : 'Bookmarks Off'; ?>
+                                            </span>
+                                            <span class="cnm-inv-badge <?php echo $chInv['allow_doubts'] ? 'is-purple' : 'is-neutral'; ?>" data-inv-badge="doubts">
+                                                &#128172; <?php echo $chInv['allow_doubts'] ? 'Doubts Q&amp;A On' : 'Doubts Q&amp;A Off'; ?>
+                                            </span>
+                                        </div>
+
                                         <!-- Lessons List -->
                                         <?php if (empty($lessons)): ?>
-                                            <div style="padding-left: 12px; color: #64748b; font-size: 12.5px; font-style: italic;">
-                                                No lessons in this chapter.
+                                            <div class="cnm-section-empty-msg">
+                                                No lessons in this chapter &mdash; click <strong>+ Upload Content</strong> above to attach video, PDF, test, or exercises directly.
                                             </div>
                                         <?php else: ?>
-                                            <div style="display: flex; flex-direction: column; gap: 8px; padding-left: 14px; border-left: 2px solid rgba(255,255,255,0.08);">
-                                                <?php foreach ($lessons as $les) { $renderAdminLessonRow($les, $c); } ?>
+                                            <div class="cnm-section-lessons-stack">
+                                                <?php foreach ($lessons as $lesIdx => $les) { $renderAdminLessonRow($les, $c, (int) $lesIdx, $secLesCount, true); } ?>
                                             </div>
                                         <?php endif; ?>
                                     </div>
@@ -1202,13 +1937,13 @@ include __DIR__ . '/nav-header.php';
                                     <div class="cnm-unsectioned-card">
                                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
                                             <div style="display: flex; align-items: center; gap: 8px;">
-                                                <span class="cnm-adm-inline-badge" style="color: #FBBF24; font-weight: 800; font-size: 13.5px;"><?php echo $adminSvgIcon('alert-triangle', 14); ?><span>Unassigned Lessons — Assign to a Chapter</span></span>
+                                                <span class="cnm-adm-inline-badge" style="color: var(--cnm-cur-amber-fg); font-weight: 800; font-size: 13.5px;"><?php echo $adminSvgIcon('alert-triangle', 14); ?><span>Unassigned Lessons &mdash; Assign to a Chapter</span></span>
                                                 <span class="cnm-badge-pending"><?php echo count($unsectioned); ?> lesson<?php echo count($unsectioned) === 1 ? '' : 's'; ?></span>
                                             </div>
-                                            <span style="font-size: 11.5px; color: #9FB0C7;">Click "Edit &amp; Supplements" on any lesson below to assign it to a chapter.</span>
+                                            <span style="font-size: 11.5px; color: var(--cnm-cur-muted);">Click "Quick Edit &amp; PDF" on any lesson below to assign it to a chapter.</span>
                                         </div>
                                         <div style="display: flex; flex-direction: column; gap: 8px;">
-                                            <?php foreach ($unsectioned as $uLes) { $renderAdminLessonRow($uLes, $c); } ?>
+                                            <?php $unsecTotal = count($unsectioned); foreach ($unsectioned as $uIdx => $uLes) { $renderAdminLessonRow($uLes, $c, (int) $uIdx, $unsecTotal, false); } ?>
                                         </div>
                                     </div>
                                 <?php endif; ?>
@@ -1223,11 +1958,11 @@ include __DIR__ . '/nav-header.php';
     <!-- Accessible Confirmation Modal -->
     <div id="cnm-confirm-modal" class="cnm-confirm-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cnm-confirm-modal-title" aria-describedby="cnm-confirm-modal-msg">
         <div class="cnm-confirm-modal-card">
-            <h3 id="cnm-confirm-modal-title" style="margin: 0 0 8px 0; color: #F4F7FC; font-size: 17px; font-weight: 700;">Confirm Action</h3>
-            <p id="cnm-confirm-modal-msg" style="margin: 0 0 18px 0; color: #BBC7D8; font-size: 13.5px; line-height: 1.5;"></p>
+            <h3 id="cnm-confirm-modal-title" class="cnm-confirm-modal-title">Confirm Action</h3>
+            <p id="cnm-confirm-modal-msg" class="cnm-confirm-modal-msg"></p>
             <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button type="button" id="cnm-confirm-cancel-btn" style="background: transparent; color: #CBD5E1; border: 1px solid rgba(255,255,255,0.2); padding: 8px 16px; border-radius: 6px; font-size: 13px; cursor: pointer;">Cancel</button>
-                <button type="button" id="cnm-confirm-ok-btn" style="background: #EF4444; color: #fff; border: none; font-weight: 700; padding: 8px 18px; border-radius: 6px; font-size: 13px; cursor: pointer;">Delete</button>
+                <button type="button" id="cnm-confirm-cancel-btn" class="cnm-cur-btn-secondary">Cancel</button>
+                <button type="button" id="cnm-confirm-ok-btn" style="background: #DC2626; color: #FFFFFF; border: none; font-weight: 700; padding: 0 18px; border-radius: 8px; font-size: 13px; cursor: pointer;">Delete</button>
             </div>
         </div>
     </div>
@@ -1308,8 +2043,25 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape' && confirmModal && confirmModal.style.display === 'flex') {
+        if (e.key !== 'Escape') return;
+        if (confirmModal && confirmModal.style.display === 'flex') {
             closeConfirmModal();
+            return;
+        }
+        var modalPairs = [
+            ['cnm-section-modal', 'cnm-btn-close-section-modal'],
+            ['cnm-lesson-modal', 'cnm-btn-close-lesson-modal'],
+            ['cnm-checkpoint-modal', 'cnm-btn-close-checkpoint-modal'],
+            ['cnm-chapter-content-uploader-modal', 'cnm-btn-close-chapter-uploader']
+        ];
+        for (var i = 0; i < modalPairs.length; i++) {
+            var mEl = document.getElementById(modalPairs[i][0]);
+            if (mEl && mEl.style.display !== 'none' && window.getComputedStyle(mEl).display !== 'none') {
+                var closeBtn = document.getElementById(modalPairs[i][1]);
+                if (closeBtn) closeBtn.click();
+                else mEl.style.display = 'none';
+                break;
+            }
         }
     });
 
@@ -1383,10 +2135,12 @@ document.addEventListener('DOMContentLoaded', function() {
         return null;
     }
 
-    // 1. Sticky Command Toolbar, Program Pills, Fixture Isolation & Accordions
+    // 1. Sticky Command Toolbar, Program Pills, Stream/Class Filters, Fixture Isolation & Accordions
     var filterBtns = document.querySelectorAll('.cnm-filter-pill');
     var courseRows = document.querySelectorAll('.cnm-course-admin-row');
     var searchInput = document.getElementById('cnm-curriculum-search');
+    var streamSelect = document.getElementById('cnm-curriculum-stream-filter');
+    var classSelect = document.getElementById('cnm-curriculum-class-filter');
     var subjectSelect = document.getElementById('cnm-curriculum-subject-filter');
     var readinessSelect = document.getElementById('cnm-curriculum-readiness-filter');
     var showFixturesCheckbox = document.getElementById('cnm-toggle-show-fixtures');
@@ -1443,6 +2197,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function applyCurriculumFilters() {
         var q = searchInput ? searchInput.value.trim().toLowerCase() : '';
+        var streamVal = streamSelect ? streamSelect.value : 'all';
+        var classVal = classSelect ? classSelect.value : 'all';
         var subj = subjectSelect ? subjectSelect.value : 'all';
         var ready = readinessSelect ? readinessSelect.value : 'all';
         var showFixtures = showFixturesCheckbox ? showFixturesCheckbox.checked : false;
@@ -1457,11 +2213,26 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             poolTotal++;
             var matchProg = (activeProgramFilter === 'all' || row.getAttribute('data-product') === activeProgramFilter);
+
+            var rowStream = row.getAttribute('data-stream') || 'shared';
+            var matchStream = (streamVal === 'all')
+                || (streamVal === 'shared' && rowStream === 'shared')
+                || (streamVal === 'jee' && (rowStream === 'jee' || rowStream === 'shared'))
+                || (streamVal === 'neet' && (rowStream === 'neet' || rowStream === 'shared'));
+
+            var rowClass = row.getAttribute('data-class-level') || 'unset';
+            var matchClass = (classVal === 'all')
+                || (classVal === 'both' && rowClass === 'both')
+                || (classVal === '11' && (rowClass === '11' || rowClass === 'both'))
+                || (classVal === '12' && (rowClass === '12' || rowClass === 'both'));
+
             var rowSubj = row.getAttribute('data-subject') || 'mapping_pending';
             var matchSubj = (subj === 'all') || (subj === 'mapping_pending' ? row.getAttribute('data-tax-status') !== 'mapped' : rowSubj === subj);
+
             var matchReady = true;
             if (ready === 'published') matchReady = (row.getAttribute('data-status') === 'published');
             else if (ready === 'draft') matchReady = (row.getAttribute('data-status') !== 'published');
+            else if (ready === 'live_degraded') matchReady = (row.getAttribute('data-live-degraded') === '1');
             else if (ready === 'video_pending') matchReady = (row.getAttribute('data-video-pending') === '1');
             else if (ready === 'mapping_pending') matchReady = (row.getAttribute('data-mapping-pending') === '1');
             else if (ready === 'unsectioned') matchReady = (row.getAttribute('data-unsectioned') === '1');
@@ -1469,7 +2240,7 @@ document.addEventListener('DOMContentLoaded', function() {
             var hay = row.getAttribute('data-search') || '';
             var matchSearch = !q || hay.indexOf(q) !== -1;
 
-            if (matchProg && matchSubj && matchReady && matchSearch) {
+            if (matchProg && matchStream && matchClass && matchSubj && matchReady && matchSearch) {
                 row.style.display = 'block';
                 visibleCount++;
                 if (q) setCourseExpanded(row, true);
@@ -1484,26 +2255,81 @@ document.addEventListener('DOMContentLoaded', function() {
         attnChips.forEach(function(chip) {
             chip.classList.toggle('is-active', chip.getAttribute('data-attn-filter') === ready);
         });
+        document.querySelectorAll('.cnm-subject-stream-pill').forEach(function(sPill) {
+            sPill.classList.toggle('active', (sPill.getAttribute('data-subject-pill') || 'all') === subj);
+        });
+    }
+
+    function setActiveProgramPill(code) {
+        activeProgramFilter = code || 'all';
+        filterBtns.forEach(function(b) {
+            b.classList.toggle('active', (b.getAttribute('data-filter') || 'all') === activeProgramFilter);
+        });
     }
 
     filterBtns.forEach(function(btn) {
         btn.addEventListener('click', function() {
-            filterBtns.forEach(function(b) {
-                b.classList.remove('active');
-                b.style.background = 'rgba(255,255,255,0.06)';
-                b.style.color = '#cbd5e1';
-                b.style.border = '1px solid rgba(255,255,255,0.12)';
-            });
-            btn.classList.add('active');
-            btn.style.background = '#D6AF36';
-            btn.style.color = '#000';
-            btn.style.border = 'none';
-            activeProgramFilter = btn.getAttribute('data-filter') || 'all';
+            setActiveProgramPill(btn.getAttribute('data-filter') || 'all');
             applyCurriculumFilters();
         });
     });
 
+    // Quick Subject Stream Pills (Physics 26 / Chemistry 24 / Mathematics 28 / Biology 38)
+    document.querySelectorAll('.cnm-subject-stream-pill').forEach(function(sPill) {
+        sPill.addEventListener('click', function() {
+            var targetSubj = sPill.getAttribute('data-subject-pill') || 'all';
+            if (subjectSelect) {
+                subjectSelect.value = targetSubj;
+            }
+            applyCurriculumFilters();
+            if (targetSubj !== 'all') {
+                courseRows.forEach(function(row) {
+                    if (row.style.display !== 'none') {
+                        setCourseExpanded(row, true);
+                    }
+                });
+            }
+        });
+    });
+
+    // 1-Click Sync 116 JEE/NEET Canonical Chapters Button
+    var btnProvisionCanonical = document.getElementById('btnProvisionCanonicalChapters');
+    if (btnProvisionCanonical) {
+        btnProvisionCanonical.addEventListener('click', function() {
+            var origLabel = btnProvisionCanonical.textContent;
+            btnProvisionCanonical.disabled = true;
+            btnProvisionCanonical.textContent = 'Syncing 116 Chapters...';
+
+            fetch('/wp-json/cnm-dashboard/v1/courses/admin/provision-canonical-chapters', {
+                method: 'POST',
+                headers: restHeaders,
+                body: JSON.stringify({})
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                btnProvisionCanonical.disabled = false;
+                btnProvisionCanonical.textContent = origLabel;
+                if (d && (d.success || d.status === 'ok')) {
+                    var createdCount = parseInt(d.created_sections || d.sections_created || d.provisioned_sections || d.created_courses || 0, 10);
+                    showAdminToast(d.message || '116 Canonical JEE/NEET Chapters synced and ready for direct upload.', false);
+                    if (createdCount > 0 || d.reload) {
+                        setTimeout(function() { window.location.reload(); }, 350);
+                    }
+                } else {
+                    showAdminToast('Sync failed: ' + ((d && (d.message || d.error)) || 'Unable to provision canonical chapters.'), true);
+                }
+            })
+            .catch(function(err) {
+                btnProvisionCanonical.disabled = false;
+                btnProvisionCanonical.textContent = origLabel;
+                showAdminToast('Network error syncing chapters: ' + err.message, true);
+            });
+        });
+    }
+
     if (searchInput) searchInput.addEventListener('input', applyCurriculumFilters);
+    if (streamSelect) streamSelect.addEventListener('change', applyCurriculumFilters);
+    if (classSelect) classSelect.addEventListener('change', applyCurriculumFilters);
     if (subjectSelect) subjectSelect.addEventListener('change', applyCurriculumFilters);
     if (readinessSelect) readinessSelect.addEventListener('change', applyCurriculumFilters);
     if (showFixturesCheckbox) {
@@ -1521,6 +2347,173 @@ document.addEventListener('DOMContentLoaded', function() {
             applyCurriculumFilters();
         });
     });
+
+    // Hydrate deep-link query params (e.g. Ctrl+K Omnibar ?search=#1160)
+    (function hydrateFiltersFromUrl() {
+        var qs = new URLSearchParams(window.location.search || '');
+        var hasUrlFilter = false;
+        var qParam = (qs.get('search') || '').trim();
+        var progParam = (qs.get('program') || '').trim().toLowerCase();
+        var subjParam = (qs.get('subject') || '').trim().toLowerCase();
+        var readyParam = (qs.get('readiness') || '').trim().toLowerCase();
+        var streamParam = (qs.get('stream') || '').trim().toLowerCase();
+        var classParam = (qs.get('class_level') || '').trim().toLowerCase();
+
+        if (progParam) {
+            filterBtns.forEach(function(b) {
+                if ((b.getAttribute('data-filter') || '') === progParam) {
+                    setActiveProgramPill(progParam);
+                    hasUrlFilter = true;
+                }
+            });
+        }
+        if (streamParam && streamSelect) {
+            streamSelect.value = streamParam;
+            hasUrlFilter = true;
+        }
+        if (classParam && classSelect) {
+            classSelect.value = classParam;
+            hasUrlFilter = true;
+        }
+        if (subjParam && subjectSelect) {
+            subjectSelect.value = subjParam;
+            hasUrlFilter = true;
+        }
+        if (readyParam && readinessSelect) {
+            readinessSelect.value = readyParam;
+            hasUrlFilter = true;
+        }
+        if (qParam && searchInput) {
+            searchInput.value = qParam;
+            hasUrlFilter = true;
+            var qLower = qParam.toLowerCase();
+            var matchedReal = false;
+            var matchedFix = false;
+            courseRows.forEach(function(row) {
+                var hay = row.getAttribute('data-search') || '';
+                if (hay.indexOf(qLower) !== -1) {
+                    if (row.getAttribute('data-is-fixture') === '1') matchedFix = true;
+                    else matchedReal = true;
+                }
+            });
+            if (!matchedReal && matchedFix && showFixturesCheckbox) {
+                showFixturesCheckbox.checked = true;
+                updateProgramPillCounts(true);
+            }
+        }
+        if (hasUrlFilter) {
+            applyCurriculumFilters();
+            var firstMatch = Array.prototype.find.call(courseRows, function(r) { return r.style.display !== 'none'; });
+            if (firstMatch) {
+                setCourseExpanded(firstMatch, true);
+                setTimeout(function() {
+                    try { firstMatch.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+                }, 80);
+            }
+        }
+    })();
+
+    // Live KPI & Attention Queue recalculator after status mutations
+    function recalculateCurriculumKpis() {
+        var list = (window.cnm_curriculum && Array.isArray(window.cnm_curriculum.courses)) ? window.cnm_curriculum.courses : [];
+        var realCourses = 0;
+        var pubCourses = 0;
+        var draftCourses = 0;
+        var chapters = 0;
+        var lessonsTotal = 0;
+        var lessonsPub = 0;
+        var vidPend = 0;
+        var mapPend = 0;
+        var unsecPend = 0;
+        var liveDegradedCourses = 0;
+
+        list.forEach(function(c) {
+            if (c.is_fixture_like) return;
+            realCourses++;
+            var cIsPub = (String(c.status || 'draft').toLowerCase() === 'published');
+            if (cIsPub) pubCourses++; else draftCourses++;
+
+            var secs = Array.isArray(c.sections) ? c.sections : [];
+            var unsec = Array.isArray(c.unsectioned_lessons) ? c.unsectioned_lessons : [];
+            chapters += secs.length;
+            unsecPend += unsec.length;
+
+            var cLesAll = [];
+            secs.forEach(function(s) {
+                (s.lessons || []).forEach(function(l) { cLesAll.push(l); });
+            });
+            unsec.forEach(function(u) { cLesAll.push(u); });
+
+            var cPubLes = 0;
+            var cDegLes = 0;
+            cLesAll.forEach(function(l) {
+                lessonsTotal++;
+                var lIsPub = (String(l.status || 'draft').toLowerCase() === 'published');
+                var hasMedia = !!(l.media_exists || l.media_available);
+                var hasTax = ((l.taxonomy_status || '') === 'mapped') || !!l.subject_name;
+                var durOk = parseInt(l.duration_seconds || 0, 10) > 0;
+                var lDeg = lIsPub && (!hasMedia || !hasTax || !durOk);
+
+                if (lIsPub) {
+                    lessonsPub++;
+                    cPubLes++;
+                }
+                if (!hasMedia) vidPend++;
+                if (!hasTax) mapPend++;
+                if (lDeg) cDegLes++;
+
+                l.is_live_degraded = lDeg;
+                var lRow = document.querySelector('.cnm-lesson-row[data-lesson-id="' + l.id + '"]');
+                if (lRow) {
+                    lRow.setAttribute('data-lesson-status', lIsPub ? 'published' : 'draft');
+                    lRow.setAttribute('data-lesson-degraded', lDeg ? '1' : '0');
+                    var lBtn = lRow.querySelector('.cnm-toggle-lesson-status-btn');
+                    if (lBtn) {
+                        lBtn.classList.remove('is-published', 'is-published-degraded', 'is-draft');
+                        lBtn.classList.add(lIsPub ? (lDeg ? 'is-published-degraded' : 'is-published') : 'is-draft');
+                    }
+                }
+            });
+
+            var cDeg = cIsPub && (cPubLes === 0 || cDegLes > 0);
+            c.is_live_degraded = cDeg;
+            if (cDeg) liveDegradedCourses++;
+
+            var cRow = document.querySelector('.cnm-course-admin-row[data-course-id="' + c.id + '"]');
+            if (cRow) {
+                cRow.setAttribute('data-status', cIsPub ? 'published' : 'draft');
+                cRow.setAttribute('data-live-degraded', cDeg ? '1' : '0');
+                var cBtn = cRow.querySelector('.cnm-toggle-course-status-btn');
+                if (cBtn) {
+                    cBtn.classList.remove('is-published', 'is-published-degraded', 'is-draft');
+                    cBtn.classList.add(cIsPub ? (cDeg ? 'is-published-degraded' : 'is-published') : 'is-draft');
+                }
+            }
+        });
+
+        var kpiCoursesSub = document.getElementById('cnm-kpi-courses-sub');
+        if (kpiCoursesSub) kpiCoursesSub.textContent = pubCourses + ' published · ' + draftCourses + ' draft · ' + chapters + ' chapters';
+
+        var kpiLessonsVal = document.getElementById('cnm-kpi-lessons-val');
+        if (kpiLessonsVal) kpiLessonsVal.innerHTML = lessonsPub + ' <span class="cnm-adm-health-val-unit">/ ' + lessonsTotal + '</span>';
+
+        var kpiLessonsSub = document.getElementById('cnm-kpi-lessons-sub');
+        var withVideo = Math.max(0, lessonsTotal - vidPend);
+        if (kpiLessonsSub) kpiLessonsSub.textContent = lessonsPub + ' live for students · ' + withVideo + ' with lecture media';
+
+        function syncAttnChip(id, label, count, dangerWhenPositive) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            el.textContent = (count === 0 ? '✓ ' : '') + label + ': ' + count;
+            el.classList.remove('is-danger', 'is-clear');
+            if (count === 0) el.classList.add('is-clear');
+            else if (dangerWhenPositive) el.classList.add('is-danger');
+        }
+        syncAttnChip('cnm-attn-chip-live-degraded', 'Live w/ Gaps', liveDegradedCourses, true);
+        syncAttnChip('cnm-attn-chip-video', 'Video Pending', vidPend, true);
+        syncAttnChip('cnm-attn-chip-mapping', 'Subtopic Pending', mapPend, false);
+        syncAttnChip('cnm-attn-chip-unsectioned', 'Unsectioned', unsecPend, false);
+    }
 
     // 2. Optimistic Non-Reloading Course Status Toggle
     document.querySelectorAll('.cnm-toggle-course-status-btn').forEach(function(btn) {
@@ -1544,13 +2537,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     var isPub = (newStatus === 'published');
                     btn.setAttribute('data-current-status', newStatus);
                     btn.textContent = isPub ? '● Published' : '○ Draft';
-                    btn.style.background = isPub ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)';
-                    btn.style.color = isPub ? '#34d399' : '#f87171';
-                    btn.style.borderColor = isPub ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)';
                     var row = btn.closest('.cnm-course-admin-row');
                     if (row) row.setAttribute('data-status', newStatus);
                     var cObj = findCourseById(courseId);
                     if (cObj) cObj.status = newStatus;
+                    recalculateCurriculumKpis();
                     showAdminToast('Course #' + courseId + ' set to ' + (isPub ? 'Published' : 'Draft') + '.', false);
                 } else {
                     btn.textContent = origText;
@@ -1590,13 +2581,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     var isPub = (newStatus === 'published');
                     btn.setAttribute('data-current-status', newStatus);
                     btn.textContent = isPub ? '● Published' : '○ Draft';
-                    btn.style.background = isPub ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)';
-                    btn.style.color = isPub ? '#34d399' : '#f87171';
-                    btn.style.borderColor = isPub ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)';
                     var lRow = btn.closest('.cnm-lesson-row');
                     if (lRow) lRow.setAttribute('data-lesson-status', newStatus);
                     var lObj = findLessonById(null, lessonId);
                     if (lObj) lObj.status = newStatus;
+                    recalculateCurriculumKpis();
                     showAdminToast('Lesson #' + lessonId + ' ' + (isPub ? 'published.' : 'reverted to draft.'), false);
                 } else {
                     var msg = d.message || d.error || 'Publication check failed.';
@@ -1745,6 +2734,28 @@ document.addEventListener('DOMContentLoaded', function() {
     if (closeSectionBtn) closeSectionBtn.addEventListener('click', hideSectionModal);
     if (cancelSectionBtn) cancelSectionBtn.addEventListener('click', hideSectionModal);
 
+    function getNextSectionSortOrder(courseId) {
+        var c = findCourseById(courseId);
+        var secs = (c && Array.isArray(c.sections)) ? c.sections : [];
+        var maxSort = 0;
+        secs.forEach(function(s) {
+            var sv = parseInt(s.sort_order || 0, 10);
+            if (sv > maxSort) maxSort = sv;
+        });
+        return Math.max(1, maxSort + 1);
+    }
+
+    function getNextLessonSortOrder(courseId, sectionId) {
+        var sec = findSectionById(courseId, sectionId);
+        var lesArr = (sec && Array.isArray(sec.lessons)) ? sec.lessons : [];
+        var maxSort = 0;
+        lesArr.forEach(function(l) {
+            var lv = parseInt(l.sort_order || 0, 10);
+            if (lv > maxSort) maxSort = lv;
+        });
+        return Math.max(1, maxSort + 1);
+    }
+
     document.querySelectorAll('.cnm-btn-add-section, .cnm-btn-empty-add-section').forEach(function(btn) {
         btn.addEventListener('click', function() {
             var courseId = btn.getAttribute('data-course-id');
@@ -1753,9 +2764,76 @@ document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('cnm-section-course-id').value = courseId;
             document.getElementById('cnm-section-id').value = '';
             sectionForm.reset();
+            document.getElementById('cnm-section-sort').value = getNextSectionSortOrder(courseId);
             populateSectionTopics(null, null);
             sectionModal.style.display = 'flex';
         });
+    });
+
+    // 1-Click Chapter / Lesson Sibling Reorder (↑ / ↓)
+    document.addEventListener('click', function(e) {
+        var btn = e.target.closest('.cnm-adm-reorder-btn');
+        if (!btn || btn.disabled) return;
+        var rType = btn.getAttribute('data-reorder-type');
+        var dir = btn.getAttribute('data-direction');
+        var courseId = btn.getAttribute('data-course-id');
+        var sectionId = btn.getAttribute('data-section-id');
+        var lessonId = btn.getAttribute('data-lesson-id');
+        var courseObj = findCourseById(courseId);
+        if (!courseObj) return;
+
+        var items = [];
+        var endpointPrefix = '';
+        var targetId = '';
+        if (rType === 'section') {
+            items = Array.isArray(courseObj.sections) ? courseObj.sections.slice() : [];
+            endpointPrefix = '/wp-json/cnm-dashboard/v1/courses/sections/';
+            targetId = sectionId;
+        } else if (rType === 'lesson') {
+            var secObj = findSectionById(courseId, sectionId);
+            items = (secObj && Array.isArray(secObj.lessons)) ? secObj.lessons.slice() : [];
+            endpointPrefix = '/wp-json/cnm-dashboard/v1/courses/lessons/';
+            targetId = lessonId;
+        }
+        if (items.length < 2) return;
+
+        var idx = items.findIndex(function(it) { return String(it.id) === String(targetId); });
+        if (idx === -1) return;
+        var swapIdx = dir === 'up' ? idx - 1 : idx + 1;
+        if (swapIdx < 0 || swapIdx >= items.length) return;
+
+        var tmp = items[idx];
+        items[idx] = items[swapIdx];
+        items[swapIdx] = tmp;
+
+        var updates = [];
+        items.forEach(function(it, orderIdx) {
+            var nextSort = orderIdx + 1;
+            if (parseInt(it.sort_order || 0, 10) !== nextSort) {
+                updates.push(
+                    fetch(endpointPrefix + it.id, {
+                        method: 'POST',
+                        headers: restHeaders,
+                        body: JSON.stringify({ sort_order: nextSort })
+                    }).then(function(r) { return r.json(); })
+                );
+            }
+        });
+
+        btn.disabled = true;
+        Promise.all(updates)
+            .then(function(results) {
+                var failed = results.find(function(res) { return !res || !res.success; });
+                if (failed) {
+                    throw new Error(failed.message || failed.error || 'Reorder failed.');
+                }
+                rememberOpenCourse(courseId);
+                window.location.reload();
+            })
+            .catch(function(err) {
+                btn.disabled = false;
+                showAdminToast('Reorder failed: ' + err.message, true);
+            });
     });
 
     document.querySelectorAll('.cnm-btn-edit-section').forEach(function(btn) {
@@ -1855,16 +2933,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function updateTaxonomyStatusBadge() {
         if (!taxStatusBadge) return;
+        taxStatusBadge.classList.remove('cnm-badge-mapped', 'cnm-badge-pending');
         if (taxSubjectSelect.value && taxTopicSelect.value && taxSubTopicSelect.value) {
             taxStatusBadge.textContent = 'Taxonomy Mapped';
-            taxStatusBadge.style.background = 'rgba(16,185,129,0.15)';
-            taxStatusBadge.style.color = '#34d399';
-            taxStatusBadge.style.borderColor = 'rgba(16,185,129,0.3)';
+            taxStatusBadge.classList.add('cnm-badge-mapped');
         } else {
             taxStatusBadge.textContent = 'Mapping pending';
-            taxStatusBadge.style.background = 'rgba(245,158,11,0.15)';
-            taxStatusBadge.style.color = '#fbbf24';
-            taxStatusBadge.style.borderColor = 'rgba(245,158,11,0.3)';
+            taxStatusBadge.classList.add('cnm-badge-pending');
         }
     }
 
@@ -1897,7 +2972,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (parseInt(s.topic_id, 10) === parseInt(topicId, 10)) {
                 var opt = document.createElement('option');
                 opt.value = s.sub_topic_id;
-                opt.textContent = s.sub_topic_name;
+                opt.textContent = s.sub_topic_name + (s.weightage_label ? ' (~' + s.weightage_label + (s.yield_short ? ' · ' + s.yield_short : '') + ')' : '');
                 if (selectedSubTopicId && parseInt(selectedSubTopicId, 10) === parseInt(s.sub_topic_id, 10)) {
                     opt.selected = true;
                 }
@@ -1997,41 +3072,42 @@ document.addEventListener('DOMContentLoaded', function() {
         listEl.textContent = '';
         if (!Array.isArray(visuals) || !visuals.length) {
             var emptyDiv = document.createElement('div');
-            emptyDiv.style.cssText = 'font-size: 11.5px; color: #64748b; font-style: italic;';
+            emptyDiv.style.cssText = 'font-size: 11.5px; color: var(--cnm-cur-muted); font-style: italic;';
             emptyDiv.textContent = 'No concept visuals attached yet.';
             listEl.appendChild(emptyDiv);
             return;
         }
         visuals.forEach(function(v) {
             var row = document.createElement('div');
-            row.style.cssText = 'display: flex; justify-content: space-between; align-items: center; background: #0f141a; border: 1px solid rgba(255,255,255,0.1); border-radius: 5px; padding: 6px 10px; font-size: 12px;';
+            row.className = 'cnm-cur-subpanel';
+            row.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; margin-bottom: 0; font-size: 12px; gap: 8px; flex-wrap: wrap;';
 
             var left = document.createElement('div');
             var labelEl = document.createElement('strong');
-            labelEl.style.color = '#F2B84B';
+            labelEl.style.color = 'var(--cnm-cur-accent)';
             labelEl.textContent = (v.label || 'Visual') + ': ';
             var titleEl = document.createElement('span');
-            titleEl.style.color = '#fff';
+            titleEl.style.color = 'var(--cnm-cur-text)';
             titleEl.textContent = v.title || v.filename || '';
             var altEl = document.createElement('span');
-            altEl.style.color = '#64748b';
+            altEl.style.color = 'var(--cnm-cur-muted)';
             altEl.textContent = ' (Alt: ' + (v.alt_text || '') + ')';
             left.appendChild(labelEl);
             left.appendChild(titleEl);
             left.appendChild(altEl);
 
             var right = document.createElement('div');
-            right.style.cssText = 'display: flex; gap: 6px;';
+            right.style.cssText = 'display: flex; gap: 6px; align-items: center;';
             var viewLink = document.createElement('a');
             viewLink.href = '/dashboard/courses/lesson/' + encodeURIComponent(String(lessonId)) + '/visual/' + encodeURIComponent(String(v.id)) + '?preview=1';
             viewLink.target = '_blank';
-            viewLink.style.cssText = 'color: #38bdf8; text-decoration: none; font-size: 11px;';
+            viewLink.className = 'cnm-adm-btn-ghost cnm-cur-link-btn';
             viewLink.textContent = 'View';
             var delBtn = document.createElement('button');
             delBtn.type = 'button';
-            delBtn.className = 'cnm-btn-del-visual';
+            delBtn.className = 'cnm-btn-del-visual cnm-adm-btn-danger-quiet';
             delBtn.setAttribute('data-visual-id', String(v.id));
-            delBtn.style.cssText = 'background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); border-radius: 3px; padding: 1px 6px; font-size: 11px; cursor: pointer;';
+            delBtn.style.cssText = 'width: auto; padding: 0 10px;';
             delBtn.textContent = 'Remove';
             right.appendChild(viewLink);
             right.appendChild(delBtn);
@@ -2202,6 +3278,17 @@ document.addEventListener('DOMContentLoaded', function() {
     if (handbookJsonTextarea) handbookJsonTextarea.addEventListener('blur', hydrateHandbookBuilderFromJson);
 
     // Open Lesson Modal for New Lesson
+    var lessonSectionSelectEl = document.getElementById('cnm-lesson-section-id');
+    if (lessonSectionSelectEl) {
+        lessonSectionSelectEl.addEventListener('change', function() {
+            var isNewLesson = !document.getElementById('cnm-lesson-id').value;
+            if (isNewLesson) {
+                var cId = document.getElementById('cnm-lesson-course-id').value;
+                document.getElementById('cnm-lesson-sort').value = getNextLessonSortOrder(cId, this.value);
+            }
+        });
+    }
+
     document.querySelectorAll('.cnm-btn-add-lesson').forEach(function(btn) {
         btn.addEventListener('click', function() {
             var courseId = btn.getAttribute('data-course-id');
@@ -2222,6 +3309,7 @@ document.addEventListener('DOMContentLoaded', function() {
             setupLessonSectionDropdown(courseId, sectionId);
             setupCrosslinkDropdown(productCode, '');
             populateTaxonomyTopics(null, null);
+            document.getElementById('cnm-lesson-sort').value = getNextLessonSortOrder(courseId, sectionId);
             document.getElementById('cnm-lesson-duration').value = 600;
             updateDurationReadout();
             document.getElementById('cnm-lesson-media-ref').value = '';
@@ -2790,13 +3878,45 @@ document.addEventListener('DOMContentLoaded', function() {
     var loadProgressBtn = document.getElementById('cnm-btn-load-student-progress');
     var studentSelect = document.getElementById('cnm-inspector-student-select');
     var resultsBox = document.getElementById('cnm-inspector-results');
+    var studentRemoteTimer = null;
     if (studentSearchInput && studentSelect) {
-        studentSearchInput.addEventListener('input', function() {
-            var q = studentSearchInput.value.trim().toLowerCase();
+        function filterStudentOptionsLocal(qLower) {
+            var visibleOpts = 0;
             Array.prototype.forEach.call(studentSelect.options, function(opt, idx) {
                 if (idx === 0) return;
-                opt.hidden = !!(q && opt.textContent.toLowerCase().indexOf(q) === -1);
+                var hidden = !!(qLower && opt.textContent.toLowerCase().indexOf(qLower) === -1);
+                opt.hidden = hidden;
+                if (!hidden) visibleOpts++;
             });
+            return visibleOpts;
+        }
+        studentSearchInput.addEventListener('input', function() {
+            var rawQ = studentSearchInput.value.trim();
+            var qLower = rawQ.toLowerCase();
+            filterStudentOptionsLocal(qLower);
+            if (studentRemoteTimer) clearTimeout(studentRemoteTimer);
+            if (rawQ.length >= 2) {
+                studentRemoteTimer = setTimeout(function() {
+                    fetch('/wp-json/cnm-dashboard/v1/admin/omnibar?q=' + encodeURIComponent(rawQ), { headers: restHeaders })
+                        .then(function(r) { return r.ok ? r.json() : null; })
+                        .then(function(d) {
+                            if (!d || !Array.isArray(d.students)) return;
+                            d.students.forEach(function(st) {
+                                var sid = String(st.id || '');
+                                if (!sid) return;
+                                var exists = Array.prototype.some.call(studentSelect.options, function(o) { return String(o.value) === sid; });
+                                if (!exists) {
+                                    var opt = document.createElement('option');
+                                    opt.value = sid;
+                                    opt.textContent = '#' + sid + ' - ' + (st.name || st.login || 'Student') + (st.email ? ' (' + st.email + ')' : '');
+                                    studentSelect.appendChild(opt);
+                                }
+                            });
+                            filterStudentOptionsLocal(studentSearchInput.value.trim().toLowerCase());
+                        })
+                        .catch(function() {});
+                }, 250);
+            }
         });
     }
     if (loadProgressBtn && studentSelect && resultsBox) {
@@ -2817,23 +3937,23 @@ document.addEventListener('DOMContentLoaded', function() {
                     resultsBox.style.display = 'block';
                     var sum = d.summary || {};
                     var courses = d.courses || [];
-                    var html = '<div style="color: #fff; font-size: 14px; margin-bottom: 12px;"><strong>Student #' + escapeHtml(studentId) + ' Summary:</strong></div>';
-                    html += '<div style="display: flex; gap: 16px; margin-bottom: 16px;">';
-                    html += '<div style="background: rgba(255,255,255,0.05); padding: 8px 14px; border-radius: 4px;"><span style="color: #94a3b8; font-size: 11px;">Enrolled Courses:</span> <strong style="color: #D6AF36;">' + escapeHtml(sum.enrolled_courses_count || courses.length) + '</strong></div>';
-                    html += '<div style="background: rgba(255,255,255,0.05); padding: 8px 14px; border-radius: 4px;"><span style="color: #94a3b8; font-size: 11px;">Completed Lectures:</span> <strong style="color: #34d399;">' + escapeHtml(sum.completed_lectures_count || 0) + '</strong></div>';
+                    var html = '<div style="color: var(--cnm-cur-text); font-size: 14px; margin-bottom: 12px;"><strong>Student #' + escapeHtml(studentId) + ' Summary:</strong></div>';
+                    html += '<div style="display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;">';
+                    html += '<div class="cnm-cur-subpanel" style="margin-bottom: 0; padding: 8px 14px;"><span style="color: var(--cnm-cur-muted); font-size: 11px;">Enrolled Courses:</span> <strong style="color: var(--cnm-cur-accent);">' + escapeHtml(sum.enrolled_courses_count || courses.length) + '</strong></div>';
+                    html += '<div class="cnm-cur-subpanel" style="margin-bottom: 0; padding: 8px 14px;"><span style="color: var(--cnm-cur-muted); font-size: 11px;">Completed Lectures:</span> <strong style="color: var(--cnm-cur-emerald-fg);">' + escapeHtml(sum.completed_lectures_count || 0) + '</strong></div>';
                     html += '</div>';
 
                     if (courses.length === 0) {
-                        html += '<p style="color: #94a3b8; font-size: 12px;">No active accessible courses for this student.</p>';
+                        html += '<p style="color: var(--cnm-cur-muted); font-size: 12.5px; margin: 0;">No active accessible courses for this student.</p>';
                     } else {
-                        html += '<table style="width: 100%; border-collapse: collapse; font-size: 12px; color: #cbd5e1;">';
-                        html += '<tr style="border-bottom: 1px solid rgba(255,255,255,0.1); text-align: left;"><th style="padding: 6px;">Course</th><th style="padding: 6px;">Program</th><th style="padding: 6px;">Lessons</th><th style="padding: 6px;">Progress</th></tr>';
+                        html += '<table style="width: 100%; border-collapse: collapse; font-size: 12.5px; color: var(--cnm-cur-text-2);">';
+                        html += '<tr style="border-bottom: 1px solid var(--cnm-cur-border-strong); text-align: left;"><th style="padding: 8px 6px;">Course</th><th style="padding: 8px 6px;">Program</th><th style="padding: 8px 6px;">Lessons</th><th style="padding: 8px 6px;">Progress</th></tr>';
                         courses.forEach(function(c) {
-                            html += '<tr style="border-bottom: 1px solid rgba(255,255,255,0.04);">';
-                            html += '<td style="padding: 6px; color: #fff;">' + escapeHtml(c.title) + '</td>';
-                            html += '<td style="padding: 6px;">' + escapeHtml((c.product_code || '').toUpperCase()) + '</td>';
-                            html += '<td style="padding: 6px;">' + escapeHtml(c.completed_lessons) + ' / ' + escapeHtml(c.total_lessons) + '</td>';
-                            html += '<td style="padding: 6px; color: #34d399;">' + escapeHtml(c.progress_percent) + '%</td>';
+                            html += '<tr style="border-bottom: 1px solid var(--cnm-cur-border-soft);">';
+                            html += '<td style="padding: 8px 6px; color: var(--cnm-cur-text); font-weight: 600;">' + escapeHtml(c.title) + '</td>';
+                            html += '<td style="padding: 8px 6px;">' + escapeHtml((c.product_code || '').toUpperCase()) + '</td>';
+                            html += '<td style="padding: 8px 6px;">' + escapeHtml(c.completed_lessons) + ' / ' + escapeHtml(c.total_lessons) + '</td>';
+                            html += '<td style="padding: 8px 6px; color: var(--cnm-cur-emerald-fg); font-weight: 700;">' + escapeHtml(c.progress_percent) + '%</td>';
                             html += '</tr>';
                         });
                         html += '</table>';
@@ -2870,6 +3990,13 @@ document.addEventListener('DOMContentLoaded', function() {
     var btnCancelChk = document.getElementById('cnm-btn-cancel-checkpoint');
     var checkpointForm = document.getElementById('cnm-checkpoint-form');
 
+    function setCheckpointBadgeStatus(isPublished) {
+        if (!chkStatusBadge) return;
+        chkStatusBadge.textContent = isPublished ? '● Published' : '○ Draft';
+        chkStatusBadge.classList.remove('is-published', 'is-draft');
+        chkStatusBadge.classList.add(isPublished ? 'is-published' : 'is-draft');
+    }
+
     function closeCheckpointModal() {
         if (checkpointModal) checkpointModal.style.display = 'none';
     }
@@ -2888,36 +4015,35 @@ document.addEventListener('DOMContentLoaded', function() {
         ];
         var correctChoice = q.correct_choice_id || 'A';
         var explanation = q.explanation || '';
-        var topicId = q.topic_id || '';
 
-        var html = '<div class="cnm-chk-q-card" data-q-index="' + qIndex + '" style="background: #0f141a; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 18px; position: relative;">';
+        var html = '<div class="cnm-chk-q-card cnm-cur-chk-card" data-q-index="' + qIndex + '">';
         html += '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">';
-        html += '<strong style="color: #D6AF36; font-size: 13.5px;">Question #' + num + '</strong>';
-        html += '<button type="button" class="cnm-btn-remove-q" style="background: rgba(239,68,68,0.12); color: #f87171; border: 1px solid rgba(239,68,68,0.25); border-radius: 4px; padding: 3px 8px; font-size: 11px; cursor: pointer;">Remove</button>';
+        html += '<strong style="color: var(--cnm-cur-accent); font-size: 13.5px;">Question #' + num + '</strong>';
+        html += '<button type="button" class="cnm-btn-remove-q cnm-adm-btn-danger-quiet" style="width: auto; padding: 0 12px;">Remove</button>';
         html += '</div>';
 
         html += '<input type="hidden" class="cnm-q-id" value="' + escapeHtml(qId) + '">';
 
         html += '<div style="margin-bottom: 12px;">';
-        html += '<label style="display: block; color: #94a3b8; font-size: 12px; margin-bottom: 4px;">Question Prompt Text *</label>';
-        html += '<textarea class="cnm-q-prompt" required rows="2" style="width: 100%; box-sizing: border-box; background: #161c24; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 7px 10px; font-size: 13px;">' + escapeHtml(promptText) + '</textarea>';
+        html += '<label class="cnm-cur-label">Question Prompt Text *</label>';
+        html += '<textarea class="cnm-q-prompt cnm-cur-textarea" required rows="2">' + escapeHtml(promptText) + '</textarea>';
         html += '</div>';
 
-        html += '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">';
+        html += '<div class="cnm-cur-grid-2" style="margin-bottom: 12px; gap: 10px;">';
         ['A', 'B', 'C', 'D'].forEach(function(letter, idx) {
             var chVal = (choices[idx] && choices[idx].text) ? choices[idx].text : '';
             var isChecked = correctChoice === letter ? 'checked' : '';
-            html += '<div style="display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 5px; padding: 6px 10px;">';
+            html += '<div class="cnm-cur-chk-choice">';
             html += '<input type="radio" name="chk_correct_choice_' + qIndex + '" value="' + letter + '" ' + isChecked + ' class="cnm-q-correct-radio" title="Mark as correct answer">';
-            html += '<strong style="color: #D6AF36; font-size: 12px; width: 14px;">' + letter + '</strong>';
-            html += '<input type="text" class="cnm-q-choice-text" data-choice-id="' + letter + '" value="' + escapeHtml(chVal) + '" placeholder="Choice ' + letter + '" required style="flex: 1; background: transparent; color: #fff; border: none; font-size: 12.5px;">';
+            html += '<strong style="color: var(--cnm-cur-accent); font-size: 12px; width: 14px;">' + letter + '</strong>';
+            html += '<input type="text" class="cnm-q-choice-text" data-choice-id="' + letter + '" value="' + escapeHtml(chVal) + '" placeholder="Choice ' + letter + '" required style="flex: 1; background: transparent; color: var(--cnm-cur-text); border: none; font-size: 12.5px;">';
             html += '</div>';
         });
         html += '</div>';
 
-        html += '<div style="margin-bottom: 12px;">';
-        html += '<label style="display: block; color: #94a3b8; font-size: 12px; margin-bottom: 4px;">Explanation (Shown to students after submission) *</label>';
-        html += '<textarea class="cnm-q-explanation" required rows="2" placeholder="Step-by-step conceptual solution and explanation..." style="width: 100%; box-sizing: border-box; background: #161c24; color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; padding: 7px 10px; font-size: 12.5px;">' + escapeHtml(explanation) + '</textarea>';
+        html += '<div>';
+        html += '<label class="cnm-cur-label">Explanation (Shown to students after submission) *</label>';
+        html += '<textarea class="cnm-q-explanation cnm-cur-textarea" required rows="2" placeholder="Step-by-step conceptual solution and explanation...">' + escapeHtml(explanation) + '</textarea>';
         html += '</div>';
 
         html += '</div>';
@@ -2937,7 +4063,7 @@ document.addEventListener('DOMContentLoaded', function() {
         chkIdInput.value = '';
         chkTitleInput.value = 'Checkpoint: ' + lessonTitle;
         document.getElementById('cnm-chk-lesson-title-display').textContent = lessonTitle;
-        chkQuestionsList.innerHTML = '<div style="color: #94a3b8; font-size: 13px;">Loading checkpoint...</div>';
+        chkQuestionsList.innerHTML = '<div style="color: var(--cnm-cur-muted); font-size: 13px;">Loading checkpoint...</div>';
         checkpointModal.style.display = 'block';
 
         fetch('/wp-json/cnm-dashboard/v1/courses/lessons/' + lessonId + '/checkpoint', { headers: restHeaders })
@@ -2949,13 +4075,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 chkIdInput.value = chk.id;
                 chkTitleInput.value = chk.title;
                 chkPassingInput.value = chk.passing_percentage;
-                chkStatusBadge.textContent = chk.status === 'published' ? '● Published' : '○ Draft';
-                chkStatusBadge.style.color = chk.status === 'published' ? '#34d399' : '#94a3b8';
-                if (chk.status === 'published') {
+                var isChkPub = chk.status === 'published';
+                setCheckpointBadgeStatus(isChkPub);
+                if (isChkPub) {
                     btnPublishCheckpoint.style.display = 'none';
-                    btnUnpublishCheckpoint.style.display = 'inline-block';
+                    btnUnpublishCheckpoint.style.display = 'inline-flex';
                 } else {
-                    btnPublishCheckpoint.style.display = 'inline-block';
+                    btnPublishCheckpoint.style.display = 'inline-flex';
                     btnUnpublishCheckpoint.style.display = 'none';
                 }
                 var questions = chk.questions || [];
@@ -2969,8 +4095,7 @@ document.addEventListener('DOMContentLoaded', function() {
             } else {
                 chkTitleInput.value = 'Checkpoint: ' + lessonTitle;
                 chkPassingInput.value = '70';
-                chkStatusBadge.textContent = '○ Draft';
-                chkStatusBadge.style.color = '#94a3b8';
+                setCheckpointBadgeStatus(false);
                 btnPublishCheckpoint.style.display = 'none';
                 btnUnpublishCheckpoint.style.display = 'none';
                 chkQuestionsList.innerHTML = createQuestionCardHtml({}, 0);
@@ -3079,7 +4204,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 chkIdInput.value = d.checkpoint.id;
                 chkAlertSuccess.textContent = 'Checkpoint saved successfully.';
                 chkAlertSuccess.style.display = 'block';
-                btnPublishCheckpoint.style.display = 'inline-block';
+                btnPublishCheckpoint.style.display = 'inline-flex';
             })
             .catch(function(err) {
                 saveBtn.disabled = false;
@@ -3116,10 +4241,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (!d.success) {
                     throw new Error(d.message || d.error || 'Failed to publish checkpoint.');
                 }
-                chkStatusBadge.textContent = '● Published';
-                chkStatusBadge.style.color = '#34d399';
+                setCheckpointBadgeStatus(true);
                 btnPublishCheckpoint.style.display = 'none';
-                btnUnpublishCheckpoint.style.display = 'inline-block';
+                btnUnpublishCheckpoint.style.display = 'inline-flex';
                 chkAlertSuccess.textContent = 'Checkpoint published! Now live for enrolled students.';
                 chkAlertSuccess.style.display = 'block';
             })
@@ -3152,9 +4276,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (!d.success) {
                     throw new Error(d.message || d.error || 'Failed to unpublish checkpoint.');
                 }
-                chkStatusBadge.textContent = '○ Draft';
-                chkStatusBadge.style.color = '#94a3b8';
-                btnPublishCheckpoint.style.display = 'inline-block';
+                setCheckpointBadgeStatus(false);
+                btnPublishCheckpoint.style.display = 'inline-flex';
                 btnUnpublishCheckpoint.style.display = 'none';
                 chkAlertSuccess.textContent = 'Checkpoint reverted to draft.';
                 chkAlertSuccess.style.display = 'block';
@@ -3164,6 +4287,666 @@ document.addEventListener('DOMContentLoaded', function() {
                 btnUnpublishCheckpoint.textContent = '○ Revert to Draft';
                 chkAlertError.textContent = err.message;
                 chkAlertError.style.display = 'block';
+            });
+        });
+    }
+
+    // =========================================================================
+    // 9. Udemy-Style 4-Tab Direct Chapter Content Uploader Modal / Drawer
+    // =========================================================================
+    var ucModal = document.getElementById('cnm-chapter-content-uploader-modal');
+    var ucForm = document.getElementById('cnm-chapter-uploader-form');
+    var ucCloseBtn = document.getElementById('cnm-btn-close-chapter-uploader');
+    var ucCancelBtn = document.getElementById('cnm-btn-cancel-chapter-uploader');
+    var ucAlertError = document.getElementById('cnm-uc-alert-error');
+    var ucAlertSuccess = document.getElementById('cnm-uc-alert-success');
+    var ucTabBtns = document.querySelectorAll('.cnm-uc-tab-btn');
+    var ucTabPanes = document.querySelectorAll('.cnm-uc-tab-pane');
+
+    function resolveJsChapterWeightage(sec, course) {
+        if (!sec) return { display: '~4.00% · Core', yieldClass: 'is-core-yield' };
+        var inv = sec.chapter_inventory || {};
+        if (inv.weightage_display) {
+            return { display: inv.weightage_display, yieldClass: inv.yield_class || 'is-core-yield' };
+        }
+        var meta = sec.section_meta || sec.meta || {};
+        var wLbl = meta.weightage_label || sec.weightage_label || '';
+        var yShort = meta.yield_short || sec.yield_short || '';
+        var yTier = (meta.yield_tier || sec.yield_tier || '').toUpperCase();
+        if (!wLbl && window.cnm_curriculum && window.cnm_curriculum.taxonomy && Array.isArray(window.cnm_curriculum.taxonomy.subtopics)) {
+            var subId = parseInt(sec.sub_topic_id || meta.sub_topic_id || 0, 10);
+            var topId = parseInt(sec.topic_id || meta.topic_id || 0, 10);
+            var normTitle = String(sec.title || '').replace(/^\s*\d+[\s\.\-\:]*/, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+            var subs = window.cnm_curriculum.taxonomy.subtopics;
+            var match = subs.find(function(st) {
+                if (subId > 0 && parseInt(st.sub_topic_id, 10) === subId) return true;
+                var stNorm = String(st.sub_topic_name || '').replace(/^\s*\d+[\s\.\-\:]*/, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+                return normTitle && stNorm === normTitle;
+            }) || (topId > 0 ? subs.find(function(st) { return parseInt(st.topic_id, 10) === topId; }) : null);
+            if (match && match.weightage_label) {
+                wLbl = match.weightage_label;
+                yShort = match.yield_short || yShort;
+                yTier = (match.yield_tier || yTier).toUpperCase();
+            }
+        }
+        var yClass = yTier === 'HIGH_YIELD' ? 'is-high-yield' : (yTier === 'FOUNDATIONAL_YIELD' ? 'is-foundational-yield' : 'is-core-yield');
+        if (!wLbl || wLbl === 'Weightage unavailable') {
+            return { display: '~4.00% · Core', yieldClass: 'is-core-yield' };
+        }
+        var pref = wLbl.indexOf('~') === 0 ? wLbl : ('~' + wLbl);
+        return { display: yShort ? (pref + ' · ' + yShort) : pref, yieldClass: yClass };
+    }
+
+    function activateUcTab(tabKey) {
+        ucTabBtns.forEach(function(btn) {
+            var isAct = btn.getAttribute('data-uc-tab') === tabKey;
+            btn.classList.toggle('is-active', isAct);
+            btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+        });
+        ucTabPanes.forEach(function(pane) {
+            pane.style.display = (pane.id === 'cnm-uc-pane-' + tabKey) ? 'block' : 'none';
+        });
+    }
+
+    ucTabBtns.forEach(function(btn, idx) {
+        btn.addEventListener('click', function() {
+            activateUcTab(btn.getAttribute('data-uc-tab') || 'video');
+        });
+        btn.addEventListener('keydown', function(e) {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                e.preventDefault();
+                var nextIdx = e.key === 'ArrowRight' ? (idx + 1) % ucTabBtns.length : (idx - 1 + ucTabBtns.length) % ucTabBtns.length;
+                ucTabBtns[nextIdx].focus();
+                activateUcTab(ucTabBtns[nextIdx].getAttribute('data-uc-tab') || 'video');
+            }
+        });
+    });
+
+    function closeChapterUploaderModal() {
+        if (ucModal) ucModal.style.display = 'none';
+    }
+    if (ucCloseBtn) ucCloseBtn.addEventListener('click', closeChapterUploaderModal);
+    if (ucCancelBtn) ucCancelBtn.addEventListener('click', closeChapterUploaderModal);
+    if (ucModal) {
+        ucModal.addEventListener('click', function(e) {
+            if (e.target === ucModal) closeChapterUploaderModal();
+        });
+    }
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && ucModal && ucModal.style.display === 'flex') {
+            closeChapterUploaderModal();
+        }
+    });
+
+    var ucDurInput = document.getElementById('cnm-uc-duration-seconds');
+    var ucDurReadout = document.getElementById('cnm-uc-duration-readout');
+    function updateUcDurationReadout() {
+        if (!ucDurInput || !ucDurReadout) return;
+        var secs = Math.max(0, parseInt(ucDurInput.value || '0', 10) || 0);
+        if (secs >= 3600) {
+            ucDurReadout.textContent = Math.floor(secs / 3600) + 'h ' + Math.floor((secs % 3600) / 60) + 'm';
+        } else {
+            ucDurReadout.textContent = String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(secs % 60).padStart(2, '0');
+        }
+    }
+    if (ucDurInput) ucDurInput.addEventListener('input', updateUcDurationReadout);
+
+    document.querySelectorAll('.cnm-uc-duration-preset').forEach(function(pBtn) {
+        pBtn.addEventListener('click', function() {
+            var s = parseInt(pBtn.getAttribute('data-seconds') || '900', 10);
+            if (ucDurInput) {
+                ucDurInput.value = s;
+                updateUcDurationReadout();
+            }
+        });
+    });
+
+    var ucSampleVideoBtn = document.getElementById('cnm-uc-btn-sample-video');
+    if (ucSampleVideoBtn) {
+        ucSampleVideoBtn.addEventListener('click', function() {
+            var vInput = document.getElementById('cnm-uc-video-ref');
+            if (vInput) vInput.value = 'sample_lecture.mp4';
+        });
+    }
+
+    var ucSampleCaptionsBtn = document.getElementById('cnm-uc-btn-sample-captions');
+    if (ucSampleCaptionsBtn) {
+        ucSampleCaptionsBtn.addEventListener('click', function() {
+            var cInput = document.getElementById('cnm-uc-captions-url');
+            if (cInput) cInput.value = 'sample_captions.vtt';
+        });
+    }
+
+    var ucFillSampleMcqBtn = document.getElementById('cnm-uc-btn-fill-sample-mcq');
+    if (ucFillSampleMcqBtn) {
+        ucFillSampleMcqBtn.addEventListener('click', function() {
+            var chTitle = document.getElementById('cnm-uc-modal-title').textContent.replace(/^Upload Content:\s*/i, '').trim() || 'this chapter';
+            document.getElementById('cnm-uc-mcq-prompt').value = 'Which of the following statements represents the primary invariant condition and conservation principle in ' + chTitle + '?';
+            document.getElementById('cnm-uc-mcq-choice-a').value = 'Net external generalized force/torque about the reference axis is zero during the interaction';
+            document.getElementById('cnm-uc-mcq-choice-b').value = 'Internal dissipative forces always double the system energy independently of frame choice';
+            document.getElementById('cnm-uc-mcq-choice-c').value = 'The conservation relation holds only when velocity is strictly zero at all instants';
+            document.getElementById('cnm-uc-mcq-choice-d').value = 'Boundary conditions can be ignored in non-inertial frames without correction terms';
+            document.getElementById('cnm-uc-mcq-correct').value = 'A';
+            document.getElementById('cnm-uc-mcq-explanation').value = 'Choice A is correct because conservation laws require the net external driving impulse or torque along the chosen coordinate/axis to vanish.';
+        });
+    }
+
+    // Open Chapter Content Uploader Modal on `+ Upload Content` click
+    document.addEventListener('click', function(e) {
+        var btn = e.target.closest('.cnm-cur-btn-upload-chapter');
+        if (!btn) return;
+        var sectionId = btn.getAttribute('data-upload-section-id') || btn.getAttribute('data-section-id');
+        var courseId = btn.getAttribute('data-course-id');
+        var primaryLessonId = btn.getAttribute('data-primary-lesson-id') || '';
+
+        var course = findCourseById(courseId);
+        var sec = findSectionById(courseId, sectionId);
+        if (!sec && course && Array.isArray(course.sections)) {
+            sec = course.sections[0] || null;
+        }
+        var secMeta = (sec && (sec.section_meta || sec.meta)) ? (sec.section_meta || sec.meta) : {};
+        var lessons = (sec && Array.isArray(sec.lessons)) ? sec.lessons : [];
+        var primaryLesson = null;
+        if (primaryLessonId) {
+            primaryLesson = lessons.find(function(l) { return String(l.id) === String(primaryLessonId); }) || findLessonById(courseId, primaryLessonId);
+        }
+        if (!primaryLesson && lessons.length > 0) {
+            primaryLesson = lessons[0];
+        }
+        var lesMeta = (primaryLesson && primaryLesson.meta) ? primaryLesson.meta : {};
+        var inv = (sec && sec.chapter_inventory) ? sec.chapter_inventory : {};
+
+        if (ucAlertError) ucAlertError.style.display = 'none';
+        if (ucAlertSuccess) ucAlertSuccess.style.display = 'none';
+        if (ucForm) ucForm.reset();
+
+        document.getElementById('cnm-uc-course-id').value = courseId || (sec && sec.course_id) || '';
+        document.getElementById('cnm-uc-section-id').value = sectionId || '';
+        document.getElementById('cnm-uc-lesson-id').value = primaryLesson ? primaryLesson.id : (primaryLessonId || '');
+
+        var secTitle = sec ? (sec.title || ('Chapter #' + sectionId)) : ('Chapter #' + sectionId);
+        var courseTitle = course ? (course.title || ('Course #' + courseId)) : ('Course #' + courseId);
+        var seqNum = parseInt((sec && sec.sort_order) || inv.seq_num || 1, 10) || 1;
+        var seqPrefix = 'Ch ' + String(seqNum).padStart(2, '0');
+
+        document.getElementById('cnm-uc-modal-title').textContent = 'Upload Content: ' + seqPrefix + ' — ' + secTitle;
+        document.getElementById('cnm-uc-chapter-context').textContent = courseTitle + ' › ' + seqPrefix + ': ' + secTitle + ' (Direct Chapter Upload Studio — no manual lesson creation needed)';
+
+        var wInfo = resolveJsChapterWeightage(sec, course);
+        var wPill = document.getElementById('cnm-uc-weightage-pill');
+        if (wPill) {
+            wPill.textContent = wInfo.display;
+            wPill.className = 'cnm-chapter-weightage-badge ' + wInfo.yieldClass;
+        }
+        var slotBadge = document.getElementById('cnm-uc-lesson-slot-badge');
+        if (slotBadge) {
+            slotBadge.textContent = primaryLesson ? ('Primary Slot: Lesson #' + primaryLesson.id) : 'Auto-Provisioned Chapter Slot';
+        }
+
+        // Hydrate Tab 1: Video & Captions
+        document.getElementById('cnm-uc-video-ref').value = (primaryLesson && primaryLesson.media_reference) || lesMeta.video_url || secMeta.video_reference || inv.video_reference || '';
+        document.getElementById('cnm-uc-duration-seconds').value = (primaryLesson && parseInt(primaryLesson.duration_seconds, 10) > 0) ? primaryLesson.duration_seconds : 900;
+        updateUcDurationReadout();
+        document.getElementById('cnm-uc-captions-url').value = (primaryLesson && primaryLesson.captions_filename) || lesMeta.captions_url || lesMeta.captions_filename || secMeta.captions_url || '';
+        document.getElementById('cnm-uc-video-progress-wrap').style.display = 'none';
+        document.getElementById('cnm-uc-captions-status').style.display = 'none';
+
+        // Hydrate Tab 2: PDF, Notes & Formula Card
+        document.getElementById('cnm-uc-pdf-title').value = (primaryLesson && primaryLesson.resource_title) || lesMeta.resource_title || secMeta.pdf_title || (secTitle + ' Study Notes & Formula Sheet');
+        document.getElementById('cnm-uc-pdf-url').value = (primaryLesson && primaryLesson.resource_filename) || lesMeta.pdf_url || lesMeta.resource_filename || secMeta.pdf_url || '';
+        document.getElementById('cnm-uc-pdf-status').style.display = 'none';
+
+        var hbSummary = '';
+        if (primaryLesson && primaryLesson.handbook && primaryLesson.handbook.summary) {
+            hbSummary = primaryLesson.handbook.summary;
+        } else if (primaryLesson && primaryLesson.description) {
+            hbSummary = primaryLesson.description;
+        } else if (secMeta.handbook_summary) {
+            hbSummary = secMeta.handbook_summary;
+        }
+        document.getElementById('cnm-uc-handbook-summary').value = hbSummary;
+
+        var fExpr = secMeta.formula_expression || '';
+        var fCond = secMeta.formula_conditions || '';
+        if (!fExpr && primaryLesson && primaryLesson.formula_chart && Array.isArray(primaryLesson.formula_chart.entries) && primaryLesson.formula_chart.entries.length > 0) {
+            fExpr = primaryLesson.formula_chart.entries[0].expression || '';
+            fCond = primaryLesson.formula_chart.entries[0].conditions || '';
+        } else if (!fExpr && Array.isArray(lesMeta.formula_cards) && lesMeta.formula_cards.length > 0) {
+            fExpr = lesMeta.formula_cards[0].expression || lesMeta.formula_cards[0].formula || '';
+            fCond = lesMeta.formula_cards[0].conditions || '';
+        }
+        document.getElementById('cnm-uc-formula-expression').value = fExpr;
+        document.getElementById('cnm-uc-formula-conditions').value = fCond;
+
+        // Hydrate Tab 3: MCQ & Practice Exercise
+        document.getElementById('cnm-uc-mcq-prompt').value = '';
+        document.getElementById('cnm-uc-mcq-choice-a').value = '';
+        document.getElementById('cnm-uc-mcq-choice-b').value = '';
+        document.getElementById('cnm-uc-mcq-choice-c').value = '';
+        document.getElementById('cnm-uc-mcq-choice-d').value = '';
+        document.getElementById('cnm-uc-mcq-correct').value = 'A';
+        document.getElementById('cnm-uc-mcq-explanation').value = '';
+
+        var exercises = Array.isArray(lesMeta.chapter_exercises) ? lesMeta.chapter_exercises : (Array.isArray(secMeta.chapter_exercises) ? secMeta.chapter_exercises : []);
+        var firstEx = exercises.length > 0 ? exercises[0] : {};
+        document.getElementById('cnm-uc-exercise-title').value = firstEx.title || '';
+        document.getElementById('cnm-uc-exercise-prompt').value = firstEx.prompt || firstEx.problem_statement || '';
+        document.getElementById('cnm-uc-exercise-solution').value = firstEx.solution || firstEx.hint || '';
+
+        // Hydrate Tab 4: Sequencing, Bookmarks & Doubts
+        document.getElementById('cnm-uc-sort-order').value = seqNum;
+        var allowBm = (inv.allow_bookmarks !== undefined) ? !!inv.allow_bookmarks : (secMeta.allow_bookmarks !== undefined ? !!secMeta.allow_bookmarks : true);
+        var allowDb = (inv.allow_doubts !== undefined) ? !!inv.allow_doubts : (secMeta.allow_doubts !== undefined ? !!secMeta.allow_doubts : true);
+        document.getElementById('cnm-uc-allow-bookmarks').checked = allowBm;
+        document.getElementById('cnm-uc-allow-doubts').checked = allowDb;
+        document.getElementById('cnm-uc-publish-status').value = (primaryLesson && primaryLesson.status === 'draft') ? 'draft' : 'published';
+
+        activateUcTab('video');
+        ucModal.style.display = 'flex';
+    });
+
+    // Helper: Ensure chapter has a primary lesson ID before direct binary upload (.mp4 / .vtt / .pdf)
+    function ensureChapterPrimaryLessonId(callback) {
+        var existingLessonId = document.getElementById('cnm-uc-lesson-id').value;
+        if (existingLessonId && parseInt(existingLessonId, 10) > 0) {
+            callback(null, parseInt(existingLessonId, 10));
+            return;
+        }
+        var sectionId = document.getElementById('cnm-uc-section-id').value;
+        fetch('/wp-json/cnm-dashboard/v1/courses/admin/sections/' + encodeURIComponent(sectionId) + '/quick-content', {
+            method: 'POST',
+            headers: restHeaders,
+            body: JSON.stringify({
+                sort_order: parseInt(document.getElementById('cnm-uc-sort-order').value || '1', 10) || 1,
+                allow_bookmarks: document.getElementById('cnm-uc-allow-bookmarks').checked,
+                allow_doubts: document.getElementById('cnm-uc-allow-doubts').checked,
+                status: document.getElementById('cnm-uc-publish-status').value || 'published'
+            })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+            var newLid = (d && (d.lesson_id || (d.lesson && d.lesson.id) || (d.section && d.section.primary_lesson_id))) || 0;
+            if (newLid > 0) {
+                document.getElementById('cnm-uc-lesson-id').value = newLid;
+                callback(null, parseInt(newLid, 10));
+            } else {
+                callback(new Error((d && (d.message || d.error)) || 'Could not resolve chapter primary lesson slot.'));
+            }
+        })
+        .catch(function(err) { callback(err); });
+    }
+
+    // Direct .mp4 Upload in Tab 1
+    var ucUploadVideoBtn = document.getElementById('cnm-uc-btn-upload-video');
+    if (ucUploadVideoBtn) {
+        ucUploadVideoBtn.addEventListener('click', function() {
+            var fileInput = document.getElementById('cnm-uc-video-file');
+            if (!fileInput || !fileInput.files || !fileInput.files.length) {
+                ucAlertError.textContent = 'Please choose an .mp4 video file first, or click "Use sample_lecture.mp4".';
+                ucAlertError.style.display = 'block';
+                return;
+            }
+            ucAlertError.style.display = 'none';
+            ucUploadVideoBtn.disabled = true;
+            var file = fileInput.files[0];
+
+            ensureChapterPrimaryLessonId(function(err, lessonId) {
+                if (err || !lessonId) {
+                    ucUploadVideoBtn.disabled = false;
+                    ucAlertError.textContent = err ? err.message : 'Unable to resolve chapter lesson slot.';
+                    ucAlertError.style.display = 'block';
+                    return;
+                }
+                var fd = new FormData();
+                fd.append('video_file', file);
+                fd.append('duration_seconds', document.getElementById('cnm-uc-duration-seconds').value || '900');
+
+                var progWrap = document.getElementById('cnm-uc-video-progress-wrap');
+                var progBar = document.getElementById('cnm-uc-video-progress-bar');
+                var progText = document.getElementById('cnm-uc-video-progress-text');
+                progWrap.style.display = 'block';
+                progBar.style.width = '10%';
+                progText.textContent = 'Uploading ' + file.name + '...';
+
+                var xhr = new XMLHttpRequest();
+                xhr.open('POST', '/wp-json/cnm-dashboard/v1/courses/lessons/' + lessonId + '/media-upload', true);
+                xhr.setRequestHeader('X-WP-Nonce', (typeof cnm_rest !== 'undefined' ? cnm_rest.nonce : ''));
+                xhr.upload.onprogress = function(ev) {
+                    if (ev.lengthComputable) {
+                        var pct = Math.round((ev.loaded / ev.total) * 100);
+                        progBar.style.width = pct + '%';
+                        progText.textContent = 'Uploading ' + file.name + ' (' + pct + '%)...';
+                    }
+                };
+                xhr.onload = function() {
+                    ucUploadVideoBtn.disabled = false;
+                    try {
+                        var res = JSON.parse(xhr.responseText);
+                        if (xhr.status >= 200 && xhr.status < 300 && res.success) {
+                            var ref = (res.video && res.video.media_reference) || res.media_reference || file.name;
+                            progBar.style.width = '100%';
+                            progText.textContent = 'Uploaded: ' + ref;
+                            document.getElementById('cnm-uc-video-ref').value = ref;
+                            ucAlertSuccess.textContent = 'Lecture video uploaded to chapter slot.';
+                            ucAlertSuccess.style.display = 'block';
+                        } else {
+                            ucAlertError.textContent = (res && (res.message || res.error)) || 'Video upload failed.';
+                            ucAlertError.style.display = 'block';
+                        }
+                    } catch (e) {
+                        ucAlertError.textContent = 'Video upload failed: invalid response.';
+                        ucAlertError.style.display = 'block';
+                    }
+                };
+                xhr.onerror = function() {
+                    ucUploadVideoBtn.disabled = false;
+                    ucAlertError.textContent = 'Network error uploading video.';
+                    ucAlertError.style.display = 'block';
+                };
+                xhr.send(fd);
+            });
+        });
+    }
+
+    // Direct .vtt Upload in Tab 1
+    var ucUploadCaptionsBtn = document.getElementById('cnm-uc-btn-upload-captions');
+    if (ucUploadCaptionsBtn) {
+        ucUploadCaptionsBtn.addEventListener('click', function() {
+            var fileInput = document.getElementById('cnm-uc-captions-file');
+            if (!fileInput || !fileInput.files || !fileInput.files.length) {
+                ucAlertError.textContent = 'Select a .vtt file to upload, or click "Use sample_captions.vtt".';
+                ucAlertError.style.display = 'block';
+                return;
+            }
+            ucAlertError.style.display = 'none';
+            ucUploadCaptionsBtn.disabled = true;
+            var file = fileInput.files[0];
+
+            ensureChapterPrimaryLessonId(function(err, lessonId) {
+                if (err || !lessonId) {
+                    ucUploadCaptionsBtn.disabled = false;
+                    ucAlertError.textContent = err ? err.message : 'Unable to resolve chapter lesson slot.';
+                    ucAlertError.style.display = 'block';
+                    return;
+                }
+                var fd = new FormData();
+                fd.append('captions_file', file);
+                fd.append('label', 'English');
+                fd.append('srclang', 'en');
+
+                fetch('/wp-json/cnm-dashboard/v1/courses/lessons/' + lessonId + '/captions', {
+                    method: 'POST',
+                    headers: { 'X-WP-Nonce': (typeof cnm_rest !== 'undefined' ? cnm_rest.nonce : '') },
+                    body: fd
+                })
+                .then(function(r) { return r.json(); })
+                .then(function(d) {
+                    ucUploadCaptionsBtn.disabled = false;
+                    if (d && d.success) {
+                        var capName = (d.captions && d.captions.filename) || file.name;
+                        document.getElementById('cnm-uc-captions-url').value = capName;
+                        var st = document.getElementById('cnm-uc-captions-status');
+                        st.textContent = 'Captions attached: ' + capName;
+                        st.style.display = 'block';
+                    } else {
+                        ucAlertError.textContent = (d && (d.message || d.error)) || 'Captions upload failed.';
+                        ucAlertError.style.display = 'block';
+                    }
+                })
+                .catch(function(e) {
+                    ucUploadCaptionsBtn.disabled = false;
+                    ucAlertError.textContent = 'Network error uploading captions: ' + e.message;
+                    ucAlertError.style.display = 'block';
+                });
+            });
+        });
+    }
+
+    // Direct .pdf Upload in Tab 2
+    var ucUploadPdfBtn = document.getElementById('cnm-uc-btn-upload-pdf');
+    if (ucUploadPdfBtn) {
+        ucUploadPdfBtn.addEventListener('click', function() {
+            var fileInput = document.getElementById('cnm-uc-pdf-file');
+            if (!fileInput || !fileInput.files || !fileInput.files.length) {
+                ucAlertError.textContent = 'Please select a .pdf file to upload.';
+                ucAlertError.style.display = 'block';
+                return;
+            }
+            ucAlertError.style.display = 'none';
+            ucUploadPdfBtn.disabled = true;
+            var file = fileInput.files[0];
+
+            ensureChapterPrimaryLessonId(function(err, lessonId) {
+                if (err || !lessonId) {
+                    ucUploadPdfBtn.disabled = false;
+                    ucAlertError.textContent = err ? err.message : 'Unable to resolve chapter lesson slot.';
+                    ucAlertError.style.display = 'block';
+                    return;
+                }
+                var fd = new FormData();
+                fd.append('resource_file', file);
+                fd.append('resource_title', document.getElementById('cnm-uc-pdf-title').value || file.name);
+
+                fetch('/wp-json/cnm-dashboard/v1/courses/lessons/' + lessonId + '/resource', {
+                    method: 'POST',
+                    headers: { 'X-WP-Nonce': (typeof cnm_rest !== 'undefined' ? cnm_rest.nonce : '') },
+                    body: fd
+                })
+                .then(function(r) { return r.json(); })
+                .then(function(d) {
+                    ucUploadPdfBtn.disabled = false;
+                    if (d && d.success) {
+                        var pdfFile = (d.resource && d.resource.filename) || file.name;
+                        document.getElementById('cnm-uc-pdf-url').value = pdfFile;
+                        if (!document.getElementById('cnm-uc-pdf-title').value && d.resource && d.resource.title) {
+                            document.getElementById('cnm-uc-pdf-title').value = d.resource.title;
+                        }
+                        var st = document.getElementById('cnm-uc-pdf-status');
+                        st.textContent = 'Protected PDF uploaded: ' + pdfFile;
+                        st.style.display = 'block';
+                    } else {
+                        ucAlertError.textContent = (d && (d.message || d.error)) || 'PDF upload failed.';
+                        ucAlertError.style.display = 'block';
+                    }
+                })
+                .catch(function(e) {
+                    ucUploadPdfBtn.disabled = false;
+                    ucAlertError.textContent = 'Network error uploading PDF: ' + e.message;
+                    ucAlertError.style.display = 'block';
+                });
+            });
+        });
+    }
+
+    // Update Chapter Row Inventory Badges & In-Memory State In-Place
+    function updateChapterRowInPlace(sectionId, courseId, responseData, submittedPayload) {
+        var secBlock = document.querySelector('.cnm-cur-section-block[data-section-id="' + sectionId + '"]');
+        var secObj = findSectionById(courseId, sectionId);
+        var inv = (secObj && secObj.chapter_inventory) ? secObj.chapter_inventory : {};
+
+        var respSec = (responseData && responseData.section) ? responseData.section : {};
+        var respLes = (responseData && responseData.lesson) ? responseData.lesson : null;
+        var respInv = (responseData && responseData.inventory) ? responseData.inventory : (respSec.chapter_inventory || {});
+
+        var videoRef = respInv.video_reference !== undefined
+            ? respInv.video_reference
+            : ((respLes && respLes.media_reference) || submittedPayload.video_reference || inv.video_reference || '');
+        var hasVideo = !!(respInv.has_video !== undefined ? respInv.has_video : videoRef);
+
+        var pdfCount = respInv.pdf_notes_count !== undefined
+            ? parseInt(respInv.pdf_notes_count, 10)
+            : (parseInt(inv.pdf_notes_count || 0, 10)
+                + ((submittedPayload.pdf_url || submittedPayload.handbook_summary || submittedPayload.formula_expression) ? 1 : 0));
+
+        var mcqCount = respInv.mcq_count !== undefined
+            ? parseInt(respInv.mcq_count, 10)
+            : (parseInt(inv.mcq_count || 0, 10) + (submittedPayload.mcq_question ? 1 : 0));
+
+        var exCount = respInv.exercise_count !== undefined
+            ? parseInt(respInv.exercise_count, 10)
+            : (parseInt(inv.exercise_count || 0, 10) + ((submittedPayload.exercise_title || submittedPayload.exercise_prompt) ? 1 : 0));
+
+        var allowBm = submittedPayload.allow_bookmarks !== undefined ? !!submittedPayload.allow_bookmarks : true;
+        var allowDb = submittedPayload.allow_doubts !== undefined ? !!submittedPayload.allow_doubts : true;
+        var sortOrder = parseInt(submittedPayload.sort_order || (secObj && secObj.sort_order) || 1, 10) || 1;
+        var seqLabel = 'Ch ' + String(sortOrder).padStart(2, '0');
+
+        if (secObj) {
+            secObj.sort_order = sortOrder;
+            secObj.chapter_inventory = Object.assign({}, inv, {
+                seq_num: sortOrder,
+                seq_label: seqLabel,
+                has_video: hasVideo,
+                video_reference: videoRef,
+                pdf_notes_count: pdfCount,
+                mcq_count: mcqCount,
+                exercise_count: exCount,
+                allow_bookmarks: allowBm,
+                allow_doubts: allowDb
+            });
+            if (respLes) {
+                secObj.chapter_inventory.primary_lesson_id = respLes.id;
+                if (!Array.isArray(secObj.lessons) || secObj.lessons.length === 0) {
+                    secObj.lessons = [respLes];
+                } else {
+                    secObj.lessons[0] = Object.assign({}, secObj.lessons[0], respLes);
+                }
+            }
+        }
+
+        if (secBlock) {
+            var seqPill = secBlock.querySelector('.cnm-chapter-seq-pill');
+            if (seqPill) seqPill.textContent = seqLabel;
+            var ordNum = secBlock.querySelector('.cnm-sec-order-num');
+            if (ordNum) ordNum.textContent = String(sortOrder);
+
+            var vBadge = secBlock.querySelector('[data-inv-badge="video"]');
+            if (vBadge) {
+                vBadge.className = 'cnm-inv-badge ' + (hasVideo ? 'is-emerald' : 'is-amber');
+                vBadge.textContent = '🎬 ' + (hasVideo ? ('Video' + (videoRef ? ' · ' + videoRef : '')) : 'Video pending');
+            }
+            var pBadge = secBlock.querySelector('[data-inv-badge="pdf"]');
+            if (pBadge) {
+                pBadge.className = 'cnm-inv-badge ' + (pdfCount > 0 ? 'is-emerald' : 'is-neutral');
+                pBadge.textContent = '📄 PDF / Notes (' + pdfCount + ')';
+            }
+            var mBadge = secBlock.querySelector('[data-inv-badge="mcq"]');
+            if (mBadge) {
+                mBadge.className = 'cnm-inv-badge ' + (mcqCount > 0 ? 'is-emerald' : 'is-neutral');
+                mBadge.textContent = '🧪 Test / MCQ (' + mcqCount + ')';
+            }
+            var eBadge = secBlock.querySelector('[data-inv-badge="exercise"]');
+            if (eBadge) {
+                eBadge.className = 'cnm-inv-badge ' + (exCount > 0 ? 'is-emerald' : 'is-neutral');
+                eBadge.textContent = '🏋️ Exercise (' + exCount + ')';
+            }
+            var bBadge = secBlock.querySelector('[data-inv-badge="bookmarks"]');
+            if (bBadge) {
+                bBadge.className = 'cnm-inv-badge ' + (allowBm ? 'is-sky' : 'is-neutral');
+                bBadge.textContent = '🔖 ' + (allowBm ? 'Bookmarks On' : 'Bookmarks Off');
+            }
+            var dBadge = secBlock.querySelector('[data-inv-badge="doubts"]');
+            if (dBadge) {
+                dBadge.className = 'cnm-inv-badge ' + (allowDb ? 'is-purple' : 'is-neutral');
+                dBadge.textContent = '💬 ' + (allowDb ? 'Doubts Q&A On' : 'Doubts Q&A Off');
+            }
+        }
+        recalculateCurriculumKpis();
+    }
+
+    // Submit 4-Tab Chapter Content Uploader Form -> POST /wp-json/cnm-dashboard/v1/courses/admin/sections/{sectionId}/quick-content
+    if (ucForm) {
+        ucForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (ucAlertError) ucAlertError.style.display = 'none';
+            if (ucAlertSuccess) ucAlertSuccess.style.display = 'none';
+
+            var sectionId = document.getElementById('cnm-uc-section-id').value;
+            var courseId = document.getElementById('cnm-uc-course-id').value;
+            var lessonId = document.getElementById('cnm-uc-lesson-id').value;
+            var saveBtn = document.getElementById('cnm-btn-save-chapter-uploader');
+
+            var mcqPrompt = (document.getElementById('cnm-uc-mcq-prompt').value || '').trim();
+            var mcqQuestion = null;
+            if (mcqPrompt !== '') {
+                var cA = (document.getElementById('cnm-uc-mcq-choice-a').value || '').trim() || 'Choice A';
+                var cB = (document.getElementById('cnm-uc-mcq-choice-b').value || '').trim() || 'Choice B';
+                var cC = (document.getElementById('cnm-uc-mcq-choice-c').value || '').trim() || 'Choice C';
+                var cD = (document.getElementById('cnm-uc-mcq-choice-d').value || '').trim() || 'Choice D';
+                var corr = document.getElementById('cnm-uc-mcq-correct').value || 'A';
+                var expl = (document.getElementById('cnm-uc-mcq-explanation').value || '').trim() || 'Verified conceptual solution.';
+                mcqQuestion = {
+                    question_text: mcqPrompt,
+                    choices: [
+                        { id: 'A', text: cA },
+                        { id: 'B', text: cB },
+                        { id: 'C', text: cC },
+                        { id: 'D', text: cD }
+                    ],
+                    correct_choice: corr,
+                    correct_choice_id: corr,
+                    explanation: expl
+                };
+            }
+
+            var payload = {
+                section_id: parseInt(sectionId, 10),
+                course_id: parseInt(courseId, 10) || null,
+                lesson_id: lessonId ? parseInt(lessonId, 10) : null,
+                video_reference: (document.getElementById('cnm-uc-video-ref').value || '').trim(),
+                duration_seconds: parseInt(document.getElementById('cnm-uc-duration-seconds').value || '900', 10) || 900,
+                captions_url: (document.getElementById('cnm-uc-captions-url').value || '').trim(),
+                pdf_url: (document.getElementById('cnm-uc-pdf-url').value || '').trim(),
+                pdf_title: (document.getElementById('cnm-uc-pdf-title').value || '').trim(),
+                handbook_summary: (document.getElementById('cnm-uc-handbook-summary').value || '').trim(),
+                formula_expression: (document.getElementById('cnm-uc-formula-expression').value || '').trim(),
+                formula_conditions: (document.getElementById('cnm-uc-formula-conditions').value || '').trim(),
+                mcq_question: mcqQuestion,
+                exercise_title: (document.getElementById('cnm-uc-exercise-title').value || '').trim(),
+                exercise_prompt: (document.getElementById('cnm-uc-exercise-prompt').value || '').trim(),
+                exercise_solution: (document.getElementById('cnm-uc-exercise-solution').value || '').trim(),
+                allow_bookmarks: document.getElementById('cnm-uc-allow-bookmarks').checked,
+                allow_doubts: document.getElementById('cnm-uc-allow-doubts').checked,
+                sort_order: parseInt(document.getElementById('cnm-uc-sort-order').value || '1', 10) || 1,
+                status: document.getElementById('cnm-uc-publish-status').value || 'published'
+            };
+
+            if (saveBtn) {
+                saveBtn.disabled = true;
+                saveBtn.textContent = 'Saving to Chapter...';
+            }
+
+            fetch('/wp-json/cnm-dashboard/v1/courses/admin/sections/' + encodeURIComponent(sectionId) + '/quick-content', {
+                method: 'POST',
+                headers: restHeaders,
+                body: JSON.stringify(payload)
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                if (saveBtn) {
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = 'Save & Upload to Chapter';
+                }
+                if (d && (d.success || d.status === 'ok')) {
+                    updateChapterRowInPlace(sectionId, courseId, d, payload);
+                    ucAlertSuccess.textContent = d.message || 'Chapter content saved and updated in-place!';
+                    ucAlertSuccess.style.display = 'block';
+                    showAdminToast(d.message || 'Chapter content saved and published in-place.', false);
+                    setTimeout(function() {
+                        closeChapterUploaderModal();
+                    }, 450);
+                } else {
+                    ucAlertError.textContent = (d && (d.message || d.error)) || 'Failed to save chapter content.';
+                    ucAlertError.style.display = 'block';
+                }
+            })
+            .catch(function(err) {
+                if (saveBtn) {
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = 'Save & Upload to Chapter';
+                }
+                ucAlertError.textContent = 'Network error: ' + err.message;
+                ucAlertError.style.display = 'block';
             });
         });
     }

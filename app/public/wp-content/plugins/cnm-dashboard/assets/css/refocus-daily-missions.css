@@ -1856,3 +1856,57 @@ body.cnm-refocus-theme {
         scroll-behavior: auto !important;
     }
 }
+
+
+/* ==========================================================================
+   Daylight Light Mode Overrides (REFOCUS Daily Missions — WCAG AA >= 4.5:1)
+   ========================================================================== */
+html[data-cnm-theme="light"] .cnm-refocus-theme {
+    --rh-bg: #F3F6FB;
+    --rh-rail-bg: #FFFFFF;
+    --rh-card: #FFFFFF;
+    --rh-card-elev: #F8FAFC;
+    --rh-card-hover: #EEF3FA;
+    --rh-border: #CBD5E1;
+    --rh-border-strong: #94A3B8;
+    --rh-text: #0F172A;
+    --rh-muted: #334155;
+    --rh-subtle: #475569;
+    --rh-gold: #8A5200;
+    --rh-gold-hover: #734400;
+    --rh-gold-soft: rgba(138, 82, 0, 0.10);
+    --rh-gold-border: rgba(138, 82, 0, 0.36);
+    --rh-gold-ink: #17120A;
+    --rh-emerald: #047857;
+    --rh-emerald-soft: #ECFDF5;
+    --rh-emerald-border: #6EE7B7;
+    --rh-danger: #B91C1C;
+    --rh-danger-text: #991B1B;
+    --rh-danger-soft: #FEF2F2;
+    --rh-danger-border: #FCA5A5;
+    --rh-attention: #92400E;
+    --rh-attention-text: #92400E;
+    --rh-attention-soft: #FEF3C7;
+    --rh-attention-border: #F59E0B;
+}
+
+html[data-cnm-theme="light"] .cnm-dm-mission-card--spotlight,
+html[data-cnm-theme="light"] .cnm-dm-outcome-panel,
+html[data-cnm-theme="light"] .cnm-dm-section--unscheduled {
+    background: #FFFFFF !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-dm-mission-card--completed,
+html[data-cnm-theme="light"] .cnm-dm-state-card--complete {
+    background: #ECFDF5 !important;
+    border-color: #6EE7B7 !important;
+    color: #064E3B !important;
+}
+
+html[data-cnm-theme="light"] .cnm-dm-mission-card--overdue {
+    background: #FEF2F2 !important;
+    border-color: #FCA5A5 !important;
+    color: #7F1D1D !important;
+}

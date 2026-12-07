@@ -564,3 +564,75 @@ html[data-cnm-theme="light"] .cnm-set-header {
     border: 1px solid #D8E1EE;
     border-radius: 14px;
 }
+
+
+html[data-cnm-theme="light"] .cnm-set-card,
+html[data-cnm-theme="light"] .cnm-set-nav,
+html[data-cnm-theme="light"] .cnm-set-admission-item,
+html[data-cnm-theme="light"] .cnm-set-day-box,
+html[data-cnm-theme="light"] .cnm-set-readonly-banner {
+    background: #FFFFFF !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-set-eyebrow {
+    color: #8A5200 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-set-title,
+html[data-cnm-theme="light"] .cnm-set-card-title,
+html[data-cnm-theme="light"] .cnm-set-row-label,
+html[data-cnm-theme="light"] .cnm-set-admission-val {
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-set-subtitle,
+html[data-cnm-theme="light"] .cnm-set-card-desc,
+html[data-cnm-theme="light"] .cnm-set-row-sub,
+html[data-cnm-theme="light"] .cnm-set-help-note,
+html[data-cnm-theme="light"] .cnm-set-admission-label {
+    color: #334155 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-set-seg {
+    background: #EEF3FA !important;
+    border-color: #CBD5E1 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-set-seg-btn,
+html[data-cnm-theme="light"] .cnm-set-tab,
+html[data-cnm-theme="light"] .cnm-set-preset-chip,
+html[data-cnm-theme="light"] .cnm-set-btn-secondary {
+    background: #F8FAFC !important;
+    border-color: #CBD5E1 !important;
+    color: #1E293B !important;
+}
+
+html[data-cnm-theme="light"] .cnm-set-seg-btn.is-active,
+html[data-cnm-theme="light"] .cnm-set-tab.is-active,
+html[data-cnm-theme="light"] .cnm-set-tab[aria-selected="true"],
+html[data-cnm-theme="light"] .cnm-set-preset-chip.is-active {
+    background: #FEF3C7 !important;
+    border-color: #B45309 !important;
+    color: #8A5200 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-set-btn-primary {
+    background: #F2B84B !important;
+    border-color: #B45309 !important;
+    color: #17120A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-set-input,
+html[data-cnm-theme="light"] .cnm-set-select {
+    background: #FFFFFF !important;
+    border-color: #94A3B8 !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-set-lock-badge {
+    background: #F1F5F9 !important;
+    border-color: #CBD5E1 !important;
+    color: #334155 !important;
+}

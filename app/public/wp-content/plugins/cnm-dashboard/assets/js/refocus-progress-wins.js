@@ -2400,11 +2400,23 @@
                 navigator.clipboard.writeText(textToCopy).then(function () {
                     state.bannerMessage = { type: 'success', text: 'Draft text copied to clipboard.' };
                     renderApp();
-                }).catch(function () {
-                    window.prompt('Copy your draft text:', textToCopy);
+                }).catch(async function () {
+                    if (window.CNMUI) {
+                        await window.CNMUI.prompt('Copy your draft text:', {
+                            title: 'Copy Draft Text',
+                            defaultValue: textToCopy,
+                            confirmText: 'Done',
+                            cancelText: 'Close'
+                        });
+                    }
                 });
-            } else {
-                window.prompt('Copy your draft text:', textToCopy);
+            } else if (window.CNMUI) {
+                await window.CNMUI.prompt('Copy your draft text:', {
+                    title: 'Copy Draft Text',
+                    defaultValue: textToCopy,
+                    confirmText: 'Done',
+                    cancelText: 'Close'
+                });
             }
             return;
         }

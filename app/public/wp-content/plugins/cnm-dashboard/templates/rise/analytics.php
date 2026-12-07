@@ -29,10 +29,8 @@ $avgFocus        = (float)($pressureMarkers['avg_focus_rating'] ?? 0.0);
 $recentDebriefs  = $analytics['recent_debriefs'] ?? [];
 
 // Hydrate Rank-Jump Simulator & 4-Quadrant Matrix from real rehearsals, wp_cnm_test_scores, and autopsy items
-$simExamType = strtoupper((string)(get_user_meta((int)$studentId, 'cnm_target_exam', true) ?: ($recentDebriefs[0]['exam_type'] ?? 'JEE')));
-if (!in_array($simExamType, ['JEE', 'NEET'], true)) {
-    $simExamType = 'JEE';
-}
+$rawExamMeta = strtoupper((string)(get_user_meta((int)$studentId, 'cnm_target_exam', true) ?: ($recentDebriefs[0]['exam_type'] ?? 'JEE')));
+$simExamType = (strpos($rawExamMeta, 'NEET') !== false) ? 'NEET' : 'JEE';
 $simDefaultMax = ($simExamType === 'NEET') ? 720.0 : 300.0;
 $simBaseScore = (float)($analytics['total_score_obtained'] ?? 0);
 $simMaxScore  = (float)($analytics['total_max_score'] ?? 0);
@@ -91,7 +89,7 @@ $buildQuadNode = static function(string $id, string $label, int $paceSec, float 
 
     if ($isFast && $isHighAcc) {
         $zone = 'mastery';
-        $zoneLabel = '⚡ Mastery Zone';
+        $zoneLabel = 'Mastery Zone';
         $zoneClass = 'cnm-rise-zone-mastery';
         $color = '#10B981';
         $rx = 'Strong speed and high accuracy. Preserve this rhythm and allocate saved minutes to Round 2 multi-concept checks.';
@@ -99,7 +97,7 @@ $buildQuadNode = static function(string $id, string $label, int $paceSec, float 
         $ctaUrl = site_url('/dashboard/rise');
     } elseif (!$isFast && $isHighAcc) {
         $zone = 'grind';
-        $zoneLabel = '🧱 Deep Grind';
+        $zoneLabel = 'Deep Grind';
         $zoneClass = 'cnm-rise-zone-grind';
         $color = '#F2B84B';
         $rx = 'High accuracy but slow execution (' . $clampedPace . 's/Q). Build timed recall fluency with REINFORCE speed drills.';
@@ -107,7 +105,7 @@ $buildQuadNode = static function(string $id, string $label, int $paceSec, float 
         $ctaUrl = site_url('/dashboard/reinforce/drills');
     } elseif ($isFast && !$isHighAcc) {
         $zone = 'rush';
-        $zoneLabel = '⚠️ Rush Traps';
+        $zoneLabel = 'Rush Traps';
         $zoneClass = 'cnm-rise-zone-rush';
         $color = '#F59E0B';
         $rx = 'Fast pace (' . $clampedPace . 's/Q) paired with negative-marking losses (' . round($clampedAcc, 1) . '%). Enforce unit checks & stem discipline.';
@@ -115,7 +113,7 @@ $buildQuadNode = static function(string $id, string $label, int $paceSec, float 
         $ctaUrl = site_url('/dashboard/rise/autopsy');
     } else {
         $zone = 'leak';
-        $zoneLabel = '🚨 Priority Leak';
+        $zoneLabel = 'Priority Leak';
         $zoneClass = 'cnm-rise-zone-leak';
         $color = '#F43F5E';
         $rx = 'Both slow pace (' . $clampedPace . 's/Q) and low accuracy (' . round($clampedAcc, 1) . '%). Rebuild core derivations in RECONNECT first.';
@@ -211,7 +209,14 @@ $debriefCardPayload = [
                 <line x1="12" y1="20" x2="12" y2="4"></line>
                 <line x1="6" y1="20" x2="6" y2="14"></line>
             </svg>
-            <span>Performance Debrief</span>
+            <span>Debrief &amp; Analytics</span>
+        </a>
+        <a href="<?php echo esc_url(site_url('/dashboard/rise/autopsy')); ?>" class="cnm-rise-nav-tab">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <span>Autopsy &amp; Synthesis</span>
         </a>
         <a href="<?php echo esc_url(site_url('/dashboard/rise/exam-plan')); ?>" class="cnm-rise-nav-tab">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -221,14 +226,7 @@ $debriefCardPayload = [
                 <line x1="16" y1="17" x2="8" y2="17"></line>
                 <polyline points="10 9 9 9 8 9"></polyline>
             </svg>
-            <span>Exam-Day Tactical Plan</span>
-        </a>
-        <a href="<?php echo esc_url(site_url('/dashboard/rise/autopsy')); ?>" class="cnm-rise-nav-tab">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <span>Rehearsal Autopsy</span>
+            <span>Exam-Day Plan</span>
         </a>
     </nav>
 
@@ -335,11 +333,11 @@ $debriefCardPayload = [
                         <line x1="<?php echo esc_attr((string)$quadThresholdX); ?>" y1="34" x2="<?php echo esc_attr((string)$quadThresholdX); ?>" y2="290" stroke="#3B4E6D" stroke-width="1.5" stroke-dasharray="5 5" />
                         <line x1="64" y1="<?php echo esc_attr((string)$quadThresholdY); ?>" x2="596" y2="<?php echo esc_attr((string)$quadThresholdY); ?>" stroke="#3B4E6D" stroke-width="1.5" stroke-dasharray="5 5" />
 
-                        <!-- Quadrant Labels -->
-                        <text x="76" y="54" fill="#34D399" font-size="11.5" font-weight="800">&#9889; Mastery Zone (Fast + Accurate)</text>
-                        <text x="584" y="54" fill="#F2B84B" font-size="11.5" font-weight="800" text-anchor="end">&#129521; Deep Grind (Slow + Accurate)</text>
-                        <text x="76" y="278" fill="#FBBF24" font-size="11.5" font-weight="800">&#9888;&#65039; Rush Traps (Fast + Low Acc)</text>
-                        <text x="584" y="278" fill="#FB7185" font-size="11.5" font-weight="800" text-anchor="end">&#128680; Priority Leak (Slow + Low Acc)</text>
+                        <!-- Quadrant Labels (Clean Vector Typography without OS Emojis) -->
+                        <text x="76" y="54" fill="#34D399" font-size="11.5" font-weight="800">I · Mastery Zone (Fast + Accurate)</text>
+                        <text x="584" y="54" fill="#F2B84B" font-size="11.5" font-weight="800" text-anchor="end">II · Deep Grind (Slow + Accurate)</text>
+                        <text x="76" y="278" fill="#FBBF24" font-size="11.5" font-weight="800">III · Rush Traps (Fast + Low Acc)</text>
+                        <text x="584" y="278" fill="#FB7185" font-size="11.5" font-weight="800" text-anchor="end">IV · Priority Leak (Slow + Low Acc)</text>
 
                         <!-- Y Axis Labels -->
                         <text x="54" y="38" fill="#8E9CAE" font-size="10.5" text-anchor="end">100%</text>
@@ -442,14 +440,14 @@ $debriefCardPayload = [
                         <label for="cnmSimSlipSlider" class="cnm-rise-slider-title">Cut Avoidable / Silly Slips (0%–100%)</label>
                         <span class="cnm-rise-slider-readout" id="cnmSimSlipReadout">50% (+0)</span>
                     </div>
-                    <input type="range" id="cnmSimSlipSlider" class="cnm-rise-range" min="0" max="100" step="5" value="50">
+                    <input type="range" id="cnmSimSlipSlider" class="cnm-rise-range" min="0" max="100" step="5" value="50" aria-label="Cut Avoidable Slips Percentage">
                 </div>
                 <div class="cnm-rise-slider-block">
                     <div class="cnm-rise-slider-head">
                         <label for="cnmSimSkipSlider" class="cnm-rise-slider-title">Convert Skipped Medium Questions (0–10 Qs)</label>
                         <span class="cnm-rise-slider-readout" id="cnmSimSkipReadout">4 Qs (+16)</span>
                     </div>
-                    <input type="range" id="cnmSimSkipSlider" class="cnm-rise-range" min="0" max="10" step="1" value="4">
+                    <input type="range" id="cnmSimSkipSlider" class="cnm-rise-range" min="0" max="10" step="1" value="4" aria-label="Convert Skipped Medium Questions">
                 </div>
             </div>
             <div class="cnm-rise-sim-output">
@@ -672,7 +670,13 @@ $debriefCardPayload = [
             </div>
         <?php else: ?>
             <div class="cnm-rise-empty-state">
-                <div class="cnm-rise-empty-icon" aria-hidden="true">📊</div>
+                <div class="cnm-rise-empty-icon" aria-hidden="true">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#F2B84B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="20" x2="18" y2="10"></line>
+                        <line x1="12" y1="20" x2="12" y2="4"></line>
+                        <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
+                </div>
                 <h3>No Debrief Evidence Yet</h3>
                 <p>Complete a timed rehearsal and submit your self-reflection to populate performance debrief analytics.</p>
                 <div style="margin-top: 16px;">
@@ -699,10 +703,12 @@ $debriefCardPayload = [
             </div>
             <div class="cnm-rise-debrief-dialog-actions">
                 <button type="button" id="cnmDownloadRiseDebriefPngBtn" class="cnm-rise-btn cnm-rise-btn-primary">
-                    &#11015; Download PNG
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    <span>Download PNG</span>
                 </button>
                 <button type="button" id="cnmCopyRiseDebriefBtn" class="cnm-rise-btn cnm-rise-btn-secondary">
-                    &#128203; Copy Debrief Summary
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    <span>Copy Debrief Summary</span>
                 </button>
             </div>
             <div id="cnmRiseDebriefCopyStatus" class="cnm-rise-status-feedback" role="status" aria-live="polite" style="margin-top: 10px; text-align: center;"></div>
@@ -985,10 +991,12 @@ $debriefCardPayload = [
         renderDebriefCanvas();
         if (debriefStatusEl) debriefStatusEl.textContent = '';
         debriefModal.classList.add('is-open');
+        if (debriefCloseBtn) debriefCloseBtn.focus();
     }
 
     function closeDebriefModal() {
         if (debriefModal) debriefModal.classList.remove('is-open');
+        if (debriefExportBtn) debriefExportBtn.focus();
     }
 
     if (debriefExportBtn && debriefModal) {
@@ -1002,8 +1010,22 @@ $debriefCardPayload = [
             if (e.target === debriefModal) closeDebriefModal();
         });
         document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape' && debriefModal.classList.contains('is-open')) {
+            if (!debriefModal.classList.contains('is-open')) return;
+            if (e.key === 'Escape') {
                 closeDebriefModal();
+            } else if (e.key === 'Tab') {
+                const focusables = debriefModal.querySelectorAll('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])');
+                if (focusables.length > 0) {
+                    const first = focusables[0];
+                    const last = focusables[focusables.length - 1];
+                    if (e.shiftKey && document.activeElement === first) {
+                        e.preventDefault();
+                        last.focus();
+                    } else if (!e.shiftKey && document.activeElement === last) {
+                        e.preventDefault();
+                        first.focus();
+                    }
+                }
             }
         });
     }

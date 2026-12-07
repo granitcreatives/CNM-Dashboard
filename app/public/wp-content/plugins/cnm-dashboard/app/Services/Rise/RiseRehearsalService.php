@@ -61,7 +61,7 @@ class RiseRehearsalService
      * @param string $action 'read' | 'write'
      * @throws RuntimeException
      */
-    public function assertAccess(int $currentUserId, int $targetStudentId, string $action = 'read'): void
+    public function assertAccess(int $currentUserId, int $targetStudentId, string $action = 'read', string $subtoolKey = 'rise_cockpit'): void
     {
         if ($currentUserId <= 0) {
             throw new RuntimeException('Authentication required.', 401);
@@ -101,7 +101,16 @@ class RiseRehearsalService
 
         // Entitlement check
         if (!$this->hasEntitlement($targetStudentId) && !$isAdmin) {
-            throw new RuntimeException('RISE programme entitlement required to access timed rehearsals.', 403);
+            $subtoolAccess = function_exists('cnm_evaluate_subtool_access')
+                ? cnm_evaluate_subtool_access($targetStudentId, 'rise', $subtoolKey, ($action === 'write'))
+                : ['allowed' => false];
+            if (empty($subtoolAccess['allowed'])) {
+                $errCode = $subtoolAccess['error_code'] ?? 'rise_entitlement_required';
+                $errMsg = ($errCode === 'trial_expired_upgrade_required')
+                    ? 'Your 7-day free trial has expired. Upgrade to CNM Pro to make changes.'
+                    : 'RISE programme entitlement required to access timed rehearsals.';
+                throw new RuntimeException($errMsg, 403);
+            }
         }
     }
 
@@ -112,7 +121,7 @@ class RiseRehearsalService
      */
     public function getHomePayload(int $currentUserId, int $targetStudentId, bool $isParentView = false): array
     {
-        $this->assertAccess($currentUserId, $targetStudentId, 'read');
+        $this->assertAccess($currentUserId, $targetStudentId, 'read', 'rise_home_preview');
 
         $activeRow = $this->repo->findActiveForStudent($targetStudentId);
         $activeRehearsal = $activeRow ? $this->repo->present($activeRow, $isParentView) : null;

@@ -148,7 +148,7 @@ function startMissionSlot(slot) {
     .then(res => res.json())
     .then(data => {
         if (data.error) {
-            alert(data.error);
+            if (window.CNMUI) window.CNMUI.toast(data.error, 'error');
         } else {
             window.location.reload();
         }
@@ -168,7 +168,7 @@ function completeMissionSlot(slot) {
     .then(res => res.json())
     .then(data => {
         if (data.error) {
-            alert(data.error);
+            if (window.CNMUI) window.CNMUI.toast(data.error, 'error');
         } else {
             window.location.reload();
         }
@@ -188,7 +188,7 @@ function generateBonusSet() {
     .then(res => res.json())
     .then(data => {
         if (data.error) {
-            alert(data.error);
+            if (window.CNMUI) window.CNMUI.toast(data.error, 'error');
         } else {
             window.location.reload();
         }

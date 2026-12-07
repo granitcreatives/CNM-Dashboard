@@ -55,7 +55,7 @@ class ReinforceResourceController extends ReinforceWorkspaceController {
      * Web page: /dashboard/reinforce/resources
      */
     public function showResourcesWeb(): void {
-        [$targetStudentId, $err, $isParentViewer] = $this->authorizeAccess(null, false, true);
+        [$targetStudentId, $err, $isParentViewer] = $this->authorizeAccess(null, false, true, 'reinforce_resources_preview');
         if ($err !== null) {
             wp_die(esc_html((string) ($err->get_data()['message'] ?? 'Access denied.')), 'Unauthorized', ['response' => $err->get_status()]);
             exit;
@@ -166,12 +166,21 @@ class ReinforceResourceController extends ReinforceWorkspaceController {
             }
         }
 
+        $hasAccess = user_can($targetStudentId, 'manage_options')
+            || current_user_can('manage_options')
+            || ($this->entRepo !== null && ($this->entRepo->hasAccess($targetStudentId, 'reinforce') || $this->entRepo->hasAccess($targetStudentId, 'full_cnm')));
+
+        if (!$hasAccess && function_exists('status_header')) {
+            status_header(403);
+        }
+
         $viewData = [
             'title'               => 'Execution Doubts — CNM REINFORCE',
             'breadcrumb'          => 'Workspace / Practice / Execution Doubts',
             'context'             => 'reinforce',
             'active_target'       => 'reinforce_doubts',
             'studentId'           => $targetStudentId,
+            'has_access'          => $hasAccess,
             'isParentViewer'      => $isParentViewer,
             'isParentReadOnly'    => $isParentViewer,
             'doubts'              => $studentDoubts,
@@ -196,7 +205,7 @@ class ReinforceResourceController extends ReinforceWorkspaceController {
      * REST: GET /reinforce/resources
      */
     public function listResources(WP_REST_Request $request): WP_REST_Response {
-        [$studentId, $err, $isParentViewer] = $this->authorizeAccess($request, false);
+        [$studentId, $err, $isParentViewer] = $this->authorizeAccess($request, false, false, 'reinforce_resources_preview');
         if ($err !== null) {
             return $err;
         }
@@ -223,7 +232,7 @@ class ReinforceResourceController extends ReinforceWorkspaceController {
      * REST: GET /reinforce/resources/{uid}
      */
     public function getResource(WP_REST_Request $request): WP_REST_Response {
-        [$studentId, $err, $isParentViewer] = $this->authorizeAccess($request, false);
+        [$studentId, $err, $isParentViewer] = $this->authorizeAccess($request, false, false, 'reinforce_resources_preview');
         if ($err !== null) {
             return $err;
         }

@@ -3460,3 +3460,116 @@
     background: #D97706 !important;
 }
 
+
+/* ==========================================================================
+   Daylight Light Mode Overrides (RISE — WCAG AA >= 4.5:1)
+   ========================================================================== */
+html[data-cnm-theme="light"] {
+    --cnm-rise-bg: #F3F6FB;
+    --cnm-rise-card-bg: #FFFFFF;
+    --cnm-rise-card-sub: #F8FAFC;
+    --cnm-rise-border: #CBD5E1;
+    --cnm-rise-border-light: #94A3B8;
+    --cnm-rise-gold: #8A5200;
+    --cnm-rise-gold-hover: #734400;
+    --cnm-rise-accent: #BE123C;
+    --cnm-rise-teal: #0F766E;
+    --cnm-rise-green: #047857;
+    --cnm-rise-text: #0F172A;
+    --cnm-rise-text-muted: #334155;
+}
+
+html[data-cnm-theme="light"] .cnm-rise-container {
+    color: #0F172A;
+    font-family: var(--cnm-font-sans, 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif);
+}
+
+html[data-cnm-theme="light"] .cnm-rise-hero {
+    background: linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 100%) !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06) !important;
+}
+
+html[data-cnm-theme="light"] .cnm-rise-badge {
+    background: #FEF3C7 !important;
+    border-color: #D97706 !important;
+    color: #8A5200 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-rise-title {
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-next-step-why-item,
+html[data-cnm-theme="light"] .cnm-progressive-drawer__toggle,
+html[data-cnm-theme="light"] .cnm-rise-72h-step,
+html[data-cnm-theme="light"] .cnm-rise-active-meta,
+html[data-cnm-theme="light"] .cnm-rise-archetype-rx,
+html[data-cnm-theme="light"] .cnm-rise-bio-item,
+html[data-cnm-theme="light"] .cnm-rise-bio-ring-panel,
+html[data-cnm-theme="light"] .cnm-rise-calm-box,
+html[data-cnm-theme="light"] .cnm-rise-calm-modal-box,
+html[data-cnm-theme="light"] .cnm-rise-cause-chip,
+html[data-cnm-theme="light"] .cnm-rise-checklist-group,
+html[data-cnm-theme="light"] .cnm-rise-choice-bullet,
+html[data-cnm-theme="light"] .cnm-rise-clock-box,
+html[data-cnm-theme="light"] .cnm-rise-debrief-canvas-wrap,
+html[data-cnm-theme="light"] .cnm-rise-debrief-dialog,
+html[data-cnm-theme="light"] .cnm-rise-duration-pill,
+html[data-cnm-theme="light"] .cnm-rise-explanation-box,
+html[data-cnm-theme="light"] .cnm-rise-intel-panel,
+html[data-cnm-theme="light"] .cnm-rise-marks-pill,
+html[data-cnm-theme="light"] .cnm-rise-modal-breakdown,
+html[data-cnm-theme="light"] .cnm-rise-pill-unanswered,
+html[data-cnm-theme="light"] .cnm-rise-prescription-panel,
+html[data-cnm-theme="light"] .cnm-rise-protocol-card,
+html[data-cnm-theme="light"] .cnm-rise-q-pill,
+html[data-cnm-theme="light"] .cnm-rise-quad-pill-btn,
+html[data-cnm-theme="light"] .cnm-rise-range-badge,
+html[data-cnm-theme="light"] .cnm-rise-rank-shift-box,
+html[data-cnm-theme="light"] .cnm-rise-recall-card,
+html[data-cnm-theme="light"] .cnm-rise-recall-solution,
+html[data-cnm-theme="light"] .cnm-rise-review-choice,
+html[data-cnm-theme="light"] .cnm-rise-round-card,
+html[data-cnm-theme="light"] .cnm-rise-score-donut-hole,
+html[data-cnm-theme="light"] .cnm-rise-selected-blueprint-summary,
+html[data-cnm-theme="light"] .cnm-rise-sim-controls,
+html[data-cnm-theme="light"] .cnm-rise-sim-kpi,
+html[data-cnm-theme="light"] .cnm-rise-sim-output,
+html[data-cnm-theme="light"] .cnm-rise-spark-wrap,
+html[data-cnm-theme="light"] .cnm-rise-svg-stage,
+html[data-cnm-theme="light"] .cnm-rise-tag-unattempted,
+html[data-cnm-theme="light"] .cnm-rise-task-item,
+html[data-cnm-theme="light"] .cnm-rise-threshold-box,
+html[data-cnm-theme="light"] .cnm-rise-time-bar-box,
+html[data-cnm-theme="light"] .cnm-rise-topic-pill,
+html[data-cnm-theme="light"] .cnm-rise-traj-empty,
+html[data-cnm-theme="light"] .cnm-rise-traj-pill {
+    background: #FFFFFF !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-rise-dual-bar-track,
+html[data-cnm-theme="light"] .cnm-rise-progress-track {
+    background: #E2E8F0 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-rise-status-submitted,
+html[data-cnm-theme="light"] .cnm-rise-tag-correct,
+html[data-cnm-theme="light"] .cnm-rise-zone-mastery {
+    background: #ECFDF5 !important;
+    border-color: #6EE7B7 !important;
+    color: #065F46 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-rise-status-in_progress {
+    background: #FEF3C7 !important;
+    border-color: #F59E0B !important;
+    color: #92400E !important;
+}
+
+html[data-cnm-theme="light"] .cnm-rise-modal-backdrop {
+    background: rgba(15, 23, 42, 0.50) !important;
+}

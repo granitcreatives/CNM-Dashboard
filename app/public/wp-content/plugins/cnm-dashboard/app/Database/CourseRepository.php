@@ -917,6 +917,23 @@ class CourseRepository {
      * Admin Comprehensive Tree View
      * ---------------------------------------------------------------------- */
 
+    /**
+     * Authoritative real-vs-fixture course classification shared across Admin OS v2 consoles.
+     *
+     * @param array<string, mixed> $row
+     * @return bool
+     */
+    public static function isFixtureLikeCourseRow(array $row): bool {
+        if (!empty($row['is_test_fixture'])) {
+            return true;
+        }
+        $hay = trim((string) ($row['title'] ?? '')) . ' ' . trim((string) ($row['slug'] ?? ''));
+        return (bool) preg_match(
+            '/^(?:rf\d+[a-z]?|qa\d*|test[-_\s]*\d*|phase\s+[a-z])\b|\b(?:debug\s+course|vertical\s+slice|test\s+fixture|isolated\s+course|adv-thermo-\d+|real\s+gas\s+foundations\s+[0-9a-f]{6,})\b/i',
+            $hay
+        );
+    }
+
     public function getAllCoursesForAdmin(): array {
         $courses = $this->wpdb->get_results(
             "SELECT c.*, 
@@ -929,7 +946,12 @@ class CourseRepository {
         ) ?: [];
 
         $chkTable = $this->wpdb->prefix . 'cnm_checkpoints';
+        $qTable   = $this->wpdb->prefix . 'cnm_checkpoint_questions';
         $hasChkTable = $this->tableExists($chkTable);
+        $hasQTable   = $hasChkTable && $this->tableExists($qTable);
+
+        $allLessonIds = [];
+        $allLessonIndex = [];
 
         foreach ($courses as &$course) {
             $courseId = (int) $course['id'];
@@ -943,61 +965,215 @@ class CourseRepository {
             $course['taxonomy_status'] = $tree['taxonomy_status'] ?? (!empty($course['subject_name']) ? 'mapped' : 'mapping_pending');
             $course['sections'] = $tree ? $tree['sections'] : [];
             $course['unsectioned_lessons'] = $tree ? $tree['unsectioned_lessons'] : [];
+            $course['is_fixture_like'] = self::isFixtureLikeCourseRow($course);
 
-            // Compute boolean $course['is_fixture_like']
-            $course['is_fixture_like'] = !empty($course['is_test_fixture']) || (bool) preg_match(
-                '/^(?:rf\d+[a-z]?|qa\d*|test[-_\s]*\d*|phase\s+[a-z])\b|\b(?:debug\s+course|vertical\s+slice|test\s+fixture|isolated\s+course|adv-thermo-\d+|real\s+gas\s+foundations\s+[0-9a-f]{6,})\b/i',
-                trim((string)($course['title'] ?? '')) . ' ' . trim((string)($course['slug'] ?? ''))
-            );
-
-            // Per-course readiness counts
-            $readyLessonsCount = 0;
-            $videoPendingCount = 0;
-            $mappingPendingLessonsCount = 0;
-            $unsectionedCount = count($course['unsectioned_lessons']);
-
-            $allCourseLessons = [];
+            $prodLower = strtolower(trim((string) ($course['product_code'] ?? '')));
             foreach ($course['sections'] as $sec) {
-                if (!empty($sec['lessons'])) {
-                    foreach ($sec['lessons'] as $les) {
-                        $allCourseLessons[] = $les;
+                foreach ($sec['lessons'] ?? [] as $les) {
+                    $lId = (int) ($les['id'] ?? 0);
+                    if ($lId > 0) {
+                        $allLessonIds[] = $lId;
+                        $allLessonIndex[$lId] = [
+                            'status'       => strtolower(trim((string) ($les['status'] ?? 'draft'))),
+                            'product_code' => $prodLower,
+                        ];
                     }
                 }
             }
             foreach ($course['unsectioned_lessons'] as $uLes) {
-                $allCourseLessons[] = $uLes;
-            }
-
-            $lessonIds = [];
-            foreach ($allCourseLessons as $les) {
-                $lId = (int) ($les['id'] ?? 0);
+                $lId = (int) ($uLes['id'] ?? 0);
                 if ($lId > 0) {
-                    $lessonIds[] = $lId;
-                }
-                $hasMedia = !empty($les['media_exists']) || (!empty($les['media_reference']) && $this->checkMediaFileExists((string) $les['media_reference']));
-                $isTaxMapped = ($les['taxonomy_status'] ?? '') === 'mapped';
-                $pubValid = !empty($les['publication_check']['valid']);
-
-                if (!$hasMedia) {
-                    $videoPendingCount++;
-                }
-                if (!$isTaxMapped) {
-                    $mappingPendingLessonsCount++;
-                }
-                if ($pubValid || ($hasMedia && $isTaxMapped && (int)($les['duration_seconds'] ?? 0) > 0)) {
-                    $readyLessonsCount++;
+                    $allLessonIds[] = $lId;
+                    $allLessonIndex[$lId] = [
+                        'status'       => strtolower(trim((string) ($uLes['status'] ?? 'draft'))),
+                        'product_code' => $prodLower,
+                    ];
                 }
             }
+        }
+        unset($course);
 
+        // Single batch checkpoint & question count query across all lessons (zero N+1)
+        $chkByLesson = [];
+        $allLessonIds = array_values(array_unique(array_filter($allLessonIds)));
+        if ($hasChkTable && !empty($allLessonIds)) {
+            $idList = implode(',', array_map('intval', $allLessonIds));
+            if ($hasQTable) {
+                $chkRows = $this->wpdb->get_results(
+                    "SELECT c.id, c.lesson_id, c.status, COUNT(q.id) AS q_cnt
+                     FROM {$chkTable} c
+                     LEFT JOIN {$qTable} q ON q.checkpoint_id = c.id
+                     WHERE c.lesson_id IN ({$idList})
+                     GROUP BY c.id, c.lesson_id, c.status",
+                    ARRAY_A
+                ) ?: [];
+            } else {
+                $chkRows = $this->wpdb->get_results(
+                    "SELECT c.id, c.lesson_id, c.status, 0 AS q_cnt
+                     FROM {$chkTable} c
+                     WHERE c.lesson_id IN ({$idList})",
+                    ARRAY_A
+                ) ?: [];
+            }
+            foreach ($chkRows as $cr) {
+                $lid = (int) ($cr['lesson_id'] ?? 0);
+                if ($lid <= 0) {
+                    continue;
+                }
+                if (!isset($chkByLesson[$lid])) {
+                    $chkByLesson[$lid] = [
+                        'count'          => 0,
+                        'questions'      => 0,
+                        'has_published'  => false,
+                    ];
+                }
+                $qCnt = (int) ($cr['q_cnt'] ?? 0);
+                $chkByLesson[$lid]['count']++;
+                $chkByLesson[$lid]['questions'] += $qCnt;
+                if (strtolower(trim((string) ($cr['status'] ?? 'draft'))) === 'published' && $qCnt >= 1) {
+                    $chkByLesson[$lid]['has_published'] = true;
+                }
+            }
+        }
+
+        $annotateLesson = function (array &$les, string $prodLower) use ($chkByLesson, $allLessonIndex): array {
+            $lId = (int) ($les['id'] ?? 0);
+            $meta = is_array($les['meta'] ?? null) ? $les['meta'] : [];
+            $hasMedia = !empty($les['media_exists']) || (!empty($les['media_reference']) && $this->checkMediaFileExists((string) $les['media_reference']));
+            $isTaxMapped = ($les['taxonomy_status'] ?? '') === 'mapped';
+            $duration = (int) ($les['duration_seconds'] ?? ($meta['video_duration_seconds'] ?? 0));
+            $pubValid = !empty($les['publication_check']['valid']);
+            $isPublished = strtolower(trim((string) ($les['status'] ?? 'draft'))) === 'published';
+
+            $chkInfo = $chkByLesson[$lId] ?? ['count' => 0, 'questions' => 0, 'has_published' => false];
+            $les['has_published_checkpoint'] = (bool) $chkInfo['has_published'];
+            $les['is_live_degraded'] = $isPublished && (!$hasMedia || !$isTaxMapped || $duration <= 0);
+
+            if ($prodLower === 'reconnect') {
+                $missingGates = [];
+                $gatesPassed = 0;
+
+                // Gate 1: Video & Duration
+                $videoRef = trim((string) ($les['media_reference'] ?? ($meta['video_url'] ?? '')));
+                if ($videoRef !== '' && $duration > 0) {
+                    $gatesPassed++;
+                } else {
+                    $missingGates[] = 'Video & Duration';
+                }
+
+                // Gate 2: Captions or Outline
+                $captionsUrl = trim((string) ($meta['captions_url'] ?? ($meta['captions_filename'] ?? '')));
+                $hasOutline = !empty($meta['lesson_outline']) && is_array($meta['lesson_outline']);
+                if ($captionsUrl !== '' || !empty($les['has_captions']) || $hasOutline) {
+                    $gatesPassed++;
+                } else {
+                    $missingGates[] = 'Captions or Outline';
+                }
+
+                // Gate 3: Visuals or Formula Cards (with explicit validity conditions)
+                $visArr = !empty($les['visuals']) && is_array($les['visuals']) ? $les['visuals'] : [];
+                $fcArr = !empty($meta['formula_cards']) && is_array($meta['formula_cards']) ? $meta['formula_cards'] : [];
+                if (empty($fcArr) && !empty($meta['formula_chart']['formulas']) && is_array($meta['formula_chart']['formulas'])) {
+                    $fcArr = $meta['formula_chart']['formulas'];
+                }
+                if (empty($fcArr) && !empty($meta['formula_chart']['entries']) && is_array($meta['formula_chart']['entries'])) {
+                    $fcArr = $meta['formula_chart']['entries'];
+                }
+                $fcCondOk = true;
+                foreach ($fcArr as $fc) {
+                    if (empty($fc['conditions']) || trim((string) $fc['conditions']) === '') {
+                        $fcCondOk = false;
+                        break;
+                    }
+                }
+                if ((!empty($visArr) || !empty($fcArr)) && $fcCondOk) {
+                    $gatesPassed++;
+                } else {
+                    $missingGates[] = (!empty($fcArr) && !$fcCondOk) ? 'Formula Conditions' : 'Visuals or Formula';
+                }
+
+                // Gate 4: Concept Check Questions
+                if ((int) $chkInfo['questions'] >= 1) {
+                    $gatesPassed++;
+                } else {
+                    $missingGates[] = 'Checkpoint';
+                }
+
+                // Gate 5: Canonical Syllabus Subtopic
+                if (!empty($meta['sub_topic_id']) && !empty($les['sub_topic_name'])) {
+                    $gatesPassed++;
+                } else {
+                    $missingGates[] = 'Subtopic';
+                }
+
+                // Gate 6: Published Linked REINFORCE Practice Lesson
+                $lpId = !empty($meta['linked_practice_lesson_id']) ? (int) $meta['linked_practice_lesson_id'] : 0;
+                $lpOk = $lpId > 0
+                    && isset($allLessonIndex[$lpId])
+                    && $allLessonIndex[$lpId]['product_code'] === 'reinforce'
+                    && $allLessonIndex[$lpId]['status'] === 'published';
+                if ($lpOk) {
+                    $gatesPassed++;
+                } else {
+                    $missingGates[] = 'REINFORCE Link';
+                }
+
+                $les['gates_passed'] = $gatesPassed;
+                $les['gates_total'] = 6;
+                $les['missing_gates'] = $missingGates;
+            }
+
+            return [
+                'has_media'     => $hasMedia,
+                'is_tax_mapped' => $isTaxMapped,
+                'is_ready'      => ($pubValid || ($hasMedia && $isTaxMapped && $duration > 0)),
+                'is_degraded'   => $les['is_live_degraded'],
+                'chk_count'     => (int) $chkInfo['count'],
+            ];
+        };
+
+        foreach ($courses as &$course) {
+            $prodLower = strtolower(trim((string) ($course['product_code'] ?? '')));
+            $readyLessonsCount = 0;
+            $videoPendingCount = 0;
+            $mappingPendingLessonsCount = 0;
+            $publishedDegradedLessonsCount = 0;
             $checkpointsCount = 0;
-            if ($hasChkTable && !empty($lessonIds)) {
-                $idList = implode(',', $lessonIds);
-                $checkpointsCount = (int) $this->wpdb->get_var("SELECT COUNT(*) FROM {$chkTable} WHERE lesson_id IN ({$idList})");
+            $unsectionedCount = count($course['unsectioned_lessons']);
+
+            foreach ($course['sections'] as &$sec) {
+                if (!empty($sec['lessons']) && is_array($sec['lessons'])) {
+                    foreach ($sec['lessons'] as &$les) {
+                        $res = $annotateLesson($les, $prodLower);
+                        if (!$res['has_media']) $videoPendingCount++;
+                        if (!$res['is_tax_mapped']) $mappingPendingLessonsCount++;
+                        if ($res['is_ready']) $readyLessonsCount++;
+                        if ($res['is_degraded']) $publishedDegradedLessonsCount++;
+                        $checkpointsCount += $res['chk_count'];
+                    }
+                    unset($les);
+                }
             }
+            unset($sec);
+
+            foreach ($course['unsectioned_lessons'] as &$uLes) {
+                $res = $annotateLesson($uLes, $prodLower);
+                if (!$res['has_media']) $videoPendingCount++;
+                if (!$res['is_tax_mapped']) $mappingPendingLessonsCount++;
+                if ($res['is_ready']) $readyLessonsCount++;
+                if ($res['is_degraded']) $publishedDegradedLessonsCount++;
+                $checkpointsCount += $res['chk_count'];
+            }
+            unset($uLes);
+
+            $isCoursePublished = strtolower(trim((string) ($course['status'] ?? 'draft'))) === 'published';
+            $pubLessonsCount = (int) ($course['published_lessons'] ?? 0);
 
             $course['ready_lessons_count'] = $readyLessonsCount;
             $course['video_pending_count'] = $videoPendingCount;
             $course['mapping_pending_lessons_count'] = $mappingPendingLessonsCount;
+            $course['published_degraded_lessons_count'] = $publishedDegradedLessonsCount;
+            $course['is_live_degraded'] = $isCoursePublished && ($pubLessonsCount === 0 || $publishedDegradedLessonsCount > 0);
             $course['checkpoints_count'] = $checkpointsCount;
             $course['unsectioned_count'] = $unsectionedCount;
         }
@@ -1086,8 +1262,12 @@ class CourseRepository {
             $lArr['captions_original_name'] = $meta['captions_original_name'] ?? null;
             $lArr['captions_label'] = $meta['captions_label'] ?? 'English';
             $lArr['visuals'] = $this->getValidatedLessonVisuals((int) $l->id, $meta);
+            $lArr['visuals_count'] = count($lArr['visuals']);
+            $lArr['has_visuals'] = $lArr['visuals_count'] > 0;
             $lArr['formula_chart'] = $meta['formula_chart'] ?? null;
+            $lArr['has_formula_chart'] = !empty($lArr['formula_chart']) || !empty($meta['formula_cards']);
             $lArr['handbook'] = $meta['handbook'] ?? null;
+            $lArr['has_handbook'] = !empty($lArr['handbook']) || !empty($lArr['has_resource']);
             $lArr['lesson_outline'] = $meta['lesson_outline'] ?? [];
             $lArr['media_exists'] = $this->checkMediaFileExists((string) $l->media_reference);
             $lArr['publication_check'] = $this->validateLessonForPublication((int) $l->id);
@@ -1161,7 +1341,11 @@ class CourseRepository {
         foreach ($publishedCourses as $c) {
             // Strictly check active entitlement on product_code
             if (!$this->entitlementRepo->hasAccess($studentId, $c->product_code)) {
-                continue; // Unentitled: excluded completely
+                $isTrialActive = function_exists('cnm_evaluate_subtool_access')
+                    && cnm_evaluate_subtool_access($studentId, 'reconnect', 'reconnect_starter', false)['allowed'];
+                if (!$isTrialActive) {
+                    continue; // Unentitled: excluded completely
+                }
             }
 
             // Calculate student progress across published lessons
@@ -1487,7 +1671,12 @@ class CourseRepository {
         }
 
         if (!$allowAdminPreview && !$this->entitlementRepo->hasAccess($studentId, $course->product_code)) {
-            return null; // Entitlement denied
+            $isStarterTrial = function_exists('cnm_evaluate_subtool_access')
+                && cnm_evaluate_subtool_access($studentId, 'reconnect', 'reconnect_starter', false)['allowed']
+                && \CNM\Dashboard\Services\Commerce\StudentTrialService::isStarterReconnectLesson((int) $course->id, $lessonId);
+            if (!$isStarterTrial) {
+                return null; // Entitlement denied
+            }
         }
 
         // Fetch ordered lessons in this course to compute previous/next navigation and chapter outline
@@ -2245,8 +2434,47 @@ class CourseRepository {
         $subSelect = $hasTopicFixtureCol
             ? 'sub_topic_id, topic_id, sub_topic_name, is_required, sort_order, is_test_fixture'
             : 'sub_topic_id, topic_id, sub_topic_name';
-        $topics = $this->wpdb->get_results("SELECT {$topicSelect} FROM {$this->wpdb->prefix}cnm_academic_topics {$topicWhere} ORDER BY topic_name ASC", ARRAY_A) ?: [];
-        $subtopics = $this->wpdb->get_results("SELECT {$subSelect} FROM {$this->wpdb->prefix}cnm_academic_sub_topics {$subWhere} ORDER BY topic_id ASC, sub_topic_id ASC", ARRAY_A) ?: [];
+        $topicOrder = $hasTopicFixtureCol ? 'ORDER BY sort_order ASC, topic_id ASC' : 'ORDER BY topic_name ASC';
+        $subOrder = $hasTopicFixtureCol ? 'ORDER BY topic_id ASC, sort_order ASC, sub_topic_id ASC' : 'ORDER BY topic_id ASC, sub_topic_id ASC';
+        $topics = $this->wpdb->get_results("SELECT {$topicSelect} FROM {$this->wpdb->prefix}cnm_academic_topics {$topicWhere} {$topicOrder}", ARRAY_A) ?: [];
+        $subtopics = $this->wpdb->get_results("SELECT {$subSelect} FROM {$this->wpdb->prefix}cnm_academic_sub_topics {$subWhere} {$subOrder}", ARRAY_A) ?: [];
+
+        // Enrich subtopics in-memory with authoritative chapter weightage & Pareto yield tier (0 extra DB queries)
+        $subjById = [];
+        foreach ($subjects as $sRow) {
+            $subjById[(int) ($sRow['subject_id'] ?? 0)] = (string) ($sRow['subject_name'] ?? '');
+        }
+        $topMetaById = [];
+        foreach ($topics as $tRow) {
+            $tid = (int) ($tRow['topic_id'] ?? 0);
+            $sid = (int) ($tRow['subject_id'] ?? 0);
+            $topMetaById[$tid] = [
+                'subject_name' => $subjById[$sid] ?? '',
+                'class_level'  => (string) ($tRow['class_level'] ?? ''),
+                'exam_scope'   => (string) ($tRow['exam_scope'] ?? ''),
+            ];
+        }
+        if (class_exists(\CNM\Dashboard\Services\ChapterWeightageData::class)) {
+            foreach ($subtopics as &$subRow) {
+                $tid = (int) ($subRow['topic_id'] ?? 0);
+                $tMeta = $topMetaById[$tid] ?? null;
+                $sName = (string) ($tMeta['subject_name'] ?? '');
+                $cLevel = (string) ($tMeta['class_level'] ?? '');
+                $eScope = (string) ($tMeta['exam_scope'] ?? 'ALL');
+                $subTitle = (string) ($subRow['sub_topic_name'] ?? '');
+                if ($sName !== '' && $subTitle !== '') {
+                    $wInfo = ($cLevel !== '')
+                        ? \CNM\Dashboard\Services\ChapterWeightageData::getWeightage($eScope, $cLevel, $sName, $subTitle)
+                        : \CNM\Dashboard\Services\ChapterWeightageData::getWeightageAcrossClasses($eScope, $sName, $subTitle);
+                    $subRow['weightage_available'] = !empty($wInfo['weightage_available']);
+                    $subRow['weightage_label']     = !empty($wInfo['weightage_available']) ? (string) ($wInfo['weightage_label'] ?? '') : '';
+                    $subRow['yield_tier']          = (string) ($wInfo['yield_tier'] ?? 'UNAVAILABLE');
+                    $subRow['yield_short']         = (string) ($wInfo['yield_short'] ?? '');
+                }
+            }
+            unset($subRow);
+        }
+
         return [
             'subjects'  => $subjects,
             'topics'    => $topics,

@@ -1457,6 +1457,7 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
         </header>
 
         <main class="cnm-rh-main" id="cnmRhMainContent">
+<?php if (empty($isParentView) && (!empty($is_trial_expired_readonly) || !empty($home['is_trial_expired_readonly']) || !empty($viewModel['is_trial_expired_readonly']) || !empty($payload['is_trial_expired_readonly'])) && function_exists('cnm_render_pro_upgrade_gate_html')) { echo cnm_render_pro_upgrade_gate_html(['program' => 'refocus', 'is_readonly_banner' => true]); } ?>
 
             <!-- Hero Heading -->
             <div class="cnm-rh-hero">
@@ -1483,7 +1484,12 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
                     <p style="margin: 0 0 16px; color: var(--rh-muted);">
                         <?php echo esc_html((string) ($home['error_message'] ?? 'Active REFOCUS program entitlement is required.')); ?>
                     </p>
-                    <div class="cnm-rh-actions">
+                    <div class="cnm-rh-actions" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                        <?php $rfTr = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTr['can_start_trial'])): ?>
+                            <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="refocus_gate">Start 7-Day Free Trial</button>
+                        <?php endif; ?>
+                        <a href="<?php echo esc_url(home_url('/checkout?offer=refocus_full')); ?>" class="cnm-upg-btn-primary">Upgrade to REFOCUS Pro &rarr;</a>
+                        <a href="<?php echo esc_url(site_url('/dashboard/upgrade')); ?>" class="cnm-upg-btn-secondary">All-5R Pro Pass</a>
                         <a class="cnm-rh-btn cnm-rh-btn-primary" href="<?php echo esc_url((string) $backWorkspace['url']); ?>">
                             Return to My workspace &rarr;
                         </a>

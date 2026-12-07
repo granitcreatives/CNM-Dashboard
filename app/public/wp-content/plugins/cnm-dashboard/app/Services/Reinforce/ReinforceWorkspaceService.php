@@ -65,6 +65,31 @@ class ReinforceWorkspaceService {
     }
 
     /**
+     * Check if a student has access to a specific REINFORCE lesson workspace.
+     * Enforces active trial access for starter practice set.
+     *
+     * @param int $studentId
+     * @param int $lessonId
+     * @param bool $isWrite
+     * @return bool
+     */
+    public function hasWorkspaceAccess(int $studentId, int $lessonId, bool $isWrite = false): bool {
+        if ($this->hasEntitlement($studentId)) {
+            return true;
+        }
+
+        if (class_exists(\CNM\Dashboard\Services\Commerce\StudentTrialService::class)
+            && \CNM\Dashboard\Services\Commerce\StudentTrialService::isStarterReinforceSet($lessonId)
+            && function_exists('cnm_evaluate_subtool_access')
+        ) {
+            $access = cnm_evaluate_subtool_access($studentId, 'reinforce', 'reinforce_starter', $isWrite);
+            return !empty($access['allowed']);
+        }
+
+        return false;
+    }
+
+    /**
      * Retrieve published lesson row and verify it belongs to a REINFORCE course.
      *
      * @param int $lessonId
@@ -122,7 +147,7 @@ class ReinforceWorkspaceService {
         $targetExam = strtoupper(trim((string) get_user_meta($studentId, 'cnm_target_exam', true))) ?: 'JEE';
 
         // Check student entitlement
-        if (!$this->hasEntitlement($studentId)) {
+        if (!$this->hasWorkspaceAccess($studentId, $lessonId, false)) {
             return [
                 'has_access'       => false,
                 'lesson_id'        => $lessonId,
@@ -347,6 +372,10 @@ class ReinforceWorkspaceService {
      * @throws RuntimeException
      */
     public function revealHint(int $lessonId, int $studentId, int $questionId, string $actionId): array {
+        if (!$this->hasWorkspaceAccess($studentId, $lessonId, true)) {
+            throw new RuntimeException('Active REINFORCE entitlement required.', 403);
+        }
+
         $checkpoint = $this->checkpointRepo->getCheckpointByLesson($lessonId, true);
         if (!$checkpoint) {
             throw new RuntimeException('No published practice checkpoint found for this lesson.', 404);
@@ -429,6 +458,10 @@ class ReinforceWorkspaceService {
         string $actionId,
         bool $allowAutoRetryOnCompleted = false
     ): array {
+        if (!$this->hasWorkspaceAccess($studentId, $lessonId, true)) {
+            throw new RuntimeException('Active REINFORCE entitlement required.', 403);
+        }
+
         $checkpoint = $this->checkpointRepo->getCheckpointByLesson($lessonId, true);
         if (!$checkpoint) {
             throw new RuntimeException('No published practice checkpoint found for this lesson.', 404);
@@ -514,6 +547,10 @@ class ReinforceWorkspaceService {
         string $choiceId,
         string $actionId
     ): array {
+        if (!$this->hasWorkspaceAccess($studentId, $lessonId, true)) {
+            throw new RuntimeException('Active REINFORCE entitlement required.', 403);
+        }
+
         $checkpoint = $this->checkpointRepo->getCheckpointByLesson($lessonId, true);
         if (!$checkpoint) {
             throw new RuntimeException('No published practice checkpoint found for this lesson.', 404);
@@ -570,6 +607,10 @@ class ReinforceWorkspaceService {
         array $submittedAnswers = [],
         array $timingByQ = []
     ): array {
+        if (!$this->hasWorkspaceAccess($studentId, $lessonId, true)) {
+            throw new RuntimeException('Active REINFORCE entitlement required.', 403);
+        }
+
         $checkpoint = $this->checkpointRepo->getCheckpointByLesson($lessonId, true);
         if (!$checkpoint) {
             throw new RuntimeException('No published practice checkpoint found for this lesson.', 404);

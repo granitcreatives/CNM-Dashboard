@@ -315,7 +315,7 @@ $debriefCardPayload = [
                             </div>
                         </div>
 
-                        <div class="cnm-rise-review-q-text">
+                        <div class="cnm-rise-review-q-text" data-no-i18n="1">
                             <?php echo esc_html($q['question_text']); ?>
                         </div>
 
@@ -331,7 +331,7 @@ $debriefCardPayload = [
                                 ?>
                                 <div class="<?php echo esc_attr($choiceCls); ?>">
                                     <span class="cnm-rise-choice-bullet"><?php echo esc_html(strtoupper($c['id'])); ?></span>
-                                    <span class="cnm-rise-choice-text"><?php echo esc_html($c['text']); ?></span>
+                                    <span class="cnm-rise-choice-text" data-no-i18n="1"><?php echo esc_html($c['text']); ?></span>
                                     <?php if ($isChosen && $isRight): ?>
                                         <span class="cnm-rise-choice-mark" style="color: #10B981;">&#10003; Your Answer (Correct)</span>
                                     <?php elseif ($isChosen && !$isRight): ?>
@@ -347,7 +347,7 @@ $debriefCardPayload = [
                         <?php if (!empty($q['explanation'])): ?>
                             <div class="cnm-rise-explanation-box">
                                 <strong>Solution &amp; Rationale:</strong>
-                                <p><?php echo esc_html($q['explanation']); ?></p>
+                                <p data-no-i18n="1"><?php echo esc_html($q['explanation']); ?></p>
                             </div>
                         <?php endif; ?>
                     </article>

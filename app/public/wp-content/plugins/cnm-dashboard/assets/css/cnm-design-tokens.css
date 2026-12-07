@@ -1,0 +1,670 @@
+/**
+ * CNM Dashboard — Canonical Design System Tokens & Accessible UI Primitives
+ *
+ * Single source of truth for:
+ * 1. Bundled Inter & Noto Sans Devanagari @font-face declarations
+ * 2. 4px Spacing Grid, Border Radii, Elevation & Card Padding Tiers
+ * 3. 5R Program Accent Palette (Dark + High-Contrast Daylight Light Mode >= 4.5:1)
+ * 4. rem-based Typography Scale tied to html[data-cnm-font-scale]
+ * 5. KaTeX Math Display & Overflow Polish
+ * 6. Global Focus-Visible Ring & Accessible Skip Link (.cnm-skip-link)
+ * 7. CNMUI Accessible Modal & Stacked Toast Styles (Dark & Daylight Light Mode)
+ */
+
+/* ==========================================================================
+   1. Bundled Typography (@font-face)
+   ========================================================================== */
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('../fonts/inter/Inter-VariableFont_slnt,wght.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Noto Sans Devanagari';
+    font-style: normal;
+    font-weight: 400 700;
+    font-stretch: 100%;
+    font-display: swap;
+    src: url('../fonts/devanagari/NotoSansDevanagari-Variable.woff2') format('woff2');
+    unicode-range: U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A;
+}
+
+/* ==========================================================================
+   2. Root Tokens (Midnight Navy Dark Default)
+   ========================================================================== */
+:root {
+    /* Font Stacks */
+    --cnm-font-sans: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --cnm-font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+
+    /* 4px Spacing Grid */
+    --cnm-space-1: 4px;
+    --cnm-space-2: 8px;
+    --cnm-space-3: 12px;
+    --cnm-space-4: 16px;
+    --cnm-space-5: 20px;
+    --cnm-space-6: 24px;
+    --cnm-space-8: 32px;
+    --cnm-space-10: 40px;
+    --cnm-space-12: 48px;
+    --cnm-space-16: 64px;
+
+    /* Border Radius Scale */
+    --cnm-radius-sm: 6px;
+    --cnm-radius-md: 10px;
+    --cnm-radius-lg: 14px;
+    --cnm-radius-xl: 20px;
+    --cnm-radius-pill: 9999px;
+
+    /* Card Padding Tiers */
+    --cnm-card-pad-sm: 16px;
+    --cnm-card-pad-md: 20px;
+    --cnm-card-pad-lg: 24px;
+
+    /* Typography Scale (rem — responds dynamically to html[data-cnm-font-scale]) */
+    --cnm-text-xs: 0.75rem;      /* 12px floor */
+    --cnm-text-sm: 0.875rem;     /* 14px */
+    --cnm-text-base: 1rem;       /* 16px */
+    --cnm-text-lg: 1.125rem;     /* 18px */
+    --cnm-text-xl: 1.25rem;      /* 20px */
+    --cnm-text-2xl: 1.5rem;      /* 24px */
+    --cnm-text-3xl: 1.875rem;    /* 30px */
+
+    /* 5R Program Accent Tokens (Midnight Navy Dark Mode) */
+    --cnm-prog-reconnect: #38BDF8;
+    --cnm-prog-reinforce: #4ECDC4;
+    --cnm-prog-refocus: #F2B84B;
+    --cnm-prog-rewire: #A78BFA;
+    --cnm-prog-rise: #F43F5E;
+
+    /* Semantic Surface & Text Tokens (Dark Default) */
+    --cnm-surface-page: #0B1220;
+    --cnm-surface-card: #121C2E;
+    --cnm-surface-elevated: #18253C;
+    --cnm-surface-input: #0D1626;
+    --cnm-surface-border: rgba(148, 163, 184, 0.22);
+    --cnm-surface-border-strong: rgba(148, 163, 184, 0.36);
+
+    --cnm-ink-primary: #F8FAFC;
+    --cnm-ink-secondary: #CBD5E1;
+    --cnm-ink-muted: #94A3B8;
+
+    /* Brand Accent & CTA Tokens (High Contrast >= 10:1) */
+    --cnm-gold: #F2B84B;
+    --cnm-gold-hover: #F5C76B;
+    --cnm-gold-ink: #17120A;
+    --cnm-gold-text: #F2B84B;
+
+    /* Semantic Status Colors (Dark Default) */
+    --cnm-status-info: #38BDF8;
+    --cnm-status-info-bg: rgba(56, 189, 248, 0.14);
+    --cnm-status-success: #34D399;
+    --cnm-status-success-bg: rgba(52, 211, 153, 0.14);
+    --cnm-status-warning: #FBBF24;
+    --cnm-status-warning-bg: rgba(251, 191, 36, 0.16);
+    --cnm-status-error: #F87171;
+    --cnm-status-error-bg: rgba(248, 113, 113, 0.16);
+
+    --cnm-danger-bg: #B91C1C;
+    --cnm-danger-hover: #991B1B;
+    --cnm-danger-ink: #FFFFFF;
+
+    /* Focus Ring & Shadows */
+    --cnm-focus-outline: #F2B84B;
+    --cnm-focus-ring: 0 0 0 3px rgba(242, 184, 75, 0.35);
+    --cnm-shadow-md: 0 12px 30px rgba(2, 6, 23, 0.45);
+    --cnm-shadow-lg: 0 24px 56px rgba(2, 6, 23, 0.65);
+
+    /* Z-index Layers */
+    --cnm-z-toast: 10050;
+    --cnm-z-modal: 10060;
+    --cnm-z-skip: 10100;
+}
+
+/* ==========================================================================
+   3. Daylight Light Mode Token Overrides (WCAG AA >= 4.5:1 Everywhere)
+   ========================================================================== */
+html[data-cnm-theme="light"] {
+    /* 5R Program Accent Tokens (>= 5.0:1 on #FFFFFF and #F3F6FB) */
+    --cnm-prog-reconnect: #0369A1;
+    --cnm-prog-reinforce: #0F766E;
+    --cnm-prog-refocus: #8A5200;
+    --cnm-prog-rewire: #6D28D9;
+    --cnm-prog-rise: #BE123C;
+
+    /* Alabaster Daylight Surfaces */
+    --cnm-surface-page: #F3F6FB;
+    --cnm-surface-card: #FFFFFF;
+    --cnm-surface-elevated: #F8FAFC;
+    --cnm-surface-input: #FFFFFF;
+    --cnm-surface-border: #CBD5E1;
+    --cnm-surface-border-strong: #94A3B8;
+
+    --cnm-ink-primary: #0F172A;
+    --cnm-ink-secondary: #334155;
+    --cnm-ink-muted: #475569;
+
+    /* Accessible Gold Accent in Light Mode (#8A5200 = 6.5:1 on white, 6.0:1 on #F3F6FB) */
+    --cnm-gold: #F2B84B;
+    --cnm-gold-hover: #E5A732;
+    --cnm-gold-ink: #17120A;
+    --cnm-gold-text: #8A5200;
+
+    /* Semantic Status Colors (>= 5.0:1 on white & alabaster) */
+    --cnm-status-info: #0369A1;
+    --cnm-status-info-bg: #E0F2FE;
+    --cnm-status-success: #047857;
+    --cnm-status-success-bg: #D1FAE5;
+    --cnm-status-warning: #92400E;
+    --cnm-status-warning-bg: #FEF3C7;
+    --cnm-status-error: #B91C1C;
+    --cnm-status-error-bg: #FEE2E2;
+
+    --cnm-focus-outline: #8A5200;
+    --cnm-focus-ring: 0 0 0 3px rgba(138, 82, 0, 0.25);
+    --cnm-shadow-md: 0 10px 26px rgba(15, 23, 42, 0.12);
+    --cnm-shadow-lg: 0 22px 48px rgba(15, 23, 42, 0.18);
+}
+
+/* ==========================================================================
+   4. Root Font Scaling (Supports Both Settings Keys & Semantic Aliases)
+   ========================================================================== */
+html {
+    font-size: 100%;
+    font-family: var(--cnm-font-sans);
+}
+
+html[data-cnm-font-scale="md"],
+html[data-cnm-font-scale="default"] {
+    font-size: 100%;
+}
+
+html[data-cnm-font-scale="lg"],
+html[data-cnm-font-scale="comfortable"] {
+    font-size: 106.25%;
+}
+
+html[data-cnm-font-scale="xl"],
+html[data-cnm-font-scale="large"] {
+    font-size: 112.5%;
+}
+
+body {
+    font-family: var(--cnm-font-sans);
+}
+
+.cnm-tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   5. KaTeX Math Rendering Polish
+   ========================================================================== */
+.katex {
+    font-size: 1.05em;
+}
+
+.katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    max-width: 100%;
+    padding-block: 4px;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* ==========================================================================
+   6. Accessible Skip Link & Global Focus-Visible Ring
+   ========================================================================== */
+.cnm-skip-link {
+    position: fixed;
+    top: -100px;
+    left: var(--cnm-space-4);
+    z-index: var(--cnm-z-skip);
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: var(--cnm-space-2) var(--cnm-space-4);
+    border-radius: var(--cnm-radius-md);
+    background: var(--cnm-gold);
+    color: var(--cnm-gold-ink);
+    font-family: var(--cnm-font-sans);
+    font-size: var(--cnm-text-sm);
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: var(--cnm-shadow-md);
+    transition: top 140ms ease;
+}
+
+.cnm-skip-link:focus,
+.cnm-skip-link:focus-visible {
+    top: var(--cnm-space-4);
+    outline: 2px solid var(--cnm-gold-ink);
+    outline-offset: 2px;
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--cnm-focus-outline);
+    outline-offset: 2px;
+}
+
+/* ==========================================================================
+   7. CNMUI Stacked Toasts (#cnm-ui-toast-stack)
+   ========================================================================== */
+#cnm-ui-toast-stack,
+.cnm-ui-toast-stack {
+    position: fixed;
+    right: var(--cnm-space-4);
+    bottom: calc(var(--cnm-space-4) + env(safe-area-inset-bottom, 0px));
+    z-index: var(--cnm-z-toast);
+    display: flex;
+    flex-direction: column;
+    gap: var(--cnm-space-2);
+    width: min(380px, calc(100vw - 32px));
+    pointer-events: none;
+    font-family: var(--cnm-font-sans);
+}
+
+.cnm-ui-toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--cnm-space-3);
+    padding: var(--cnm-space-3) var(--cnm-space-4);
+    border-radius: var(--cnm-radius-lg);
+    background: var(--cnm-surface-elevated);
+    color: var(--cnm-ink-primary);
+    border: 1px solid var(--cnm-surface-border-strong);
+    border-left: 4px solid var(--cnm-status-info);
+    box-shadow: var(--cnm-shadow-md);
+    font-size: var(--cnm-text-sm);
+    line-height: 1.45;
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+    transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.cnm-ui-toast.is-visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+.cnm-ui-toast.is-leaving {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+}
+
+.cnm-ui-toast--info {
+    border-left-color: var(--cnm-status-info);
+}
+
+.cnm-ui-toast--success {
+    border-left-color: var(--cnm-status-success);
+}
+
+.cnm-ui-toast--warning {
+    border-left-color: var(--cnm-status-warning);
+}
+
+.cnm-ui-toast--error {
+    border-left-color: var(--cnm-status-error);
+}
+
+.cnm-ui-toast__icon {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1px;
+    color: var(--cnm-status-info);
+}
+
+.cnm-ui-toast--success .cnm-ui-toast__icon {
+    color: var(--cnm-status-success);
+}
+
+.cnm-ui-toast--warning .cnm-ui-toast__icon {
+    color: var(--cnm-status-warning);
+}
+
+.cnm-ui-toast--error .cnm-ui-toast__icon {
+    color: var(--cnm-status-error);
+}
+
+.cnm-ui-toast__message {
+    flex: 1 1 auto;
+    min-width: 0;
+    word-break: break-word;
+    color: var(--cnm-ink-primary);
+    font-weight: 500;
+}
+
+.cnm-ui-toast__close {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    min-height: 36px;
+    margin: -6px -8px -6px 0;
+    padding: 0;
+    border: none;
+    border-radius: var(--cnm-radius-sm);
+    background: transparent;
+    color: var(--cnm-ink-secondary);
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.cnm-ui-toast__close:hover {
+    background: rgba(148, 163, 184, 0.16);
+    color: var(--cnm-ink-primary);
+}
+
+.cnm-ui-toast__close:focus-visible {
+    outline: 2px solid var(--cnm-focus-outline);
+    outline-offset: 2px;
+}
+
+html[data-cnm-theme="light"] .cnm-ui-toast {
+    background: #FFFFFF;
+    color: #0F172A;
+    border-color: #CBD5E1;
+}
+
+html[data-cnm-theme="light"] .cnm-ui-toast__close {
+    color: #475569;
+}
+
+html[data-cnm-theme="light"] .cnm-ui-toast__close:hover {
+    background: #F1F5F9;
+    color: #0F172A;
+}
+
+/* ==========================================================================
+   8. CNMUI Accessible Modal Dialogs (alert / confirm / prompt)
+   ========================================================================== */
+body.cnm-ui-modal-open {
+    overflow: hidden;
+}
+
+.cnm-ui-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--cnm-z-modal);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--cnm-space-4);
+    background: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    transition: opacity 150ms ease;
+    font-family: var(--cnm-font-sans);
+}
+
+.cnm-ui-modal-backdrop.is-open {
+    opacity: 1;
+}
+
+html[data-cnm-theme="light"] .cnm-ui-modal-backdrop {
+    background: rgba(15, 23, 42, 0.48);
+}
+
+.cnm-ui-modal {
+    width: min(460px, 100%);
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    border-radius: var(--cnm-radius-xl);
+    background: var(--cnm-surface-card);
+    color: var(--cnm-ink-primary);
+    border: 1px solid var(--cnm-surface-border-strong);
+    box-shadow: var(--cnm-shadow-lg);
+    transform: translateY(10px) scale(0.98);
+    transition: transform 160ms ease;
+}
+
+.cnm-ui-modal-backdrop.is-open .cnm-ui-modal {
+    transform: translateY(0) scale(1);
+}
+
+.cnm-ui-modal__header {
+    display: flex;
+    align-items: center;
+    gap: var(--cnm-space-3);
+    padding: var(--cnm-space-5) var(--cnm-space-6) var(--cnm-space-3);
+}
+
+.cnm-ui-modal__badge {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--cnm-radius-md);
+    background: var(--cnm-status-info-bg);
+    color: var(--cnm-status-info);
+}
+
+.cnm-ui-modal__badge--success {
+    background: var(--cnm-status-success-bg);
+    color: var(--cnm-status-success);
+}
+
+.cnm-ui-modal__badge--warning {
+    background: var(--cnm-status-warning-bg);
+    color: var(--cnm-status-warning);
+}
+
+.cnm-ui-modal__badge--error {
+    background: var(--cnm-status-error-bg);
+    color: var(--cnm-status-error);
+}
+
+.cnm-ui-modal__title {
+    flex: 1 1 auto;
+    margin: 0;
+    font-size: var(--cnm-text-lg);
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--cnm-ink-primary);
+}
+
+.cnm-ui-modal__close {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin: -8px -10px -8px 0;
+    padding: 0;
+    border: none;
+    border-radius: var(--cnm-radius-md);
+    background: transparent;
+    color: var(--cnm-ink-secondary);
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.cnm-ui-modal__close:hover {
+    background: rgba(148, 163, 184, 0.16);
+    color: var(--cnm-ink-primary);
+}
+
+.cnm-ui-modal__body {
+    padding: var(--cnm-space-2) var(--cnm-space-6) var(--cnm-space-5);
+}
+
+.cnm-ui-modal__message {
+    margin: 0;
+    font-size: var(--cnm-text-sm);
+    line-height: 1.6;
+    color: var(--cnm-ink-secondary);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.cnm-ui-modal__field {
+    margin-top: var(--cnm-space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--cnm-space-2);
+}
+
+.cnm-ui-modal__label {
+    font-size: var(--cnm-text-xs);
+    font-weight: 600;
+    color: var(--cnm-ink-secondary);
+}
+
+.cnm-ui-modal__input {
+    width: 100%;
+    min-height: 44px;
+    padding: var(--cnm-space-2) var(--cnm-space-3);
+    border-radius: var(--cnm-radius-md);
+    border: 1px solid var(--cnm-surface-border-strong);
+    background: var(--cnm-surface-input);
+    color: var(--cnm-ink-primary);
+    font-family: var(--cnm-font-sans);
+    font-size: var(--cnm-text-base);
+    box-sizing: border-box;
+}
+
+.cnm-ui-modal__input:focus {
+    border-color: var(--cnm-focus-outline);
+    box-shadow: var(--cnm-focus-ring);
+    outline: none;
+}
+
+.cnm-ui-modal__footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--cnm-space-3);
+    padding: var(--cnm-space-4) var(--cnm-space-6) var(--cnm-space-5);
+    border-top: 1px solid var(--cnm-surface-border);
+}
+
+.cnm-ui-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 88px;
+    padding: var(--cnm-space-2) var(--cnm-space-5);
+    border-radius: var(--cnm-radius-md);
+    border: 1px solid transparent;
+    font-family: var(--cnm-font-sans);
+    font-size: var(--cnm-text-sm);
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.cnm-ui-btn:focus-visible {
+    outline: 2px solid var(--cnm-focus-outline);
+    outline-offset: 2px;
+}
+
+.cnm-ui-btn--primary {
+    background: var(--cnm-gold);
+    color: var(--cnm-gold-ink);
+}
+
+.cnm-ui-btn--primary:hover {
+    background: var(--cnm-gold-hover);
+}
+
+.cnm-ui-btn--secondary {
+    background: transparent;
+    color: var(--cnm-ink-primary);
+    border-color: var(--cnm-surface-border-strong);
+}
+
+.cnm-ui-btn--secondary:hover {
+    background: rgba(148, 163, 184, 0.14);
+}
+
+.cnm-ui-btn--danger {
+    background: var(--cnm-danger-bg);
+    color: var(--cnm-danger-ink);
+}
+
+.cnm-ui-btn--danger:hover {
+    background: var(--cnm-danger-hover);
+}
+
+html[data-cnm-theme="light"] .cnm-ui-modal {
+    background: #FFFFFF;
+    color: #0F172A;
+    border-color: #CBD5E1;
+}
+
+html[data-cnm-theme="light"] .cnm-ui-modal__title {
+    color: #0F172A;
+}
+
+html[data-cnm-theme="light"] .cnm-ui-modal__message,
+html[data-cnm-theme="light"] .cnm-ui-modal__label {
+    color: #334155;
+}
+
+html[data-cnm-theme="light"] .cnm-ui-modal__input {
+    background: #FFFFFF;
+    color: #0F172A;
+    border-color: #94A3B8;
+}
+
+html[data-cnm-theme="light"] .cnm-ui-btn--secondary {
+    background: #F8FAFC;
+    color: #0F172A;
+    border-color: #94A3B8;
+}
+
+html[data-cnm-theme="light"] .cnm-ui-btn--secondary:hover {
+    background: #E2E8F0;
+}
+
+@media (max-width: 640px) {
+    #cnm-ui-toast-stack,
+    .cnm-ui-toast-stack {
+        right: var(--cnm-space-3);
+        left: var(--cnm-space-3);
+        width: auto;
+        bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .cnm-ui-modal__footer {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .cnm-ui-btn {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cnm-skip-link,
+    .cnm-ui-toast,
+    .cnm-ui-modal-backdrop,
+    .cnm-ui-modal,
+    .cnm-ui-btn {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+html[data-cnm-motion="reduced"] .cnm-skip-link,
+html[data-cnm-motion="reduced"] .cnm-ui-toast,
+html[data-cnm-motion="reduced"] .cnm-ui-modal-backdrop,
+html[data-cnm-motion="reduced"] .cnm-ui-modal,
+html[data-cnm-motion="reduced"] .cnm-ui-btn {
+    transition: none !important;
+    animation: none !important;
+}

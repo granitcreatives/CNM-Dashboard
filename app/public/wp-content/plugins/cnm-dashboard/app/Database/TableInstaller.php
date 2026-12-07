@@ -7,7 +7,7 @@ use CNM\Dashboard\App\Container;
  * Database Table Installer orchestrating plugin activation setup.
  */
 class TableInstaller {
-    public const TARGET_SCHEMA_VERSION = '8.26.0';
+    public const TARGET_SCHEMA_VERSION = '8.27.0';
 
     public static function getTargetVersion(): string {
         return self::TARGET_SCHEMA_VERSION;
@@ -108,14 +108,24 @@ class TableInstaller {
             $spineMigration = new \CNM\Dashboard\Database\Migrations\AddProgrammeSpineV1TablesMigration();
             $migrator->registerMigration($spineMigration);
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLessonBookmarkCanonicalResourceIdentityMigration());
+            $betaOpsMigration = new \CNM\Dashboard\Database\Migrations\AddBetaOperationsTablesMigration();
+            $migrator->registerMigration($betaOpsMigration);
+            $arenaMigration = new \CNM\Dashboard\Database\Migrations\AddGamificationArenaTablesMigration();
+            $migrator->registerMigration($arenaMigration);
 
             // Run migrations to target version
             $targetVersion = self::TARGET_SCHEMA_VERSION;
             if ($versionManager->needsUpgrade($targetVersion)) {
                 $migrator->run($targetVersion);
             }
+            if (!$betaOpsMigration->hasTable('cnm_beta_feedback') || !$betaOpsMigration->hasTable('cnm_error_logs')) {
+                $betaOpsMigration->up();
+            }
             if (!$spineMigration->isInstalled()) {
                 $spineMigration->up();
+            }
+            if (!$arenaMigration->isInstalled()) {
+                $arenaMigration->up();
             }
         } catch (\Throwable $e) {
             error_log('CNM Database Installer Error: ' . $e->getMessage());

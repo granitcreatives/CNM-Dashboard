@@ -457,12 +457,18 @@ class RefocusHomeService
     public function buildProgramNavigation(int $studentId, bool $isParentViewer, string $activeKey = 'overview'): array
     {
         $hasRefocus = $this->hasProductEntitlement($studentId, 'refocus');
+        $trialState = 'eligible';
+        if (!$hasRefocus && !$isParentViewer && $studentId > 0 && function_exists('cnm_get_student_trial_status')) {
+            $trialStatus = cnm_get_student_trial_status($studentId);
+            $trialState = (string) ($trialStatus['state'] ?? 'eligible');
+        }
+        $hasTrialOrExpiredNav = $hasRefocus || (!$isParentViewer && in_array($trialState, ['active', 'expired', 'pro_full'], true));
         $isScopedParent = ($isParentViewer && $studentId > 0);
         $strategySessionsUrl = $isScopedParent
             ? add_query_arg('student_id', $studentId, site_url('/dashboard/refocus/strategy-sessions'))
             : site_url('/dashboard/refocus/strategy-sessions');
 
-        if (!$hasRefocus || $isParentViewer) {
+        if (!$hasTrialOrExpiredNav || $isParentViewer) {
             $strategyNavItem = [
                 'key'                => 'strategy_sessions',
                 'label'              => 'Strategy Sessions',
@@ -495,14 +501,14 @@ class RefocusHomeService
                 'label'      => 'Mock Autopsy',
                 'url'        => $mockAutopsyUrl,
                 'active'     => ($activeKey === 'mock_autopsy'),
-                'accessible' => $hasRefocus,
+                'accessible' => $hasTrialOrExpiredNav,
             ],
             [
                 'key'        => 'weekly_review',
                 'label'      => 'Weekly Review',
                 'url'        => $weeklyReviewUrl,
                 'active'     => ($activeKey === 'weekly_review'),
-                'accessible' => $hasRefocus,
+                'accessible' => $hasTrialOrExpiredNav,
             ],
             $strategyNavItem,
         ];
@@ -514,7 +520,7 @@ class RefocusHomeService
             'label'      => 'Progress & Wins',
             'url'        => $progressWinsUrl,
             'active'     => ($activeKey === 'progress_wins'),
-            'accessible' => $hasRefocus,
+            'accessible' => $hasTrialOrExpiredNav,
         ];
 
         $overviewUrl = $isScopedParent
@@ -551,7 +557,7 @@ class RefocusHomeService
                 'label'      => 'Overview',
                 'url'        => $overviewUrl,
                 'active'     => ($activeKey === 'overview'),
-                'accessible' => $hasRefocus,
+                'accessible' => $hasTrialOrExpiredNav,
             ],
             'groups' => [
                 [
@@ -562,21 +568,21 @@ class RefocusHomeService
                             'label'      => 'Rank Snapshot',
                             'url'        => $rankSnapshotUrl,
                             'active'     => ($activeKey === 'rank_snapshot'),
-                            'accessible' => $hasRefocus,
+                            'accessible' => $hasTrialOrExpiredNav,
                         ],
                         [
                             'key'        => 'blueprint',
                             'label'      => '90-Day Blueprint',
                             'url'        => $blueprintUrl,
                             'active'     => ($activeKey === 'blueprint'),
-                            'accessible' => $hasRefocus,
+                            'accessible' => $hasTrialOrExpiredNav,
                         ],
                         [
                             'key'        => 'weekly_planner',
                             'label'      => 'Weekly Planner',
                             'url'        => $weeklyPlannerUrl,
                             'active'     => ($activeKey === 'weekly_planner'),
-                            'accessible' => $hasRefocus,
+                            'accessible' => $hasTrialOrExpiredNav,
                         ],
                     ],
                 ],
@@ -588,14 +594,14 @@ class RefocusHomeService
                             'label'      => 'Daily Missions',
                             'url'        => $dailyMissionsUrl,
                             'active'     => ($activeKey === 'daily_missions'),
-                            'accessible' => $hasRefocus,
+                            'accessible' => $hasTrialOrExpiredNav,
                         ],
                         [
                             'key'        => 'focus_blocks',
                             'label'      => 'Focus Blocks',
                             'url'        => $focusBlocksUrl,
                             'active'     => ($activeKey === 'focus_blocks'),
-                            'accessible' => $hasRefocus,
+                            'accessible' => $hasTrialOrExpiredNav,
                         ],
                     ],
                 ],

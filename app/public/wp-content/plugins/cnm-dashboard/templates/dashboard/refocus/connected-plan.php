@@ -1059,7 +1059,7 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
     // ------------------------------------------------------------------
     // 4. Honest Outcome Recording Modal
     // ------------------------------------------------------------------
-    document.addEventListener('click', function(e) {
+    document.addEventListener('click', async function(e) {
         var btn = e.target.closest('.cnm-task-toggle-btn');
         if (!btn) return;
 
@@ -1069,7 +1069,14 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
 
         if (isDone) {
             // Reopening task
-            if (!confirm('Reopen this completed task?')) return;
+            var reopenOk = window.CNMUI
+                ? await window.CNMUI.confirm('Reopen this completed task?', {
+                    title: 'Reopen Task',
+                    confirmText: 'Reopen',
+                    cancelText: 'Cancel'
+                })
+                : false;
+            if (!reopenOk) return;
             fetch('/wp-json/cnm-dashboard/v1/plan/task/reopen', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
@@ -1209,7 +1216,7 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
                     closeDialog('cnm-modal-refocus-reschedule');
                     window.location.reload();
                 } else {
-                    alert(d.message || d.error || 'Failed to reschedule.');
+                    if (window.CNMUI) window.CNMUI.toast(d.message || d.error || 'Failed to reschedule.', 'error');
                 }
             });
         });
@@ -1218,14 +1225,22 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
     // ------------------------------------------------------------------
     // 6. Cancel / Delete Task
     // ------------------------------------------------------------------
-    document.addEventListener('click', function(e) {
+    document.addEventListener('click', async function(e) {
         var btn = e.target.closest('.cnm-btn-cancel-task, .cnm-btn-cancel-overdue');
         if (!btn) return;
 
         var taskId = btn.getAttribute('data-task-id');
         var taskDate = btn.getAttribute('data-task-date') || todayStr;
 
-        if (!confirm('Cancel this task?')) return;
+        var cancelOk = window.CNMUI
+            ? await window.CNMUI.confirm('Cancel this task?', {
+                title: 'Cancel Task',
+                confirmText: 'Cancel Task',
+                cancelText: 'Keep Task',
+                danger: true
+            })
+            : false;
+        if (!cancelOk) return;
 
         fetch('/wp-json/cnm-dashboard/v1/plan/task/cancel', {
             method: 'POST',
@@ -1298,12 +1313,19 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
     // ------------------------------------------------------------------
     // 8. Quick "Adjust Today" Light-Day Action
     // ------------------------------------------------------------------
-    function handleAdjustToday() {
+    async function handleAdjustToday() {
         var tmrw = new Date();
         tmrw.setDate(tmrw.getDate() + 1);
         var tmrwStr = tmrw.toISOString().slice(0, 10);
 
-        if (!confirm('Move uncompleted tasks from today to tomorrow (' + tmrwStr + ') to try a lighter schedule?')) return;
+        var moveOk = window.CNMUI
+            ? await window.CNMUI.confirm('Move uncompleted tasks from today to tomorrow (' + tmrwStr + ') to try a lighter schedule?', {
+                title: 'Adjust Today’s Schedule',
+                confirmText: 'Move to Tomorrow',
+                cancelText: 'Cancel'
+            })
+            : false;
+        if (!moveOk) return;
 
         fetch('/wp-json/cnm-dashboard/v1/today/reschedule-task', {
             method: 'POST',
@@ -1316,7 +1338,7 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
         .then(function(res) { return res.json(); })
         .then(function(d) {
             if (d.success) window.location.reload();
-            else alert(d.error || 'Failed to adjust schedule.');
+            else if (window.CNMUI) window.CNMUI.toast(d.error || 'Failed to adjust schedule.', 'error');
         });
     }
 

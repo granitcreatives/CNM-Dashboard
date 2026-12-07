@@ -162,6 +162,27 @@ class OnboardingController {
                                     ], $actionId);
                                 }
 
+                                // Optional 1-click 7-day free trial activation from Step 5
+                                if (!empty($_POST['activate_free_trial']) || !empty($_POST['activate_trial'])) {
+                                    try {
+                                        if (class_exists(\CNM\Dashboard\Services\Commerce\StudentTrialService::class)) {
+                                            \CNM\Dashboard\Services\Commerce\StudentTrialService::startSevenDayTrial($userId, 'onboarding_step5');
+                                        }
+                                    } catch (\Throwable $te) {
+                                        // Non-fatal if already active or used
+                                    }
+                                }
+
+                                // Persist chosen dashboard style (Simple Desk vs Gamified Rank Arena)
+                                if (isset($_POST['dashboard_mode']) && in_array($_POST['dashboard_mode'], ['simple', 'gamified'], true)) {
+                                    if (function_exists('cnm_get_student_preferences')) {
+                                        $prefs = cnm_get_student_preferences($userId);
+                                        $canGamified = function_exists('cnm_can_use_gamified_mode') ? cnm_can_use_gamified_mode($userId) : true;
+                                        $prefs['appearance']['dashboard_mode'] = ($_POST['dashboard_mode'] === 'gamified' && $canGamified) ? 'gamified' : 'simple';
+                                        update_user_meta($userId, 'cnm_student_preferences', $prefs);
+                                    }
+                                }
+
                                 // Route to launch destination
                                 $destChoice = isset($_POST['launch_destination']) ? sanitize_text_field($_POST['launch_destination']) : 'today';
                                 if ($destChoice === 'reconnect') {
@@ -218,6 +239,7 @@ class OnboardingController {
         }
         $accountData = function_exists('cnm_get_student_account_view_data') ? cnm_get_student_account_view_data($userId) : [];
         $enrolledPrograms = $accountData['programs'] ?? [];
+        $trialStatus = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status($userId) : [];
 
         echo $this->view->render('auth/onboarding', [
             'title'             => 'Complete Onboarding — CNM Student Portal',
@@ -227,6 +249,7 @@ class OnboardingController {
             'studentNickname'   => $studentNickname,
             'studentPrefs'      => $studentPrefs,
             'enrolledPrograms'  => $enrolledPrograms,
+            'trialStatus'       => $trialStatus,
             'selectedExam'      => !empty($existingExam) ? $existingExam : 'JEE',
             'selectedClass'     => !empty($existingClass) ? $existingClass : '12',
             'selectedYear'      => $existingYear,

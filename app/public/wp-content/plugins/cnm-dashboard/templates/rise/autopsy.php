@@ -23,10 +23,50 @@ $recentDebriefs = $analytics['recent_debriefs'] ?? [];
 
 // Hydrate Marks Lost by Root Cause from wp_cnm_mock_autopsy_items (read-only)
 $causeBuckets = [
-    'concept' => ['label' => 'Conceptual Gap', 'color' => '#FF6B6B', 'items' => 0, 'marks' => 0.0, 'cta_label' => 'Queue Concept Revisit', 'cta_url' => site_url('/dashboard/courses/revisit')],
-    'calc'    => ['label' => 'Calculation Slip', 'color' => '#F2B84B', 'items' => 0, 'marks' => 0.0, 'cta_label' => 'Schedule Speed Drill', 'cta_url' => site_url('/dashboard/reinforce/drills')],
-    'misread' => ['label' => 'Misread / Trick Item', 'color' => '#4ECDC4', 'items' => 0, 'marks' => 0.0, 'cta_label' => 'Add Guardrail in Planner', 'cta_url' => site_url('/dashboard/refocus/weekly-planner')],
-    'time'    => ['label' => 'Time Pressure Guess', 'color' => '#9D8DF1', 'items' => 0, 'marks' => 0.0, 'cta_label' => 'Spaced Timed Review', 'cta_url' => site_url('/dashboard/refocus/daily-missions')],
+    'concept' => [
+        'num'          => '1',
+        'label'        => 'Conceptual Gap',
+        'color'        => '#FF6B6B',
+        'items'        => 0,
+        'marks'        => 0.0,
+        'desc'         => 'The underlying principle, formula, or reaction mechanism was unfamiliar or incorrectly recalled.',
+        'prescription' => 'Revisit concept notes in RECONNECT; schedule targeted topic review.',
+        'cta_label'    => 'Open RECONNECT Revisit',
+        'cta_url'      => site_url('/dashboard/courses/revisit'),
+    ],
+    'calc'    => [
+        'num'          => '2',
+        'label'        => 'Calculation Slip',
+        'color'        => '#F2B84B',
+        'items'        => 0,
+        'marks'        => 0.0,
+        'desc'         => 'Correct approach and formula, but algebraic, sign, or decimal error occurred during execution.',
+        'prescription' => 'Clean scratchpad discipline; box intermediate steps; avoid mental math jumps.',
+        'cta_label'    => 'Launch Speed Drill',
+        'cta_url'      => site_url('/dashboard/reinforce/drills'),
+    ],
+    'misread' => [
+        'num'          => '3',
+        'label'        => 'Misread / Trick Item',
+        'color'        => '#4ECDC4',
+        'items'        => 0,
+        'marks'        => 0.0,
+        'desc'         => 'Overlooked "NOT correct", incorrect unit conversion, or missed exceptional case.',
+        'prescription' => 'Underline stem constraints; verify unit dimensions before selecting choice.',
+        'cta_label'    => 'Add Guardrail in Planner',
+        'cta_url'      => site_url('/dashboard/refocus/weekly-planner'),
+    ],
+    'time'    => [
+        'num'          => '4',
+        'label'        => 'Time Pressure Guess',
+        'color'        => '#9D8DF1',
+        'items'        => 0,
+        'marks'        => 0.0,
+        'desc'         => 'Ran short on time in final minutes and selected answer with insufficient verification.',
+        'prescription' => 'Enforce strict 90-second skip threshold in section pacing strategy.',
+        'cta_label'    => 'Tune 3-Round Time Budget',
+        'cta_url'      => site_url('/dashboard/rise/exam-plan#cnmRiseThreeRoundCard'),
+    ],
 ];
 $autopsyItemTotal = 0;
 $causeRows = is_array($cause_breakdown ?? null) ? $cause_breakdown : [];
@@ -53,14 +93,14 @@ foreach ($causeRows as $cr) {
 
 <div class="cnm-rise-container" id="cnm-rise-autopsy-root" data-student-id="<?php echo esc_attr((string)$studentId); ?>">
 
-    <!-- Programme Navigation Strip -->
+    <!-- Programme Navigation Strip (1:1 Order & Labels with Left Sidebar) -->
     <nav class="cnm-rise-nav-strip" aria-label="RISE Programme Navigation">
         <a href="<?php echo esc_url(site_url('/dashboard/rise')); ?>" class="cnm-rise-nav-tab">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <circle cx="12" cy="12" r="10"></circle>
                 <polyline points="12 6 12 12 16 14"></polyline>
             </svg>
-            <span>Timed Rehearsals</span>
+            <span>Exam Cockpit</span>
         </a>
         <a href="<?php echo esc_url(site_url('/dashboard/rise/analytics')); ?>" class="cnm-rise-nav-tab">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -68,7 +108,14 @@ foreach ($causeRows as $cr) {
                 <line x1="12" y1="20" x2="12" y2="4"></line>
                 <line x1="6" y1="20" x2="6" y2="14"></line>
             </svg>
-            <span>Performance Debrief</span>
+            <span>Debrief &amp; Analytics</span>
+        </a>
+        <a href="<?php echo esc_url(site_url('/dashboard/rise/autopsy')); ?>" class="cnm-rise-nav-tab active" aria-current="page">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <span>Autopsy &amp; Synthesis</span>
         </a>
         <a href="<?php echo esc_url(site_url('/dashboard/rise/exam-plan')); ?>" class="cnm-rise-nav-tab">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -78,14 +125,7 @@ foreach ($causeRows as $cr) {
                 <line x1="16" y1="17" x2="8" y2="17"></line>
                 <polyline points="10 9 9 9 8 9"></polyline>
             </svg>
-            <span>Exam-Day Tactical Plan</span>
-        </a>
-        <a href="<?php echo esc_url(site_url('/dashboard/rise/autopsy')); ?>" class="cnm-rise-nav-tab active" aria-current="page">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <span>Rehearsal Autopsy</span>
+            <span>Exam-Day Plan</span>
         </a>
     </nav>
 
@@ -95,7 +135,7 @@ foreach ($causeRows as $cr) {
         <h1 class="cnm-rise-title">Rehearsal Autopsy &amp; Synthesis</h1>
         <p class="cnm-rise-lead">
             Deconstruct incorrect choices and unattempted time-traps. Classify errors under REFOCUS autopsy
-            frameworks to build permanent immunity.
+            frameworks and lock hourly mistake rules in the REWIRE Learning Ledger.
         </p>
 
         <div class="cnm-rise-notice-strip" role="note">
@@ -104,17 +144,34 @@ foreach ($causeRows as $cr) {
                 <line x1="12" y1="16" x2="12" y2="12"></line>
                 <line x1="12" y1="8" x2="12.01" y2="8"></line>
             </svg>
-            <span><strong>REFOCUS Synthesis:</strong> Error autopsies translate timed rehearsal losses into concrete revision loops in RECONNECT (concept mastery) and REFOCUS (deliberate practice).</span>
+            <span><strong>5R Recovery Loop:</strong> Error autopsies translate timed rehearsal losses into concrete revision loops in RECONNECT (concept mastery), REINFORCE (speed drills), REWIRE (Learning Ledger), and REFOCUS (weekly planner).</span>
         </div>
 
-        <div style="margin-top: 16px; padding: 14px 18px; background: rgba(242, 184, 75, 0.08); border: 1px solid rgba(242, 184, 75, 0.28); border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
-            <div>
-                <strong style="color: #F2B84B; font-size: 14.5px; display: block; margin-bottom: 2px;">🔬 Multi-Rehearsal Trend Synthesis &amp; Question Classifier</strong>
-                <span style="color: #BBC7D8; font-size: 13px;">Translate lost marks into classified error DNA and feed them straight into your weekly recovery planner.</span>
+        <div class="cnm-rise-synthesis-bar">
+            <div class="cnm-rise-synthesis-copy">
+                <strong class="cnm-rise-synthesis-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M6 18h8"></path>
+                        <path d="M3 22h18"></path>
+                        <path d="M14 22a7 7 0 1 0 0-14h-1"></path>
+                        <path d="M9 14h2"></path>
+                        <path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z"></path>
+                        <path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"></path>
+                    </svg>
+                    <span>Multi-Rehearsal Trend Synthesis &amp; Error DNA Classifier</span>
+                </strong>
+                <span class="cnm-rise-synthesis-sub">Translate lost marks into classified error DNA or log a quick mistake directly into your hourly Learning Ledger.</span>
             </div>
-            <a href="<?php echo esc_url(site_url('/dashboard/refocus/mock-autopsy')); ?>" class="cnm-rise-btn cnm-rise-btn-primary" style="white-space: nowrap; font-weight: 700; padding: 9px 18px;">
-                🔬 Classify Test Questions in Mock Autopsy &rarr;
-            </a>
+            <div class="cnm-rise-synthesis-actions">
+                <a href="<?php echo esc_url(site_url('/dashboard/refocus/mock-autopsy')); ?>" class="cnm-rise-btn cnm-rise-btn-primary">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <span>Classify in Mock Autopsy &rarr;</span>
+                </a>
+                <a href="<?php echo esc_url(site_url('/dashboard/rewire/logs?tab=ledger')); ?>" class="cnm-rise-btn cnm-rise-btn-secondary">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                    <span>Log Mistake in Learning Ledger &rarr;</span>
+                </a>
+            </div>
         </div>
     </div>
 
@@ -200,19 +257,22 @@ foreach ($causeRows as $cr) {
         </div>
     </div>
 
-    <!-- Visual Marks Lost by Root Cause Chips + 1-Click REFOCUS Follow-Through -->
+    <!-- Unified 4-Archetype Error Attribution, Classification & Recovery Matrix -->
     <div class="cnm-rise-card" id="cnmAutopsyRootCauseBar" style="margin-top: 24px;">
         <div class="cnm-rise-card-header">
             <div>
-                <div class="cnm-rise-badge" style="margin-bottom: 6px;">Marks Lost by Root Cause</div>
-                <h2 class="cnm-rise-section-title">Error Attribution &amp; Recovery Follow-Through</h2>
+                <div class="cnm-rise-badge" style="margin-bottom: 6px;">Marks Lost by Root Cause &middot; 4-Archetype Taxonomy</div>
+                <h2 class="cnm-rise-section-title">Error Attribution, Classification &amp; Recovery Follow-Through</h2>
                 <span class="cnm-rise-subtle-hint">
-                    <?php echo $autopsyItemTotal > 0 ? esc_html($autopsyItemTotal . ' logged autopsy items categorized by primary cause') : esc_html('Log question errors inside REFOCUS Mock Autopsy to track exact marks lost per bucket'); ?>
+                    <?php echo $autopsyItemTotal > 0 ? esc_html($autopsyItemTotal . ' logged autopsy items categorized by primary cause') : esc_html('Classify every missed mark across the 4 REFOCUS error archetypes to target the exact recovery tool'); ?>
                 </span>
             </div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                 <a href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-planner')); ?>" class="cnm-rise-btn cnm-rise-btn-primary cnm-rise-btn-sm">
                     Open REFOCUS Weekly Planner &rarr;
+                </a>
+                <a href="<?php echo esc_url(site_url('/dashboard/rewire/logs?tab=ledger')); ?>" class="cnm-rise-btn cnm-rise-btn-secondary cnm-rise-btn-sm">
+                    REWIRE Learning Ledger &rarr;
                 </a>
                 <a href="<?php echo esc_url(site_url('/dashboard/refocus/daily-missions')); ?>" class="cnm-rise-btn cnm-rise-btn-secondary cnm-rise-btn-sm">
                     Spaced Review Queue &rarr;
@@ -220,76 +280,30 @@ foreach ($causeRows as $cr) {
             </div>
         </div>
 
-        <div class="cnm-rise-cause-chips-row">
+        <div class="cnm-rise-cause-chips-row cnm-rise-archetype-grid">
             <?php foreach ($causeBuckets as $bKey => $bucket): ?>
-                <div class="cnm-rise-cause-chip" style="border-top: 3px solid <?php echo esc_attr($bucket['color']); ?>;">
-                    <div class="cnm-rise-cause-chip-top">
-                        <span style="font-size: 13px; font-weight: 700; color: <?php echo esc_attr($bucket['color']); ?>;"><?php echo esc_html($bucket['label']); ?></span>
-                        <span class="cnm-rise-type-pill"><?php echo (int)$bucket['items']; ?> items</span>
+                <div class="cnm-rise-cause-chip cnm-rise-archetype-card" style="border-top: 3px solid <?php echo esc_attr($bucket['color']); ?>;">
+                    <div>
+                        <div class="cnm-rise-cause-chip-top">
+                            <h4 class="cnm-rise-archetype-heading" style="color: <?php echo esc_attr($bucket['color']); ?>;">
+                                <?php echo esc_html($bucket['num'] . '. ' . $bucket['label']); ?>
+                            </h4>
+                            <span class="cnm-rise-type-pill"><?php echo (int)$bucket['items']; ?> items</span>
+                        </div>
+                        <div class="cnm-rise-cause-loss">
+                            <?php echo $bucket['marks'] > 0 ? esc_html('-' . round($bucket['marks'], 1) . ' Marks Lost') : esc_html('0 Marks Logged'); ?>
+                        </div>
+                        <p class="cnm-rise-subtle-hint cnm-rise-archetype-desc"><?php echo esc_html($bucket['desc']); ?></p>
+                        <div class="cnm-rise-archetype-rx">
+                            <strong>Prescription:</strong> <?php echo esc_html($bucket['prescription']); ?>
+                        </div>
                     </div>
-                    <div class="cnm-rise-cause-loss" style="color: #F4F7FC;">
-                        <?php echo $bucket['marks'] > 0 ? esc_html('-' . round($bucket['marks'], 1) . ' Marks Lost') : esc_html('0 Marks Logged'); ?>
-                    </div>
-                    <a href="<?php echo esc_url($bucket['cta_url']); ?>" class="cnm-rise-btn cnm-rise-btn-sm" style="margin-top: 4px; width: 100%; justify-content: space-between;">
+                    <a href="<?php echo esc_url($bucket['cta_url']); ?>" class="cnm-rise-btn cnm-rise-btn-secondary cnm-rise-btn-sm cnm-rise-archetype-cta">
                         <span><?php echo esc_html($bucket['cta_label']); ?></span>
-                        <span>&rarr;</span>
+                        <span aria-hidden="true">&rarr;</span>
                     </a>
                 </div>
             <?php endforeach; ?>
-        </div>
-    </div>
-
-    <!-- 4 Autopsy Error Archetypes -->
-    <div class="cnm-rise-card" style="margin-top: 24px;">
-        <div class="cnm-rise-card-header">
-            <h2 class="cnm-rise-section-title">REFOCUS Error Classification Taxonomy</h2>
-            <span class="cnm-rise-subtle-hint">Classify every missed mark to target the correct recovery tool</span>
-        </div>
-
-        <div class="cnm-rise-archetype-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 16px;">
-            <div class="cnm-rise-archetype-card" style="background: rgba(14, 25, 45, 0.6); padding: 16px; border-radius: 8px; border-left: 4px solid #FF6B6B; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
-                <div>
-                    <h4 style="color: #FF6B6B; margin: 0 0 6px 0;">1. Conceptual Gap</h4>
-                    <p class="cnm-rise-subtle-hint" style="margin: 0 0 10px 0;">The underlying principle, formula, or reaction mechanism was unfamiliar or incorrectly recalled.</p>
-                    <div style="font-size: 13px; color: #E8EEF5;">
-                        <strong>Prescription:</strong> Revisit concept notes in RECONNECT; schedule targeted topic review.
-                    </div>
-                </div>
-                <a href="<?php echo esc_url(site_url('/dashboard/courses/revisit')); ?>" class="cnm-rise-btn cnm-rise-btn-secondary cnm-rise-btn-sm">Open RECONNECT Revisit &rarr;</a>
-            </div>
-
-            <div class="cnm-rise-archetype-card" style="background: rgba(14, 25, 45, 0.6); padding: 16px; border-radius: 8px; border-left: 4px solid #F2B84B; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
-                <div>
-                    <h4 style="color: #F2B84B; margin: 0 0 6px 0;">2. Calculation Slip</h4>
-                    <p class="cnm-rise-subtle-hint" style="margin: 0 0 10px 0;">Correct approach and formula, but algebraic, sign, or decimal error occurred during execution.</p>
-                    <div style="font-size: 13px; color: #E8EEF5;">
-                        <strong>Prescription:</strong> Clean scratchpad discipline; box intermediate steps; avoid mental math jumps.
-                    </div>
-                </div>
-                <a href="<?php echo esc_url(site_url('/dashboard/reinforce/drills')); ?>" class="cnm-rise-btn cnm-rise-btn-secondary cnm-rise-btn-sm">Launch Speed &amp; Accuracy Drill &rarr;</a>
-            </div>
-
-            <div class="cnm-rise-archetype-card" style="background: rgba(14, 25, 45, 0.6); padding: 16px; border-radius: 8px; border-left: 4px solid #4ECDC4; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
-                <div>
-                    <h4 style="color: #4ECDC4; margin: 0 0 6px 0;">3. Misread / Trick Item</h4>
-                    <p class="cnm-rise-subtle-hint" style="margin: 0 0 10px 0;">Overlooked &ldquo;NOT correct&rdquo;, incorrect unit conversion, or missed exceptional case.</p>
-                    <div style="font-size: 13px; color: #E8EEF5;">
-                        <strong>Prescription:</strong> Underline stem constraints; verify unit dimensions before selecting choice.
-                    </div>
-                </div>
-                <a href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-planner')); ?>" class="cnm-rise-btn cnm-rise-btn-secondary cnm-rise-btn-sm">Schedule in Weekly Planner &rarr;</a>
-            </div>
-
-            <div class="cnm-rise-archetype-card" style="background: rgba(14, 25, 45, 0.6); padding: 16px; border-radius: 8px; border-left: 4px solid #9D8DF1; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
-                <div>
-                    <h4 style="color: #9D8DF1; margin: 0 0 6px 0;">4. Time Pressure Guess</h4>
-                    <p class="cnm-rise-subtle-hint" style="margin: 0 0 10px 0;">Ran short on time in final minutes and selected answer with insufficient verification.</p>
-                    <div style="font-size: 13px; color: #E8EEF5;">
-                        <strong>Prescription:</strong> Enforce strict 90-second skip threshold in section pacing strategy.
-                    </div>
-                </div>
-                <a href="<?php echo esc_url(site_url('/dashboard/rise/exam-plan#cnmRiseThreeRoundCard')); ?>" class="cnm-rise-btn cnm-rise-btn-secondary cnm-rise-btn-sm">Tune 3-Round Time Budget &rarr;</a>
-            </div>
         </div>
     </div>
 
@@ -317,7 +331,7 @@ foreach ($causeRows as $cr) {
                         <?php foreach ($recentDebriefs as $deb): ?>
                             <tr>
                                 <td>
-                                    <div class="cnm-rise-row-title"><?php echo esc_html($deb['title']); ?></div>
+                                    <div class="cnm-rise-row-title" data-no-i18n="1"><?php echo esc_html($deb['title']); ?></div>
                                     <div class="cnm-rise-row-date"><?php echo esc_html($deb['submitted_at'] ?? '—'); ?></div>
                                 </td>
                                 <td>
@@ -347,9 +361,24 @@ foreach ($causeRows as $cr) {
             </div>
         <?php else: ?>
             <div class="cnm-rise-empty-state">
-                <div class="cnm-rise-empty-icon" aria-hidden="true">🔍</div>
-                <h3>No Completed Rehearsals</h3>
-                <p>Complete a timed rehearsal to unlock detailed question-level error autopsies.</p>
+                <div class="cnm-rise-empty-icon" aria-hidden="true">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#4ECDC4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        <line x1="11" y1="8" x2="11" y2="14"></line>
+                        <line x1="8" y1="11" x2="14" y2="11"></line>
+                    </svg>
+                </div>
+                <h3>No Completed Rehearsals Yet</h3>
+                <p>Complete a server-timed rehearsal to unlock question-level error autopsies, or log a practice mistake right now in your Learning Ledger.</p>
+                <div class="cnm-rise-empty-actions">
+                    <a href="<?php echo esc_url(site_url('/dashboard/rise')); ?>" class="cnm-rise-btn cnm-rise-btn-primary">
+                        Launch Timed Rehearsal &rarr;
+                    </a>
+                    <a href="<?php echo esc_url(site_url('/dashboard/rewire/logs?tab=ledger')); ?>" class="cnm-rise-btn cnm-rise-btn-secondary">
+                        Log Mistake in Learning Ledger &rarr;
+                    </a>
+                </div>
             </div>
         <?php endif; ?>
     </div>

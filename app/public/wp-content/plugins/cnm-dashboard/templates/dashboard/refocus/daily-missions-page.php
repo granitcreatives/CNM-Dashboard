@@ -151,6 +151,7 @@ $renderNavIcon = static function (string $key): string {
         </header>
 
         <main class="cnm-dm-main" id="cnmDmMainContent">
+<?php if (empty($isParentView) && (!empty($is_trial_expired_readonly) || !empty($snapshot['is_trial_expired_readonly']) || !empty($missions_envelope['is_trial_expired_readonly']) || !empty($missions['is_trial_expired_readonly']) || !empty($focus_envelope['is_trial_expired_readonly']) || !empty($focus['is_trial_expired_readonly']) || !empty($pw_envelope['is_trial_expired_readonly']) || !empty($progress['is_trial_expired_readonly']) || !empty($viewModel['is_trial_expired_readonly']) || !empty($payload['is_trial_expired_readonly'])) && function_exists('cnm_render_pro_upgrade_gate_html')) { echo cnm_render_pro_upgrade_gate_html(['program' => 'refocus', 'is_readonly_banner' => true]); } ?>
             <?php if ($status === 'restricted'): ?>
                 <section class="cnm-dm-state-card cnm-dm-state-card--error" id="cnmDmRestrictedCard" aria-labelledby="cnmDmRestrictedHeading">
                     <div class="cnm-dm-eyebrow">ACCESS RESTRICTED</div>
@@ -158,7 +159,12 @@ $renderNavIcon = static function (string $key): string {
                     <p class="cnm-dm-state-copy">
                         <?php echo esc_html((string) ($missions_envelope['error_message'] ?? 'Daily Missions requires an active REFOCUS program entitlement.')); ?>
                     </p>
-                    <div class="cnm-dm-state-actions">
+                    <div class="cnm-dm-state-actions" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                        <?php $rfTr = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTr['can_start_trial'])): ?>
+                            <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="refocus_gate">Start 7-Day Free Trial</button>
+                        <?php endif; ?>
+                        <a href="<?php echo esc_url(home_url('/checkout?offer=refocus_full')); ?>" class="cnm-upg-btn-primary">Upgrade to REFOCUS Pro &rarr;</a>
+                        <a href="<?php echo esc_url(site_url('/dashboard/upgrade')); ?>" class="cnm-upg-btn-secondary">All-5R Pro Pass</a>
                         <a class="cnm-dm-btn cnm-dm-btn--gold" href="<?php echo esc_url((string) $backWorkspace['url']); ?>">
                             Return to My workspace
                         </a>

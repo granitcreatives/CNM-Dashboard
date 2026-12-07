@@ -1746,6 +1746,7 @@ $renderCriterionIcon = static function (string $iconKind): string {
         </header>
 
         <main class="cnm-bp-main" id="cnmBpMainContent">
+<?php if (!empty($is_trial_expired_readonly) || !empty($viewModel['is_trial_expired_readonly']) || !empty($payload['is_trial_expired_readonly'])) { if (function_exists('cnm_render_pro_upgrade_gate_html')) { echo cnm_render_pro_upgrade_gate_html(['program' => 'refocus', 'is_readonly_banner' => true]); } } ?>
 
             <!-- Breadcrumb -->
             <nav class="cnm-bp-breadcrumb" aria-label="Breadcrumb">
@@ -1756,16 +1757,21 @@ $renderCriterionIcon = static function (string $iconKind): string {
 
             <?php if ($status === 'restricted'): ?>
                 <section class="cnm-bp-card" id="cnmBpRestrictedCard" aria-labelledby="cnmBpRestrictedTitle">
-                    <div class="cnm-bp-eyebrow">ACCESS RESTRICTED</div>
+                    <div class="cnm-bp-eyebrow">REFOCUS · PRO ACCESS</div>
                     <h1 class="cnm-bp-hero-title" id="cnmBpRestrictedTitle" style="font-size: 28px; margin-bottom: 10px;">
-                        REFOCUS is not active on this account.
+                        REFOCUS Pro Required for 90-Day Blueprint
                     </h1>
                     <p style="margin: 0 0 18px; color: var(--rh-muted); font-size: 16px;">
                         <?php echo esc_html((string) ($page['error_message'] ?? '90-Day Blueprint requires an active REFOCUS program entitlement.')); ?>
                     </p>
-                    <a class="cnm-bp-btn cnm-bp-btn--gold" href="<?php echo esc_url(site_url('/dashboard#programs')); ?>">
-                        Return to Student Workspace &rarr;
-                    </a>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                        <?php $rfTr = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTr['can_start_trial'])): ?>
+                            <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="refocus_gate">Start 7-Day Free Trial</button>
+                        <?php endif; ?>
+                        <a href="<?php echo esc_url(home_url('/checkout?offer=refocus_full')); ?>" class="cnm-upg-btn-primary">Upgrade to REFOCUS Pro &mdash; &#8377;4,999/yr</a>
+                        <a href="<?php echo esc_url(home_url('/checkout?offer=full_cnm_pro')); ?>" class="cnm-upg-btn-secondary">Unlock All 5 Programs &mdash; &#8377;14,999/yr</a>
+                        <a class="cnm-upg-btn-secondary" href="<?php echo esc_url(site_url('/dashboard/upgrade')); ?>">Compare All Plans</a>
+                    </div>
                 </section>
 
             <?php elseif ($status === 'unavailable'): ?>

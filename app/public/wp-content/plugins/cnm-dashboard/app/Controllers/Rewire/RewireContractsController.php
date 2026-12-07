@@ -34,7 +34,11 @@ class RewireContractsController extends RewireWorkspaceController
     protected function fail(Throwable $e): WP_REST_Response
     {
         $code = ($e->getCode() >= 400 && $e->getCode() <= 503) ? (int) $e->getCode() : 403;
-        return new WP_REST_Response(['success' => false, 'error' => $e->getMessage(), 'code' => $code], $code);
+        $res = ['success' => false, 'error' => $e->getMessage(), 'code' => $code];
+        if (strpos($e->getMessage(), 'expired') !== false || strpos($e->getMessage(), 'trial') !== false) {
+            $res['error_code'] = 'trial_expired_upgrade_required';
+        }
+        return new WP_REST_Response($res, $code);
     }
 
     /** @return array{0:int,1:array,2:array}|WP_REST_Response */
@@ -66,7 +70,36 @@ class RewireContractsController extends RewireWorkspaceController
         try {
             $payload = $this->contracts->getContractsPayload($currentUserId, $targetStudentId);
         } catch (Throwable $e) {
-            wp_die(esc_html($e->getMessage()), 'Access Denied', ['response' => $e->getCode() ?: 403]);
+            $isCallerAdmin = user_can($currentUserId, 'manage_options') || current_user_can('manage_options');
+            $user = wp_get_current_user();
+            $roles = $user ? (array) $user->roles : [];
+            $isParentOrMentor = in_array('parent', $roles, true) || in_array('cnm_parent', $roles, true) || in_array('mentor', $roles, true) || in_array('tutor', $roles, true);
+
+            if ($isParentOrMentor || ($currentUserId !== $targetStudentId && !$isCallerAdmin)) {
+                wp_die(esc_html($e->getMessage()), 'Access Denied', ['response' => $e->getCode() ?: 403]);
+            }
+
+            if (function_exists('status_header')) {
+                status_header(403);
+            }
+            $cardHtml = function_exists('cnm_render_pro_upgrade_gate_html')
+                ? cnm_render_pro_upgrade_gate_html([
+                    'program'              => 'rewire',
+                    'subtool_title'        => 'REWIRE Study Contracts',
+                    'legacy_error_message' => $e->getMessage(),
+                ])
+                : ('<div class="cnm-pro-gate-card">' . esc_html($e->getMessage()) . '</div>');
+
+            $html = $this->view->render('layouts/student-shell', [
+                'content'       => $cardHtml,
+                'title'         => $title,
+                'breadcrumb'    => $breadcrumb,
+                'active_target' => $activeTarget,
+                'context'       => 'rewire',
+                'studentId'     => $targetStudentId,
+            ]);
+            echo $html;
+            return $html;
         }
 
         $inner = $this->view->render($template, [
@@ -93,7 +126,45 @@ class RewireContractsController extends RewireWorkspaceController
 
     public function showResetWeb(): string
     {
-        return $this->renderWeb('rewire/reset', 'CNM REWIRE · Reset Routine', 'REWIRE / Reset Routine', 'reset');
+        $currentUserId = get_current_user_id();
+        if ($currentUserId <= 0) {
+            wp_safe_redirect(wp_login_url('/dashboard/rewire/reset'));
+            exit;
+        }
+
+        $targetStudentId = $this->resolveTargetStudentId(null, $currentUserId);
+
+        // Reset Routine (1-Min Bio-Reset) is Always Free for all logged-in students
+        $payload = [];
+        try {
+            $payload = $this->contracts->getContractsPayload($currentUserId, $targetStudentId);
+        } catch (Throwable $e) {
+            // Provide clean baseline payload for free reset pacer
+            $payload = [
+                'student_id'     => $targetStudentId,
+                'reset_protocol' => $this->contracts->getResetProtocol(),
+                'reset_routine'  => [
+                    'last_reset_at' => null,
+                    'reset_count'   => 0,
+                ],
+            ];
+        }
+
+        $inner = $this->view->render('rewire/reset', [
+            'payload'   => $payload,
+            'studentId' => $targetStudentId,
+        ]);
+
+        $html = $this->view->render('layouts/student-shell', [
+            'content'       => $inner,
+            'title'         => 'CNM REWIRE · Reset Routine',
+            'breadcrumb'    => 'REWIRE / Reset Routine',
+            'active_target' => 'reset',
+            'context'       => 'rewire',
+            'studentId'     => $targetStudentId,
+        ]);
+        echo $html;
+        return $html;
     }
 
     // -------------------------------------------------------------------------

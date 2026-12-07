@@ -586,23 +586,92 @@ class DashboardController {
     }
 
     /**
+     * Check whether the given (or current) user holds administrator privileges.
+     */
+    protected function isCurrentUserAdmin(?int $userId = null): bool {
+        if ($userId !== null && $userId > 0 && function_exists('user_can') && user_can($userId, 'manage_options')) {
+            return true;
+        }
+        if (function_exists('current_user_can') && current_user_can('manage_options')) {
+            return true;
+        }
+        if (isset($this->authz) && $this->authz->hasRole('administrator')) {
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Static check whether the current caller holds administrator privileges.
+     */
+    protected static function isStaticCallerAdmin(): bool {
+        if (function_exists('current_user_can') && current_user_can('manage_options')) {
+            return true;
+        }
+        if (function_exists('wp_get_current_user')) {
+            $user = wp_get_current_user();
+            if ($user && isset($user->roles) && in_array('administrator', (array) $user->roles, true)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Static parent-student mapping verification against cnm_parent_student_mappings.
+     */
+    protected static function isStaticParentOf(int $parentId, int $studentId): bool {
+        if ($parentId <= 0 || $studentId <= 0 || $parentId === $studentId) {
+            return false;
+        }
+        global $wpdb;
+        if (!$wpdb) {
+            return false;
+        }
+        $table = $wpdb->prefix . 'cnm_parent_student_mappings';
+        $mapping = $wpdb->get_row($wpdb->prepare(
+            "SELECT mapping_id FROM {$table} WHERE parent_id = %d AND student_id = %d LIMIT 1",
+            $parentId,
+            $studentId
+        ));
+        return !empty($mapping);
+    }
+
+    /**
      * Cross-access validation rules.
      *
-     * @param int $userId
-     * @param int $studentId
+     * Explicitly denies ALL non-GET (POST/PUT/PATCH/DELETE) requests for parents/observers,
+     * denies parent access on private REWIRE/mindset/fear/panic/identity endpoints, and
+     * denies unauthorized cross-student access.
+     *
+     * @param int         $userId
+     * @param int         $studentId
+     * @param string|null $httpMethod
+     * @param bool        $isPrivate
      * @return bool
      */
-    protected function checkAccess(int $userId, int $studentId): bool {
-        error_log("CNM Dashboard Controller - checkAccess: userId = {$userId}, studentId = {$studentId}");
+    protected function checkAccess(int $userId, int $studentId, ?string $httpMethod = null, bool $isPrivate = false): bool {
+        if ($userId <= 0 || $studentId <= 0) {
+            return false;
+        }
+        if ($this->isCurrentUserAdmin($userId)) {
+            return true;
+        }
+
+        $method = strtoupper($httpMethod ?: (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+        $isWrite = ($method !== 'GET' && $method !== 'HEAD');
+
+        if ($this->isRestrictedParent($userId)) {
+            if ($isWrite || $isPrivate || $userId === $studentId) {
+                return false;
+            }
+            return $this->isParentOf($userId, $studentId);
+        }
+
         if ($userId === $studentId) {
             return true;
         }
-        if ($this->authz->hasRole('administrator')) {
-            return true;
-        }
-        if ($this->authz->hasRole('parent')) {
-            return $this->isParentOf($userId, $studentId);
-        }
+
         return false;
     }
 
@@ -614,29 +683,102 @@ class DashboardController {
      * @return bool
      */
     protected function isParentOf(int $parentId, int $studentId): bool {
-        global $wpdb;
-        $table = $wpdb->prefix . 'cnm_parent_student_mappings';
-        $mapping = $wpdb->get_row($wpdb->prepare(
-            "SELECT mapping_id FROM {$table} WHERE parent_id = %d AND student_id = %d LIMIT 1",
-            $parentId,
-            $studentId
-        ));
-        return !empty($mapping);
+        return self::isStaticParentOf($parentId, $studentId);
     }
 
     /**
-     * Determine if current user is a restricted parent (and not an administrator).
+     * Determine if current (or specified) user is a restricted parent/observer (and not an administrator).
      */
-    protected function isRestrictedParent(): bool {
-        $user = $this->auth->user();
-        if (!$user) {
+    protected function isRestrictedParent(?int $userId = null): bool {
+        $user = null;
+        if ($userId !== null && $userId > 0 && function_exists('get_userdata') && (!function_exists('get_current_user_id') || $userId !== (int) get_current_user_id())) {
+            $user = get_userdata($userId);
+        }
+        if (!$user && isset($this->auth)) {
+            $user = $this->auth->user();
+        }
+        if (!$user && function_exists('wp_get_current_user')) {
             $user = wp_get_current_user();
         }
         if (!$user || !isset($user->roles)) {
             return false;
         }
         $roles = (array) $user->roles;
-        return in_array('parent', $roles, true) && !in_array('administrator', $roles, true) && !user_can($user, 'manage_options');
+        if (in_array('administrator', $roles, true) || (function_exists('user_can') && !empty($user->ID) && user_can($user, 'manage_options'))) {
+            return false;
+        }
+        return in_array('parent', $roles, true) || in_array('observer', $roles, true);
+    }
+
+    /**
+     * Build a 403 Forbidden WP_Error (or WP_REST_Response fallback for bare CLI mocks).
+     */
+    protected function forbiddenResponse(string $message = 'Unauthorized access.', string $code = 'cnm_forbidden'): \WP_REST_Response|\WP_Error {
+        if (class_exists('\WP_Error')) {
+            return new \WP_Error($code, $message, ['status' => 403]);
+        }
+        return new \WP_REST_Response(['error' => $message], 403);
+    }
+
+    /**
+     * Build a 401 Unauthorized WP_Error (or WP_REST_Response fallback for bare CLI mocks).
+     */
+    protected function unauthorizedResponse(string $message = 'Authentication required.'): \WP_REST_Response|\WP_Error {
+        if (class_exists('\WP_Error')) {
+            return new \WP_Error('cnm_unauthorized', $message, ['status' => 401]);
+        }
+        return new \WP_REST_Response(['error' => $message], 401);
+    }
+
+    /**
+     * Strictly resolve and authorize the target student ID for a REST endpoint.
+     *
+     * @param \WP_REST_Request $request
+     * @param bool             $isWrite   True for mutating endpoints.
+     * @param bool             $isPrivate True for private psychological/REWIRE/mindset/fear/panic/identity endpoints.
+     * @return int|\WP_REST_Response|\WP_Error Authorized target student ID or 401/403 error.
+     */
+    protected function authorizeRestStudent(\WP_REST_Request $request, bool $isWrite = false, bool $isPrivate = false): int|\WP_REST_Response|\WP_Error {
+        $currentUserId = function_exists('get_current_user_id') ? (int) get_current_user_id() : 0;
+        if ($currentUserId <= 0) {
+            return $this->unauthorizedResponse('Authentication required.');
+        }
+
+        $body = $request->get_json_params();
+        if (!is_array($body)) {
+            $body = [];
+        }
+        $bodyParams = $request->get_body_params();
+        if (!is_array($bodyParams)) {
+            $bodyParams = [];
+        }
+
+        $rawStudentId = $body['student_id'] ?? ($bodyParams['student_id'] ?? $request->get_param('student_id'));
+        $requestedId = ($rawStudentId !== null && $rawStudentId !== '') ? (int) $rawStudentId : 0;
+
+        if ($requestedId > 0) {
+            $targetStudentId = $requestedId;
+        } elseif ($this->isCurrentUserAdmin($currentUserId) && isset($_COOKIE['cnm_admin_switched_student_id']) && (int) $_COOKIE['cnm_admin_switched_student_id'] > 0) {
+            $targetStudentId = (int) $_COOKIE['cnm_admin_switched_student_id'];
+        } else {
+            $targetStudentId = $currentUserId;
+        }
+
+        $httpMethod = $isWrite
+            ? 'POST'
+            : (method_exists($request, 'get_method') ? strtoupper((string) $request->get_method()) : strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')));
+
+        if (!$this->checkAccess($currentUserId, $targetStudentId, $httpMethod, $isPrivate)) {
+            if ($this->isRestrictedParent($currentUserId)) {
+                $msg = $isPrivate
+                    ? 'Parent access restricted: this resource is private to the student.'
+                    : 'Parent access restricted: parents have read-only access.';
+                return $this->forbiddenResponse($msg, 'cnm_parent_forbidden');
+            }
+            return $this->forbiddenResponse('Unauthorized access to student record.', 'cnm_forbidden');
+        }
+
+        return $targetStudentId;
     }
 
     /**
@@ -645,27 +787,14 @@ class DashboardController {
      * @param WP_REST_Request $request
      * @return WP_REST_Response
      */
-    public function submitBrainDump(\WP_REST_Request $request): \WP_REST_Response {
-        $userId = get_current_user_id();
-        if (!$userId) {
-            return new \WP_REST_Response(['error' => 'Authentication required.'], 401);
-        }
-
-        // Parent privacy: reflections are private to the student
-        if ($this->isRestrictedParent()) {
-            return new \WP_REST_Response(['error' => 'Parent access restricted: Brain Dump reflections are private to the student.'], 403);
-        }
-
-        $body = $request->get_json_params() ?: $request->get_body_params() ?: [];
-        $paramStudentId = isset($body['student_id']) ? (int) $body['student_id'] : ($request->get_param('student_id') ? (int) $request->get_param('student_id') : 0);
-        $studentId = $paramStudentId > 0 ? $paramStudentId : $userId;
-
-        if ($userId !== $studentId && !$this->authz->hasRole('administrator')) {
-            return new \WP_REST_Response(['error' => 'Unauthorized access.'], 403);
+    public function submitBrainDump(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+        $studentId = $this->authorizeRestStudent($request, true, true);
+        if (!is_int($studentId)) {
+            return $studentId;
         }
 
         if (!$this->authz->hasStudentProductAccess($studentId, 'rise')) {
-            return new \WP_REST_Response(['error' => 'RISE product access required.'], 403);
+            return $this->forbiddenResponse('RISE product access required.');
         }
 
         $content = sanitize_textarea_field($request->get_param('content') ?: $request->get_param('reflection'));
@@ -803,12 +932,10 @@ class DashboardController {
      * @param \WP_REST_Request $request
      * @return \WP_REST_Response
      */
-    public function logFocusSession(\WP_REST_Request $request): \WP_REST_Response {
-        $userId = get_current_user_id();
-        $studentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $userId;
-
-        if (!$this->checkAccess($userId, $studentId)) {
-            return new \WP_REST_Response(['error' => 'Unauthorized access.'], 403);
+    public function logFocusSession(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+        $studentId = $this->authorizeRestStudent($request, true, false);
+        if (!is_int($studentId)) {
+            return $studentId;
         }
 
         $duration    = (int) $request->get_param('duration_minutes');
@@ -875,12 +1002,10 @@ class DashboardController {
      * @param \WP_REST_Request $request
      * @return \WP_REST_Response
      */
-    public function completeMission(\WP_REST_Request $request): \WP_REST_Response {
-        $userId = get_current_user_id();
-        $studentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $userId;
-
-        if (!$this->checkAccess($userId, $studentId)) {
-            return new \WP_REST_Response(['error' => 'Unauthorized access.'], 403);
+    public function completeMission(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+        $studentId = $this->authorizeRestStudent($request, true, false);
+        if (!is_int($studentId)) {
+            return $studentId;
         }
 
         $missionSlot = sanitize_text_field($request->get_param('mission_slot'));
@@ -928,12 +1053,10 @@ class DashboardController {
      * @param \WP_REST_Request $request
      * @return \WP_REST_Response
      */
-    public function submitRewire(\WP_REST_Request $request): \WP_REST_Response {
-        $userId = get_current_user_id();
-        $studentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $userId;
-
-        if (!$this->checkAccess($userId, $studentId)) {
-            return new \WP_REST_Response(['error' => 'Unauthorized access.'], 403);
+    public function submitRewire(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+        $studentId = $this->authorizeRestStudent($request, true, true);
+        if (!is_int($studentId)) {
+            return $studentId;
         }
 
         $params = $request->get_params();
@@ -1002,12 +1125,10 @@ class DashboardController {
      * @param \WP_REST_Request $request
      * @return \WP_REST_Response
      */
-    public function submitRise(\WP_REST_Request $request): \WP_REST_Response {
-        $userId = get_current_user_id();
-        $studentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $userId;
-
-        if (!$this->checkAccess($userId, $studentId)) {
-            return new \WP_REST_Response(['error' => 'Unauthorized access.'], 403);
+    public function submitRise(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+        $studentId = $this->authorizeRestStudent($request, true, false);
+        if (!is_int($studentId)) {
+            return $studentId;
         }
 
         $params = $request->get_params();
@@ -1112,12 +1233,10 @@ class DashboardController {
      * @param \WP_REST_Request $request
      * @return \WP_REST_Response
      */
-    public function submitSettings(\WP_REST_Request $request): \WP_REST_Response {
-        $userId = get_current_user_id();
-        $studentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $userId;
-
-        if (!$this->checkAccess($userId, $studentId)) {
-            return new \WP_REST_Response(['error' => 'Unauthorized access.'], 403);
+    public function submitSettings(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+        $studentId = $this->authorizeRestStudent($request, true, false);
+        if (!is_int($studentId)) {
+            return $studentId;
         }
 
         $params = $request->get_params();
@@ -1178,10 +1297,14 @@ class DashboardController {
      * @param \WP_REST_Request $request
      * @return \WP_REST_Response
      */
-    public function editBrainDump(\WP_REST_Request $request): \WP_REST_Response {
+    public function editBrainDump(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
         $userId = get_current_user_id();
         if (!$userId) {
-            return new \WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+            return $this->unauthorizedResponse('Unauthorized user.');
+        }
+
+        if ($this->isRestrictedParent($userId)) {
+            return $this->forbiddenResponse('Parent access restricted: Brain Dump reflections are private to the student.', 'cnm_parent_forbidden');
         }
 
         $params = $request->get_json_params() ?: $request->get_body_params();
@@ -1197,16 +1320,12 @@ class DashboardController {
             return new \WP_REST_Response(['error' => 'Brain dump not found.'], 404);
         }
 
-        if ($this->isRestrictedParent()) {
-            return new \WP_REST_Response(['error' => 'Parent access restricted: Brain Dump reflections are private to the student.'], 403);
-        }
-
-        if ($userId !== (int) $dump->student_id && !$this->authz->hasRole('administrator')) {
-            return new \WP_REST_Response(['error' => 'Permission denied.'], 403);
+        if (!$this->checkAccess($userId, (int) $dump->student_id, 'POST', true)) {
+            return $this->forbiddenResponse('Permission denied.');
         }
 
         if (!$this->authz->hasStudentProductAccess((int) $dump->student_id, 'rise')) {
-            return new \WP_REST_Response(['error' => 'RISE product access required.'], 403);
+            return $this->forbiddenResponse('RISE product access required.');
         }
 
         // Encrypt the edited content before writing to db
@@ -1251,10 +1370,14 @@ class DashboardController {
      * @param \WP_REST_Request $request
      * @return \WP_REST_Response
      */
-    public function deleteBrainDump(\WP_REST_Request $request): \WP_REST_Response {
+    public function deleteBrainDump(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
         $userId = get_current_user_id();
         if (!$userId) {
-            return new \WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+            return $this->unauthorizedResponse('Unauthorized user.');
+        }
+
+        if ($this->isRestrictedParent($userId)) {
+            return $this->forbiddenResponse('Parent access restricted: Brain Dump reflections are private to the student.', 'cnm_parent_forbidden');
         }
 
         $params = $request->get_json_params() ?: $request->get_body_params();
@@ -1264,17 +1387,13 @@ class DashboardController {
             return new \WP_REST_Response(['error' => 'Missing dump_id.'], 400);
         }
 
-        if ($this->isRestrictedParent()) {
-            return new \WP_REST_Response(['error' => 'Parent access restricted: Brain Dump reflections are private to the student.'], 403);
-        }
-
         $dump = $this->brainDumpRepository->find($dumpId);
         if (!$dump) {
             return new \WP_REST_Response(['error' => 'Brain dump not found.'], 404);
         }
 
-        if ($userId !== (int) $dump->student_id && !$this->authz->hasRole('administrator')) {
-            return new \WP_REST_Response(['error' => 'Permission denied.'], 403);
+        if (!$this->checkAccess($userId, (int) $dump->student_id, 'POST', true)) {
+            return $this->forbiddenResponse('Permission denied.');
         }
 
         global $wpdb;
@@ -1283,7 +1402,7 @@ class DashboardController {
         // Direct MySQL deletion from cnm_brain_dumps by primary key 'id'
         $deletedCount = $wpdb->delete($table, ['id' => $dumpId]);
 
-        $studentId = $userId;
+        $studentId = (int) ($dump->student_id ?? $userId);
         // Invalidate cache
         $cache = cnm_app(\CNM\Dashboard\Contracts\CacheInterface::class);
         $cache->delete("dashboard:{$studentId}");
@@ -1304,10 +1423,10 @@ class DashboardController {
      * @param \WP_REST_Request $request
      * @return \WP_REST_Response
      */
-    public function editRewire(\WP_REST_Request $request): \WP_REST_Response {
+    public function editRewire(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
         $userId = get_current_user_id();
         if (!$userId) {
-            return new \WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+            return $this->unauthorizedResponse('Unauthorized user.');
         }
 
         $params = $request->get_json_params() ?: $request->get_body_params();
@@ -1322,8 +1441,8 @@ class DashboardController {
             return new \WP_REST_Response(['error' => 'Rewire log not found.'], 404);
         }
 
-        if (!$this->checkAccess($userId, (int) $log->student_id)) {
-            return new \WP_REST_Response(['error' => 'Permission denied.'], 403);
+        if (!$this->checkAccess($userId, (int) $log->student_id, 'POST', true)) {
+            return $this->forbiddenResponse('Permission denied.');
         }
 
         // Encrypt edited fields before writing to db
@@ -1373,10 +1492,10 @@ class DashboardController {
      * @param \WP_REST_Request $request
      * @return \WP_REST_Response
      */
-    public function deleteRewire(\WP_REST_Request $request): \WP_REST_Response {
+    public function deleteRewire(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
         $userId = get_current_user_id();
         if (!$userId) {
-            return new \WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+            return $this->unauthorizedResponse('Unauthorized user.');
         }
 
         $params = $request->get_json_params() ?: $request->get_body_params();
@@ -1392,8 +1511,8 @@ class DashboardController {
         }
 
         $studentId = (int) $log->student_id;
-        if (!$this->checkAccess($userId, $studentId)) {
-            return new \WP_REST_Response(['error' => 'Permission denied.'], 403);
+        if (!$this->checkAccess($userId, $studentId, 'POST', true)) {
+            return $this->forbiddenResponse('Permission denied.');
         }
 
         $deleted = get_user_meta($studentId, '_cnm_deleted_rewire_logs', true) ?: [];
@@ -1421,10 +1540,10 @@ class DashboardController {
      * @param \WP_REST_Request $request
      * @return \WP_REST_Response
      */
-    public function deleteRiseLog(\WP_REST_Request $request): \WP_REST_Response {
+    public function deleteRiseLog(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
         $userId = get_current_user_id();
         if (!$userId) {
-            return new \WP_REST_Response(['error' => 'Unauthorized user.'], 401);
+            return $this->unauthorizedResponse('Unauthorized user.');
         }
 
         $params = $request->get_json_params() ?: $request->get_body_params();
@@ -1440,8 +1559,8 @@ class DashboardController {
         }
 
         $studentId = (int) $log->student_id;
-        if (!$this->checkAccess($userId, $studentId)) {
-            return new \WP_REST_Response(['error' => 'Permission denied.'], 403);
+        if (!$this->checkAccess($userId, $studentId, 'POST', false)) {
+            return $this->forbiddenResponse('Permission denied.');
         }
 
         $deleted = get_user_meta($studentId, '_cnm_deleted_rise_logs', true) ?: [];
@@ -1469,26 +1588,14 @@ class DashboardController {
      * @param \WP_REST_Request $request
      * @return \WP_REST_Response
      */
-    public function getBrainDumpHistory(\WP_REST_Request $request): \WP_REST_Response {
-        $currentUserId = get_current_user_id();
-        if (!$currentUserId) {
-            return new \WP_REST_Response(['error' => 'Authentication required.'], 401);
-        }
-
-        // Parent privacy: reflections are private to the student
-        if ($this->isRestrictedParent()) {
-            return new \WP_REST_Response(['error' => 'Parent access restricted: Brain Dump reflections are private to the student.'], 403);
-        }
-
-        $paramStudentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : 0;
-        $userId = $paramStudentId > 0 ? $paramStudentId : $currentUserId;
-
-        if ($currentUserId !== $userId && !$this->authz->hasRole('administrator')) {
-            return new \WP_REST_Response(['error' => 'Unauthorized access.'], 403);
+    public function getBrainDumpHistory(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+        $userId = $this->authorizeRestStudent($request, false, true);
+        if (!is_int($userId)) {
+            return $userId;
         }
 
         if (!$this->authz->hasStudentProductAccess($userId, 'rise')) {
-            return new \WP_REST_Response(['error' => 'RISE product access required.'], 403);
+            return $this->forbiddenResponse('RISE product access required.');
         }
 
         $page = $request->get_param('page') ? (int) $request->get_param('page') : 1;
@@ -1521,8 +1628,11 @@ class DashboardController {
      * @param \WP_REST_Request $request
      * @return \WP_REST_Response
      */
-    public function getRewireHistory(\WP_REST_Request $request): \WP_REST_Response {
-        $userId = self::resolveStudentId($request->get_param('student_id'));
+    public function getRewireHistory(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+        $userId = $this->authorizeRestStudent($request, false, true);
+        if (!is_int($userId)) {
+            return $userId;
+        }
 
         $page = $request->get_param('page') ? (int) $request->get_param('page') : 1;
         if ($page < 1) $page = 1;
@@ -1570,8 +1680,11 @@ class DashboardController {
      * @param \WP_REST_Request $request
      * @return \WP_REST_Response
      */
-    public function getRiseHistory(\WP_REST_Request $request): \WP_REST_Response {
-        $userId = self::resolveStudentId($request->get_param('student_id'));
+    public function getRiseHistory(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+        $userId = $this->authorizeRestStudent($request, false, false);
+        if (!is_int($userId)) {
+            return $userId;
+        }
 
         $page = $request->get_param('page') ? (int) $request->get_param('page') : 1;
         if ($page < 1) $page = 1;
@@ -1615,12 +1728,10 @@ class DashboardController {
      * @param \WP_REST_Request $request
      * @return \WP_REST_Response
      */
-    public function refreshWidgets(\WP_REST_Request $request): \WP_REST_Response {
-        $userId = get_current_user_id();
-        $studentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $userId;
-
-        if (!$this->checkAccess($userId, $studentId)) {
-            return new \WP_REST_Response(['error' => 'Unauthorized access.'], 403);
+    public function refreshWidgets(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+        $studentId = $this->authorizeRestStudent($request, false, false);
+        if (!is_int($studentId)) {
+            return $studentId;
         }
 
         $runtime = cnm_app(\CNM\Dashboard\Services\RuntimeEngine::class);
@@ -1632,7 +1743,8 @@ class DashboardController {
                 $completedMissions = count(array_filter($missions, fn($m) => !empty($m['is_completed'])));
                 $totalMissions = count($missions);
 
-                $latestBrainDumpObj = $snapshot->latest_brain_dump ? json_decode($snapshot->latest_brain_dump, true) : null;
+                $isParentViewer = $this->isRestrictedParent();
+                $latestBrainDumpObj = (!$isParentViewer && $snapshot->latest_brain_dump) ? json_decode($snapshot->latest_brain_dump, true) : null;
 
                 return new \WP_REST_Response([
                     'success' => true,
@@ -1661,12 +1773,10 @@ class DashboardController {
      * @param \WP_REST_Request $request
      * @return \WP_REST_Response
      */
-    public function submitExamReadiness(\WP_REST_Request $request): \WP_REST_Response {
-        $userId = get_current_user_id();
-        $studentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $userId;
-
-        if (!$studentId || !$this->checkAccess($userId, $studentId)) {
-            return new \WP_REST_Response(['error' => 'Unauthorized access.'], 403);
+    public function submitExamReadiness(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+        $studentId = $this->authorizeRestStudent($request, true, false);
+        if (!is_int($studentId)) {
+            return $studentId;
         }
 
         $subject       = sanitize_text_field($request->get_param('subject') ?: 'Physics');
@@ -1784,14 +1894,12 @@ class DashboardController {
      * @param \WP_REST_Request $request
      * @return \WP_REST_Response
      */
-    public function submitFearDeconstructor(\WP_REST_Request $request): \WP_REST_Response {
-        $user = wp_get_current_user();
-        $body = $request->get_json_params() ?: [];
-
-        $studentId = !empty($body['student_id']) ? (int)$body['student_id'] : (int)$user->ID;
-        if (!$studentId) {
-            $studentId = get_current_user_id() ?: 1;
+    public function submitFearDeconstructor(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+        $studentId = $this->authorizeRestStudent($request, true, true);
+        if (!is_int($studentId)) {
+            return $studentId;
         }
+        $body = $request->get_json_params() ?: [];
 
         global $wpdb;
         $table = $wpdb->prefix . 'cnm_fear_deconstructor';
@@ -2051,11 +2159,13 @@ class DashboardController {
     /**
      * REST POST API: Update Recovery Task status (v4.1 Weighted Formula)
      */
-    public function updateFearRecovery(\WP_REST_Request $request): \WP_REST_Response {
-        $user = wp_get_current_user();
+    public function updateFearRecovery(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+        $studentId = $this->authorizeRestStudent($request, true, true);
+        if (!is_int($studentId)) {
+            return $studentId;
+        }
         $body = $request->get_json_params() ?: [];
 
-        $studentId    = !empty($body['student_id']) ? (int)$body['student_id'] : (int)$user->ID;
         $assessmentId = !empty($body['assessment_id']) ? (int)$body['assessment_id'] : 0;
         $taskKey      = !empty($body['task_key']) ? sanitize_text_field($body['task_key']) : '';
         $newStatus    = !empty($body['status']) ? sanitize_text_field($body['status']) : 'Completed';
@@ -2165,14 +2275,12 @@ class DashboardController {
     /**
      * REST POST API: Save custom fear text and return personalized AI recommendation
      */
-    public function saveCustomFear(\WP_REST_Request $request): \WP_REST_Response {
-        $user = wp_get_current_user();
-        $body = $request->get_json_params() ?: [];
-
-        $studentId    = !empty($body['student_id']) ? (int)$body['student_id'] : (int)$user->ID;
-        if (!$studentId) {
-            $studentId = get_current_user_id() ?: 1;
+    public function saveCustomFear(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+        $studentId = $this->authorizeRestStudent($request, true, true);
+        if (!is_int($studentId)) {
+            return $studentId;
         }
+        $body = $request->get_json_params() ?: [];
 
         $assessmentId = !empty($body['assessment_id']) ? (int)$body['assessment_id'] : 0;
         $customFear   = !empty($body['custom_fear']) ? sanitize_text_field(substr($body['custom_fear'], 0, 250)) : '';
@@ -2287,11 +2395,13 @@ class DashboardController {
     /**
      * REST POST API: Rate a Fear Intervention (1-5 stars, v6.4)
      */
-    public function rateFearIntervention(\WP_REST_Request $request): \WP_REST_Response {
-        $user = wp_get_current_user();
+    public function rateFearIntervention(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+        $studentId = $this->authorizeRestStudent($request, true, true);
+        if (!is_int($studentId)) {
+            return $studentId;
+        }
         $body = $request->get_json_params() ?: [];
 
-        $studentId    = !empty($body['student_id'])    ? (int)$body['student_id']    : (int)$user->ID;
         $assessmentId = !empty($body['assessment_id']) ? (int)$body['assessment_id'] : 0;
         $taskKey      = !empty($body['task_key'])      ? sanitize_text_field($body['task_key']) : '';
         $rating       = isset($body['rating'])         ? max(1, min(5, (int)$body['rating'])) : 3;
@@ -2402,16 +2512,14 @@ class DashboardController {
     /**
      * REST POST API: Submit Panic Trigger Detector 20-Question Assessment
      */
-    public function submitPanicDetector(\WP_REST_Request $request): \WP_REST_Response {
+    public function submitPanicDetector(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+        $studentId = $this->authorizeRestStudent($request, true, true);
+        if (!is_int($studentId)) {
+            return $studentId;
+        }
         ob_start();
         try {
-            $user = wp_get_current_user();
             $body = $request->get_json_params() ?: [];
-
-            $studentId = !empty($body['student_id']) ? (int)$body['student_id'] : (int)($user->ID ?? 0);
-            if (!$studentId) {
-                $studentId = get_current_user_id() ?: 1;
-            }
 
             global $wpdb;
             $table = self::ensurePanicDetectorTableSchema($wpdb);
@@ -2637,13 +2745,15 @@ class DashboardController {
     /**
      * REST POST API: Toggle Panic Reset Protocol step status
      */
-    public function togglePanicStep(\WP_REST_Request $request): \WP_REST_Response {
+    public function togglePanicStep(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+        $studentId = $this->authorizeRestStudent($request, true, true);
+        if (!is_int($studentId)) {
+            return $studentId;
+        }
         ob_start();
         try {
-            $user = wp_get_current_user();
             $body = $request->get_json_params() ?: [];
 
-            $studentId = !empty($body['student_id']) ? (int)$body['student_id'] : (int)($user->ID ?? 0);
             $stepNum   = !empty($body['step_num']) ? (int)$body['step_num'] : 0;
             $status    = !empty($body['status']) ? sanitize_text_field($body['status']) : 'Completed';
 
@@ -2687,13 +2797,15 @@ class DashboardController {
     /**
      * REST POST API: Save Custom Panic Note
      */
-    public function savePanicNote(\WP_REST_Request $request): \WP_REST_Response {
+    public function savePanicNote(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+        $studentId = $this->authorizeRestStudent($request, true, true);
+        if (!is_int($studentId)) {
+            return $studentId;
+        }
         ob_start();
         try {
-            $user = wp_get_current_user();
             $body = $request->get_json_params() ?: [];
 
-            $studentId = !empty($body['student_id']) ? (int)$body['student_id'] : (int)($user->ID ?? 0);
             $note      = !empty($body['note']) ? sanitize_text_field($body['note']) : '';
 
             if (!$studentId) {
@@ -4207,29 +4319,16 @@ class DashboardController {
      * REST GET API: Load active draft or specific finalized card snapshot by card_id or version.
      * Note: Historical card requests load stored snapshot directly without running recalculation.
      */
-    public function getRiseCardData(\WP_REST_Request $request): \WP_REST_Response {
+    public function getRiseCardData(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
         try {
-            $currentUserId = get_current_user_id();
-            if (!$currentUserId) {
-                return new \WP_REST_Response(['error' => 'Authentication required.'], 401);
-            }
-
-            // Student psychological privacy: Parents cannot inspect student RISE card drafts
-            if ($this->isRestrictedParent()) {
-                return new \WP_REST_Response(['error' => 'Parent access restricted: RISE Card is private to the student.'], 403);
-            }
-
-            $paramStudentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : 0;
-            $studentId = $paramStudentId > 0 ? $paramStudentId : $currentUserId;
-
-            // Cross-student access rejection (unless administrator)
-            if ($currentUserId !== $studentId && !$this->authz->hasRole('administrator')) {
-                return new \WP_REST_Response(['error' => 'Cross-student access forbidden.'], 403);
+            $studentId = $this->authorizeRestStudent($request, false, true);
+            if (!is_int($studentId)) {
+                return $studentId;
             }
 
             // Entitlement check: student must be entitled to RISE
             if (!$this->authz->hasStudentProductAccess($studentId, 'rise')) {
-                return new \WP_REST_Response(['error' => 'RISE product access required.'], 403);
+                return $this->forbiddenResponse('RISE product access required.');
             }
 
             global $wpdb;
@@ -4350,30 +4449,18 @@ class DashboardController {
     /**
      * REST POST API: Save active draft with Optimistic Concurrency Control (draft_revision).
      */
-    public function saveRiseCardDraft(\WP_REST_Request $request): \WP_REST_Response {
+    public function saveRiseCardDraft(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
         try {
-            $currentUserId = get_current_user_id();
-            if (!$currentUserId) {
-                return new \WP_REST_Response(['error' => 'Authentication required.'], 401);
-            }
-
-            // Student psychological privacy: Parents cannot write or alter student RISE card drafts
-            if ($this->isRestrictedParent()) {
-                return new \WP_REST_Response(['error' => 'Parent access restricted: RISE Card is private to the student.'], 403);
+            $studentId = $this->authorizeRestStudent($request, true, true);
+            if (!is_int($studentId)) {
+                return $studentId;
             }
 
             $body = $request->get_json_params() ?: [];
-            $paramStudentId = isset($body['student_id']) ? (int)$body['student_id'] : ($request->get_param('student_id') ? (int)$request->get_param('student_id') : 0);
-            $studentId = $paramStudentId > 0 ? $paramStudentId : $currentUserId;
-
-            // Cross-student access rejection (unless administrator)
-            if ($currentUserId !== $studentId && !$this->authz->hasRole('administrator')) {
-                return new \WP_REST_Response(['error' => 'Cross-student access forbidden.'], 403);
-            }
 
             // Entitlement check: student must be entitled to RISE
             if (!$this->authz->hasStudentProductAccess($studentId, 'rise')) {
-                return new \WP_REST_Response(['error' => 'RISE product access required.'], 403);
+                return $this->forbiddenResponse('RISE product access required.');
             }
 
             global $wpdb;
@@ -4466,33 +4553,21 @@ class DashboardController {
      * REST POST API: Finalize current draft into an IMMUTABLE CARD SNAPSHOT (v1, v2, v3...).
      * Atomically locks state and prevents race conditions or duplicate version creation.
      */
-    public function finalizeRiseCard(\WP_REST_Request $request): \WP_REST_Response {
+    public function finalizeRiseCard(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
         global $wpdb;
         $tableCard = self::ensureRiseCardTableSchema($wpdb);
 
         try {
-            $currentUserId = get_current_user_id();
-            if (!$currentUserId) {
-                return new \WP_REST_Response(['error' => 'Authentication required.'], 401);
-            }
-
-            // Student psychological privacy: Parents cannot finalize student RISE cards
-            if ($this->isRestrictedParent()) {
-                return new \WP_REST_Response(['error' => 'Parent access restricted: RISE Card is private to the student.'], 403);
+            $studentId = $this->authorizeRestStudent($request, true, true);
+            if (!is_int($studentId)) {
+                return $studentId;
             }
 
             $body = $request->get_json_params() ?: [];
-            $paramStudentId = isset($body['student_id']) ? (int)$body['student_id'] : ($request->get_param('student_id') ? (int)$request->get_param('student_id') : 0);
-            $studentId = $paramStudentId > 0 ? $paramStudentId : $currentUserId;
-
-            // Cross-student access rejection (unless administrator)
-            if ($currentUserId !== $studentId && !$this->authz->hasRole('administrator')) {
-                return new \WP_REST_Response(['error' => 'Cross-student access forbidden.'], 403);
-            }
 
             // Entitlement check: student must be entitled to RISE
             if (!$this->authz->hasStudentProductAccess($studentId, 'rise')) {
-                return new \WP_REST_Response(['error' => 'RISE product access required.'], 403);
+                return $this->forbiddenResponse('RISE product access required.');
             }
 
             // Begin atomic transaction
@@ -4632,29 +4707,16 @@ class DashboardController {
     /**
      * REST GET API: Fetch version history of finalized RISE Cards for current student.
      */
-    public function getRiseCardHistory(\WP_REST_Request $request): \WP_REST_Response {
+    public function getRiseCardHistory(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
         try {
-            $currentUserId = get_current_user_id();
-            if (!$currentUserId) {
-                return new \WP_REST_Response(['error' => 'Authentication required.'], 401);
-            }
-
-            // Student psychological privacy: Parents cannot inspect RISE card history
-            if ($this->isRestrictedParent()) {
-                return new \WP_REST_Response(['error' => 'Parent access restricted: RISE Card is private to the student.'], 403);
-            }
-
-            $paramStudentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : 0;
-            $studentId = $paramStudentId > 0 ? $paramStudentId : $currentUserId;
-
-            // Cross-student access rejection (unless administrator)
-            if ($currentUserId !== $studentId && !$this->authz->hasRole('administrator')) {
-                return new \WP_REST_Response(['error' => 'Cross-student access forbidden.'], 403);
+            $studentId = $this->authorizeRestStudent($request, false, true);
+            if (!is_int($studentId)) {
+                return $studentId;
             }
 
             // Entitlement check: student must be entitled to RISE
             if (!$this->authz->hasStudentProductAccess($studentId, 'rise')) {
-                return new \WP_REST_Response(['error' => 'RISE product access required.'], 403);
+                return $this->forbiddenResponse('RISE product access required.');
             }
 
             global $wpdb;
@@ -4721,12 +4783,15 @@ class DashboardController {
      * REST POST API: Log Stage 4 Execution activation and post-use reflection.
      * Associating reflection feedback with exact student, card_id, and card_version.
      */
-    public function logCardExecution(\WP_REST_Request $request): \WP_REST_Response {
+    public function logCardExecution(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
         try {
-            $user = wp_get_current_user();
-            $studentId = (int)($user->ID ?? 0);
-            if (!$studentId) {
-                $studentId = get_current_user_id() ?: 1;
+            $studentId = $this->authorizeRestStudent($request, true, true);
+            if (!is_int($studentId)) {
+                return $studentId;
+            }
+
+            if (isset($this->authz) && !$this->authz->hasStudentProductAccess($studentId, 'rise')) {
+                return $this->forbiddenResponse('RISE product access required.');
             }
 
             global $wpdb;
@@ -5347,7 +5412,11 @@ class DashboardController {
     /**
      * REST POST API: Analyze student disempowering belief.
      */
-    public function analyzeIdentityBelief(\WP_REST_Request $request): \WP_REST_Response {
+    public function analyzeIdentityBelief(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+        $studentId = $this->authorizeRestStudent($request, true, true);
+        if (!is_int($studentId)) {
+            return $studentId;
+        }
         $body = $request->get_json_params() ?: $request->get_body_params();
         $inputBelief = sanitize_textarea_field($body['limiting_belief'] ?? $body['belief'] ?? '');
         $selectedCat = sanitize_text_field($body['category'] ?? '');
@@ -5453,13 +5522,12 @@ class DashboardController {
     /**
      * REST POST API: Save Identity Audit to Identity Vault.
      */
-    public function saveIdentityAudit(\WP_REST_Request $request): \WP_REST_Response {
-        $body = $request->get_json_params() ?: $request->get_body_params();
-        $user = wp_get_current_user();
-        $studentId = !empty($body['student_id']) ? (int)$body['student_id'] : (int)($request->get_param('student_id') ?: ($user->ID ?? 0));
-        if (!$studentId) {
-            $studentId = get_current_user_id() ?: 1;
+    public function saveIdentityAudit(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+        $studentId = $this->authorizeRestStudent($request, true, true);
+        if (!is_int($studentId)) {
+            return $studentId;
         }
+        $body = $request->get_json_params() ?: $request->get_body_params();
 
         global $wpdb;
         $table = self::ensureIdentityAuditTableSchema($wpdb);
@@ -5549,11 +5617,10 @@ class DashboardController {
     /**
      * REST GET API: Get student Identity Audit history.
      */
-    public function getIdentityAuditHistory(\WP_REST_Request $request): \WP_REST_Response {
-        $user = wp_get_current_user();
-        $studentId = (int)($request->get_param('student_id') ?: ($user->ID ?? 0));
-        if (!$studentId) {
-            $studentId = get_current_user_id() ?: 1;
+    public function getIdentityAuditHistory(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+        $studentId = $this->authorizeRestStudent($request, false, true);
+        if (!is_int($studentId)) {
+            return $studentId;
         }
 
         global $wpdb;
@@ -5674,8 +5741,14 @@ class DashboardController {
         $table = self::ensureWinVaultTableSchema($wpdb);
 
         $studentId = (int)$studentId;
-        if (!$studentId) {
-            $studentId = get_current_user_id() ?: 1;
+        if ($studentId <= 0) {
+            $studentId = function_exists('get_current_user_id') ? (int) get_current_user_id() : 0;
+        }
+        if ($studentId <= 0) {
+            return [
+                'success' => false,
+                'error'   => 'Valid student ID is required to record a win event.'
+            ];
         }
 
         $sourceTool  = sanitize_text_field($data['source_tool'] ?? 'general');
@@ -5777,23 +5850,48 @@ class DashboardController {
         return strlen($str) > $len ? substr($str, 0, $len) . '...' : $str;
     }
 
-    public static function resolveStudentId($studentId = 0): int {
-        $sid = (int)$studentId;
-        if (!$sid) {
-            $isAdmin = current_user_can('manage_options');
-            if ($isAdmin && isset($_COOKIE['cnm_admin_switched_student_id']) && (int)$_COOKIE['cnm_admin_switched_student_id'] > 0) {
-                $sid = (int)$_COOKIE['cnm_admin_switched_student_id'];
-            } elseif (isset($_GET['student_id']) && (int)$_GET['student_id'] > 0) {
-                $sid = (int)$_GET['student_id'];
-            } elseif (isset($_POST['student_id']) && (int)$_POST['student_id'] > 0) {
-                $sid = (int)$_POST['student_id'];
+    /**
+     * Safely resolve target student ID without trusting unverified superglobals or falling back to user 1.
+     *
+     * Defaults to the currently authenticated user. Only allows targeting another student when:
+     * - The caller holds administrator capability (`manage_options`), OR
+     * - `$allowParentRead === true`, `$isPrivate === false`, HTTP method is GET, and the caller
+     *   is a verified linked parent via `cnm_parent_student_mappings`.
+     *
+     * @param int|mixed $studentId
+     * @param bool      $allowParentRead
+     * @param bool      $isPrivate
+     * @return int
+     */
+    public static function resolveStudentId($studentId = 0, bool $allowParentRead = false, bool $isPrivate = false): int {
+        $currentUserId = function_exists('get_current_user_id') ? (int) get_current_user_id() : 0;
+        if ($currentUserId <= 0) {
+            return 0;
+        }
+
+        $isAdmin = self::isStaticCallerAdmin();
+        $requestedId = (int) $studentId;
+
+        if ($requestedId <= 0 && $isAdmin && isset($_COOKIE['cnm_admin_switched_student_id']) && (int) $_COOKIE['cnm_admin_switched_student_id'] > 0) {
+            $requestedId = (int) $_COOKIE['cnm_admin_switched_student_id'];
+        }
+
+        if ($requestedId <= 0 || $requestedId === $currentUserId) {
+            return $currentUserId;
+        }
+
+        if ($isAdmin) {
+            return $requestedId;
+        }
+
+        if ($allowParentRead && !$isPrivate) {
+            $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+            if (($method === 'GET' || $method === 'HEAD') && self::isStaticParentOf($currentUserId, $requestedId)) {
+                return $requestedId;
             }
         }
-        if (!$sid) {
-            $sid = get_current_user_id() ?: 1;
-        }
-        error_log("[WIN VAULT] Current student ID: {$sid}");
-        return $sid;
+
+        return $currentUserId;
     }
 
     /**
@@ -5801,7 +5899,16 @@ class DashboardController {
      */
     public static function reconcileHistoricalWinVault($studentId = 0): array {
         global $wpdb;
-        $studentId = self::resolveStudentId($studentId);
+        $studentId = (int) $studentId;
+        if ($studentId <= 0) {
+            $studentId = self::resolveStudentId(0);
+        }
+        if ($studentId <= 0) {
+            return [
+                'success' => false,
+                'error'   => 'Valid student ID is required.'
+            ];
+        }
 
         self::ensureWinVaultTableSchema($wpdb);
 
@@ -6386,8 +6493,11 @@ class DashboardController {
     /**
      * REST GET API: Win Vault Summary.
      */
-    public function getWinVaultSummaryApi(\WP_REST_Request $request): \WP_REST_Response {
-        $studentId = self::resolveStudentId($request->get_param('student_id'));
+    public function getWinVaultSummaryApi(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+        $studentId = $this->authorizeRestStudent($request, false, false);
+        if (!is_int($studentId)) {
+            return $studentId;
+        }
 
         $summary = self::getWinVaultSummary($studentId);
         return new \WP_REST_Response([
@@ -6399,9 +6509,12 @@ class DashboardController {
     /**
      * REST GET API: Win Vault History Timeline with Paginated Payload.
      */
-    public function getWinVaultHistoryApi(\WP_REST_Request $request): \WP_REST_Response {
+    public function getWinVaultHistoryApi(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
         global $wpdb;
-        $studentId = self::resolveStudentId($request->get_param('student_id'));
+        $studentId = $this->authorizeRestStudent($request, false, false);
+        if (!is_int($studentId)) {
+            return $studentId;
+        }
         $table     = self::ensureWinVaultTableSchema($wpdb);
 
         $page   = max(1, (int)($request->get_param('page') ?: 1));
@@ -6425,8 +6538,11 @@ class DashboardController {
     /**
      * REST POST API: Reconcile historical tool activity.
      */
-    public function reconcileWinVaultApi(\WP_REST_Request $request): \WP_REST_Response {
-        $studentId = self::resolveStudentId($request->get_param('student_id'));
+    public function reconcileWinVaultApi(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+        $studentId = $this->authorizeRestStudent($request, true, false);
+        if (!is_int($studentId)) {
+            return $studentId;
+        }
 
         $res = self::reconcileHistoricalWinVault($studentId);
         return new \WP_REST_Response($res, 200);
@@ -6435,9 +6551,12 @@ class DashboardController {
     /**
      * REST POST API: Record Win Event.
      */
-    public function recordWinEventApi(\WP_REST_Request $request): \WP_REST_Response {
+    public function recordWinEventApi(\WP_REST_Request $request): \WP_REST_Response|\WP_Error {
+        $studentId = $this->authorizeRestStudent($request, true, false);
+        if (!is_int($studentId)) {
+            return $studentId;
+        }
         $body = $request->get_json_params() ?: $request->get_body_params();
-        $studentId = self::resolveStudentId($body['student_id'] ?? $request->get_param('student_id'));
 
         $res = self::recordWinEvent($studentId, $body);
         return new \WP_REST_Response($res, $res['success'] ? 200 : 400);

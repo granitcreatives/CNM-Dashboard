@@ -15,7 +15,9 @@ if (!defined('ABSPATH')) {
 $pluginMainFile = defined('CNM_DASHBOARD_DIR')
     ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
     : (dirname(__DIR__, 2) . '/cnm-dashboard.php');
-$paletteJsUrl = add_query_arg('ver', '2.5.0', plugins_url('assets/js/command-palette.js', $pluginMainFile));
+$paletteJsDisk = dirname(__DIR__, 2) . '/assets/js/command-palette.js';
+$paletteJsVer = is_file($paletteJsDisk) ? ('2.6.0.' . (string) filemtime($paletteJsDisk)) : '2.6.0';
+$paletteJsUrl = add_query_arg('ver', $paletteJsVer, plugins_url('assets/js/command-palette.js', $pluginMainFile));
 
 // Observer / read-only detection (parents and admin previews never write student state from the palette)
 $cpCurrentUserId = (int) get_current_user_id();
@@ -69,11 +71,14 @@ $cpIsNeet = (strpos($cpTargetExam, 'NEET') !== false);
             <input type="text"
                    class="cnm-palette-input"
                    id="cnmPaletteInput"
+                   role="combobox"
+                   aria-expanded="false"
+                   aria-controls="cnmPaletteResults"
+                   aria-label="Search chapters, practice sets, or study tools"
                    placeholder="Search chapters, practice sets, or study tools…"
                    autocomplete="off"
                    spellcheck="false"
-                   aria-autocomplete="list"
-                   aria-controls="cnmPaletteResults">
+                   aria-autocomplete="list">
             <kbd class="cnm-palette-kbd">ESC</kbd>
         </div>
 

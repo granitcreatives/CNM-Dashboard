@@ -330,3 +330,41 @@ html[data-cnm-theme="light"] .cnm-acc-status-badge--active {
         padding: 16px 14px;
     }
 }
+
+
+html[data-cnm-theme="light"] .cnm-acc-status-badge--expired {
+    background: #FEE2E2 !important;
+    color: #991B1B !important;
+    border-color: #FCA5A5 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-acc-status-badge--none {
+    background: #F1F5F9 !important;
+    color: #334155 !important;
+    border-color: #CBD5E1 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-acc-share-code {
+    color: #8A5200 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-acc-table th {
+    color: #475569 !important;
+    border-bottom-color: #CBD5E1 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-acc-table td {
+    color: #0F172A !important;
+    border-bottom-color: #E2E8F0 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-acc-tab {
+    color: #334155 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-acc-tab.is-active,
+html[data-cnm-theme="light"] .cnm-acc-tab[aria-selected="true"] {
+    background: #FEF3C7 !important;
+    border-color: #B45309 !important;
+    color: #8A5200 !important;
+}

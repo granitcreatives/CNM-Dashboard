@@ -1,3 +1,13 @@
+# BEGIN CNM Webroot Security Containment
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule ^wp-content/plugins/cnm-dashboard/(scratch|tests|founder_evidence)(/|$) - [F,L,NC]
+RewriteRule ^wp-content/plugins/cnm-dashboard/(test_.*\.php|.*\.(zip|sha256|diff|patch|md|txt|ps1|sqlite|sqlite3))$ - [F,L,NC]
+RewriteRule ^scratch(/|$) - [F,L,NC]
+RewriteRule ^(reset-admin-pwd|run-migrations|trigger_migration|verify-scoring|info|local-xdebuginfo|test_mail)\.php$ - [F,L,NC]
+RewriteRule \.(zip|patch|diff|sqlite|sqlite3|ps1|hbs|sha256)$ - [F,L,NC]
+</IfModule>
+# END CNM Webroot Security Containment
 
 # BEGIN WordPress
 # The directives (lines) between "BEGIN WordPress" and "END WordPress" are

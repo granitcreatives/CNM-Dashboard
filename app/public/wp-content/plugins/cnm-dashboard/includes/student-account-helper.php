@@ -264,9 +264,11 @@ if (!function_exists('cnm_get_student_account_view_data')) {
                     foreach ($rawOrders as $ord) {
                         $ordNo = (string) ($ord['order_number'] ?? $ord['id'] ?? '');
                         $progSummary = (string) ($ord['product_code'] ?? $ord['program_summary'] ?? $ord['programs_json'] ?? $ord['item_name'] ?? 'CNM Enrollment');
-                        $amount = isset($ord['amount']) ? (float)$ord['amount'] : (isset($ord['total']) ? (float)$ord['total'] : 0.0);
+                        $rawAmt = isset($ord['amount']) ? (float)$ord['amount'] : (isset($ord['total']) ? (float)$ord['total'] : 0.0);
+                        // Convert paise to rupees when stored as integer amount >= 1000
+                        $amountRupees = ($rawAmt >= 1000 && !isset($ord['total'])) ? ($rawAmt / 100) : $rawAmt;
                         $currency = (string) ($ord['currency'] ?? 'INR');
-                        $amtFormatted = ($currency === 'INR' ? '₹' : $currency . ' ') . number_format($amount, 2);
+                        $amtFormatted = ($currency === 'INR' ? '₹' : $currency . ' ') . number_format($amountRupees, 2);
                         $st = (string) ($ord['payment_status'] ?? $ord['status'] ?? 'completed');
 
                         $orders[] = [
@@ -394,6 +396,7 @@ if (!function_exists('cnm_get_student_account_view_data')) {
                 'dream_college' => $dreamCollege,
                 'target_air'    => $targetAir,
             ],
+            'trial_status'           => function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status($studentId) : [],
             'programs'               => $programs,
             'orders'                 => $orders,
             'onboarding_checklist'   => $checklist,

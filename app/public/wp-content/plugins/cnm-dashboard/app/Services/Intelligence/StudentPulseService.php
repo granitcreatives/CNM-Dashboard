@@ -172,6 +172,30 @@ class StudentPulseService {
         $heatmapSummary = $heatmapBundle['summary'] ?? [];
         $heatmapSummary['active_days_28d'] = $activeDays28d;
 
+        // Balanced 14-day XP Momentum, Subject Power OVR & League Summary (strictly read-only)
+        $xpMomentumData = ['xp_momentum_score' => 0, 'marks_reclaimed' => 0, 'pillars' => [], 'estimated_rank_lift_spots' => 0];
+        $subjectPowerCards = [];
+        $leagueSummary = ['league_tier' => 'bronze', 'league_label' => 'Bronze League', 'rank' => 0, 'weekly_xp' => 0];
+        $isNeetStream = stripos((string) ($dreamTarget['exam_stream'] ?? $dreamTarget['exam_type'] ?? 'JEE'), 'NEET') !== false;
+
+        if (class_exists(\CNM\Dashboard\Services\Gamification\UnifiedXPEngine::class)) {
+            try {
+                $xpEngine = new \CNM\Dashboard\Services\Gamification\UnifiedXPEngine($this->wpdb);
+                $xpMomentumData = $xpEngine->computeBalancedMomentum($studentId);
+                $subjectPowerCards = $xpEngine->computeSubjectPower($studentId, $isNeetStream);
+            } catch (\Throwable $e) {
+                // Keep safe defaults
+            }
+        }
+        if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)) {
+            try {
+                $lbSvc = new \CNM\Dashboard\Services\Gamification\LeaderboardService($this->wpdb);
+                $leagueSummary = $lbSvc->getStudentHeaderSummary($studentId);
+            } catch (\Throwable $e) {
+                // Keep safe defaults
+            }
+        }
+
         return [
             'student_id'                          => $studentId,
             'is_calibrating'                      => $isCalibrating,
@@ -198,6 +222,11 @@ class StudentPulseService {
             'weekly_subject_mix'                  => $subjectMix['mix'],
             'weekly_subject_total_minutes'        => $subjectMix['total_minutes'],
             'xp_boost'                            => $xpBoost,
+            'xp_momentum_score'                   => (int) ($xpMomentumData['xp_momentum_score'] ?? 0),
+            'xp_momentum_breakdown'               => $xpMomentumData,
+            'marks_reclaimed'                     => (int) ($xpMomentumData['marks_reclaimed'] ?? 0),
+            'subject_power'                       => $subjectPowerCards,
+            'league_summary'                      => $leagueSummary,
             'smart_next_move'                     => $smartNextMove,
         ];
     }
@@ -1668,10 +1697,22 @@ class StudentPulseService {
             $totalXp = max(0, (int) get_user_meta($studentId, 'cnm_total_xp', true));
         }
 
-        $currentLevel = max(1, (int) floor($totalXp / self::XP_PER_LEVEL) + 1);
-        $xpIntoLevel = $totalXp % self::XP_PER_LEVEL;
-        $xpToNext = self::XP_PER_LEVEL - $xpIntoLevel;
-        $progressPct = round(($xpIntoLevel / self::XP_PER_LEVEL) * 100, 1);
+        if (class_exists(\CNM\Dashboard\Services\Gamification\UnifiedXPEngine::class)) {
+            $lvlProfile = \CNM\Dashboard\Services\Gamification\UnifiedXPEngine::computeLevelProfile($totalXp);
+            $currentLevel = (int) $lvlProfile['level'];
+            $xpIntoLevel = (int) $lvlProfile['xp_in_level'];
+            $xpNeededForLevel = (int) $lvlProfile['xp_needed_for_level'];
+            $xpToNext = (int) $lvlProfile['xp_to_next_level'];
+            $progressPct = (float) $lvlProfile['level_progress_pct'];
+            $rankTitle = (string) $lvlProfile['rank_title'];
+        } else {
+            $currentLevel = max(1, (int) floor($totalXp / self::XP_PER_LEVEL) + 1);
+            $xpIntoLevel = $totalXp % self::XP_PER_LEVEL;
+            $xpNeededForLevel = self::XP_PER_LEVEL;
+            $xpToNext = self::XP_PER_LEVEL - $xpIntoLevel;
+            $progressPct = round(($xpIntoLevel / self::XP_PER_LEVEL) * 100, 1);
+            $rankTitle = 'Cadet';
+        }
 
         $streakDays = 0;
         $freezeTokens = 0;
@@ -1689,30 +1730,28 @@ class StudentPulseService {
             }
         }
 
-        if ($streakDays >= 7) {
-            $multiplier = 1.5;
-            $multiplierLabel = '1.5x';
-        } elseif ($streakDays >= 3) {
-            $multiplier = 1.25;
-            $multiplierLabel = '1.25x';
-        } else {
-            $multiplier = 1.0;
-            $multiplierLabel = '1.0x';
-        }
+        $multInfo = class_exists(\CNM\Dashboard\Services\Gamification\UnifiedXPEngine::class)
+            ? \CNM\Dashboard\Services\Gamification\UnifiedXPEngine::getStreakMultiplier($streakDays)
+            : ['multiplier' => ($streakDays >= 7 ? 1.5 : ($streakDays >= 3 ? 1.25 : 1.0)), 'label' => ($streakDays >= 7 ? '1.5x' : ($streakDays >= 3 ? '1.25x' : '1.0x'))];
+        $multiplier = (float) $multInfo['multiplier'];
+        $multiplierLabel = (string) $multInfo['label'];
 
         return [
-            'total_xp'           => $totalXp,
-            'current_level'      => $currentLevel,
-            'level'              => $currentLevel,
-            'xp_per_level'       => self::XP_PER_LEVEL,
-            'xp_into_level'      => $xpIntoLevel,
-            'xp_to_next_level'   => $xpToNext,
-            'level_progress_pct' => $progressPct,
-            'streak_days'        => $streakDays,
-            'freeze_tokens'      => $freezeTokens,
-            'is_frozen'          => $isFrozen,
-            'multiplier'         => $multiplier,
-            'multiplier_label'   => $multiplierLabel,
+            'total_xp'            => $totalXp,
+            'current_level'       => $currentLevel,
+            'level'               => $currentLevel,
+            'rank_title'          => $rankTitle,
+            'xp_per_level'        => $xpNeededForLevel,
+            'xp_in_level'         => $xpIntoLevel,
+            'xp_needed_for_level' => $xpNeededForLevel,
+            'xp_into_level'       => $xpIntoLevel,
+            'xp_to_next_level'    => $xpToNext,
+            'level_progress_pct'  => $progressPct,
+            'streak_days'         => $streakDays,
+            'freeze_tokens'       => $freezeTokens,
+            'is_frozen'           => $isFrozen,
+            'multiplier'          => $multiplier,
+            'multiplier_label'    => $multiplierLabel,
         ];
     }
 

@@ -1149,7 +1149,7 @@ if (bugForm) {
                 studentId: activeStudentId,
                 timestamp: new Date().toISOString()
             });
-            alert('Failed to save bug log: ' + (err.message || 'Server error'));
+            if (window.CNMUI) window.CNMUI.toast('Failed to save bug log: ' + (err.message || 'Server error'), 'error');
             if (submitBtn) submitBtn.disabled = false;
         }
     });
@@ -1184,7 +1184,7 @@ async function saveStatusChange(newStatus) {
             studentId: activeStudentId,
             timestamp: new Date().toISOString()
         });
-        alert('Failed to update status: ' + (err.message || 'Server error'));
+        if (window.CNMUI) window.CNMUI.toast('Failed to update status: ' + (err.message || 'Server error'), 'error');
     }
 }
 

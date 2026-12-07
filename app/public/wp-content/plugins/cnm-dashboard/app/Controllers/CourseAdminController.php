@@ -25,6 +25,7 @@ class CourseAdminController {
     protected ?AssetManager $assets;
     protected ?LectureProgressRepository $progressRepo;
     protected ?\CNM\Dashboard\Database\CheckpointRepository $checkpointRepo;
+    protected static bool $routesRegistered = false;
 
     public function __construct(
         CourseRepository $courseRepo,
@@ -40,6 +41,68 @@ class CourseAdminController {
         $this->assets         = $assets;
         $this->progressRepo   = $progressRepo;
         $this->checkpointRepo = $checkpointRepo ?? \CNM\Dashboard\App\Container::getInstance()->make(\CNM\Dashboard\Database\CheckpointRepository::class);
+        $this->registerRoutes();
+    }
+
+    /**
+     * Register direct chapter provisioning and Udemy-style chapter quick-content REST endpoints.
+     */
+    public function registerRoutes(): void {
+        if (self::$routesRegistered) {
+            return;
+        }
+        self::$routesRegistered = true;
+
+        $registerFn = function (): void {
+            if (!function_exists('register_rest_route')) {
+                return;
+            }
+            $namespace = 'cnm-dashboard/v1';
+
+            register_rest_route($namespace, '/courses/admin/provision-canonical-chapters', [
+                'methods'             => 'POST',
+                'callback'            => [$this, 'provisionCanonicalChapters'],
+                'permission_callback' => [$this, 'checkAdminRestPermission'],
+            ]);
+
+            register_rest_route($namespace, '/courses/admin/sections/(?P<id>\d+)/quick-content', [
+                'methods'             => 'POST',
+                'callback'            => [$this, 'saveSectionQuickContent'],
+                'permission_callback' => [$this, 'checkAdminRestPermission'],
+            ]);
+        };
+
+        if (function_exists('did_action') && did_action('rest_api_init')) {
+            $registerFn();
+        }
+        if (function_exists('add_action')) {
+            add_action('rest_api_init', $registerFn);
+        }
+    }
+
+    /**
+     * REST permission callback enforcing logged-in administrator access.
+     */
+    public function checkAdminRestPermission(WP_REST_Request $request): bool {
+        return $this->authorizeAdmin();
+    }
+
+    /**
+     * Verify optional CSRF nonce when provided on REST requests.
+     */
+    protected function verifyRestCsrfIfPresent(WP_REST_Request $request): ?WP_REST_Response {
+        $nonce = $request->get_header('x-wp-nonce')
+            ?: $request->get_header('x_wp_nonce')
+            ?: $request->get_param('_wpnonce');
+
+        if (!empty($nonce) && function_exists('wp_verify_nonce') && !wp_verify_nonce((string) $nonce, 'wp_rest')) {
+            return new WP_REST_Response([
+                'success' => false,
+                'error'   => 'invalid_nonce',
+                'message' => 'CSRF nonce verification failed.',
+            ], 403);
+        }
+        return null;
     }
 
     /**
@@ -369,34 +432,44 @@ class CourseAdminController {
         $taxonomy = $this->courseRepo->getAllAcademicTaxonomy();
         $publishedLessons = $this->courseRepo->getAllPublishedLessonsForSelect();
 
-        // Get list of students for progress inspector
-        $students = get_users([
+        // Get list of real students for progress inspector (filter disposable test fixtures)
+        $rawStudents = get_users([
             'role'    => 'student',
-            'number'  => 250,
+            'number'  => 500,
             'orderby' => 'display_name',
-            'fields'  => ['ID', 'display_name', 'user_email'],
+            'fields'  => ['ID', 'display_name', 'user_email', 'user_login'],
         ]);
+        $students = array_values(array_filter(
+            $rawStudents,
+            static fn($u): bool => !AdminController::isFixtureIdentity(
+                (int) ($u->ID ?? 0),
+                (string) ($u->user_login ?? ''),
+                (string) ($u->user_email ?? '')
+            )
+        ));
 
         $curriculumStats = [
-            'real_courses_count'       => 0,
-            'fixture_courses_count'    => 0,
-            'real_published_courses'   => 0,
-            'real_draft_courses'       => 0,
-            'real_chapters_count'      => 0,
-            'real_lessons_total'       => 0,
-            'real_lessons_published'   => 0,
-            'real_video_pending'       => 0,
-            'real_mapping_pending'     => 0,
-            'real_unsectioned_lessons' => 0,
-            'subject_counts'           => [
+            'real_courses_count'         => 0,
+            'fixture_courses_count'      => 0,
+            'real_published_courses'     => 0,
+            'real_draft_courses'         => 0,
+            'real_live_degraded_courses' => 0,
+            'real_live_degraded_lessons' => 0,
+            'real_chapters_count'        => 0,
+            'real_lessons_total'         => 0,
+            'real_lessons_published'     => 0,
+            'real_video_pending'         => 0,
+            'real_mapping_pending'       => 0,
+            'real_unsectioned_lessons'   => 0,
+            'subject_counts'             => [
                 'Physics'     => 0,
                 'Chemistry'   => 0,
                 'Mathematics' => 0,
                 'Biology'     => 0,
                 'Unmapped'    => 0,
             ],
-            'program_real_counts'      => [],
-            'program_all_counts'       => [],
+            'program_real_counts'        => [],
+            'program_all_counts'         => [],
         ];
 
         foreach ($allCourses as $c) {
@@ -426,6 +499,10 @@ class CourseAdminController {
             } else {
                 $curriculumStats['real_draft_courses']++;
             }
+            if (!empty($c['is_live_degraded'])) {
+                $curriculumStats['real_live_degraded_courses']++;
+            }
+            $curriculumStats['real_live_degraded_lessons'] += (int) ($c['published_degraded_lessons_count'] ?? 0);
 
             $curriculumStats['real_chapters_count'] += count($c['sections'] ?? []);
             $curriculumStats['real_unsectioned_lessons'] += count($c['unsectioned_lessons'] ?? []);
@@ -1450,6 +1527,521 @@ class CourseAdminController {
             ], 200);
         } catch (\Throwable $e) {
             return new WP_REST_Response(['error' => 'validation_error', 'message' => $e->getMessage()], 400);
+        }
+    }
+
+    /**
+     * POST /wp-json/cnm-dashboard/v1/courses/admin/provision-canonical-chapters
+     * Idempotently ensures the 4 canonical subject courses and all 116 canonical IIT-JEE & NEET
+     * chapters exist as sequenced sections with ready-to-upload primary lesson slots.
+     */
+    public function provisionCanonicalChapters(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->authorizeAdmin()) {
+            return new WP_REST_Response(['error' => 'Forbidden: Administrator privileges required.'], 403);
+        }
+        $csrfErr = $this->verifyRestCsrfIfPresent($request);
+        if ($csrfErr !== null) {
+            return $csrfErr;
+        }
+
+        try {
+            $result = \CNM\Dashboard\Services\CanonicalCourseCurriculumProvisioner::ensureProvisioned(null, $this->courseRepo);
+            $allCourses = $this->courseRepo->getAllCoursesForAdmin();
+            $realCoursesCount = 0;
+            $realChaptersCount = 0;
+            $realLessonsCount = 0;
+            foreach ($allCourses as $c) {
+                if (!empty($c['is_fixture_like'])) {
+                    continue;
+                }
+                $realCoursesCount++;
+                $realChaptersCount += count($c['sections'] ?? []);
+                $realLessonsCount += (int) ($c['total_lessons'] ?? 0);
+            }
+
+            $result['course_stats'] = [
+                'real_courses_count'  => $realCoursesCount,
+                'real_chapters_count' => $realChaptersCount,
+                'real_lessons_total'  => $realLessonsCount,
+            ];
+
+            return new WP_REST_Response($result, 200);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response([
+                'success' => false,
+                'error'   => 'provision_failed',
+                'message' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * POST /wp-json/cnm-dashboard/v1/courses/admin/sections/(?P<id>\d+)/quick-content
+     * Accepts a Udemy-style chapter content payload for section `id`, auto-resolving or creating
+     * the primary chapter lesson slot and saving video, captions, PDF, handbook summary,
+     * formula card, MCQ checkpoint question, practice exercise, sequencing, and bookmark/doubt options.
+     */
+    public function saveSectionQuickContent(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->authorizeAdmin()) {
+            return new WP_REST_Response(['error' => 'Forbidden: Administrator privileges required.'], 403);
+        }
+        $csrfErr = $this->verifyRestCsrfIfPresent($request);
+        if ($csrfErr !== null) {
+            return $csrfErr;
+        }
+
+        $params = $this->extractParams($request);
+        $sectionId = (int) ($params['id'] ?? $params['section_id'] ?? $request->get_param('id'));
+        if ($sectionId <= 0) {
+            $route = (string) $request->get_route();
+            if (preg_match('#/sections/(\d+)/quick-content#', $route, $m)) {
+                $sectionId = (int) $m[1];
+            }
+        }
+
+        if ($sectionId <= 0) {
+            return new WP_REST_Response(['error' => 'Invalid section ID.'], 400);
+        }
+
+        $section = $this->courseRepo->getSectionById($sectionId);
+        if (!$section) {
+            return new WP_REST_Response(['error' => 'Chapter section not found.'], 404);
+        }
+
+        $courseId = (int) $section->course_id;
+        $course = $this->courseRepo->getCourseById($courseId);
+        if (!$course) {
+            return new WP_REST_Response(['error' => 'Parent course not found.'], 404);
+        }
+
+        try {
+            global $wpdb;
+            $tLessons = $wpdb->prefix . 'cnm_course_lessons';
+            $now = current_time('mysql');
+
+            $secMeta = $this->courseRepo->getSectionMeta($sectionId);
+            $courseMeta = $this->courseRepo->getCourseMeta($courseId);
+
+            // 1. Update section sort_order and bookmark/doubt preferences
+            $sortOrder = isset($params['sort_order']) ? max(1, (int) $params['sort_order']) : max(1, (int) $section->sort_order);
+            if ($sortOrder !== (int) $section->sort_order) {
+                $this->courseRepo->updateSection($sectionId, ['sort_order' => $sortOrder]);
+            }
+
+            $allowBookmarks = array_key_exists('allow_bookmarks', $params)
+                ? (bool) $params['allow_bookmarks']
+                : (bool) ($secMeta['allow_bookmarks'] ?? true);
+            $allowDoubts = array_key_exists('allow_doubts', $params)
+                ? (bool) $params['allow_doubts']
+                : (bool) ($secMeta['allow_doubts'] ?? true);
+
+            $secMeta['allow_bookmarks'] = $allowBookmarks;
+            $secMeta['allow_doubts']    = $allowDoubts;
+
+            // 2. Auto-resolve or create the primary lesson slot for this chapter section
+            $requestedLessonId = !empty($params['lesson_id']) ? (int) $params['lesson_id'] : 0;
+            $primaryLessonRow = null;
+            if ($requestedLessonId > 0) {
+                $candidate = $this->courseRepo->getLessonById($requestedLessonId);
+                if ($candidate && (int) $candidate->section_id === $sectionId) {
+                    $primaryLessonRow = $candidate;
+                }
+            }
+            if (!$primaryLessonRow) {
+                $secLessons = $wpdb->get_results($wpdb->prepare(
+                    "SELECT * FROM {$tLessons} WHERE section_id = %d ORDER BY sort_order ASC, id ASC",
+                    $sectionId
+                ));
+                if (!empty($secLessons)) {
+                    $primaryLessonRow = $secLessons[0];
+                }
+            }
+
+            $targetStatus = (isset($params['status']) && in_array($params['status'], ['published', 'draft'], true))
+                ? (string) $params['status']
+                : ($primaryLessonRow ? (string) $primaryLessonRow->status : 'published');
+
+            $videoRef = array_key_exists('video_reference', $params)
+                ? sanitize_text_field(trim((string) $params['video_reference']))
+                : ($primaryLessonRow ? (string) $primaryLessonRow->media_reference : 'sample_lecture.mp4');
+            if ($videoRef === '' && $targetStatus === 'published') {
+                $videoRef = ($primaryLessonRow && trim((string) $primaryLessonRow->media_reference) !== '')
+                    ? (string) $primaryLessonRow->media_reference
+                    : 'sample_lecture.mp4';
+            }
+
+            $durationSeconds = isset($params['duration_seconds']) && (int) $params['duration_seconds'] > 0
+                ? (int) $params['duration_seconds']
+                : ($primaryLessonRow && (int) $primaryLessonRow->duration_seconds > 0 ? (int) $primaryLessonRow->duration_seconds : 900);
+
+            if (!$primaryLessonRow) {
+                $cleanTitle = \CNM\Dashboard\Services\CanonicalCourseCurriculumProvisioner::cleanChapterTitle((string) $section->title);
+                $baseSlug = sanitize_title($cleanTitle) ?: ('chapter-' . $sectionId);
+                $slugCandidate = sprintf('ch-%02d-%s-%d', $sortOrder, $baseSlug, $sectionId);
+
+                $wpdb->insert($tLessons, [
+                    'course_id'                => $courseId,
+                    'section_id'               => $sectionId,
+                    'slug'                     => $slugCandidate,
+                    'title'                    => $cleanTitle,
+                    'description'              => !empty($params['handbook_summary'])
+                        ? wp_kses_post((string) $params['handbook_summary'])
+                        : sprintf('Core concept lecture and study materials for %s.', $cleanTitle),
+                    'media_provider'           => 'local_fixture',
+                    'media_reference'          => $videoRef !== '' ? $videoRef : 'sample_lecture.mp4',
+                    'duration_seconds'         => $durationSeconds,
+                    'sort_order'               => 1,
+                    'status'                   => $targetStatus,
+                    'completion_threshold_pct' => 85,
+                    'created_at'               => $now,
+                    'updated_at'               => $now,
+                ], ['%d', '%d', '%s', '%s', '%s', '%s', '%s', '%d', '%d', '%s', '%d', '%s', '%s']);
+                $lessonId = (int) $wpdb->insert_id;
+            } else {
+                $lessonId = (int) $primaryLessonRow->id;
+                $updateLessonCols = [
+                    'duration_seconds' => $durationSeconds,
+                    'status'           => $targetStatus,
+                    'updated_at'       => $now,
+                ];
+                $updateLessonFmts = ['%d', '%s', '%s'];
+                if ($videoRef !== '') {
+                    $updateLessonCols['media_reference'] = $videoRef;
+                    $updateLessonFmts[] = '%s';
+                }
+                if (!empty($params['handbook_summary'])) {
+                    $updateLessonCols['description'] = wp_kses_post((string) $params['handbook_summary']);
+                    $updateLessonFmts[] = '%s';
+                }
+                $wpdb->update($tLessons, $updateLessonCols, ['id' => $lessonId], $updateLessonFmts, ['%d']);
+            }
+
+            // 3. Enrich Lesson Metadata (Taxonomy, Captions, PDF, Handbook, Formula Card, Exercises, Bookmarks/Doubts)
+            $lesMeta = $this->courseRepo->getLessonMeta($lessonId);
+            if (!empty($secMeta['subject_id']) && empty($lesMeta['subject_id'])) {
+                $lesMeta['subject_id'] = (int) $secMeta['subject_id'];
+            } elseif (!empty($courseMeta['subject_id']) && empty($lesMeta['subject_id'])) {
+                $lesMeta['subject_id'] = (int) $courseMeta['subject_id'];
+            }
+            if (!empty($secMeta['topic_id']) && empty($lesMeta['topic_id'])) {
+                $lesMeta['topic_id'] = (int) $secMeta['topic_id'];
+            }
+            if (!empty($secMeta['sub_topic_id']) && empty($lesMeta['sub_topic_id'])) {
+                $lesMeta['sub_topic_id'] = (int) $secMeta['sub_topic_id'];
+            }
+
+            $lesMeta['allow_bookmarks'] = $allowBookmarks;
+            $lesMeta['allow_doubts']    = $allowDoubts;
+
+            if ($videoRef !== '') {
+                $lesMeta['video_url']      = $videoRef;
+                $lesMeta['video_filename'] = basename($videoRef);
+                $secMeta['video_reference']= $videoRef;
+            }
+
+            if (array_key_exists('captions_url', $params)) {
+                $capUrl = sanitize_text_field(trim((string) $params['captions_url']));
+                if ($capUrl !== '') {
+                    $lesMeta['captions_url']           = $capUrl;
+                    $lesMeta['captions_filename']      = basename($capUrl);
+                    $lesMeta['captions_original_name'] = basename($capUrl);
+                    $lesMeta['captions_label']         = 'English';
+                    $lesMeta['captions_srclang']       = 'en';
+                    $secMeta['captions_url']           = $capUrl;
+                }
+            }
+
+            $pdfUrl = array_key_exists('pdf_url', $params) ? sanitize_text_field(trim((string) $params['pdf_url'])) : '';
+            $pdfTitle = array_key_exists('pdf_title', $params) ? sanitize_text_field(trim((string) $params['pdf_title'])) : '';
+            if ($pdfUrl !== '') {
+                $lesMeta['pdf_url']                = $pdfUrl;
+                $lesMeta['resource_filename']      = basename($pdfUrl);
+                $lesMeta['resource_original_name'] = basename($pdfUrl);
+                $lesMeta['resource_title']         = $pdfTitle !== '' ? $pdfTitle : ($section->title . ' Study Notes');
+                $lesMeta['resource_mime']          = 'application/pdf';
+                $secMeta['pdf_url']                = $pdfUrl;
+                $secMeta['pdf_title']              = $lesMeta['resource_title'];
+            } elseif ($pdfTitle !== '') {
+                $lesMeta['resource_title'] = $pdfTitle;
+                $secMeta['pdf_title']      = $pdfTitle;
+            }
+
+            $handbookSummary = array_key_exists('handbook_summary', $params)
+                ? sanitize_textarea_field(trim((string) $params['handbook_summary']))
+                : '';
+            if ($handbookSummary !== '') {
+                $secMeta['handbook_summary'] = $handbookSummary;
+                $existingHb = isset($lesMeta['handbook']) && is_array($lesMeta['handbook']) ? $lesMeta['handbook'] : [];
+                $hbSections = !empty($existingHb['sections']) && is_array($existingHb['sections']) ? $existingHb['sections'] : [];
+                if (empty($hbSections)) {
+                    $hbSections = [
+                        [
+                            'id'           => 'sec-1',
+                            'heading'      => $section->title . ' — Core Concept Summary',
+                            'title'        => $section->title . ' — Core Concept Summary',
+                            'body'         => '<p>' . esc_html($handbookSummary) . '</p>',
+                            'content'      => '<p>' . esc_html($handbookSummary) . '</p>',
+                            'key_takeaway' => $handbookSummary,
+                            'formula_note' => sanitize_text_field((string) ($params['formula_expression'] ?? '')),
+                        ],
+                    ];
+                } else {
+                    $hbSections[0]['key_takeaway'] = $handbookSummary;
+                    $hbSections[0]['body']         = '<p>' . esc_html($handbookSummary) . '</p>';
+                    $hbSections[0]['content']      = '<p>' . esc_html($handbookSummary) . '</p>';
+                }
+                $lesMeta['handbook'] = [
+                    'title'      => $pdfTitle !== '' ? $pdfTitle : ($section->title . ' — Concept Handbook'),
+                    'subtitle'   => $handbookSummary,
+                    'summary'    => $handbookSummary,
+                    'sections'   => $hbSections,
+                    'updated_at' => $now,
+                ];
+            }
+
+            $formulaExpr = array_key_exists('formula_expression', $params)
+                ? sanitize_text_field(trim((string) $params['formula_expression']))
+                : '';
+            $formulaCond = array_key_exists('formula_conditions', $params)
+                ? sanitize_textarea_field(trim((string) $params['formula_conditions']))
+                : '';
+            if ($formulaExpr !== '') {
+                $resolvedCond = $formulaCond !== '' ? $formulaCond : 'Valid under standard SI frame and equilibrium boundary conditions.';
+                $secMeta['formula_expression'] = $formulaExpr;
+                $secMeta['formula_conditions'] = $resolvedCond;
+                $formulaEntry = [
+                    'id'         => 'formula_1',
+                    'label'      => $section->title . ' Key Relation',
+                    'name'       => $section->title . ' Key Relation',
+                    'expression' => $formulaExpr,
+                    'units'      => 'SI Units',
+                    'conditions' => $resolvedCond,
+                    'symbols'    => [],
+                ];
+                $lesMeta['formula_cards'] = [$formulaEntry];
+                $lesMeta['formula_chart'] = [
+                    'title'      => $section->title . ' — Formula Chart',
+                    'summary'    => $resolvedCond,
+                    'overview'   => $resolvedCond,
+                    'formulas'   => [$formulaEntry],
+                    'entries'    => [$formulaEntry],
+                    'updated_at' => $now,
+                ];
+            }
+
+            // 4. Practice Exercise persistence (`chapter_exercises` array in lesson meta & section meta)
+            $exTitle  = array_key_exists('exercise_title', $params) ? sanitize_text_field(trim((string) $params['exercise_title'])) : '';
+            $exPrompt = array_key_exists('exercise_prompt', $params) ? sanitize_textarea_field(trim((string) $params['exercise_prompt'])) : '';
+            $exSol    = array_key_exists('exercise_solution', $params) ? sanitize_textarea_field(trim((string) $params['exercise_solution'])) : '';
+            $existingExercises = isset($lesMeta['chapter_exercises']) && is_array($lesMeta['chapter_exercises'])
+                ? $lesMeta['chapter_exercises']
+                : [];
+            if ($exTitle !== '' || $exPrompt !== '') {
+                $newExercise = [
+                    'id'                => 'ex_' . ($lessonId) . '_' . (count($existingExercises) + 1),
+                    'title'             => $exTitle !== '' ? $exTitle : ($section->title . ' Practice Drill'),
+                    'prompt'            => $exPrompt !== '' ? $exPrompt : ('Solve the core application problem for ' . $section->title . '.'),
+                    'problem_statement' => $exPrompt !== '' ? $exPrompt : ('Solve the core application problem for ' . $section->title . '.'),
+                    'solution'          => $exSol,
+                    'hint'              => $exSol,
+                    'updated_at'        => $now,
+                ];
+                // Replace first if matching title or empty list, otherwise append
+                $replaced = false;
+                foreach ($existingExercises as $eIdx => $exItem) {
+                    if (strcasecmp((string) ($exItem['title'] ?? ''), $newExercise['title']) === 0) {
+                        $existingExercises[$eIdx] = $newExercise;
+                        $replaced = true;
+                        break;
+                    }
+                }
+                if (!$replaced) {
+                    $existingExercises[] = $newExercise;
+                }
+                $lesMeta['chapter_exercises'] = array_values($existingExercises);
+                $secMeta['chapter_exercises'] = $lesMeta['chapter_exercises'];
+            }
+
+            // 5. Save/append MCQ Question to the chapter lesson's checkpoint (`wp_cnm_checkpoints` / `wp_cnm_checkpoint_questions`)
+            $checkpointData = $this->checkpointRepo->getCheckpointByLesson($lessonId, false);
+            if (!empty($params['mcq_question']) && is_array($params['mcq_question'])) {
+                $mcq = $params['mcq_question'];
+                $qText = sanitize_textarea_field(trim((string) ($mcq['question_text'] ?? '')));
+                if ($qText !== '') {
+                    $rawChoices = is_array($mcq['choices'] ?? null) ? $mcq['choices'] : [];
+                    $normChoices = [];
+                    if (isset($rawChoices['A']) || isset($rawChoices['B'])) {
+                        foreach (['A', 'B', 'C', 'D'] as $letter) {
+                            $cText = sanitize_text_field(trim((string) ($rawChoices[$letter] ?? ('Option ' . $letter))));
+                            $normChoices[] = ['id' => $letter, 'text' => $cText !== '' ? $cText : ('Option ' . $letter)];
+                        }
+                    } else {
+                        $letters = ['A', 'B', 'C', 'D'];
+                        foreach ($letters as $idx => $letter) {
+                            $item = $rawChoices[$idx] ?? [];
+                            $cid = is_array($item) && !empty($item['id']) ? sanitize_text_field((string) $item['id']) : $letter;
+                            $ctxt = is_array($item) ? sanitize_text_field(trim((string) ($item['text'] ?? ''))) : sanitize_text_field(trim((string) $item));
+                            $normChoices[] = ['id' => $cid, 'text' => $ctxt !== '' ? $ctxt : ('Option ' . $cid)];
+                        }
+                    }
+
+                    $correctChoice = strtoupper(sanitize_text_field(trim((string) ($mcq['correct_choice'] ?? $mcq['correct_choice_id'] ?? 'A'))));
+                    if (!in_array($correctChoice, array_column($normChoices, 'id'), true)) {
+                        $correctChoice = $normChoices[0]['id'] ?? 'A';
+                    }
+                    $explanation = sanitize_textarea_field(trim((string) ($mcq['explanation'] ?? 'Verified chapter solution.')));
+                    if ($explanation === '') {
+                        $explanation = 'Verified chapter solution.';
+                    }
+
+                    $existingQuestions = ($checkpointData && !empty($checkpointData['questions']) && is_array($checkpointData['questions']))
+                        ? $checkpointData['questions']
+                        : [];
+
+                    $newQuestionEntry = [
+                        'question_text'     => $qText,
+                        'choices'           => $normChoices,
+                        'correct_choice_id' => $correctChoice,
+                        'explanation'       => $explanation,
+                        'sort_order'        => count($existingQuestions) + 1,
+                        'subject_id'        => !empty($lesMeta['subject_id']) ? (int) $lesMeta['subject_id'] : null,
+                        'topic_id'          => !empty($lesMeta['topic_id']) ? (int) $lesMeta['topic_id'] : null,
+                        'sub_topic_id'      => !empty($lesMeta['sub_topic_id']) ? (int) $lesMeta['sub_topic_id'] : null,
+                    ];
+
+                    $updatedQuestions = [];
+                    $matchedExistingQ = false;
+                    foreach ($existingQuestions as $eq) {
+                        if (strcasecmp(trim((string) ($eq['question_text'] ?? '')), $qText) === 0) {
+                            $newQuestionEntry['id'] = (int) $eq['id'];
+                            $newQuestionEntry['sort_order'] = (int) ($eq['sort_order'] ?? 1);
+                            $updatedQuestions[] = $newQuestionEntry;
+                            $matchedExistingQ = true;
+                        } else {
+                            $updatedQuestions[] = [
+                                'id'                => (int) $eq['id'],
+                                'question_text'     => (string) $eq['question_text'],
+                                'choices'           => $eq['choices'],
+                                'correct_choice_id' => (string) $eq['correct_choice_id'],
+                                'explanation'       => (string) $eq['explanation'],
+                                'sort_order'        => (int) ($eq['sort_order'] ?? 1),
+                                'subject_id'        => $eq['subject_id'] ?? null,
+                                'topic_id'          => $eq['topic_id'] ?? null,
+                                'sub_topic_id'      => $eq['sub_topic_id'] ?? null,
+                            ];
+                        }
+                    }
+                    if (!$matchedExistingQ) {
+                        $updatedQuestions[] = $newQuestionEntry;
+                    }
+
+                    $checkpointData = $this->checkpointRepo->createOrUpdateCheckpoint($lessonId, [
+                        'title'              => 'Checkpoint: ' . $section->title,
+                        'passing_percentage' => 70.0,
+                        'status'             => 'published',
+                        'section_id'         => $sectionId,
+                        'questions'          => $updatedQuestions,
+                    ], get_current_user_id() ?: 1);
+
+                    if (!empty($checkpointData['id']) && ($checkpointData['status'] ?? '') !== 'published') {
+                        $checkpointData = $this->checkpointRepo->publishCheckpoint((int) $checkpointData['id']);
+                    }
+                }
+            }
+
+            $qCount = ($checkpointData && !empty($checkpointData['questions']) && is_array($checkpointData['questions']))
+                ? count($checkpointData['questions'])
+                : 0;
+            $lesMeta['checkpoint_questions_count'] = $qCount;
+
+            $this->courseRepo->saveLessonMeta($lessonId, $lesMeta);
+            $this->courseRepo->saveSectionMeta($sectionId, $secMeta);
+
+            // 6. Build enriched response with updated section, primary lesson, supplements, checkpoint questions, exercises, and course summary
+            $updatedTree = $this->courseRepo->getCourseTreeForAdmin($courseId);
+            $updatedSection = null;
+            $updatedLesson = null;
+            if ($updatedTree && !empty($updatedTree['sections'])) {
+                foreach ($updatedTree['sections'] as $tSec) {
+                    if ((int) ($tSec['id'] ?? 0) === $sectionId) {
+                        $updatedSection = $tSec;
+                        foreach ($tSec['lessons'] ?? [] as $tLes) {
+                            if ((int) ($tLes['id'] ?? 0) === $lessonId) {
+                                $updatedLesson = $tLes;
+                                break;
+                            }
+                        }
+                        if (!$updatedLesson && !empty($tSec['lessons'])) {
+                            $updatedLesson = $tSec['lessons'][0];
+                        }
+                        break;
+                    }
+                }
+            }
+
+            $pdfNotesCount = 0;
+            if (!empty($lesMeta['resource_filename']) || !empty($lesMeta['pdf_url'])) {
+                $pdfNotesCount++;
+            }
+            if (!empty($lesMeta['handbook']['sections']) && is_array($lesMeta['handbook']['sections'])) {
+                $pdfNotesCount += count($lesMeta['handbook']['sections']);
+            }
+            if (!empty($lesMeta['formula_chart']['entries']) && is_array($lesMeta['formula_chart']['entries'])) {
+                $pdfNotesCount += count($lesMeta['formula_chart']['entries']);
+            }
+
+            $exercisesList = $lesMeta['chapter_exercises'] ?? [];
+            $inventory = [
+                'seq_num'           => $sortOrder,
+                'seq_label'         => sprintf('Ch %02d', $sortOrder),
+                'primary_lesson_id' => $lessonId,
+                'has_video'         => $videoRef !== '',
+                'video_reference'   => $videoRef,
+                'pdf_notes_count'   => $pdfNotesCount,
+                'mcq_count'         => $qCount,
+                'exercise_count'    => is_array($exercisesList) ? count($exercisesList) : 0,
+                'allow_bookmarks'   => $allowBookmarks,
+                'allow_doubts'      => $allowDoubts,
+            ];
+
+            if (is_array($updatedSection)) {
+                $updatedSection['primary_lesson_id'] = $lessonId;
+                $updatedSection['chapter_inventory'] = $inventory;
+            }
+
+            return new WP_REST_Response([
+                'success'              => true,
+                'status'               => 'ok',
+                'message'              => sprintf('Chapter "%s" content saved and updated.', (string) $section->title),
+                'course_id'            => $courseId,
+                'section_id'           => $sectionId,
+                'lesson_id'            => $lessonId,
+                'section'              => $updatedSection,
+                'lesson'               => $updatedLesson,
+                'inventory'            => $inventory,
+                'supplements'          => [
+                    'handbook'      => $lesMeta['handbook'] ?? null,
+                    'formula_chart' => $lesMeta['formula_chart'] ?? null,
+                    'pdf_url'       => $lesMeta['pdf_url'] ?? ($lesMeta['resource_filename'] ?? null),
+                    'pdf_title'     => $lesMeta['resource_title'] ?? null,
+                    'captions_url'  => $lesMeta['captions_url'] ?? ($lesMeta['captions_filename'] ?? null),
+                ],
+                'checkpoint'           => $checkpointData,
+                'checkpoint_questions' => $checkpointData['questions'] ?? [],
+                'exercises'            => $exercisesList,
+                'course_summary'       => [
+                    'id'              => $courseId,
+                    'title'           => (string) $course->title,
+                    'status'          => (string) $course->status,
+                    'total_sections'  => count($updatedTree['sections'] ?? []),
+                ],
+            ], 200);
+        } catch (\Throwable $e) {
+            return new WP_REST_Response([
+                'success' => false,
+                'error'   => 'quick_content_save_failed',
+                'message' => $e->getMessage(),
+            ], 500);
         }
     }
 }

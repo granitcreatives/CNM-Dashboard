@@ -65,7 +65,7 @@ class RewireWorkspaceService
      * @return void
      * @throws RuntimeException
      */
-    public function assertAccess(int $currentUserId, int $targetStudentId, string $actionType = 'read'): void
+    public function assertAccess(int $currentUserId, int $targetStudentId, string $actionType = 'read', string $subtoolKey = 'rewire_mvd'): void
     {
         if ($currentUserId <= 0 || $targetStudentId <= 0) {
             throw new RuntimeException('Unauthorized access.', 401);
@@ -115,9 +115,18 @@ class RewireWorkspaceService
             throw new RuntimeException('Forbidden: Cross-student access is denied.', 403);
         }
 
-        // Student self-access: check entitlement
+        // Student self-access: check entitlement or trial access
         if (!$this->hasEntitlement($targetStudentId)) {
-            throw new RuntimeException('Forbidden: Student does not have an active REWIRE entitlement.', 403);
+            $subtoolAccess = function_exists('cnm_evaluate_subtool_access')
+                ? cnm_evaluate_subtool_access($targetStudentId, 'rewire', $subtoolKey, ($actionType === 'write'))
+                : ['allowed' => false];
+            if (empty($subtoolAccess['allowed'])) {
+                $errCode = $subtoolAccess['error_code'] ?? 'rewire_entitlement_required';
+                $errMsg = ($errCode === 'trial_expired_upgrade_required')
+                    ? 'Your 7-day free trial has expired. Upgrade to CNM Pro to make changes.'
+                    : 'Forbidden: Student does not have an active REWIRE entitlement.';
+                throw new RuntimeException($errMsg, 403);
+            }
         }
     }
 
@@ -179,7 +188,7 @@ class RewireWorkspaceService
      */
     public function getWorkspacePayload(int $currentUserId, int $targetStudentId): array
     {
-        $this->assertAccess($currentUserId, $targetStudentId, 'read');
+        $this->assertAccess($currentUserId, $targetStudentId, 'read', 'rewire_mvd');
 
         $state = $this->repository->getWorkspaceState($targetStudentId);
         $prompts = $this->getCurriculumPrompts();
@@ -191,6 +200,14 @@ class RewireWorkspaceService
             'curriculum_prompts' => $prompts,
             'privacy_notice' => 'Strictly private to student. Not shared with parents or mentors without explicit student action.',
         ];
+
+        if (!$this->hasEntitlement($targetStudentId)) {
+            $subAccess = function_exists('cnm_evaluate_subtool_access') ? cnm_evaluate_subtool_access($targetStudentId, 'rewire', 'rewire_mvd', false) : [];
+            if (!empty($subAccess['is_read_only'])) {
+                $payload['is_trial_expired_readonly'] = true;
+                $payload['read_only'] = true;
+            }
+        }
 
         return $this->redactPrivatePayload($payload, $currentUserId, $targetStudentId);
     }
@@ -206,7 +223,8 @@ class RewireWorkspaceService
      */
     public function saveWorkspace(int $currentUserId, int $targetStudentId, array $data, array $options = []): array
     {
-        $this->assertAccess($currentUserId, $targetStudentId, 'write');
+        $hasProIdentity = isset($data['inner_script']) || isset($data['self_definition']);
+        $this->assertAccess($currentUserId, $targetStudentId, 'write', $hasProIdentity ? 'rewire_pro_identity' : 'rewire_mvd');
 
         $cleanData = [];
 
@@ -301,7 +319,7 @@ class RewireWorkspaceService
      */
     public function saveInnerScript(int $currentUserId, int $targetStudentId, array $scriptData, array $options = []): array
     {
-        $this->assertAccess($currentUserId, $targetStudentId, 'write');
+        $this->assertAccess($currentUserId, $targetStudentId, 'write', 'rewire_pro_identity');
 
         $sanitized = [
             'language' => in_array($scriptData['language'] ?? 'en', ['en', 'hinglish'], true) ? $scriptData['language'] : 'en',
@@ -326,7 +344,7 @@ class RewireWorkspaceService
      */
     public function saveSelfDefinition(int $currentUserId, int $targetStudentId, array $data, array $options = []): array
     {
-        $this->assertAccess($currentUserId, $targetStudentId, 'write');
+        $this->assertAccess($currentUserId, $targetStudentId, 'write', 'rewire_pro_identity');
 
         $sanitized = [
             'old_script' => sanitize_text_field((string)($data['old_script'] ?? '')),
@@ -363,7 +381,7 @@ class RewireWorkspaceService
      */
     public function updateMvd(int $currentUserId, int $targetStudentId, array $mvdData, array $options = []): array
     {
-        $this->assertAccess($currentUserId, $targetStudentId, 'write');
+        $this->assertAccess($currentUserId, $targetStudentId, 'write', 'rewire_mvd');
 
         $clean = [];
         if (isset($mvdData['is_active_today'])) {
@@ -404,7 +422,7 @@ class RewireWorkspaceService
      */
     public function addCriticLog(int $currentUserId, int $targetStudentId, array $entry, array $options = []): array
     {
-        $this->assertAccess($currentUserId, $targetStudentId, 'write');
+        $this->assertAccess($currentUserId, $targetStudentId, 'write', 'rewire_logs');
 
         $phrase = trim((string)($entry['phrase'] ?? ''));
         if (empty($phrase)) {
@@ -419,7 +437,22 @@ class RewireWorkspaceService
             'reframe' => sanitize_textarea_field((string)($entry['reframe'] ?? '')),
         ];
 
-        return $this->repository->addCriticLog($targetStudentId, $clean, $options);
+        $result = $this->repository->addCriticLog($targetStudentId, $clean, $options);
+        if (class_exists(\CNM\Dashboard\Services\Gamification\UnifiedXPEngine::class)) {
+            try {
+                $entryId = (string) ($result['entry']['id'] ?? ($result['id'] ?? md5($phrase . current_time('Y-m-d'))));
+                $xpEvt = (new \CNM\Dashboard\Services\Gamification\UnifiedXPEngine())->recordAction(
+                    $targetStudentId,
+                    'win_or_reframe',
+                    'critic_' . $entryId,
+                    ['text' => trim($phrase . ' ' . $clean['reframe'])]
+                );
+                $result['xp_event'] = $xpEvt;
+            } catch (\Throwable $e) {
+                // Non-fatal to primary REWIRE save
+            }
+        }
+        return $result;
     }
 
     /**
@@ -433,7 +466,7 @@ class RewireWorkspaceService
      */
     public function addLearningLedgerEntry(int $currentUserId, int $targetStudentId, array $entry, array $options = []): array
     {
-        $this->assertAccess($currentUserId, $targetStudentId, 'write');
+        $this->assertAccess($currentUserId, $targetStudentId, 'write', 'rewire_logs');
 
         $subject = trim((string)($entry['subject'] ?? ''));
         $topic = trim((string)($entry['topic'] ?? ''));
@@ -455,7 +488,22 @@ class RewireWorkspaceService
             'status' => in_array($entry['status'] ?? '', ['pending_review', 'reviewed'], true) ? $entry['status'] : 'pending_review',
         ];
 
-        return $this->repository->addLearningLedgerEntry($targetStudentId, $clean, $options);
+        $result = $this->repository->addLearningLedgerEntry($targetStudentId, $clean, $options);
+        if (class_exists(\CNM\Dashboard\Services\Gamification\UnifiedXPEngine::class)) {
+            try {
+                $entryId = (string) ($result['entry']['id'] ?? ($result['id'] ?? md5($clean['topic'] . $clean['root_cause'] . current_time('Y-m-d'))));
+                $xpEvt = (new \CNM\Dashboard\Services\Gamification\UnifiedXPEngine())->recordAction(
+                    $targetStudentId,
+                    'bug_opened',
+                    'bug_open_' . $entryId,
+                    ['notes' => trim($clean['topic'] . ' ' . $clean['root_cause'] . ' ' . $clean['corrective_action'])]
+                );
+                $result['xp_event'] = $xpEvt;
+            } catch (\Throwable $e) {
+                // Non-fatal
+            }
+        }
+        return $result;
     }
 
     /**
@@ -470,13 +518,44 @@ class RewireWorkspaceService
      */
     public function updateLearningLedgerStatus(int $currentUserId, int $targetStudentId, string $entryId, string $status, array $options = []): array
     {
-        $this->assertAccess($currentUserId, $targetStudentId, 'write');
+        $this->assertAccess($currentUserId, $targetStudentId, 'write', 'rewire_logs');
 
         $cleanStatus = ($status === 'reviewed') ? 'reviewed' : 'pending_review';
         $updated = $this->repository->updateLearningLedgerEntry($targetStudentId, $entryId, ['status' => $cleanStatus], $options);
 
         if ($updated === null) {
             throw new InvalidArgumentException("Learning ledger entry {$entryId} not found.", 404);
+        }
+
+        if (class_exists(\CNM\Dashboard\Services\Gamification\UnifiedXPEngine::class)) {
+            try {
+                $xpEngine = new \CNM\Dashboard\Services\Gamification\UnifiedXPEngine();
+                if ($cleanStatus === 'reviewed') {
+                    $entryDate = (string) ($updated['entry']['created_at'] ?? $updated['entry']['date'] ?? '');
+                    $ageHours = ($entryDate !== '' && strtotime($entryDate))
+                        ? max(0.0, (time() - strtotime($entryDate)) / 3600.0)
+                        : 24.0;
+                    $updated['xp_event'] = $xpEngine->recordAction(
+                        $targetStudentId,
+                        'bug_squashed',
+                        'bug_squash_' . $entryId,
+                        [
+                            'age_hours'                  => $ageHours,
+                            'linked_reassessment_passed' => !empty($options['verified_recheck']) || !empty($options['self_verified']),
+                            'zero_repeat_bonus'          => true,
+                        ]
+                    );
+                } else {
+                    $updated['xp_reversal'] = $xpEngine->reverseAction(
+                        $targetStudentId,
+                        'bug_squashed',
+                        'bug_squash_' . $entryId,
+                        'Mistake reopened for further review'
+                    );
+                }
+            } catch (\Throwable $e) {
+                // Non-fatal
+            }
         }
 
         return $updated;
@@ -493,7 +572,7 @@ class RewireWorkspaceService
      */
     public function addDailyWin(int $currentUserId, int $targetStudentId, array $entry, array $options = []): array
     {
-        $this->assertAccess($currentUserId, $targetStudentId, 'write');
+        $this->assertAccess($currentUserId, $targetStudentId, 'write', 'rewire_logs');
 
         $clean = [
             'date' => sanitize_text_field((string)($entry['date'] ?? current_time('Y-m-d'))),
@@ -504,7 +583,21 @@ class RewireWorkspaceService
             'proof_persistence' => sanitize_textarea_field((string)($entry['proof_persistence'] ?? '')),
         ];
 
-        return $this->repository->addDailyWin($targetStudentId, $clean, $options);
+        $result = $this->repository->addDailyWin($targetStudentId, $clean, $options);
+        if (class_exists(\CNM\Dashboard\Services\Gamification\UnifiedXPEngine::class)) {
+            try {
+                $entryId = (string) ($result['entry']['id'] ?? ($result['id'] ?? md5(implode('|', $clean))));
+                $result['xp_event'] = (new \CNM\Dashboard\Services\Gamification\UnifiedXPEngine())->recordAction(
+                    $targetStudentId,
+                    'win_or_reframe',
+                    'win_' . $entryId,
+                    ['text' => trim($clean['win_effort'] . ' ' . $clean['win_discipline'] . ' ' . $clean['win_learning'] . ' ' . $clean['proof_persistence'])]
+                );
+            } catch (\Throwable $e) {
+                // Non-fatal
+            }
+        }
+        return $result;
     }
 
     /**
@@ -516,7 +609,7 @@ class RewireWorkspaceService
      */
     public function getLogs(int $currentUserId, int $targetStudentId): array
     {
-        $this->assertAccess($currentUserId, $targetStudentId, 'read');
+        $this->assertAccess($currentUserId, $targetStudentId, 'read', 'rewire_logs');
 
         $state = $this->repository->getWorkspaceState($targetStudentId);
 

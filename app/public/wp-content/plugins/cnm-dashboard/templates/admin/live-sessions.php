@@ -178,14 +178,14 @@ include __DIR__ . '/nav-header.php';
 </div>
 
 <!-- Modal: Registration Roster & Attendance Marking -->
-<div id="rosterModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 99999; align-items: center; justify-content: center; backdrop-filter: blur(2px);">
+<div id="rosterModal" role="dialog" aria-modal="true" aria-labelledby="rosterModalTitle" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 99999; align-items: center; justify-content: center; backdrop-filter: blur(2px);">
     <div style="background: #fff; border-radius: 10px; width: 90%; max-width: 900px; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3);">
         <div style="padding: 16px 20px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
             <div>
                 <h3 id="rosterModalTitle" style="margin: 0; font-size: 16px; font-weight: 800; color: #1e293b;">Session Roster & Attendance</h3>
                 <span id="rosterModalSubtitle" style="font-size: 12px; color: #64748b;">Mark verified attendance separately from registration.</span>
             </div>
-            <button type="button" onclick="closeRosterModal()" style="background: none; border: none; font-size: 22px; cursor: pointer; color: #64748b;">&times;</button>
+            <button type="button" aria-label="Close" onclick="closeRosterModal()" style="background: none; border: none; font-size: 22px; cursor: pointer; color: #64748b;">&times;</button>
         </div>
         <div id="rosterModalAlert" style="display: none; margin: 12px 20px 0 20px; padding: 10px 14px; border-radius: 6px; font-size: 12px; font-weight: 600;"></div>
         <div style="padding: 16px 20px; overflow-y: auto; flex: 1;">
@@ -211,9 +211,12 @@ include __DIR__ . '/nav-header.php';
 </div>
 
 <!-- Modal: Edit / Reschedule Session -->
-<div id="editModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 99999; align-items: center; justify-content: center;">
+<div id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 99999; align-items: center; justify-content: center;">
     <div style="background: #fff; border-radius: 10px; width: 90%; max-width: 650px; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3);">
-        <h3 style="margin-top: 0; margin-bottom: 16px; font-size: 16px; font-weight: 700; color: #1e293b;">Edit / Reschedule Session</h3>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h3 id="editModalTitle" style="margin: 0; font-size: 16px; font-weight: 700; color: #1e293b;">Edit / Reschedule Session</h3>
+            <button type="button" aria-label="Close" onclick="closeEditModal()" style="background: none; border: none; font-size: 22px; line-height: 1; cursor: pointer; color: #64748b;">&times;</button>
+        </div>
         <input type="hidden" id="edit_session_id">
         <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;">
             <div>
@@ -249,9 +252,12 @@ include __DIR__ . '/nav-header.php';
 </div>
 
 <!-- Modal: Cancel Session -->
-<div id="cancelModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 99999; align-items: center; justify-content: center;">
+<div id="cancelModal" role="dialog" aria-modal="true" aria-labelledby="cancelModalTitle" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 99999; align-items: center; justify-content: center;">
     <div style="background: #fff; border-radius: 10px; width: 90%; max-width: 500px; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3);">
-        <h3 style="margin-top: 0; margin-bottom: 12px; font-size: 16px; font-weight: 700; color: #dc2626;">Cancel Live Session</h3>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h3 id="cancelModalTitle" style="margin: 0; font-size: 16px; font-weight: 700; color: #dc2626;">Cancel Live Session</h3>
+            <button type="button" aria-label="Close" onclick="closeCancelModal()" style="background: none; border: none; font-size: 22px; line-height: 1; cursor: pointer; color: #64748b;">&times;</button>
+        </div>
         <p style="font-size: 13px; color: #475569; margin-top: 0;">
             Cancelling this session will revoke joining links, suppress pending reminders, and stage WhatsApp cancellation notifications for all registered students.
         </p>
@@ -268,9 +274,12 @@ include __DIR__ . '/nav-header.php';
 </div>
 
 <!-- Modal: Recording & Resources -->
-<div id="recordingModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 99999; align-items: center; justify-content: center;">
+<div id="recordingModal" role="dialog" aria-modal="true" aria-labelledby="recordingModalTitle" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 99999; align-items: center; justify-content: center;">
     <div style="background: #fff; border-radius: 10px; width: 90%; max-width: 600px; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3);">
-        <h3 style="margin-top: 0; margin-bottom: 12px; font-size: 16px; font-weight: 700; color: #1e293b;">Publish Recording & Learning Resources</h3>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h3 id="recordingModalTitle" style="margin: 0; font-size: 16px; font-weight: 700; color: #1e293b;">Publish Recording & Learning Resources</h3>
+            <button type="button" aria-label="Close" onclick="closeRecordingModal()" style="background: none; border: none; font-size: 22px; line-height: 1; cursor: pointer; color: #64748b;">&times;</button>
+        </div>
         <input type="hidden" id="rec_session_id">
         <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;">
             <div>
@@ -481,7 +490,8 @@ async function saveAttendanceRow(studentId) {
         btn.textContent = '✓ Saved';
         setTimeout(function() { btn.disabled = false; btn.textContent = 'Save'; }, 1500);
     } catch (e) {
-        alert(e.message);
+        if (window.CNMUI) window.CNMUI.toast(e.message || 'Failed to save attendance.', 'error');
+        else showAlert(e.message || 'Failed to save attendance.', true);
         btn.disabled = false;
         btn.textContent = 'Save';
     }
@@ -533,7 +543,8 @@ async function submitEditSession() {
         closeEditModal();
         loadSessions();
     } catch (e) {
-        alert(e.message);
+        if (window.CNMUI) window.CNMUI.toast(e.message || 'Failed to update session.', 'error');
+        else showAlert(e.message || 'Failed to update session.', true);
     } finally {
         btn.disabled = false;
         btn.textContent = 'Save Changes';
@@ -554,7 +565,8 @@ async function submitCancelSession() {
     var id = document.getElementById('cancel_session_id').value;
     var reason = document.getElementById('cancel_reason').value.trim();
     if (!reason) {
-        alert('Cancellation reason is required.');
+        if (window.CNMUI) window.CNMUI.toast('Cancellation reason is required.', 'warning');
+        else showAlert('Cancellation reason is required.', true);
         return;
     }
     var btn = document.getElementById('btnConfirmCancelSession');
@@ -573,7 +585,8 @@ async function submitCancelSession() {
         closeCancelModal();
         loadSessions();
     } catch (e) {
-        alert(e.message);
+        if (window.CNMUI) window.CNMUI.toast(e.message || 'Failed to cancel session.', 'error');
+        else showAlert(e.message || 'Failed to cancel session.', true);
     } finally {
         btn.disabled = false;
         btn.textContent = 'Confirm Cancellation';
@@ -627,11 +640,20 @@ async function submitRecording() {
         closeRecordingModal();
         loadSessions();
     } catch (e) {
-        alert(e.message);
+        if (window.CNMUI) window.CNMUI.toast(e.message || 'Failed to update recording.', 'error');
+        else showAlert(e.message || 'Failed to update recording.', true);
     } finally {
         btn.disabled = false;
     }
 }
+
+document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Escape') return;
+    if (document.getElementById('rosterModal') && document.getElementById('rosterModal').style.display !== 'none') closeRosterModal();
+    if (document.getElementById('editModal') && document.getElementById('editModal').style.display !== 'none') closeEditModal();
+    if (document.getElementById('cancelModal') && document.getElementById('cancelModal').style.display !== 'none') closeCancelModal();
+    if (document.getElementById('recordingModal') && document.getElementById('recordingModal').style.display !== 'none') closeRecordingModal();
+});
 
 function escapeHtml(str) {
     if (!str) return '';

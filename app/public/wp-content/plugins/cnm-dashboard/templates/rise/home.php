@@ -132,7 +132,7 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
                 <circle cx="12" cy="12" r="10"></circle>
                 <polyline points="12 6 12 12 16 14"></polyline>
             </svg>
-            <span>Exam Cockpit</span>
+            <span data-cnm-lex="rise.nav.home"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rise.nav.home', (int) $studentId, 'Mock Tests') : 'Exam Cockpit'); ?></span>
         </a>
         <a href="<?php echo esc_url(site_url('/dashboard/rise/analytics')); ?>" class="cnm-rise-nav-tab">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -140,14 +140,14 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
                 <line x1="12" y1="20" x2="12" y2="4"></line>
                 <line x1="6" y1="20" x2="6" y2="14"></line>
             </svg>
-            <span>Debrief &amp; Analytics</span>
+            <span data-cnm-lex="rise.nav.analytics"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rise.nav.analytics', (int) $studentId, 'Score & Accuracy Report') : 'Debrief & Analytics'); ?></span>
         </a>
         <a href="<?php echo esc_url(site_url('/dashboard/rise/autopsy')); ?>" class="cnm-rise-nav-tab">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <circle cx="11" cy="11" r="8"></circle>
                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            <span>Autopsy &amp; Synthesis</span>
+            <span data-cnm-lex="rise.nav.autopsy"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rise.nav.autopsy', (int) $studentId, 'Test Error Analysis') : 'Autopsy & Synthesis'); ?></span>
         </a>
         <a href="<?php echo esc_url(site_url('/dashboard/rise/exam-plan')); ?>" class="cnm-rise-nav-tab">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -157,17 +157,17 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
                 <line x1="16" y1="17" x2="8" y2="17"></line>
                 <polyline points="10 9 9 9 8 9"></polyline>
             </svg>
-            <span>Exam-Day Plan</span>
+            <span data-cnm-lex="rise.nav.exam_plan"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rise.nav.exam_plan', (int) $studentId, 'Exam-Day Checklist') : 'Exam-Day Plan'); ?></span>
         </a>
     </nav>
 
     <!-- Top Hero / Honest Orientation -->
     <div class="cnm-rise-hero" style="margin-top: 20px;">
-        <div class="cnm-rise-badge">RISE · Exam Performance Lab</div>
-        <h1 class="cnm-rise-title">Timed Exam Rehearsals</h1>
-        <p class="cnm-rise-lead">
-            Server-timed sectional and full-length exam rehearsals with authentic JEE/NEET marking.
-            Build pacing, pressure tolerance, and stamina under authentic constraints.
+        <div class="cnm-rise-badge">
+<?php if (!empty($is_trial_expired_readonly) || !empty($viewModel['is_trial_expired_readonly']) || !empty($payload['is_trial_expired_readonly'])) { if (function_exists('cnm_render_pro_upgrade_gate_html')) { echo cnm_render_pro_upgrade_gate_html(['program' => 'rise', 'is_readonly_banner' => true]); } } ?><span data-cnm-lex="shell.rise_label"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('shell.rise_label', (int) $studentId, 'MOCK TESTS') : 'RISE · Exam Performance Lab'); ?></span></div>
+        <h1 class="cnm-rise-title" data-cnm-lex="rise.hero.title"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rise.hero.title', (int) $studentId, 'Mock Tests') : 'Timed Exam Rehearsals'); ?></h1>
+        <p class="cnm-rise-lead" data-cnm-lex="rise.hero.sub">
+            <?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rise.hero.sub', (int) $studentId, 'Practice timed exam papers in a calm, real-exam layout.') : 'Server-timed sectional and full-length exam rehearsals with authentic JEE/NEET marking.'); ?>
         </p>
 
         <div class="cnm-rise-notice-strip" role="note">
@@ -189,6 +189,132 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
             </div>
         <?php endif; ?>
     </div>
+
+    <?php
+    // Gamified Mode Only: Boss Arena Telemetry Deck data preparation
+    $bossCorrectCount = 0;
+    foreach ($history as $hItem) {
+        if (in_array($hItem['status'] ?? '', ['submitted', 'expired'], true)) {
+            $scSum = $hItem['score_summary'] ?? [];
+            $bossCorrectCount += (int) ($scSum['correct_count'] ?? 0);
+        }
+    }
+    if ($latestScore && (float) ($latestScore['max_marks'] ?? 0) > 0 && ($simCompletedCount === 0 || (float) $latestScore['max_marks'] >= $simMaxScore)) {
+        if (isset($latestScore['correct_count'])) {
+            $bossCorrectCount = max($bossCorrectCount, (int) $latestScore['correct_count']);
+        }
+    }
+    if ($bossCorrectCount <= 0 && $simBaseScore > 0) {
+        $bossCorrectCount = max(1, (int) round(($simBaseScore + $simIncorrectCount) / 4));
+    }
+    $bossAttemptedTotal = $bossCorrectCount + $simIncorrectCount;
+    $bossAccuracyPct    = $bossAttemptedTotal > 0 ? (int) round(($bossCorrectCount / $bossAttemptedTotal) * 100) : 0;
+
+    $bossAscensionPoints = [];
+    if ($trajCount >= 2) {
+        foreach ($trajPoints as $tIdx => $pt) {
+            $rawDateStr = (string) ($pt['date'] ?? '');
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawDateStr) && strtotime($rawDateStr)) {
+                $ptLbl = date('M j', strtotime($rawDateStr));
+            } else {
+                $ptLbl = 'Run ' . ($tIdx + 1);
+            }
+            $bossAscensionPoints[] = [
+                'label' => $ptLbl,
+                'value' => round((float) ($pt['pct'] ?? 0), 1),
+            ];
+        }
+        $bossAscensionBadge = $trajBestPt !== null
+            ? sprintf('Best: %.1f%%', (float) $trajBestPt['pct'])
+            : ($trajCount . ' Runs');
+    } elseif ($trajCount === 1) {
+        $firstDateStr = (string) ($trajPoints[0]['date'] ?? '');
+        $firstLbl = (preg_match('/^\d{4}-\d{2}-\d{2}$/', $firstDateStr) && strtotime($firstDateStr))
+            ? date('M j', strtotime($firstDateStr))
+            : 'Run 1';
+        $bossAscensionPoints = [
+            ['label' => 'Start',   'value' => 0],
+            ['label' => $firstLbl, 'value' => round((float) ($trajPoints[0]['pct'] ?? 0), 1)],
+        ];
+        $bossAscensionBadge = sprintf('1 Run · %.1f%%', (float) ($trajPoints[0]['pct'] ?? 0));
+    } else {
+        $calBase = round(max(0.0, min(100.0, $simBasePct)), 1);
+        $bossAscensionPoints = [
+            ['label' => 'Ref Base', 'value' => $calBase],
+            ['label' => 'Run 1',    'value' => round(min(95.0, $calBase + 6.0), 1)],
+            ['label' => 'Run 2',    'value' => round(min(97.0, $calBase + 12.0), 1)],
+            ['label' => 'Target',   'value' => round(min(99.0, $calBase + 18.0), 1)],
+        ];
+        $bossAscensionBadge = 'Calibration Model';
+    }
+
+    $bossAscensionChartData = [
+        'points' => $bossAscensionPoints,
+        'unit'   => '%',
+        'accent' => 'gold',
+    ];
+
+    $bossReadinessVal = (int) round(max(0.0, min(100.0, $simBasePct)));
+    $bossReadinessSub = $simIsCalibration
+        ? ('Ref · ' . $simExamType)
+        : ($bossReadinessVal >= 75 ? 'Exam Ready' : ($bossReadinessVal >= 50 ? 'Building Pace' : 'Calibration Phase'));
+    $bossReadinessChartData = [
+        'value'    => $bossReadinessVal,
+        'max'      => 100,
+        'label'    => 'Readiness',
+        'sublabel' => $bossReadinessSub,
+        'unit'     => '%',
+        'accent'   => 'cyan',
+    ];
+
+    $bossAccuracyChartData = [
+        'centerValue' => $bossAccuracyPct . '%',
+        'centerLabel' => $simIsCalibration ? 'Ref Hit Rate' : 'Hit Rate',
+        'slices'      => [
+            ['label' => 'Est. Correct', 'value' => $bossCorrectCount,    'color' => '#10B981'],
+            ['label' => 'Incorrect',    'value' => $simIncorrectCount,   'color' => '#F43F5E'],
+            ['label' => 'Unattempted',  'value' => $simUnattemptedCount, 'color' => '#F59E0B'],
+        ],
+    ];
+    ?>
+    <!-- Gamified Mode Only: Boss Arena Telemetry Deck -->
+    <section class="cnm-gchart-grid cnm-gchart-grid--3 cnm-gamified-only" id="cnmBossArenaCharts" aria-label="Boss Arena Telemetry Deck" style="margin-top: 20px; margin-bottom: 20px;">
+        <div class="cnm-gchart-card">
+            <div class="cnm-gchart-head">
+                <span class="cnm-gchart-eyebrow">BOSS SCORE ASCENSION</span>
+                <span class="cnm-gchart-badge"><?php echo esc_html($bossAscensionBadge); ?></span>
+            </div>
+            <div class="cnm-gchart-mount"
+                 id="cnmBossAscensionChart"
+                 data-cnm-chart="area-sparkline"
+                 data-cnm-chart-data="<?php echo esc_attr((string) wp_json_encode($bossAscensionChartData, JSON_UNESCAPED_SLASHES)); ?>">
+            </div>
+        </div>
+
+        <div class="cnm-gchart-card">
+            <div class="cnm-gchart-head">
+                <span class="cnm-gchart-eyebrow">EXAM READINESS SPEEDOMETER</span>
+                <span class="cnm-gchart-badge"><?php echo esc_html(sprintf('%.0f / %.0f', $simBaseScore, $simMaxScore)); ?></span>
+            </div>
+            <div class="cnm-gchart-mount"
+                 id="cnmBossReadinessChart"
+                 data-cnm-chart="radial-gauge"
+                 data-cnm-chart-data="<?php echo esc_attr((string) wp_json_encode($bossReadinessChartData, JSON_UNESCAPED_SLASHES)); ?>">
+            </div>
+        </div>
+
+        <div class="cnm-gchart-card">
+            <div class="cnm-gchart-head">
+                <span class="cnm-gchart-eyebrow">COMBAT ACCURACY SPLIT</span>
+                <span class="cnm-gchart-badge"><?php echo $simIsCalibration ? esc_html('Ref · ' . $simExamType) : esc_html($bossAccuracyPct . '% Accuracy'); ?></span>
+            </div>
+            <div class="cnm-gchart-mount"
+                 id="cnmBossAccuracyChart"
+                 data-cnm-chart="donut-ring"
+                 data-cnm-chart-data="<?php echo esc_attr((string) wp_json_encode($bossAccuracyChartData, JSON_UNESCAPED_SLASHES)); ?>">
+            </div>
+        </div>
+    </section>
 
     <!-- Active Rehearsal Alert (if in progress) -->
     <?php if ($active && in_array($active['status'], ['setup', 'in_progress'], true)): ?>

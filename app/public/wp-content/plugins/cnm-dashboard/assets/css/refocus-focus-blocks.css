@@ -1387,3 +1387,66 @@ body.cnm-refocus-theme {
         z-index: 90;
     }
 }
+
+
+/* ==========================================================================
+   Daylight Light Mode Overrides (REFOCUS Focus Blocks — WCAG AA >= 4.5:1)
+   ========================================================================== */
+html[data-cnm-theme="light"] {
+    --rh-bg: #F3F6FB;
+    --rh-rail-bg: #FFFFFF;
+    --rh-card: #FFFFFF;
+    --rh-card-elev: #F8FAFC;
+    --rh-border: #CBD5E1;
+    --rh-border-strong: #94A3B8;
+    --rh-text: #0F172A;
+    --rh-muted: #334155;
+    --rh-subtle: #475569;
+    --rh-gold: #8A5200;
+    --rh-gold-ink: #17120A;
+}
+
+html[data-cnm-theme="light"] .cnm-fb-active-obj-box,
+html[data-cnm-theme="light"] .cnm-fb-banner,
+html[data-cnm-theme="light"] .cnm-fb-btn-outline-wide,
+html[data-cnm-theme="light"] .cnm-fb-btn-secondary,
+html[data-cnm-theme="light"] .cnm-fb-card,
+html[data-cnm-theme="light"] .cnm-fb-conn-pill,
+html[data-cnm-theme="light"] .cnm-fb-dur-btn,
+html[data-cnm-theme="light"] .cnm-fb-empty-missions-box,
+html[data-cnm-theme="light"] .cnm-fb-history-item,
+html[data-cnm-theme="light"] .cnm-fb-icon-close,
+html[data-cnm-theme="light"] .cnm-fb-linked-activity-card,
+html[data-cnm-theme="light"] .cnm-fb-mission-box,
+html[data-cnm-theme="light"] .cnm-fb-modal,
+html[data-cnm-theme="light"] .cnm-fb-picker-option,
+html[data-cnm-theme="light"] .cnm-fb-prep-details,
+html[data-cnm-theme="light"] .cnm-fb-radio-card,
+html[data-cnm-theme="light"] .cnm-fb-return-link,
+html[data-cnm-theme="light"] .cnm-fb-source-pill,
+html[data-cnm-theme="light"] .cnm-fb-state-card,
+html[data-cnm-theme="light"] .cnm-fb-stat-tile,
+html[data-cnm-theme="light"] .cnm-fb-suggest-chip,
+html[data-cnm-theme="light"] .cnm-fb-timer-box,
+html[data-cnm-theme="light"] .cnm-fb-toast,
+html[data-cnm-theme="light"] .cnm-fb-uncertain-metric {
+    background: #FFFFFF !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-fb-input,
+html[data-cnm-theme="light"] .cnm-fb-select,
+html[data-cnm-theme="light"] .cnm-fb-textarea {
+    background: #FFFFFF !important;
+    border-color: #94A3B8 !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-fb-summary-divider {
+    background: #E2E8F0 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-fb-kicker {
+    color: #8A5200 !important;
+}

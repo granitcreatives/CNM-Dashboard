@@ -323,21 +323,10 @@ if ($dumpsCount === 0) {
     $aiPatternInsight = "Strong habit in {$topSubj}. Expand offload practice to {$neglectedDisplay}.";
 }
 
-// Master Chapter dataset (Reused from Bug Tracker & Rank Snapshot)
-$chaptersMaster = [
-    'Physics' => [
-        'Class 11' => ['Units & Measurements', 'Kinematics', 'Laws of Motion', 'Work, Energy & Power', 'Rotational Motion', 'Gravitation', 'Properties of Matter', 'Thermodynamics', 'Oscillations', 'Waves'],
-        'Class 12' => ['Electrostatics', 'Current Electricity', 'Moving Charges & Magnetism', 'Magnetism & Matter', 'Electromagnetic Induction', 'Alternating Current', 'Electromagnetic Waves', 'Ray Optics', 'Wave Optics', 'Dual Nature of Matter', 'Atoms', 'Nuclei', 'Semiconductors']
-    ],
-    'Chemistry' => [
-        'Class 11' => ['Some Basic Concepts', 'Structure of Atom', 'Classification of Elements', 'Chemical Bonding', 'States of Matter', 'Thermodynamics', 'Equilibrium', 'Redox Reactions', 'Organic Chemistry Basics', 'Hydrocarbons'],
-        'Class 12' => ['Solid State', 'Solutions', 'Electrochemistry', 'Chemical Kinetics', 'Surface Chemistry', 'Isolation of Elements', 'p-Block Elements', 'd & f Block Elements', 'Coordination Compounds', 'Haloalkanes', 'Alcohols & Ethers', 'Aldehydes & Ketones', 'Amines', 'Biomolecules']
-    ],
-    'Mathematics' => [
-        'Class 11' => ['Sets & Functions', 'Trigonometric Functions', 'Complex Numbers', 'Linear Inequalities', 'Permutations & Combinations', 'Binomial Theorem', 'Sequences & Series', 'Straight Lines', 'Conic Sections', '3D Geometry', 'Limits & Derivatives', 'Statistics', 'Probability'],
-        'Class 12' => ['Relations & Functions', 'Inverse Trig Functions', 'Matrices', 'Determinants', 'Continuity & Differentiability', 'Applications of Derivatives', 'Integrals', 'Applications of Integrals', 'Differential Equations', 'Vector Algebra', '3D Geometry', 'Linear Programming', 'Probability']
-    ]
-];
+// Master Chapter dataset (Single Authoritative 116-Chapter Taxonomy: Physics, Chemistry, Mathematics, Biology)
+$chaptersMaster = function_exists('cnm_get_canonical_chapter_taxonomy')
+    ? cnm_get_canonical_chapter_taxonomy(null, false)
+    : [];
 ?>
 
 <div class="cnm-rise-wrapper" id="riseBrainDumpWrapper">
@@ -822,8 +811,16 @@ function updateBdFormChapters() {
     }
 }
 
-function deleteBrainDumpRow(dumpId) {
-    if (!confirm('Are you sure you want to delete this saved brain dump?')) return;
+async function deleteBrainDumpRow(dumpId) {
+    const confirmed = window.CNMUI
+        ? await window.CNMUI.confirm('Are you sure you want to delete this saved brain dump?', {
+            title: 'Delete Brain Dump',
+            confirmText: 'Delete',
+            cancelText: 'Cancel',
+            danger: true
+        })
+        : false;
+    if (!confirmed) return;
     fetch('/wp-json/cnm-dashboard/v1/dashboard/braindump/delete', {
         method: 'POST',
         headers: {
@@ -848,12 +845,12 @@ function deleteBrainDumpRow(dumpId) {
             if (row) row.remove();
             location.reload();
         } else {
-            alert('Error deleting dump: ' + (data.error || data.message || 'Failed'));
+            if (window.CNMUI) window.CNMUI.toast('Error deleting dump: ' + (data.error || data.message || 'Failed'), 'error');
         }
     })
     .catch(err => {
         console.error('Delete action failed:', err);
-        alert('Error: ' + err.message);
+        if (window.CNMUI) window.CNMUI.toast('Error: ' + (err.message || 'Please try again.'), 'error');
     });
 }
 
@@ -877,7 +874,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const stress= document.getElementById('brainDumpStress').value;
 
             if (!text.trim()) {
-                alert('Brain dump reflection text cannot be empty.');
+                if (window.CNMUI) window.CNMUI.toast('Brain dump reflection text cannot be empty.', 'warning');
                 return;
             }
             submitBtn.disabled = true;
@@ -904,13 +901,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (data.success) {
                     location.reload();
                 } else {
-                    alert('Error: ' + (data.error || 'Failed to log dump'));
+                    if (window.CNMUI) window.CNMUI.toast('Error: ' + (data.error || 'Failed to log dump'), 'error');
                     submitBtn.disabled = false;
                     submitBtn.textContent = 'Submit Offload Log';
                 }
             })
             .catch(err => {
-                alert('Error: ' + err.message);
+                if (window.CNMUI) window.CNMUI.toast('Error: ' + (err.message || 'Please try again.'), 'error');
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'Submit Offload Log';
             });

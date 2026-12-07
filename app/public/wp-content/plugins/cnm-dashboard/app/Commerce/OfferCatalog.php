@@ -23,6 +23,10 @@ use CNM\Dashboard\Services\Auth\AccessPolicy;
 class OfferCatalog {
     public const OFFER_RECONNECT_FULL = 'reconnect_full';
     public const OFFER_REWIRE_FULL    = 'rewire_full';
+    public const OFFER_REINFORCE_FULL = 'reinforce_full';
+    public const OFFER_REFOCUS_FULL   = 'refocus_full';
+    public const OFFER_RISE_FULL      = 'rise_full';
+    public const OFFER_FULL_CNM_PRO   = 'full_cnm_pro';
 
     /**
      * Authoritative commercial offers definition.
@@ -41,6 +45,13 @@ class OfferCatalog {
                 'duration_days' => 365,   // Provisional 1-year duration
                 'starts'        => 'immediate',
             ],
+            'features'      => [
+                'Full Course Outlines & Curated Video Lessons',
+                'Downloadable PDF Handbooks & Reference Notes',
+                'Personalized Revisit Queue & Checkpoints',
+                'Topic Mastery & Concept Doubts Portal',
+                'Complete Academic Year Access (365 Days)',
+            ],
             'is_active'     => true,
         ],
         self::OFFER_REWIRE_FULL => [
@@ -55,6 +66,102 @@ class OfferCatalog {
                 'is_unlimited'  => false,
                 'duration_days' => 365,
                 'starts'        => 'immediate',
+            ],
+            'features'      => [
+                'Minimum Viable Day (MVD) & Habit Routines',
+                'Inner Study Script & Self-Definition Builder',
+                'Critic Log & Personal Learning Ledger',
+                'Daily Study Contracts & Mentor Snapshots',
+                'Mental Battery & Energy Window Optimization',
+            ],
+            'is_active'     => true,
+        ],
+        self::OFFER_REINFORCE_FULL => [
+            'offer_code'    => self::OFFER_REINFORCE_FULL,
+            'product_code'  => AccessPolicy::PRODUCT_REINFORCE,
+            'title'         => 'REINFORCE — Problem Solving & DPP Mastery (1 Year)',
+            'description'   => 'Structured problem sets, solution walkthroughs, timed speed drills, and mistake analysis.',
+            'amount'        => 499900,
+            'currency'      => 'INR',
+            'billing_type'  => 'full',
+            'access_terms'  => [
+                'is_unlimited'  => false,
+                'duration_days' => 365,
+                'starts'        => 'immediate',
+            ],
+            'features'      => [
+                'Full Topic & Practice Map Access',
+                'All DPP & Problem Solving Workspaces',
+                'Timed Speed-Lab Drills & Stress Testing',
+                'Mistake Reassessment Queue & Autopsy',
+                'Execution & Application Doubts Portal',
+            ],
+            'is_active'     => true,
+        ],
+        self::OFFER_REFOCUS_FULL => [
+            'offer_code'    => self::OFFER_REFOCUS_FULL,
+            'product_code'  => AccessPolicy::PRODUCT_REFOCUS,
+            'title'         => 'REFOCUS — Strategic Execution & Planning (1 Year)',
+            'description'   => '90-Day Blueprint, Weekly Planner, Mock Autopsy, Strategy Sessions, and Mentorship reviews.',
+            'amount'        => 499900,
+            'currency'      => 'INR',
+            'billing_type'  => 'full',
+            'access_terms'  => [
+                'is_unlimited'  => false,
+                'duration_days' => 365,
+                'starts'        => 'immediate',
+            ],
+            'features'      => [
+                '90-Day Exam Blueprint & Milestone Mapping',
+                'Dynamic Weekly Study Planner & Time Allocation',
+                'Mock Autopsy & Systematic Error Synthesis',
+                '1:1 Strategy Sessions & Performance Reviews',
+                'Personalized Mentor Progress Sharing',
+            ],
+            'is_active'     => true,
+        ],
+        self::OFFER_RISE_FULL => [
+            'offer_code'    => self::OFFER_RISE_FULL,
+            'product_code'  => AccessPolicy::PRODUCT_RISE,
+            'title'         => 'RISE — Diagnostic Testing & CBT Rehearsals (1 Year)',
+            'description'   => 'Full-length 3-hour NTA/CBT exam simulations, quadrant analytics, panic management, and post-mock autopsy.',
+            'amount'        => 499900,
+            'currency'      => 'INR',
+            'billing_type'  => 'full',
+            'access_terms'  => [
+                'is_unlimited'  => false,
+                'duration_days' => 365,
+                'starts'        => 'immediate',
+            ],
+            'features'      => [
+                'Full 3-Hour NTA/CBT Timed Rehearsals',
+                'Real-Time Exam Cockpit & Pace Guidance',
+                '4-Quadrant Debrief & Question Slip Analysis',
+                '72-Hour Post-Mock Autopsy & Error Logging',
+                'Exam Readiness Meter & Weakness Radar',
+            ],
+            'is_active'     => true,
+        ],
+        self::OFFER_FULL_CNM_PRO => [
+            'offer_code'    => self::OFFER_FULL_CNM_PRO,
+            'product_code'  => AccessPolicy::PRODUCT_FULL_CNM,
+            'title'         => 'CNM All-5R Pro Pass — Complete Exam Workspace (1 Year)',
+            'description'   => 'Universal umbrella access across all 5 programs: RECONNECT, REINFORCE, REFOCUS, REWIRE, and RISE plus Live Sessions.',
+            'amount'        => 1499900, // ₹14,999.00 INR (40% bundle savings vs ₹24,995 separate)
+            'currency'      => 'INR',
+            'billing_type'  => 'bundle',
+            'badge'         => 'Best Value · Save 40%',
+            'access_terms'  => [
+                'is_unlimited'  => false,
+                'duration_days' => 365,
+                'starts'        => 'immediate',
+            ],
+            'features'      => [
+                'All 5 Programs Unlocked (RECONNECT, REINFORCE, REFOCUS, REWIRE, RISE)',
+                'Full Video Lectures, DPPs & Problem Sets',
+                '90-Day Blueprint, Weekly Planner & Mock Autopsy',
+                'Timed 3-Hour NTA Exam Simulations & Analytics',
+                'Live Interactive Masterclasses & Priority Doubts',
             ],
             'is_active'     => true,
         ],

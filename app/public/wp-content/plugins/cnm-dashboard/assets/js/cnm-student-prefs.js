@@ -70,6 +70,9 @@
                 html.setAttribute('data-cnm-density', String(app.density));
             }
             html.setAttribute('data-cnm-motion', app.reduced_motion ? 'reduced' : 'full');
+            if (app.dashboard_mode === 'simple' || app.dashboard_mode === 'gamified') {
+                html.setAttribute('data-cnm-mode', app.dashboard_mode);
+            }
         }
 
         // Sidebar default collapsed/expanded

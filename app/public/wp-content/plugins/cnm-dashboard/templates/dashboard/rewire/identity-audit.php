@@ -651,10 +651,10 @@ unset($rec);
                 } else {
                     const rawErr = (data && data.error) ? String(data.error) : '';
                     if (rawErr && !/database|mysql|wpdb|php|stack trace|fatal|uncaught|rest_no_route/i.test(rawErr)) {
-                        alert(rawErr);
+                        if (window.CNMUI) window.CNMUI.toast(rawErr, 'error');
                     } else {
                         if (rawErr) console.error('Identity Audit analyze error:', rawErr);
-                        alert('Something went wrong. Please try again.');
+                        if (window.CNMUI) window.CNMUI.toast('Something went wrong. Please try again.', 'error');
                     }
                 }
             })
@@ -662,7 +662,7 @@ unset($rec);
                 btnAnalyze.disabled = false;
                 btnAnalyze.textContent = '🧠 ANALYZE MY BELIEF';
                 console.error('Identity Audit analyze error:', err);
-                alert('Something went wrong. Please try again.');
+                if (window.CNMUI) window.CNMUI.toast('Something went wrong. Please try again.', 'error');
             });
         });
     }
@@ -751,7 +751,7 @@ unset($rec);
             if (btnSaveVault.disabled) return;
 
             if (!currentAnalysis) {
-                alert('Please analyze a disempowering belief first.');
+                if (window.CNMUI) window.CNMUI.toast('Please analyze a disempowering belief first.', 'warning');
                 return;
             }
 
@@ -763,7 +763,7 @@ unset($rec);
             const stmtVal = (stmtBox?.textContent || '').replace(/^"|"$/g, '').trim();
 
             if (!empVal) {
-                alert('Please enter or select an empowering belief before saving.');
+                if (window.CNMUI) window.CNMUI.toast('Please enter or select an empowering belief before saving.', 'warning');
                 return;
             }
 
@@ -818,10 +818,10 @@ unset($rec);
                 } else {
                     const rawErr = (data && data.error) ? String(data.error) : '';
                     if (rawErr && !/database|mysql|wpdb|php|stack trace|fatal|uncaught|rest_no_route/i.test(rawErr)) {
-                        alert(rawErr);
+                        if (window.CNMUI) window.CNMUI.toast(rawErr, 'error');
                     } else {
                         if (rawErr) console.error('Save Identity Audit error:', rawErr);
-                        alert("We couldn't save this audit. Please try again.");
+                        if (window.CNMUI) window.CNMUI.toast("We couldn't save this audit. Please try again.", 'error');
                     }
                 }
             })
@@ -831,7 +831,7 @@ unset($rec);
                 btnSaveVault.style.cursor = 'pointer';
                 btnSaveVault.textContent = '✓ SAVE TO MY IDENTITY VAULT';
                 console.error('Save Identity Audit error:', err);
-                alert("We couldn't save this audit. Please try again.");
+                if (window.CNMUI) window.CNMUI.toast("We couldn't save this audit. Please try again.", 'error');
             });
         });
     }

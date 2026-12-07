@@ -1607,6 +1607,16 @@ $allEvidenceRefs  = $evidenceDetails['all_evidence_references'] ?? [];
         });
     }
 
+    function escapeHtml(value) {
+        if (value === null || value === undefined) return '';
+        return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function renderSubjects(subjects) {
         const grid = document.getElementById('cnmRadarSubjectsGrid');
         if (!grid) return;
@@ -1620,7 +1630,7 @@ $allEvidenceRefs  = $evidenceDetails['all_evidence_references'] ?? [];
             header.className = 'cnm-radar-subject-header';
             const nameWrap = document.createElement('div');
             nameWrap.className = 'cnm-radar-subject-name';
-            nameWrap.innerHTML = `<span class="cnm-radar-subject-bullet">•</span><h3>${s.subject_name || ''}</h3>`;
+            nameWrap.innerHTML = `<span class="cnm-radar-subject-bullet">•</span><h3>${escapeHtml(s.subject_name || '')}</h3>`;
             const badge = document.createElement('div');
             badge.className = 'cnm-radar-subject-timer-badge';
             badge.textContent = `⏱️ ${s.timer_study_hours || 0}h timer`;
@@ -1633,11 +1643,11 @@ $allEvidenceRefs  = $evidenceDetails['all_evidence_references'] ?? [];
             statsRow.innerHTML = `
                 <div class="cnm-radar-sub-stat">
                     <span class="cnm-radar-sub-label">Manual Study</span>
-                    <span class="cnm-radar-sub-val">${s.manual_study_hours || 0}h</span>
+                    <span class="cnm-radar-sub-val">${escapeHtml(s.manual_study_hours || 0)}h</span>
                 </div>
                 <div class="cnm-radar-sub-stat">
                     <span class="cnm-radar-sub-label">Planner Tasks</span>
-                    <span class="cnm-radar-sub-val">${s.planner_completed || 0} / ${s.planner_total_tasks || 0} completed</span>
+                    <span class="cnm-radar-sub-val">${escapeHtml(s.planner_completed || 0)} / ${escapeHtml(s.planner_total_tasks || 0)} completed</span>
                 </div>
             `;
             card.appendChild(statsRow);
@@ -1652,28 +1662,28 @@ $allEvidenceRefs  = $evidenceDetails['all_evidence_references'] ?? [];
                 s.recent_scores.forEach(sc => {
                     const item = document.createElement('div');
                     item.className = 'cnm-radar-score-item';
-                    const scopeBadge = sc.scope ? `<span class="cnm-radar-scope-badge">${sc.scope}</span>` : '';
+                    const scopeBadge = sc.scope ? `<span class="cnm-radar-scope-badge">${escapeHtml(sc.scope)}</span>` : '';
                     if (sc.score_percentage !== null) {
                         item.innerHTML = `
                             <div class="cnm-radar-score-left">
-                                <span class="cnm-radar-score-name">${sc.test_name || ''}</span>
-                                <span class="cnm-radar-score-date">${sc.date || ''}</span>
+                                <span class="cnm-radar-score-name">${escapeHtml(sc.test_name || '')}</span>
+                                <span class="cnm-radar-score-date">${escapeHtml(sc.date || '')}</span>
                                 ${scopeBadge}
                             </div>
                             <div class="cnm-radar-score-right">
-                                <span class="cnm-radar-score-pct">${sc.score_percentage}%</span>
-                                <span class="cnm-radar-score-marks">(${sc.marks_obtained || 0} / ${sc.max_marks || 100})</span>
+                                <span class="cnm-radar-score-pct">${escapeHtml(sc.score_percentage)}%</span>
+                                <span class="cnm-radar-score-marks">(${escapeHtml(sc.marks_obtained || 0)} / ${escapeHtml(sc.max_marks || 100)})</span>
                             </div>
                         `;
                     } else {
                         item.innerHTML = `
                             <div class="cnm-radar-score-left">
-                                <span class="cnm-radar-score-name">${sc.test_name || ''}</span>
-                                <span class="cnm-radar-score-date">${sc.date || ''}</span>
+                                <span class="cnm-radar-score-name">${escapeHtml(sc.test_name || '')}</span>
+                                <span class="cnm-radar-score-date">${escapeHtml(sc.date || '')}</span>
                                 ${scopeBadge}
                             </div>
                             <div class="cnm-radar-score-right">
-                                <span class="cnm-radar-score-pct" style="color: #F59E0B; font-size: 11px;">${sc.marks_obtained || 0} marks (raw)</span>
+                                <span class="cnm-radar-score-pct" style="color: #F59E0B; font-size: 11px;">${escapeHtml(sc.marks_obtained || 0)} marks (raw)</span>
                             </div>
                         `;
                     }

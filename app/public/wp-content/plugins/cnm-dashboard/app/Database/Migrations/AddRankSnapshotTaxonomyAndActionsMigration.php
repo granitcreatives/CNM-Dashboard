@@ -89,6 +89,10 @@ class AddRankSnapshotTaxonomyAndActionsMigration extends AbstractMigration {
             UNIQUE KEY uq_rs_student_action (student_id, action_id),
             KEY idx_rs_student_item (student_id, item_scope, item_id)
         ) {$charset};");
+
+        if (class_exists(\CNM\Dashboard\Services\CanonicalSyllabusSeeder::class)) {
+            \CNM\Dashboard\Services\CanonicalSyllabusSeeder::ensureSeeded($wpdb);
+        }
     }
 
     public function down(): void {

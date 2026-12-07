@@ -873,7 +873,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     btn.disabled = false;
                     btn.textContent = '🚀 Save My RISE Card';
                 }
-                alert('Notice: Your session has expired. Please refresh the page and try again.');
+                if (window.CNMUI) window.CNMUI.toast('Your session has expired. Please refresh the page and try again.', 'warning');
                 return null;
             }
             return res.json();
@@ -898,7 +898,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
                 window.loadRiseCardData(data.card.card_id);
             } else {
-                alert('Notice: ' + (data.error || data.message || "We couldn't save your RISE Card. Your current details are still safe in the draft. Please try again."));
+                if (window.CNMUI) window.CNMUI.toast(data.error || data.message || "We couldn't save your RISE Card. Your current details are still safe in the draft. Please try again.", 'error');
             }
         })
         .catch(err => {
@@ -907,7 +907,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 btn.textContent = '🚀 Save My RISE Card';
             }
             console.error('Finalize error:', err);
-            alert("Notice: We couldn't save your RISE Card. Your current details are still safe in the draft. Please try again.");
+            if (window.CNMUI) window.CNMUI.toast("We couldn't save your RISE Card. Your current details are still safe in the draft. Please try again.", 'error');
         });
     };
 
@@ -991,7 +991,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const input = document.getElementById('shareCardUrlInput');
         input.select();
         document.execCommand('copy');
-        alert('Copied share link to clipboard!');
+        if (window.CNMUI) window.CNMUI.toast('Copied share link to clipboard!', 'success');
     };
 
     window.downloadPDFCard = function() {

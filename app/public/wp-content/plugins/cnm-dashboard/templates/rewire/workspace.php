@@ -16,7 +16,8 @@ $lang        = $innerScript['language'] ?? 'en';
 $revision    = (int) ($workspace['revision'] ?? 1);
 
 // Wave 2: Mental Armor Studio HUD inputs (computed only from this student's own SSR payload).
-$rwReadOnly        = !empty($payload['is_parent_view']) || !empty($payload['read_only']);
+$rwTrialExpiredRo  = empty($payload['is_parent_view']) && (!empty($is_trial_expired_readonly) || !empty($payload['is_trial_expired_readonly']) || !empty($workspace['is_trial_expired_readonly']));
+$rwReadOnly        = !empty($payload['is_parent_view']) || !empty($payload['read_only']) || $rwTrialExpiredRo;
 $rwMvdComponents   = is_array($mvd['components'] ?? null) ? $mvd['components'] : [];
 $rwMvdTotal        = count($rwMvdComponents);
 $rwMvdDone         = count(array_filter($rwMvdComponents, static fn($c) => is_array($c) && !empty($c['completed'])));
@@ -38,11 +39,11 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
 <div class="cnm-rewire-container" id="cnm-rewire-workspace-root" data-revision="<?php echo esc_attr((string)$revision); ?>" data-student-id="<?php echo esc_attr((string)$studentId); ?>">
     <!-- Top Hero / Gentle Orientation -->
     <div class="cnm-rewire-hero">
-        <div class="cnm-rewire-hero-badge">REWIRE · Mindset &amp; Study Pattern</div>
-        <h1>Mindset Workspace</h1>
-        <p class="cnm-rewire-hero-lead">
-            Mindset and study-pattern workspace for competitive preparation. 
-            Build a sustainable identity, deconstruct limiting beliefs, and cultivate steady consistency without burnout.
+<?php if (!empty($rwTrialExpiredRo) && function_exists('cnm_render_pro_upgrade_gate_html')) { echo cnm_render_pro_upgrade_gate_html(['program' => 'rewire', 'is_readonly_banner' => true]); } ?>
+        <div class="cnm-rewire-hero-badge" data-cnm-lex="rewire.hero.badge"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rewire.hero.badge', (int) $studentId, 'STUDY HABITS & CALM') : 'REWIRE · Mindset & Study Pattern'); ?></div>
+        <h1 data-cnm-lex="rewire.hero.title"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rewire.hero.title', (int) $studentId, 'Study Habits & Calm') : 'Mindset Workspace'); ?></h1>
+        <p class="cnm-rewire-hero-lead" data-cnm-lex="rewire.hero.sub">
+            <?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rewire.hero.sub', (int) $studentId, 'Simple private tools to stay steady, handle study stress, and keep going even on tough days.') : 'Mindset and study-pattern workspace for competitive preparation.'); ?>
         </p>
         <div class="cnm-rewire-privacy-pill" role="status">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false">
@@ -57,15 +58,15 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
     <div class="cnm-rewire-nav-strip" role="tablist" aria-label="Rewire sections">
         <button type="button" class="cnm-rewire-tab-btn active" role="tab" aria-selected="true" aria-controls="section-mvd" id="tab-mvd">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            Minimum Viable Day (MVD)
+            <span data-cnm-lex="rewire.tab.mvd"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rewire.tab.mvd', (int) $studentId, 'Light-Day Plan') : 'Minimum Viable Day (MVD)'); ?></span>
         </button>
         <button type="button" class="cnm-rewire-tab-btn" role="tab" aria-selected="false" aria-controls="section-script" id="tab-script">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-            Inner Study Script
+            <span data-cnm-lex="rewire.tab.script"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rewire.tab.script', (int) $studentId, 'Study Thoughts Check') : 'Inner Study Script'); ?></span>
         </button>
         <button type="button" class="cnm-rewire-tab-btn" role="tab" aria-selected="false" aria-controls="section-identity" id="tab-identity">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            Self-Definition Statement
+            <span data-cnm-lex="rewire.tab.identity"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rewire.tab.identity', (int) $studentId, 'My Student Promise') : 'Self-Definition Statement'); ?></span>
         </button>
     </div>
 
@@ -98,6 +99,59 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
             </button>
         </div>
     </div>
+
+    <?php
+    $rwMvdMaxSafe      = max(1, $rwMvdTotal);
+    $rwMvdShieldPct    = (int) round(($rwMvdDone / $rwMvdMaxSafe) * 100);
+    $rwArmorDoneCount  = $rwMvdDone + $rwScriptDone + $rwPillarsDone;
+    $rwArmorTotalCount = $rwMvdMaxSafe + 5 + 3;
+    $rwArmorPct        = (int) round(($rwArmorDoneCount / max(1, $rwArmorTotalCount)) * 100);
+
+    $rwShieldBarChartData = [
+        'value'    => $rwMvdDone,
+        'max'      => $rwMvdMaxSafe,
+        'segments' => 10,
+        'label'    => 'Streak Shield Charge',
+        'unit'     => 'of ' . $rwMvdMaxSafe . ' Blocks',
+        'accent'   => 'emerald',
+    ];
+
+    $rwArmorDonutChartData = [
+        'centerValue' => $rwArmorDoneCount . '/' . $rwArmorTotalCount,
+        'centerLabel' => 'Armor Ready',
+        'slices'      => [
+            ['label' => 'MVD Blocks',        'value' => $rwMvdDone,     'color' => '#10B981'],
+            ['label' => 'Mindset Re-Coding', 'value' => $rwScriptDone,  'color' => '#38BDF8'],
+            ['label' => 'Identity Pillars',  'value' => $rwPillarsDone, 'color' => '#A855F7'],
+        ],
+    ];
+    ?>
+    <!-- Gamified Mode Only: Mental Armor Telemetry Strip -->
+    <section class="cnm-gchart-grid cnm-gamified-only" id="cnmOperatorHqCharts" aria-label="Mental Armor Telemetry Strip" style="margin-bottom: 20px;">
+        <div class="cnm-gchart-card">
+            <div class="cnm-gchart-head">
+                <span class="cnm-gchart-eyebrow">STREAK SHIELD ENERGY BAR</span>
+                <span class="cnm-gchart-badge" id="cnmRwShieldBadge"><?php echo (int) $rwMvdDone; ?> / <?php echo (int) $rwMvdMaxSafe; ?> MVD (<?php echo (int) $rwMvdShieldPct; ?>%)</span>
+            </div>
+            <div class="cnm-gchart-mount"
+                 id="cnmRwShieldChart"
+                 data-cnm-chart="segmented-xp-bar"
+                 data-cnm-chart-data="<?php echo esc_attr((string) wp_json_encode($rwShieldBarChartData, JSON_UNESCAPED_SLASHES)); ?>">
+            </div>
+        </div>
+
+        <div class="cnm-gchart-card">
+            <div class="cnm-gchart-head">
+                <span class="cnm-gchart-eyebrow">MENTAL ARMOR BALANCE</span>
+                <span class="cnm-gchart-badge" id="cnmRwArmorBadge"><?php echo (int) $rwArmorPct; ?>% Equipped</span>
+            </div>
+            <div class="cnm-gchart-mount"
+                 id="cnmRwArmorChart"
+                 data-cnm-chart="donut-ring"
+                 data-cnm-chart-data="<?php echo esc_attr((string) wp_json_encode($rwArmorDonutChartData, JSON_UNESCAPED_SLASHES)); ?>">
+            </div>
+        </div>
+    </section>
 
     <!-- Wave 2: Mental Battery & Friction Check (self-reported, device-only, never sent to server) -->
     <section class="cnm-rw-cog-hud" id="cnmRwCognitiveHud" aria-labelledby="cnmRwCogHudTitle" data-student-id="<?php echo esc_attr((string) $studentId); ?>" data-read-only="<?php echo $rwReadOnly ? '1' : '0'; ?>">
@@ -271,7 +325,7 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
                         <p class="cnm-mvd-item-desc"><?php echo esc_html($comp['description'] ?? ''); ?></p>
                     </div>
                     <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; color: #D3DFEE; min-height: 44px; padding: 4px 0;">
-                        <input type="checkbox" class="mvd-comp-checkbox" data-index="<?php echo esc_attr((string)$idx); ?>" <?php echo $isComp ? 'checked' : ''; ?> style="width: 20px; height: 20px; accent-color: #10B981; cursor: pointer;">
+                        <input type="checkbox" class="mvd-comp-checkbox" data-index="<?php echo esc_attr((string)$idx); ?>" <?php echo $isComp ? 'checked' : ''; ?> <?php disabled($rwReadOnly); ?> style="width: 20px; height: 20px; accent-color: #10B981; cursor: pointer;">
                         <span>Mark completed today</span>
                     </label>
                 </div>
@@ -280,11 +334,11 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
 
             <div class="cnm-rewire-form-group" style="margin-top: 20px;">
                 <label for="mvd-notes" class="cnm-rewire-label">MVD Reflections or Daily Notes (Private)</label>
-                <textarea id="mvd-notes" class="cnm-rewire-textarea" placeholder="How did today feel? Remember: hitting your student-chosen MVD is a solid win. No guilt."><?php echo esc_textarea($mvd['notes'] ?? ''); ?></textarea>
+                <textarea id="mvd-notes" class="cnm-rewire-textarea" <?php disabled($rwReadOnly); ?> placeholder="How did today feel? Remember: hitting your student-chosen MVD is a solid win. No guilt."><?php echo esc_textarea($mvd['notes'] ?? ''); ?></textarea>
                 <span class="cnm-draft-indicator" id="draft-ind-mvd-notes" style="display: none; font-size: 11.5px; color: #F2B84B; margin-top: 4px;">Draft recovered from previous session</span>
             </div>
 
-            <button type="button" id="btn-save-mvd" class="cnm-rewire-btn cnm-rewire-btn-primary">
+            <button type="button" id="btn-save-mvd" class="cnm-rewire-btn cnm-rewire-btn-primary" <?php disabled($rwReadOnly); ?>>
                 Save MVD Settings
             </button>
         </div>
@@ -805,6 +859,7 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
                     if (data.data && data.data.revision) {
                         currentRevision = data.data.revision;
                     }
+                    syncOperatorHqCharts();
                     showToast('Minimum Viable Day settings saved.');
                 } else {
                     showToast('Error saving MVD: ' + (data.error || 'Unknown error'));
@@ -858,6 +913,7 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
                     if (data.data && data.data.revision) {
                         currentRevision = data.data.revision;
                     }
+                    syncOperatorHqCharts();
                     showToast('Inner Study Script reflections saved.');
                 } else {
                     showToast('Error: ' + (data.error || 'Failed to save reflections.'));
@@ -923,6 +979,7 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
                     if (data.data && data.data.revision) {
                         currentRevision = data.data.revision;
                     }
+                    syncOperatorHqCharts();
                     showToast('Self-Definition Statement saved.');
                 } else {
                     showToast('Error: ' + (data.error || 'Failed to save statement.'));
@@ -934,6 +991,74 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
                 btnSaveSelfDef.textContent = 'Save Self-Definition Statement';
             }
         });
+    }
+
+    function syncOperatorHqCharts() {
+        const strip = document.getElementById('cnmOperatorHqCharts');
+        if (!strip) return;
+        const mvdBoxes = document.querySelectorAll('.mvd-comp-checkbox');
+        const mvdMax = Math.max(1, mvdBoxes.length);
+        let mvdDone = 0;
+        mvdBoxes.forEach(cb => { if (cb.checked) mvdDone++; });
+
+        const scriptIds = ['script-childhood', 'script-inherited', 'script-effort', 'script-energy', 'script-patterns'];
+        let scriptDone = 0;
+        scriptIds.forEach(id => {
+            const el = document.getElementById(id);
+            if (el && (el.value || '').trim() !== '') scriptDone++;
+        });
+
+        const pillarPairs = [
+            ['selfdef-p1-trait', 'selfdef-p1-proof'],
+            ['selfdef-p2-trait', 'selfdef-p2-proof'],
+            ['selfdef-p3-trait', 'selfdef-p3-proof']
+        ];
+        let pillarsDone = 0;
+        pillarPairs.forEach(pair => {
+            const tEl = document.getElementById(pair[0]);
+            const pEl = document.getElementById(pair[1]);
+            if (tEl && pEl && (tEl.value || '').trim() !== '' && (pEl.value || '').trim() !== '') {
+                pillarsDone++;
+            }
+        });
+
+        const mvdPct = Math.round((mvdDone / mvdMax) * 100);
+        const armorDone = mvdDone + scriptDone + pillarsDone;
+        const armorTotal = mvdMax + 5 + 3;
+        const armorPct = Math.round((armorDone / Math.max(1, armorTotal)) * 100);
+
+        const shieldBadge = document.getElementById('cnmRwShieldBadge');
+        const armorBadge = document.getElementById('cnmRwArmorBadge');
+        const shieldMount = document.getElementById('cnmRwShieldChart');
+        const armorMount = document.getElementById('cnmRwArmorChart');
+
+        if (shieldBadge) shieldBadge.textContent = `${mvdDone} / ${mvdMax} MVD (${mvdPct}%)`;
+        if (armorBadge) armorBadge.textContent = `${armorPct}% Equipped`;
+
+        if (shieldMount) {
+            shieldMount.setAttribute('data-cnm-chart-data', JSON.stringify({
+                value: mvdDone,
+                max: mvdMax,
+                segments: 10,
+                label: 'Streak Shield Charge',
+                unit: `of ${mvdMax} Blocks`,
+                accent: 'emerald'
+            }));
+        }
+        if (armorMount) {
+            armorMount.setAttribute('data-cnm-chart-data', JSON.stringify({
+                centerValue: `${armorDone}/${armorTotal}`,
+                centerLabel: 'Armor Ready',
+                slices: [
+                    { label: 'MVD Blocks', value: mvdDone, color: '#10B981' },
+                    { label: 'Mindset Re-Coding', value: scriptDone, color: '#38BDF8' },
+                    { label: 'Identity Pillars', value: pillarsDone, color: '#A855F7' }
+                ]
+            }));
+        }
+        if (window.CNM_GAMIFIED_CHARTS && typeof window.CNM_GAMIFIED_CHARTS.mountAll === 'function') {
+            window.CNM_GAMIFIED_CHARTS.mountAll(strip);
+        }
     }
 })();
 </script>

@@ -128,6 +128,34 @@ class ChapterWeightageData {
         ],
         'NEET' => [
             'Class 11' => [
+                'Physics' => [
+                    'Units and Measurements, Basic Mathematics and Vectors' => 5.0,
+                    'Motion in a Straight Line' => 2.5,
+                    'Motion in a Plane and Relative Motion' => 3.0,
+                    'Laws of Motion and Friction' => 4.0,
+                    'Work, Energy and Power' => 4.5,
+                    'Circular Motion' => 2.5,
+                    'Centre of Mass, Collisions and Momentum' => 4.0,
+                    'Rotational Motion' => 6.0,
+                    'Gravitation' => 4.0,
+                    'Mechanical Properties of Solids' => 2.0,
+                    'Fluid Mechanics' => 3.5,
+                    'Simple Harmonic Motion' => 3.5,
+                    'Waves' => 4.0,
+                    'Thermal Physics' => 3.0,
+                    'Kinetic Theory of Gases and Thermodynamics' => 7.0
+                ],
+                'Chemistry' => [
+                    'Some Basic Concepts of Chemistry' => 3.5,
+                    'Structure of Atom' => 4.5,
+                    'Classification of Elements and Periodicity in Properties' => 3.5,
+                    'Chemical Bonding and Molecular Structure' => 7.0,
+                    'Chemical Equillibrium' => 3.5,
+                    'Ionic Equillibrium' => 4.0,
+                    'Redox Reactions' => 2.5,
+                    'Organic Chemistry -Some Basic Principles and Techniques' => 7.0,
+                    'Hydrocarbons' => 5.5
+                ],
                 'Biology' => [
                     'The Living World' => ['questions' => 1],
                     'Biological Classification' => ['questions' => 3],
@@ -154,6 +182,36 @@ class ChapterWeightageData {
                 ]
             ],
             'Class 12' => [
+                'Physics' => [
+                    'Electrostatics' => 6.5,
+                    'Capacitance' => 3.5,
+                    'Current Electricity' => 8.0,
+                    'Magnetic Effect of Current' => 6.0,
+                    'Magnetism and Matter' => 2.5,
+                    'Electromagnetic Induction' => 4.0,
+                    'Alternating Current and Electromagnetic Waves' => 5.0,
+                    'Ray Optics and Optical Instruments' => 7.0,
+                    'Wave Optics' => 4.0,
+                    'Modern Physics' => 10.0,
+                    'Semiconductor and Communication Systems' => 6.0
+                ],
+                'Chemistry' => [
+                    'Solutions' => 4.5,
+                    'Electrochemistry' => 5.5,
+                    'Chemical Kinetics' => 4.5,
+                    'The s-Block Elements' => 2.5,
+                    'The p-Block Elements' => 6.0,
+                    'The d and f-Block Elements' => 4.5,
+                    'Coordination Compounds' => 6.5,
+                    'Haloalkanes and Haloarenes' => 4.0,
+                    'Alcohols, Phenols and Ethers' => 4.5,
+                    'Aldehydes, Ketones and Carboxylic Acids' => 6.5,
+                    'Amines' => 4.0,
+                    'Biomolecules' => 3.5,
+                    'Surface Chemistry' => 2.5,
+                    'Polymers' => 2.0,
+                    'Chemistry in Everyday Life' => 2.0
+                ],
                 'Biology' => [
                     'Reproduction in Organisms' => ['questions' => 1],
                     'Sexual Reproduction in Flowering Plants' => ['questions' => 4],
@@ -177,6 +235,196 @@ class ChapterWeightageData {
     ];
 
     /**
+     * Normalized alias map bridging legacy/abbreviated chapter names to canonical dataset keys.
+     *
+     * @var array<string, string>
+     */
+    private static array $normalizedAliases = [
+        // Physics Class 11
+        'units measurements'                           => 'Units and Measurements, Basic Mathematics and Vectors',
+        'units and measurements'                       => 'Units and Measurements, Basic Mathematics and Vectors',
+        'basic mathematics and vectors'                => 'Units and Measurements, Basic Mathematics and Vectors',
+        'vectors and force components'                 => 'Units and Measurements, Basic Mathematics and Vectors',
+        'kinematics'                                   => 'Motion in a Straight Line',
+        'motion in 1d'                                 => 'Motion in a Straight Line',
+        'motion in a plane'                            => 'Motion in a Plane and Relative Motion',
+        'projectile motion'                            => 'Motion in a Plane and Relative Motion',
+        'laws of motion'                               => 'Laws of Motion and Friction',
+        'newtons laws of motion'                       => 'Laws of Motion and Friction',
+        'work energy power'                            => 'Work, Energy and Power',
+        'work energy and power'                        => 'Work, Energy and Power',
+        'centre of mass'                               => 'Centre of Mass, Collisions and Momentum',
+        'rotational dynamics'                          => 'Rotational Motion',
+        'properties of matter'                         => 'Mechanical Properties of Solids',
+        'thermodynamics'                               => 'Kinetic Theory of Gases and Thermodynamics',
+        'ktg and thermodynamics'                       => 'Kinetic Theory of Gases and Thermodynamics',
+        'oscillations'                                 => 'Simple Harmonic Motion',
+        'shm waves'                                    => 'Simple Harmonic Motion',
+        'shm and waves'                                => 'Simple Harmonic Motion',
+        // Physics Class 12
+        'moving charges magnetism'                     => 'Magnetic Effect of Current',
+        'moving charges and magnetism'                 => 'Magnetic Effect of Current',
+        'magnetism'                                    => 'Magnetic Effect of Current',
+        'emi ac'                                       => 'Alternating Current and Electromagnetic Waves',
+        'emi and ac'                                   => 'Alternating Current and Electromagnetic Waves',
+        'alternating current'                          => 'Alternating Current and Electromagnetic Waves',
+        'electromagnetic waves'                        => 'Alternating Current and Electromagnetic Waves',
+        'ray optics'                                   => 'Ray Optics and Optical Instruments',
+        'dual nature of matter'                        => 'Modern Physics',
+        'atoms'                                        => 'Modern Physics',
+        'nuclei'                                       => 'Modern Physics',
+        'semiconductors'                               => 'Semiconductor and Communication Systems',
+        // Chemistry Class 11
+        'basic concepts'                               => 'Some Basic Concepts of Chemistry',
+        'some basic concepts'                          => 'Some Basic Concepts of Chemistry',
+        'mole concept'                                 => 'Some Basic Concepts of Chemistry',
+        'periodic classification'                      => 'Classification of Elements and Periodicity in Properties',
+        'classification of elements'                   => 'Classification of Elements and Periodicity in Properties',
+        'chemical bonding'                             => 'Chemical Bonding and Molecular Structure',
+        'chemical equilibrium'                         => 'Chemical Equillibrium',
+        'equilibrium'                                  => 'Chemical Equillibrium',
+        'ionic equilibrium'                            => 'Ionic Equillibrium',
+        'organic chemistry basics'                     => 'Organic Chemistry -Some Basic Principles and Techniques',
+        'general organic chemistry'                    => 'Organic Chemistry -Some Basic Principles and Techniques',
+        'goc'                                          => 'Organic Chemistry -Some Basic Principles and Techniques',
+        // Chemistry Class 12
+        's block elements'                             => 'The s-Block Elements',
+        'p block elements'                             => 'The p-Block Elements',
+        'd f block elements'                           => 'The d and f-Block Elements',
+        'd and f block elements'                       => 'The d and f-Block Elements',
+        'haloalkanes'                                  => 'Haloalkanes and Haloarenes',
+        'alcohols ethers'                              => 'Alcohols, Phenols and Ethers',
+        'alcohols phenols and ethers'                  => 'Alcohols, Phenols and Ethers',
+        'aldehydes ketones'                            => 'Aldehydes, Ketones and Carboxylic Acids',
+        'organic chemistry'                            => 'Aldehydes, Ketones and Carboxylic Acids',
+        // Mathematics Class 11 & 12
+        'sets functions'                               => 'Sets, Relations and Functions',
+        'sets and functions'                           => 'Sets, Relations and Functions',
+        'trigonometry'                                 => 'Trigonometric Functions',
+        'complex numbers'                              => 'Complex Numbers and Quadratic Equations',
+        'quadratic equations'                          => 'Complex Numbers and Quadratic Equations',
+        'permutations combinations'                    => 'Permutations and Combinations',
+        '3d geometry'                                  => 'Three Dimensional Geometry',
+        'limits derivatives'                           => 'Limit and Derivatives',
+        'limits and derivatives'                       => 'Limit and Derivatives',
+        'inverse trig functions'                       => 'Inverse Trigonometric Functions',
+        'matrices'                                     => 'Determinants and Matrices',
+        'determinants'                                 => 'Determinants and Matrices',
+        'matrices determinants'                        => 'Determinants and Matrices',
+        'matrices and determinants'                    => 'Determinants and Matrices',
+        'applications of derivatives'                  => 'Application of Derivatives',
+        'applications of integrals'                    => 'Application of Integrals',
+        'vectors 3d'                                   => 'Three Dimensional Geometry',
+        'vectors and 3d'                               => 'Three Dimensional Geometry',
+        // Biology Class 11 & 12
+        'living world'                                 => 'The Living World',
+        'cell biology'                                 => 'Cell: The Unit of Life',
+        'cell cycle division'                          => 'Cell Cycle and Cell Division',
+        'cell cycle and division'                      => 'Cell Cycle and Cell Division',
+        'photosynthesis'                               => 'Photosynthesis in Higher Plants',
+        'plant physiology'                             => 'Photosynthesis in Higher Plants',
+        'plant growth development'                     => 'Plant Growth and Development',
+        'digestion absorption'                         => 'Digestion and Absorption',
+        'breathing exchange of gases'                  => 'Breathing and Exchange of Gases',
+        'body fluids circulation'                      => 'Body Fluids and Circulation',
+        'human physiology'                             => 'Body Fluids and Circulation',
+        'excretory products elimination'               => 'Excretory Products and Their Elimination',
+        'locomotion movement'                          => 'Locomotion and Movement',
+        'neural control coordination'                  => 'Neural Control and Coordination',
+        'chemical coordination integration'            => 'Chemical Coordination and Integration',
+        'reproduction'                                 => 'Sexual Reproduction in Flowering Plants',
+        'principles of inheritance variation'          => 'Principles of Inheritance and Variation',
+        'genetics evolution'                           => 'Principles of Inheritance and Variation',
+        'genetics and evolution'                       => 'Principles of Inheritance and Variation',
+        'human health disease'                         => 'Human Health and Disease',
+        'biology in human welfare'                     => 'Human Health and Disease',
+        'biotechnology'                                => 'Biotechnology: Principles and Processes',
+        'biotechnology principles processes'           => 'Biotechnology: Principles and Processes',
+        'biotechnology its applications'               => 'Biotechnology and Its Applications',
+        'organisms populations'                        => 'Organisms and Populations',
+        'ecology'                                      => 'Organisms and Populations',
+        'biodiversity conservation'                    => 'Biodiversity and Conservation',
+    ];
+
+    /**
+     * Normalize exam identifier to 'JEE' or 'NEET'.
+     */
+    public static function normalizeExamKey(string $exam, string $subject = ''): string {
+        $u = strtoupper(trim($exam));
+        if (str_contains($u, 'NEET')) {
+            return 'NEET';
+        }
+        if (str_contains($u, 'JEE')) {
+            return 'JEE';
+        }
+        $sNorm = self::normalizeSubjectKey($subject);
+        if ($sNorm === 'Biology') {
+            return 'NEET';
+        }
+        return 'JEE';
+    }
+
+    /**
+     * Normalize subject identifier to 'Physics', 'Chemistry', 'Mathematics', or 'Biology'.
+     */
+    public static function normalizeSubjectKey(string $subject): string {
+        $s = strtolower(trim($subject));
+        if ($s === 'math' || $s === 'maths' || str_contains($s, 'mathemat')) {
+            return 'Mathematics';
+        }
+        if ($s === 'bio' || str_contains($s, 'biolog')) {
+            return 'Biology';
+        }
+        if (str_contains($s, 'phys')) {
+            return 'Physics';
+        }
+        if (str_contains($s, 'chem')) {
+            return 'Chemistry';
+        }
+        return ucfirst($s);
+    }
+
+    /**
+     * Classify Pareto 80/20 Yield Tier from normalized percentage or NEET Biology question count.
+     *
+     * @return array{yield_tier:string,yield_label:string,yield_short:string}
+     */
+    public static function classifyYieldTier(?float $normalizedWeightage, ?int $rawQuestionCount = null): array {
+        if ($normalizedWeightage === null || $normalizedWeightage <= 0) {
+            return [
+                'yield_tier'  => 'UNAVAILABLE',
+                'yield_label' => 'Weightage unavailable',
+                'yield_short' => '',
+            ];
+        }
+        $isHigh = ($rawQuestionCount !== null)
+            ? ($rawQuestionCount >= 4)
+            : ($normalizedWeightage >= 5.5);
+        if ($isHigh) {
+            return [
+                'yield_tier'  => 'HIGH_YIELD',
+                'yield_label' => 'High-Yield Core (80/20 Pareto)',
+                'yield_short' => 'High-Yield',
+            ];
+        }
+        $isCore = ($rawQuestionCount !== null)
+            ? ($rawQuestionCount >= 3)
+            : ($normalizedWeightage >= 3.5);
+        if ($isCore) {
+            return [
+                'yield_tier'  => 'CORE_YIELD',
+                'yield_label' => 'Core Exam Pillar',
+                'yield_short' => 'Core',
+            ];
+        }
+        return [
+            'yield_tier'  => 'FOUNDATIONAL_YIELD',
+            'yield_label' => 'Foundational Topic',
+            'yield_short' => 'Foundational',
+        ];
+    }
+
+    /**
      * Normalize chapter string for robust matching.
      */
     public static function normalizeChapterName(string $name): string {
@@ -191,9 +439,9 @@ class ChapterWeightageData {
      * Lookup authoritative weightage for a given Exam, Class, Subject, and Chapter Name.
      */
     public static function getWeightage(string $exam, string $classKey, string $subject, string $chapterName): array {
-        $examNorm = strtoupper(trim($exam));
+        $subjNorm = self::normalizeSubjectKey($subject);
+        $examNorm = self::normalizeExamKey($exam, $subjNorm);
         $classNorm = (strpos($classKey, '11') !== false) ? 'Class 11' : ((strpos($classKey, '12') !== false) ? 'Class 12' : $classKey);
-        $subjNorm = ucfirst(strtolower(trim($subject)));
 
         // Default Response when weightage is unavailable
         $fallback = [
@@ -203,11 +451,23 @@ class ChapterWeightageData {
             'weightage_label'        => 'Weightage unavailable',
             'source_metric'          => 'none',
             'matched_chapter'        => null,
+            'yield_tier'             => 'UNAVAILABLE',
+            'yield_label'            => 'Weightage unavailable',
+            'yield_short'            => '',
             'dataset_version'        => self::DATASET_VERSION,
             'source_citation'        => self::DATASET_CITATION,
             'is_verified'            => false,
             'is_planning_assumption' => true,
         ];
+
+        // If caller explicitly queries Mathematics under NEET or Biology under JEE, return unavailable for that exam stream
+        $rawExamUpper = strtoupper(trim($exam));
+        if (str_contains($rawExamUpper, 'NEET') && !str_contains($rawExamUpper, 'JEE') && $subjNorm === 'Mathematics') {
+            return $fallback;
+        }
+        if (str_contains($rawExamUpper, 'JEE') && !str_contains($rawExamUpper, 'NEET') && $subjNorm === 'Biology') {
+            return $fallback;
+        }
 
         if (!isset(self::$dataset[$examNorm][$classNorm][$subjNorm])) {
             return $fallback;
@@ -232,15 +492,24 @@ class ChapterWeightageData {
                     break;
                 }
             }
+            // 3. Try canonical alias map for legacy/abbreviated chapter names
+            if ($matchedValue === null && $targetNormalized !== '' && isset(self::$normalizedAliases[$targetNormalized])) {
+                $aliasTarget = self::$normalizedAliases[$targetNormalized];
+                if (isset($subjectMap[$aliasTarget])) {
+                    $matchedKey = $aliasTarget;
+                    $matchedValue = $subjectMap[$aliasTarget];
+                }
+            }
         }
 
         if ($matchedValue === null) {
             return $fallback;
         }
 
-        // Handle Percentage Weightage (JEE Main)
+        // Handle Percentage Weightage (Physics, Chemistry, Mathematics)
         if (is_numeric($matchedValue)) {
             $pct = (float) $matchedValue;
+            $yield = self::classifyYieldTier($pct, null);
             return [
                 'weightage_available'    => true,
                 'normalized_weightage'   => $pct,
@@ -248,6 +517,9 @@ class ChapterWeightageData {
                 'weightage_label'        => sprintf('%.2f%%', $pct),
                 'source_metric'          => 'percentage',
                 'matched_chapter'        => $matchedKey,
+                'yield_tier'             => $yield['yield_tier'],
+                'yield_label'            => $yield['yield_label'],
+                'yield_short'            => $yield['yield_short'],
                 'dataset_version'        => self::DATASET_VERSION,
                 'source_citation'        => self::DATASET_CITATION,
                 'is_verified'            => self::IS_VERIFIED_EXAM_FACT,
@@ -263,6 +535,7 @@ class ChapterWeightageData {
                 : self::NEET_BIO_CLASS12_TOTAL_QUESTIONS;
 
             $normalizedPct = round(($qCount / $totalQs) * 100, 2);
+            $yield = self::classifyYieldTier($normalizedPct, $qCount);
 
             return [
                 'weightage_available'    => true,
@@ -271,6 +544,9 @@ class ChapterWeightageData {
                 'weightage_label'        => sprintf('%d Qs (%.1f%%)', $qCount, $normalizedPct),
                 'source_metric'          => 'question_count',
                 'matched_chapter'        => $matchedKey,
+                'yield_tier'             => $yield['yield_tier'],
+                'yield_label'            => $yield['yield_label'],
+                'yield_short'            => $yield['yield_short'],
                 'dataset_version'        => self::DATASET_VERSION,
                 'source_citation'        => self::DATASET_CITATION,
                 'is_verified'            => self::IS_VERIFIED_EXAM_FACT,
@@ -282,13 +558,80 @@ class ChapterWeightageData {
     }
 
     /**
+     * Resolve chapter weightage across Class 11 and Class 12 when class level is not known by caller.
+     */
+    public static function getWeightageAcrossClasses(string $exam, string $subject, string $chapterName): array {
+        $w11 = self::getWeightage($exam, 'Class 11', $subject, $chapterName);
+        if (!empty($w11['weightage_available'])) {
+            $w11['matched_class'] = 'Class 11';
+            return $w11;
+        }
+        $w12 = self::getWeightage($exam, 'Class 12', $subject, $chapterName);
+        if (!empty($w12['weightage_available'])) {
+            $w12['matched_class'] = 'Class 12';
+            return $w12;
+        }
+        $w11['matched_class'] = null;
+        return $w11;
+    }
+
+    /**
      * Get all available chapters for an Exam, Class, and Subject with weightages.
      */
     public static function getSubjectDataset(string $exam, string $classKey, string $subject): array {
-        $examNorm = strtoupper(trim($exam));
+        $subjNorm = self::normalizeSubjectKey($subject);
+        $examNorm = self::normalizeExamKey($exam, $subjNorm);
         $classNorm = (strpos($classKey, '11') !== false) ? 'Class 11' : ((strpos($classKey, '12') !== false) ? 'Class 12' : $classKey);
-        $subjNorm = ucfirst(strtolower(trim($subject)));
 
         return self::$dataset[$examNorm][$classNorm][$subjNorm] ?? [];
+    }
+
+    /**
+     * Build full enriched chapter & weightage catalog for an exam stream ('JEE', 'NEET', or 'ALL').
+     *
+     * @return array<string, array<string, array<int, array<string, mixed>>>>
+     */
+    public static function getEnrichedCatalogForExam(string $exam = 'ALL'): array {
+        $u = strtoupper(trim($exam));
+        if (str_contains($u, 'NEET') && !str_contains($u, 'JEE')) {
+            $subjects = ['Physics', 'Chemistry', 'Biology'];
+            $defaultExam = 'NEET';
+        } elseif (str_contains($u, 'JEE') && !str_contains($u, 'NEET')) {
+            $subjects = ['Physics', 'Chemistry', 'Mathematics'];
+            $defaultExam = 'JEE';
+        } else {
+            $subjects = ['Physics', 'Chemistry', 'Mathematics', 'Biology'];
+            $defaultExam = 'ALL';
+        }
+
+        $master = ChapterPriorityEngine::getMasterChaptersList();
+        $out = [];
+        foreach ($subjects as $subj) {
+            $out[$subj] = ['Class 11' => [], 'Class 12' => []];
+            $lookupExam = ($defaultExam === 'ALL') ? ($subj === 'Biology' ? 'NEET' : 'JEE') : $defaultExam;
+            foreach (['Class 11', 'Class 12'] as $cls) {
+                $chList = $master[$cls][$subj] ?? [];
+                foreach ($chList as $idx => $numberedChap) {
+                    $cleanTitle = (string) preg_replace('/^\s*\d+[\s\.\-\:]*/', '', $numberedChap);
+                    $wInfo = self::getWeightage($lookupExam, $cls, $subj, $numberedChap);
+                    $out[$subj][$cls][] = [
+                        'order'                => $idx + 1,
+                        'numbered_title'       => $numberedChap,
+                        'clean_title'          => $cleanTitle,
+                        'class_level'          => $cls,
+                        'subject'              => $subj,
+                        'chap_id'              => md5($cls . '_' . $subj . '_' . $numberedChap),
+                        'weightage_available'  => $wInfo['weightage_available'],
+                        'normalized_weightage' => $wInfo['normalized_weightage'],
+                        'raw_question_count'   => $wInfo['raw_question_count'],
+                        'weightage_label'      => $wInfo['weightage_label'],
+                        'yield_tier'           => $wInfo['yield_tier'],
+                        'yield_label'          => $wInfo['yield_label'],
+                        'yield_short'          => $wInfo['yield_short'],
+                    ];
+                }
+            }
+        }
+        return $out;
     }
 }

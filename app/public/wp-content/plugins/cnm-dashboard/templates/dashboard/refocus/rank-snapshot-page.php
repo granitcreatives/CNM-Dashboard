@@ -2106,6 +2106,7 @@ $renderNavIcon = static function (string $key): string {
         </header>
 
         <main class="cnm-rs-main" id="cnmRsMainContent">
+<?php if (empty($isParentView) && (!empty($is_trial_expired_readonly) || !empty($snapshot['is_trial_expired_readonly']) || !empty($missions_envelope['is_trial_expired_readonly']) || !empty($missions['is_trial_expired_readonly']) || !empty($focus_envelope['is_trial_expired_readonly']) || !empty($focus['is_trial_expired_readonly']) || !empty($pw_envelope['is_trial_expired_readonly']) || !empty($progress['is_trial_expired_readonly']) || !empty($viewModel['is_trial_expired_readonly']) || !empty($payload['is_trial_expired_readonly'])) && function_exists('cnm_render_pro_upgrade_gate_html')) { echo cnm_render_pro_upgrade_gate_html(['program' => 'refocus', 'is_readonly_banner' => true]); } ?>
 
             <!-- Top Breadcrumb + Global Save Status Pill -->
             <div class="cnm-rs-top-row">
@@ -2130,9 +2131,178 @@ $renderNavIcon = static function (string $key): string {
 
             <!-- Page Title, Subtitle & Helper -->
             <header class="cnm-rs-hero">
-                <h1 id="cnmRsPageTitle"><?php echo esc_html($pageTitle); ?></h1>
+                <h1 id="cnmRsPageTitle" data-cnm-lex="refocus.nav.rank_snapshot"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('refocus.nav.rank_snapshot', (int) ($student['id'] ?? 0), 'Score & Rank Check') : $pageTitle); ?></h1>
                 <p class="cnm-rs-subtitle" id="cnmRsPageSubtitle"><?php echo esc_html($pageSubtitle); ?></p>
                 <p class="cnm-rs-helper"><?php echo esc_html($helperCopy); ?></p>
+                <?php
+                $rsStudentId = (int) ($student['id'] ?? get_current_user_id());
+                if (!$isParentView && $rsStudentId > 0 && class_exists(\CNM\Dashboard\Services\Gamification\UnifiedXPEngine::class)):
+                    $rsXpEngine = new \CNM\Dashboard\Services\Gamification\UnifiedXPEngine();
+                    $rsMom = $rsXpEngine->computeBalancedMomentum($rsStudentId);
+                    $rsExamMeta = (string) ($student['target_exam'] ?? (function_exists('get_user_meta') ? get_user_meta($rsStudentId, 'cnm_target_exam', true) : ''));
+                    $rsIsNeet = stripos($rsExamMeta, 'neet') !== false;
+                    $rsVisualTel = [];
+                    if (method_exists($rsXpEngine, 'getVisualTelemetry')) {
+                        try {
+                            $telRes = $rsXpEngine->getVisualTelemetry($rsStudentId, $rsIsNeet);
+                            if (is_array($telRes)) {
+                                $rsVisualTel = $telRes;
+                            }
+                        } catch (\Throwable $e) {
+                            $rsVisualTel = [];
+                        }
+                    }
+
+                    $rsMomentumScore = max(0, min(100, (int) ($rsMom['xp_momentum_score'] ?? ($rsVisualTel['xp_momentum_score'] ?? 0))));
+                    $rsMarksReclaimed = max(0, (int) ($rsMom['marks_reclaimed'] ?? ($rsVisualTel['marks_reclaimed'] ?? 0)));
+                    $rsEstLift = max(0, (int) ($rsMom['estimated_rank_lift_spots'] ?? 0));
+
+                    // 1. Projected Rank Weightage Donut (49% Test Mastery / 36% Readiness & Bug Closure / 15% 14-Day XP Momentum)
+                    $rsWeightageDonut = [
+                        'centerValue' => $rsMomentumScore . '/100',
+                        'centerLabel' => 'XP Momentum',
+                        'slices'      => [
+                            ['label' => 'Test Mastery', 'value' => 49, 'color' => '#F2B84B'],
+                            ['label' => 'Readiness & Bug Closure', 'value' => 36, 'color' => '#38BDF8'],
+                            ['label' => '14-Day XP Momentum', 'value' => 15, 'color' => '#34D399'],
+                        ],
+                    ];
+                    $rsWeightageJson = wp_json_encode($rsWeightageDonut);
+                    if (!is_string($rsWeightageJson) || $rsWeightageJson === '') {
+                        $rsWeightageJson = '{"centerValue":"0/100","centerLabel":"XP Momentum","slices":[]}';
+                    }
+
+                    // 2. 14-Day XP Momentum Area Sparkline
+                    $rsSparkPoints = [];
+                    if (!empty($rsVisualTel['daily_xp_14d']) && is_array($rsVisualTel['daily_xp_14d'])) {
+                        foreach ($rsVisualTel['daily_xp_14d'] as $xpDay) {
+                            if (!is_array($xpDay)) {
+                                continue;
+                            }
+                            $rsSparkPoints[] = [
+                                'label' => (string) ($xpDay['label'] ?? ''),
+                                'value' => max(0, (int) ($xpDay['value'] ?? 0)),
+                            ];
+                        }
+                    }
+                    if (empty($rsSparkPoints)) {
+                        $rsNowTs = function_exists('current_time') ? (int) current_time('timestamp') : time();
+                        for ($rsDayOff = 13; $rsDayOff >= 0; $rsDayOff--) {
+                            $rsSparkPoints[] = [
+                                'label' => date('M j', $rsNowTs - ($rsDayOff * 86400)),
+                                'value' => 0,
+                            ];
+                        }
+                    }
+                    $rsTotal14dXp = max(0, (int) ($rsVisualTel['total_14d_xp'] ?? ($rsMom['total_14d_xp'] ?? 0)));
+                    if ($rsTotal14dXp === 0) {
+                        foreach ($rsSparkPoints as $sp) {
+                            $rsTotal14dXp += (int) ($sp['value'] ?? 0);
+                        }
+                    }
+                    $rsSparklinePayload = [
+                        'points' => $rsSparkPoints,
+                        'unit'   => 'XP',
+                        'accent' => 'gold',
+                    ];
+                    $rsSparklineJson = wp_json_encode($rsSparklinePayload);
+                    if (!is_string($rsSparklineJson) || $rsSparklineJson === '') {
+                        $rsSparklineJson = '{"points":[],"unit":"XP","accent":"gold"}';
+                    }
+
+                    // 3. 4-Pillar Balance Spider Radar
+                    $rsRadarAxes = [];
+                    if (!empty($rsVisualTel['pillar_radar']) && is_array($rsVisualTel['pillar_radar'])) {
+                        foreach ($rsVisualTel['pillar_radar'] as $axisRow) {
+                            if (!is_array($axisRow)) {
+                                continue;
+                            }
+                            $rsRadarAxes[] = [
+                                'label'  => (string) ($axisRow['label'] ?? 'Pillar'),
+                                'value'  => max(0, min(100, (int) ($axisRow['value'] ?? 0))),
+                                'target' => max(1, min(100, (int) ($axisRow['target'] ?? 85))),
+                            ];
+                        }
+                    }
+                    if (count($rsRadarAxes) < 4) {
+                        $pb = is_array($rsMom['pillars'] ?? null) ? $rsMom['pillars'] : (is_array($rsMom['pillar_breakdown'] ?? null) ? $rsMom['pillar_breakdown'] : []);
+                        $pillarMaxXp = 2450;
+                        $extractPillarPct = static function (array $map, string $key) use ($pillarMaxXp): int {
+                            $raw = $map[$key] ?? 0;
+                            if (is_array($raw)) {
+                                if (isset($raw['pct'])) {
+                                    return max(0, min(100, (int) round((float) $raw['pct'])));
+                                }
+                                $xpVal = (int) ($raw['capped_xp'] ?? $raw['xp'] ?? 0);
+                                return max(0, min(100, (int) round(($xpVal / $pillarMaxXp) * 100)));
+                            }
+                            $num = (int) $raw;
+                            return $num > 100 ? max(0, min(100, (int) round(($num / $pillarMaxXp) * 100))) : max(0, $num);
+                        };
+                        $rsRadarAxes = [
+                            ['label' => 'Learn', 'value' => $extractPillarPct($pb, 'learn'), 'target' => 85],
+                            ['label' => 'Practice', 'value' => $extractPillarPct($pb, 'practice'), 'target' => 85],
+                            ['label' => 'Focus & Plan', 'value' => $extractPillarPct($pb, 'focus_plan'), 'target' => 85],
+                            ['label' => 'Bugs & Mocks', 'value' => $extractPillarPct($pb, 'bugs_mocks'), 'target' => 85],
+                        ];
+                    }
+                    $rsRadarPayload = [
+                        'axes'   => $rsRadarAxes,
+                        'accent' => 'cyan',
+                    ];
+                    $rsRadarJson = wp_json_encode($rsRadarPayload);
+                    if (!is_string($rsRadarJson) || $rsRadarJson === '') {
+                        $rsRadarJson = '{"axes":[],"accent":"cyan"}';
+                    }
+                ?>
+                    <div class="cnm-gamified-only" id="cnmRsXpMomentumCard" style="margin-top: 14px; padding: 16px; border-radius: 14px; background: var(--rh-gold-soft, rgba(242, 184, 75, 0.09)); border: 1px solid var(--rh-gold-border, rgba(242, 184, 75, 0.34)); color: var(--rh-text);">
+                        <div class="cnm-rs-xp-momentum-head" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
+                            <div style="min-width: 0;">
+                                <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rh-gold-text, #F2B84B);">RANK RADAR TELEMETRY &middot; 14-DAY XP MOMENTUM</div>
+                                <div style="font-size: 14px; font-weight: 700; margin-top: 2px; color: var(--rh-text);">
+                                    Momentum Index: <strong><?php echo (int) $rsMomentumScore; ?>/100</strong> &middot;
+                                    Marks Reclaimed: <strong>+<?php echo (int) $rsMarksReclaimed; ?></strong> &middot;
+                                    Estimated Lift: <strong>+<?php echo (int) $rsEstLift; ?> spots</strong>
+                                </div>
+                            </div>
+                            <a href="<?php echo esc_url(site_url('/dashboard/arena')); ?>" class="cnm-rs-btn cnm-rs-btn--gold" style="min-height: 44px; display: inline-flex; align-items: center; text-decoration: none;">Open Rank Arena &rarr;</a>
+                        </div>
+
+                        <!-- Rank Radar 3-Card Telemetry Deck (Strictly inside .cnm-gamified-only) -->
+                        <div id="cnmRankRadarCharts" class="cnm-gchart-grid cnm-gchart-grid--3" aria-label="Rank Radar Visual Telemetry" style="margin-top: 14px;">
+                            <div class="cnm-gchart-card">
+                                <div class="cnm-gchart-head">
+                                    <span class="cnm-gchart-eyebrow">PROJECTED RANK WEIGHTAGE</span>
+                                    <span class="cnm-gchart-badge">49 / 36 / 15</span>
+                                </div>
+                                <div class="cnm-gchart-mount"
+                                     data-cnm-chart="donut-ring"
+                                     data-cnm-chart-data="<?php echo esc_attr($rsWeightageJson); ?>">
+                                </div>
+                            </div>
+                            <div class="cnm-gchart-card">
+                                <div class="cnm-gchart-head">
+                                    <span class="cnm-gchart-eyebrow">14-DAY XP MOMENTUM CURVE</span>
+                                    <span class="cnm-gchart-badge">+<?php echo esc_html((string) $rsTotal14dXp); ?> XP</span>
+                                </div>
+                                <div class="cnm-gchart-mount"
+                                     data-cnm-chart="area-sparkline"
+                                     data-cnm-chart-data="<?php echo esc_attr($rsSparklineJson); ?>">
+                                </div>
+                            </div>
+                            <div class="cnm-gchart-card">
+                                <div class="cnm-gchart-head">
+                                    <span class="cnm-gchart-eyebrow">4-PILLAR STUDY BALANCE</span>
+                                    <span class="cnm-gchart-badge">35% Cap Fair-Play</span>
+                                </div>
+                                <div class="cnm-gchart-mount"
+                                     data-cnm-chart="spider-radar"
+                                     data-cnm-chart-data="<?php echo esc_attr($rsRadarJson); ?>">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </header>
 
             <?php if ($status === 'restricted'): ?>
@@ -2144,7 +2314,15 @@ $renderNavIcon = static function (string $key): string {
                     <a class="cnm-rs-btn cnm-rs-btn--gold" href="<?php echo esc_url((string) $backWorkspace['url']); ?>">
                         Return to My workspace &rarr;
                     </a>
-                </section>
+                
+                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+                    <?php $rfTr = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTr['can_start_trial'])): ?>
+                        <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="refocus_gate">Start 7-Day Free Trial</button>
+                    <?php endif; ?>
+                    <a href="<?php echo esc_url(home_url('/checkout?offer=refocus_full')); ?>" class="cnm-upg-btn-primary">Upgrade to REFOCUS Pro &rarr;</a>
+                    <a href="<?php echo esc_url(site_url('/dashboard/upgrade')); ?>" class="cnm-upg-btn-secondary">All-5R Pro Pass</a>
+                </div>
+</section>
 
             <?php elseif ($status === 'unavailable'): ?>
                 <section class="cnm-rs-card" id="cnmRsUnavailableCard" role="alert" style="padding: 24px;" aria-labelledby="cnmRsUnavailableTitle">

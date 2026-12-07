@@ -162,7 +162,11 @@ class Router {
         $relativeSubpath = '/' . ltrim(substr($path, strlen($homeUrlPath)), '/');
 
         foreach ($this->webRoutes as $route) {
-            $pattern = preg_replace('/\{([a-zA-Z0-9_]+)\}/', '(?P<$1>[a-zA-Z0-9_-]+)', $route['uri']);
+            // Support optional inline parameter regex constraints (e.g. {id:\d+})
+            $pattern = preg_replace('/\{([a-zA-Z0-9_]+):([^}]+)\}/', '(?P<$1>$2)', $route['uri']);
+            // Constrain {id} parameters to digits (\d+) so literal sub-routes like /tests/history and /tests/add are never shadowed
+            $pattern = preg_replace('/\{id\}/', '(?P<id>\d+)', $pattern);
+            $pattern = preg_replace('/\{([a-zA-Z0-9_]+)\}/', '(?P<$1>[a-zA-Z0-9_-]+)', $pattern);
             $pattern = '#^' . rtrim($pattern, '/') . '/?$#';
 
             if (preg_match($pattern, $relativeSubpath, $matches)) {
@@ -253,9 +257,19 @@ class Router {
      * Validate REST permissions checks.
      *
      * @param WP_REST_Request $request
-     * @return bool
+     * @return bool|\WP_Error
      */
-    public function checkPermissions(WP_REST_Request $request): bool {
+    public function checkPermissions(WP_REST_Request $request): bool|\WP_Error {
+        // Fail closed immediately for any logged-in user whose account has been disabled
+        $currentUserId = (int) get_current_user_id();
+        if ($currentUserId > 0 && get_user_meta($currentUserId, 'cnm_account_disabled', true)) {
+            return new \WP_Error(
+                'cnm_account_disabled',
+                'Your account has been disabled. Please contact the administrator.',
+                ['status' => 403]
+            );
+        }
+
         // Targeted media streaming route exception:
         // Applies EXCLUSIVELY to the exact pattern: /{namespace}/courses/lessons/{id}/media
         // Without weakening any other REST routes across the plugin or platform.
@@ -270,8 +284,15 @@ class Router {
                 return false;
             }
 
+            if (get_user_meta($studentId, 'cnm_account_disabled', true)) {
+                return new \WP_Error(
+                    'cnm_account_disabled',
+                    'Your account has been disabled. Please contact the administrator.',
+                    ['status' => 403]
+                );
+            }
+
             // If a different logged-in student attempts to access this token, fail closed immediately
-            $currentUserId = get_current_user_id();
             if ($currentUserId > 0 && $currentUserId !== $studentId && !user_can($currentUserId, 'manage_options')) {
                 $auth = class_exists(\CNM\Dashboard\Services\Auth\AuthorizationService::class)
                     ? cnm_app(\CNM\Dashboard\Services\Auth\AuthorizationService::class)
@@ -307,10 +328,23 @@ class Router {
             return current_user_can('manage_options');
         }
 
+        // Course Admin Authoring Provisioning & Quick-Content Endpoints: Require manage_options
+        if (preg_match('#^/' . $ns . '/courses/admin/(?:provision-canonical-chapters|sections/\d+/quick-content)$#', $request->get_route())) {
+            return current_user_can('manage_options');
+        }
+
         // All other REST routes require active WordPress user authentication
-        $userId = get_current_user_id();
+        $userId = (int) get_current_user_id();
         if (!$userId || !is_user_logged_in()) {
             return false;
+        }
+
+        if (get_user_meta($userId, 'cnm_account_disabled', true)) {
+            return new \WP_Error(
+                'cnm_account_disabled',
+                'Your account has been disabled. Please contact the administrator.',
+                ['status' => 403]
+            );
         }
 
         return true;

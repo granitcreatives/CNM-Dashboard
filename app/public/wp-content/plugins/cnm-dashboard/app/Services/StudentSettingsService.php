@@ -136,6 +136,10 @@ class StudentSettingsService
             if (array_key_exists('reduced_motion', $app)) {
                 $current['appearance']['reduced_motion'] = !empty($app['reduced_motion']);
             }
+            if (isset($app['dashboard_mode']) && in_array($app['dashboard_mode'], ['simple', 'gamified'], true)) {
+                $canGamified = function_exists('cnm_can_use_gamified_mode') ? cnm_can_use_gamified_mode($studentId) : true;
+                $current['appearance']['dashboard_mode'] = ($app['dashboard_mode'] === 'gamified' && $canGamified) ? 'gamified' : 'simple';
+            }
         }
 
         // Study Rhythm
@@ -186,6 +190,52 @@ class StudentSettingsService
             }
             if (isset($tl['focus_volume']) && is_numeric($tl['focus_volume'])) {
                 $current['tools']['focus_volume'] = max(0, min(100, (int)$tl['focus_volume']));
+            }
+            if (array_key_exists('music_enabled', $tl)) {
+                $current['tools']['music_enabled'] = !empty($tl['music_enabled']);
+            }
+            $allowedMusicTracks = ['auto', 'lofi', 'synthwave', 'kinetic', 'ambient', 'gamma40', 'alpha10', 'rain', 'forest', 'brown'];
+            if (isset($tl['music_track']) && in_array($tl['music_track'], $allowedMusicTracks, true)) {
+                $current['tools']['music_track'] = (string) $tl['music_track'];
+            }
+            if (array_key_exists('music_auto_match', $tl)) {
+                $current['tools']['music_auto_match'] = !empty($tl['music_auto_match']);
+            }
+            if (array_key_exists('music_auto_duck', $tl)) {
+                $current['tools']['music_auto_duck'] = !empty($tl['music_auto_duck']);
+            }
+            if (array_key_exists('sfx_enabled', $tl)) {
+                $current['tools']['sfx_enabled'] = !empty($tl['sfx_enabled']);
+            }
+        }
+
+        // Privacy (Arena Callsign & Exam-Month Calm)
+        if (!isset($current['privacy']) || !is_array($current['privacy'])) {
+            $current['privacy'] = ['leaderboard_mode' => 'callsign', 'exam_month_auto_calm' => true];
+        }
+        if (isset($payload['privacy']) && is_array($payload['privacy'])) {
+            $pv = $payload['privacy'];
+            if (isset($pv['leaderboard_mode']) && in_array($pv['leaderboard_mode'], ['callsign', 'anonymous', 'hidden'], true)) {
+                $current['privacy']['leaderboard_mode'] = (string) $pv['leaderboard_mode'];
+            }
+            if (array_key_exists('exam_month_auto_calm', $pv)) {
+                $current['privacy']['exam_month_auto_calm'] = !empty($pv['exam_month_auto_calm']);
+            }
+        }
+
+        // Arena Callsign & Crest (wp_usermeta ONLY)
+        if (isset($payload['arena_callsign'])) {
+            $rawCs = sanitize_text_field((string) $payload['arena_callsign']);
+            $cleanCs = preg_replace('/[^A-Za-z0-9_-]/', '', $rawCs);
+            if ($cleanCs !== '' && strlen($cleanCs) >= 3) {
+                update_user_meta($studentId, 'cnm_arena_callsign', substr($cleanCs, 0, 22));
+            }
+        }
+        if (isset($payload['arena_crest'])) {
+            $allowedCrests = ['nova', 'quantum', 'apex', 'prism', 'shield', 'orbit', 'spark', 'crown'];
+            $crest = sanitize_key((string) $payload['arena_crest']);
+            if (in_array($crest, $allowedCrests, true)) {
+                update_user_meta($studentId, 'cnm_arena_crest', $crest);
             }
         }
 

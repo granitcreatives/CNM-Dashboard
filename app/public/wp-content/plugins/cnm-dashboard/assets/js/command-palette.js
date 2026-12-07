@@ -108,6 +108,8 @@
         var breatheTimer = null;
         var breatheStartedAt = 0;
         var telemetryInFlight = false;
+        var releaseFocusTrap = null;
+        var lastFocusedBeforeOpen = null;
 
         // ------------------------------------------------------------------
         // Selection helpers
@@ -562,17 +564,26 @@
         // Open / Close
         // ------------------------------------------------------------------
         function openPalette() {
+            lastFocusedBeforeOpen = document.activeElement;
             isOpen = true;
             modal.style.display = 'flex';
             modal.classList.add('is-active');
             modal.classList.add('active');
             modal.setAttribute('aria-hidden', 'false');
+            input.setAttribute('aria-expanded', 'true');
             closeBreatheView(false);
             closeKeysView(false);
             input.value = '';
             filterItems('');
             renderRecentTrail();
             loadTelemetry(false);
+            if (typeof releaseFocusTrap === 'function') {
+                releaseFocusTrap();
+                releaseFocusTrap = null;
+            }
+            if (window.CNMUI && typeof window.CNMUI.trapFocus === 'function') {
+                releaseFocusTrap = window.CNMUI.trapFocus(modal, closePalette);
+            }
             setTimeout(function() {
                 input.focus();
                 input.select();
@@ -584,11 +595,20 @@
             isOpen = false;
             closeBreatheView(false);
             closeKeysView(false);
+            if (typeof releaseFocusTrap === 'function') {
+                releaseFocusTrap();
+                releaseFocusTrap = null;
+            }
             modal.style.display = 'none';
             modal.classList.remove('is-active');
             modal.classList.remove('active');
             modal.setAttribute('aria-hidden', 'true');
+            input.setAttribute('aria-expanded', 'false');
             document.body.style.overflow = '';
+            if (lastFocusedBeforeOpen && typeof lastFocusedBeforeOpen.focus === 'function' && document.contains(lastFocusedBeforeOpen)) {
+                try { lastFocusedBeforeOpen.focus(); } catch (err) { /* ignore */ }
+            }
+            lastFocusedBeforeOpen = null;
         }
 
         function togglePalette() {

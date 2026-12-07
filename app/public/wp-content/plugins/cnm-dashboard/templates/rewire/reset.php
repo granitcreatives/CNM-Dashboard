@@ -30,9 +30,9 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
      data-session-id="<?php echo esc_attr((string) ($active['session_id'] ?? '')); ?>">
 
     <div class="cnm-rewire-hero">
-        <div class="cnm-rewire-hero-badge">REWIRE &middot; Bio-Reset &amp; Grounding</div>
-        <h1><?php echo esc_html($protocol['title'] ?? 'Reset & Refocus Routine'); ?></h1>
-        <p class="cnm-rewire-hero-lead"><?php echo esc_html($protocol['lead'] ?? ''); ?></p>
+        <div class="cnm-rewire-hero-badge" data-cnm-lex="rewire.nav.reset"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rewire.nav.reset', (int) $studentId, '2-Minute Calm Break') : 'REWIRE · Bio-Reset & Grounding'); ?></div>
+        <h1 data-cnm-lex="rewire.reset.title"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rewire.reset.title', (int) $studentId, '2-Minute Calm Break') : ($protocol['title'] ?? 'Reset & Refocus Routine')); ?></h1>
+        <p class="cnm-rewire-hero-lead" data-cnm-lex="rewire.reset.sub"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rewire.reset.sub', (int) $studentId, 'Take two quiet minutes to breathe and reset your mind before your next study session.') : ($protocol['lead'] ?? '')); ?></p>
         <div class="cnm-rewire-privacy-pill" role="status">
             <svg class="cnm-rw-svg-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             <span><span class="cnm-rw-privacy-tag">[Private to student]</span> Your reset sessions are visible only to you.</span>

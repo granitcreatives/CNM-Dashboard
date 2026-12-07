@@ -861,7 +861,7 @@ if ($completedCount >= 3) {
         checkboxes.forEach(cb => { if (cb.checked) checkedCount++; });
 
         if (checkedCount < (checkboxes.length || 5)) {
-            alert('Notice: Please complete all 5 readiness checklist items before starting.');
+            if (window.CNMUI) window.CNMUI.toast('Please complete all 5 readiness checklist items before starting.', 'warning');
             return;
         }
 
@@ -900,25 +900,16 @@ if ($completedCount >= 3) {
         .then(async response => {
             const rawText = await response.text();
 
-            console.error('========== CNM FOCUS START DIAGNOSTIC ==========');
-            console.error('STATUS:', response.status);
-            console.error('STATUS TEXT:', response.statusText);
-            console.error('CONTENT TYPE:', response.headers.get('content-type'));
-            console.error('FINAL URL:', response.url);
-            console.error('RAW RESPONSE START');
-            console.error(rawText);
-            console.error('RAW RESPONSE END');
-            console.error('===============================================');
-
             let data = null;
             try {
                 data = JSON.parse(rawText);
             } catch (jsonErr) {
+                console.error('[CNM Focus] Non-JSON start response:', response.status);
                 startBtns.forEach(btn => {
                     btn.disabled = false;
                     btn.textContent = "I'M READY → START BLOCK";
                 });
-                alert("FOCUS START SERVER RESPONSE:\n\nHTTP: " + response.status + "\nContent-Type: " + response.headers.get('content-type') + "\n\nRAW RESPONSE:\n" + rawText);
+                if (window.CNMUI) window.CNMUI.toast('Could not save focus block. Please retry.', 'error');
                 return;
             }
 
@@ -955,7 +946,7 @@ if ($completedCount >= 3) {
                     btn.textContent = "I'M READY → START BLOCK";
                 });
                 const msg = (data && data.error) || (data && data.message) || 'Your focus block could not be started. Please try again.';
-                alert('Notice: ' + msg);
+                if (window.CNMUI) window.CNMUI.toast(msg, 'error');
             }
         })
         .catch(err => {
@@ -964,7 +955,7 @@ if ($completedCount >= 3) {
                 btn.textContent = "I'M READY → START BLOCK";
             });
             console.error('[CNM Focus] Start Session Fetch Exception:', err);
-            alert('Notice: Fetch exception occurred: ' + err.message);
+            if (window.CNMUI) window.CNMUI.toast('Could not start focus block. Please check your connection and try again.', 'error');
         });
     };
 
@@ -1054,8 +1045,15 @@ if ($completedCount >= 3) {
         document.querySelectorAll('#focusCompletionModal').forEach(m => m.style.display = 'flex');
     }
 
-    window.endFocusBlockEarly = function() {
-        if (confirm('End this focus block session early? Recorded focus time will be preserved.')) {
+    window.endFocusBlockEarly = async function() {
+        const confirmed = window.CNMUI
+            ? await window.CNMUI.confirm('End this focus block session early? Recorded focus time will be preserved.', {
+                title: 'End Focus Block Early',
+                confirmText: 'End Session',
+                cancelText: 'Keep Focusing'
+            })
+            : false;
+        if (confirmed) {
             openCompletionModal();
         }
     };
@@ -1112,7 +1110,7 @@ if ($completedCount >= 3) {
                     btn.disabled = false;
                     btn.textContent = '🚀 SAVE SESSION';
                 });
-                alert('Notice: ' + ((data && data.error) || 'Could not save session. Please try again.'));
+                if (window.CNMUI) window.CNMUI.toast((data && data.error) || 'Could not save session. Please try again.', 'error');
             }
         });
     };

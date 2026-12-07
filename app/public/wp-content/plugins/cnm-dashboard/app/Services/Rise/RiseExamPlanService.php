@@ -59,7 +59,7 @@ class RiseExamPlanService
         return $this->entRepo->hasAccess($studentId, 'rise');
     }
 
-    public function assertAccess(int $currentUserId, int $targetStudentId, string $action = 'read'): void
+    public function assertAccess(int $currentUserId, int $targetStudentId, string $action = 'read', string $subtoolKey = 'rise_exam_plan_preview'): void
     {
         if ($currentUserId <= 0) {
             throw new RuntimeException('Authentication required.', 401);
@@ -94,13 +94,22 @@ class RiseExamPlanService
         }
 
         if (!$this->hasEntitlement($targetStudentId) && !$isAdmin) {
-            throw new RuntimeException('RISE programme entitlement required.', 403);
+            $subtoolAccess = function_exists('cnm_evaluate_subtool_access')
+                ? cnm_evaluate_subtool_access($targetStudentId, 'rise', $subtoolKey, ($action === 'write'))
+                : ['allowed' => false];
+            if (empty($subtoolAccess['allowed'])) {
+                $errCode = $subtoolAccess['error_code'] ?? 'rise_entitlement_required';
+                $errMsg = ($errCode === 'trial_expired_upgrade_required')
+                    ? 'Your 7-day free trial has expired. Upgrade to CNM Pro to make changes.'
+                    : 'RISE programme entitlement required.';
+                throw new RuntimeException($errMsg, 403);
+            }
         }
     }
 
     public function getExamPlanPayload(int $currentUserId, int $targetStudentId, string $examType = 'JEE', bool $isParent = false): array
     {
-        $this->assertAccess($currentUserId, $targetStudentId, 'read');
+        $this->assertAccess($currentUserId, $targetStudentId, 'read', 'rise_exam_plan_preview');
         $planRow = $this->planRepo->getPlanRow($targetStudentId, $examType);
         if (!$planRow) {
             $planRow = $this->planRepo->buildDefaultPlanInMemory($targetStudentId, $examType);
@@ -167,7 +176,7 @@ class RiseExamPlanService
 
     public function getDebriefAnalytics(int $currentUserId, int $targetStudentId, bool $isParent = false): array
     {
-        $this->assertAccess($currentUserId, $targetStudentId, 'read');
+        $this->assertAccess($currentUserId, $targetStudentId, 'read', 'rise_analytics');
         $analytics = $this->rehearsalRepo->getDebriefAnalytics($targetStudentId, $isParent);
 
         return [

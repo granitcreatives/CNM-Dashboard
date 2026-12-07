@@ -41,21 +41,43 @@ class AuthenticationManager {
     }
 
     /**
-     * Execute session validation checks (detecting locks/bans).
+     * Check if the given (or current) user account has been administratively disabled.
+     *
+     * @param int|null $userId
+     * @return bool
+     */
+    public function isAccountDisabled(?int $userId = null): bool {
+        $targetId = $userId ?? $this->id();
+        if ($targetId <= 0) {
+            return false;
+        }
+        return (bool) get_user_meta($targetId, 'cnm_account_disabled', true);
+    }
+
+    /**
+     * Execute session validation checks (detecting locks/bans/disabled accounts).
      *
      * @return bool
      */
     public function validateSession(): bool {
-        if (!$this->check()) {
+        if (!is_user_logged_in()) {
             return false;
         }
-        
+
+        $userId = (int) get_current_user_id();
+        if ($userId <= 0) {
+            return false;
+        }
+
         $user = $this->user();
         if ($user === null || empty($user->ID)) {
             return false;
         }
 
-        // Future session validations (e.g. tracking suspended meta values) can be declared here.
+        if (get_user_meta($userId, 'cnm_account_disabled', true)) {
+            return false;
+        }
+
         return true;
     }
 }

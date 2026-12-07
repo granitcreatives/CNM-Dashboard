@@ -274,6 +274,170 @@ foreach ($constellationChapters as $ccNode) {
     }
 }
 
+$renderConceptForgeCharts = static function () use (
+    $constellationChapters,
+    $subjectMap,
+    $overallConceptViewedPct,
+    $totalViewedConcepts,
+    $totalConceptCount,
+    $masteredChaptersCount,
+    $activeChaptersCount
+): void {
+    $truncateLabel = static function (string $text, int $maxLen = 18): string {
+        $text = trim($text);
+        if (function_exists('mb_strlen') && function_exists('mb_substr')) {
+            return mb_strlen($text) > $maxLen ? (rtrim(mb_substr($text, 0, $maxLen - 1)) . '...') : $text;
+        }
+        return strlen($text) > $maxLen ? (rtrim(substr($text, 0, $maxLen - 1)) . '...') : $text;
+    };
+
+    $forgeNodes = [];
+    $selectedChapters = [];
+    if (!empty($constellationChapters)) {
+        // Prioritize started/mastered chapters while preserving up to 6 key curriculum nodes
+        $prioritized = [];
+        $remaining = [];
+        foreach ($constellationChapters as $idx => $chNode) {
+            $pct = (int) ($chNode['progress_pct'] ?? 0);
+            $viewed = (int) ($chNode['viewed_lessons'] ?? 0);
+            if ($pct >= 100 || !empty($chNode['in_progress']) || $viewed > 0) {
+                $prioritized[$idx] = $chNode;
+            } else {
+                $remaining[$idx] = $chNode;
+            }
+        }
+        $merged = array_slice($prioritized, 0, 6, true);
+        if (count($merged) < 6) {
+            $merged += array_slice($remaining, 0, 6 - count($merged), true);
+        }
+        ksort($merged);
+        $selectedChapters = array_values($merged);
+    }
+
+    $hasActiveOrb = false;
+    foreach ($selectedChapters as $chNode) {
+        $cTotal = max(0, (int) ($chNode['total_lessons'] ?? 0));
+        $cViewed = max(0, (int) ($chNode['viewed_lessons'] ?? 0));
+        $cPct = max(0, min(100, (int) ($chNode['progress_pct'] ?? 0)));
+        if ($cPct >= 100 && $cTotal > 0) {
+            $state = 'done';
+            $meta = 'Mastered';
+        } elseif (!empty($chNode['in_progress']) || $cViewed > 0) {
+            $state = 'active';
+            $meta = $cPct . '% viewed';
+            $hasActiveOrb = true;
+        } else {
+            $state = 'locked';
+            $meta = $cTotal > 0 ? ($cTotal . ' lessons') : 'Queued';
+        }
+        $forgeNodes[] = [
+            'label' => $truncateLabel((string) ($chNode['chapter_title'] ?? 'Chapter'), 18),
+            'state' => $state,
+            'meta'  => $meta,
+        ];
+    }
+
+    if (empty($forgeNodes) && !empty($subjectMap)) {
+        foreach (array_slice(array_values($subjectMap), 0, 6) as $sIdx => $sInfo) {
+            $sName = (string) ($sInfo['name'] ?? 'Subject');
+            $sChaps = max(0, (int) ($sInfo['chapters_count'] ?? 0));
+            $forgeNodes[] = [
+                'label' => $truncateLabel($sName, 18),
+                'state' => $sIdx === 0 ? 'active' : 'locked',
+                'meta'  => $sChaps > 0 ? ($sChaps . ' chapters') : 'Ready',
+            ];
+            if ($sIdx === 0) {
+                $hasActiveOrb = true;
+            }
+        }
+    }
+
+    if (empty($forgeNodes)) {
+        $forgeNodes = [
+            ['label' => 'Core Mechanics', 'state' => 'active', 'meta' => 'Start here'],
+            ['label' => 'Thermodynamics', 'state' => 'locked', 'meta' => 'Queued'],
+            ['label' => 'Atomic Structure', 'state' => 'locked', 'meta' => 'Queued'],
+            ['label' => 'Organic Basics', 'state' => 'locked', 'meta' => 'Queued'],
+        ];
+        $hasActiveOrb = true;
+    }
+
+    if (!$hasActiveOrb) {
+        foreach ($forgeNodes as $nIdx => $nItem) {
+            if (($nItem['state'] ?? '') === 'locked') {
+                $forgeNodes[$nIdx]['state'] = 'active';
+                $forgeNodes[$nIdx]['meta'] = 'Up next';
+                break;
+            }
+        }
+    }
+
+    $constellationPayload = [
+        'nodes' => $forgeNodes,
+    ];
+    $constellationJson = wp_json_encode($constellationPayload);
+    if (!is_string($constellationJson) || $constellationJson === '') {
+        $constellationJson = '{"nodes":[]}';
+    }
+
+    $forgePct = max(0, min(100, (int) $overallConceptViewedPct));
+    $energyPayload = [
+        'value'    => $forgePct,
+        'max'      => 100,
+        'segments' => 12,
+        'label'    => 'Syllabus Forge Charge',
+        'unit'     => '%',
+        'accent'   => 'cyan',
+    ];
+    $energyJson = wp_json_encode($energyPayload);
+    if (!is_string($energyJson) || $energyJson === '') {
+        $energyJson = '{"value":0,"max":100,"segments":12,"label":"Syllabus Forge Charge","unit":"%","accent":"cyan"}';
+    }
+
+    $totalChaps = count($constellationChapters);
+    $constellationBadge = $totalChaps > 0
+        ? ($masteredChaptersCount . '/' . $totalChaps . ' Mastered')
+        : (count($forgeNodes) . ' Core Nodes');
+    $energyBadge = $totalConceptCount > 0
+        ? ($totalViewedConcepts . '/' . $totalConceptCount . ' Concepts')
+        : ($forgePct . '% Forged');
+    ?>
+    <section id="cnmConceptForgeCharts" class="cnm-gchart-grid cnm-gamified-only" aria-label="Concept Forge Visual Telemetry" style="margin-bottom: 20px;">
+        <div class="cnm-gchart-card">
+            <div class="cnm-gchart-head">
+                <span class="cnm-gchart-eyebrow">CHAPTER SKILL CONSTELLATION</span>
+                <span class="cnm-gchart-badge"><?php echo esc_html($constellationBadge); ?></span>
+            </div>
+            <div class="cnm-gchart-mount"
+                 data-cnm-chart="skill-constellation"
+                 data-cnm-chart-data="<?php echo esc_attr($constellationJson); ?>">
+            </div>
+        </div>
+        <div class="cnm-gchart-card">
+            <div class="cnm-gchart-head">
+                <span class="cnm-gchart-eyebrow">SUBJECT FORGE ENERGY PROGRESS</span>
+                <span class="cnm-gchart-badge"><?php echo esc_html($energyBadge); ?></span>
+            </div>
+            <div class="cnm-gchart-mount"
+                 data-cnm-chart="segmented-xp-bar"
+                 data-cnm-chart-data="<?php echo esc_attr($energyJson); ?>">
+            </div>
+            <p class="cnm-gchart-sub" style="margin: 8px 0 0; font-size: 12px; opacity: 0.82;">
+                <?php
+                if ($activeChaptersCount > 0) {
+                    echo esc_html($activeChaptersCount . ' active ' . ($activeChaptersCount === 1 ? 'chapter' : 'chapters') . ' in progress · Complete lesson + check to charge forge.');
+                } elseif ($masteredChaptersCount > 0) {
+                    echo esc_html($masteredChaptersCount . ' ' . ($masteredChaptersCount === 1 ? 'chapter' : 'chapters') . ' cleared · Pick your next skill node to keep momentum.');
+                } else {
+                    echo esc_html('Watch animated lessons and complete concept checks to ignite chapter nodes.');
+                }
+                ?>
+            </p>
+        </div>
+    </section>
+    <?php
+};
+
 $renderMomentumStrip = static function () use (
     $totalConceptCount,
     $totalViewedConcepts,
@@ -293,6 +457,7 @@ $renderMomentumStrip = static function () use (
     ?>
     <section id="cnmCatalogueMomentumStrip" class="cnm-rcx-momentum-strip" aria-label="Concept Library Time and Viewing Progress Summary">
         <div class="cnm-rcx-momentum-head">
+<?php if (!empty($is_trial_expired_readonly) || !empty($viewModel['is_trial_expired_readonly']) || !empty($payload['is_trial_expired_readonly'])) { if (function_exists('cnm_render_pro_upgrade_gate_html')) { echo cnm_render_pro_upgrade_gate_html(['program' => 'reconnect', 'is_readonly_banner' => true]); } } ?>
             <span class="eyebrow" style="color: #F2B84B; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; margin: 0;">
                 ⚡ CONCEPT HOURS &amp; MASTERY MOMENTUM
             </span>
@@ -520,11 +685,13 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
             <!-- First-Visit State (Matches Approved Board 1) -->
             <div class="title-row" style="margin-bottom: 24px;">
                 <div>
-                    <div class="eyebrow" style="color: #F2B84B; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 6px;">CNM RECONNECT · CONCEPT LEARNING</div>
-                    <h1 style="font-size: 28px; font-weight: 800; margin: 0 0 6px 0; color: #F4F7FC;">Choose where to begin</h1>
-                    <p style="font-size: 15px; color: #BBC7D8; margin: 0;">Start with one subject and one concept. You can explore before rating your topics.</p>
+                    <div class="eyebrow" style="color: #F2B84B; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 6px;" data-cnm-lex="shell.reconnect_label"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('shell.reconnect_label', (int) ($studentId ?? 0), 'LEARN · CHAPTERS & LESSONS') : 'CNM RECONNECT · CONCEPT LEARNING'); ?></div>
+                    <h1 style="font-size: 28px; font-weight: 800; margin: 0 0 6px 0; color: #F4F7FC;" data-cnm-lex="reconnect.hero.title"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('reconnect.hero.title', (int) ($studentId ?? 0), 'Learn Chapters Clearly') : 'Choose where to begin'); ?></h1>
+                    <p style="font-size: 15px; color: #BBC7D8; margin: 0;" data-cnm-lex="reconnect.hero.sub"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('reconnect.hero.sub', (int) ($studentId ?? 0), 'Pick a subject and continue right where you stopped.') : 'Start with one subject and one concept. You can explore before rating your topics.'); ?></p>
                 </div>
             </div>
+
+            <?php $renderConceptForgeCharts(); ?>
 
             <div class="card" style="margin-bottom: 24px; padding: 24px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 14px;">
                 <h2 style="margin: 0 0 12px 0; font-size: 20px; font-weight: 700;">What would you like to understand?</h2>
@@ -672,6 +839,8 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                     <p style="font-size: 15px; color: #BBC7D8; margin: 0;">Animated lessons, visual explanations and checks that help ideas make sense.</p>
                 </div>
             </div>
+
+            <?php $renderConceptForgeCharts(); ?>
 
             <?php if (($resume_status ?? 'ok') === 'unavailable'): ?>
                 <!-- Resume Selection Unavailable Banner (Honest failure state) -->

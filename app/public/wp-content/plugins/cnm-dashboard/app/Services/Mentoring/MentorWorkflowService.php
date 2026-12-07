@@ -440,13 +440,217 @@ class MentorWorkflowService {
     }
 
     /**
+     * Founder / Administrator Cohort Mentorship Overview (Read-Only Batched Telemetry).
+     *
+     * Never exposes private unshared weekly review drafts. Surfaces assigned mentor-scholar pairs,
+     * shared review status, pending feedback queue, and unassigned real scholars count.
+     *
+     * @return array<string, mixed>
+     */
+    public function getCohortMentorshipOverview(): array {
+        $sharesTable   = $this->wpdb->prefix . 'cnm_mentor_shared_reviews';
+        $feedbackTable = $this->wpdb->prefix . 'cnm_mentor_feedback';
+        $doubtsTable   = $this->wpdb->prefix . 'cnm_doubts';
+
+        $assignedRows = $this->wpdb->get_results(
+            "SELECT u.ID AS student_id, u.display_name AS student_name, u.user_login AS student_login, u.user_email AS student_email,
+                    CAST(um.meta_value AS UNSIGNED) AS mentor_id,
+                    m.display_name AS mentor_name, m.user_email AS mentor_email
+             FROM {$this->wpdb->users} u
+             INNER JOIN {$this->wpdb->usermeta} um
+                ON um.user_id = u.ID
+               AND um.meta_key = 'cnm_assigned_mentor_id'
+               AND CAST(um.meta_value AS UNSIGNED) > 0
+             LEFT JOIN {$this->wpdb->users} m
+                ON m.ID = CAST(um.meta_value AS UNSIGNED)
+             ORDER BY u.display_name ASC, u.ID ASC",
+            ARRAY_A
+        ) ?: [];
+
+        // Batched latest share per student
+        $latestShareByStudent = [];
+        $totalSharedReviews = 0;
+        $hasSharesTable = ($this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $sharesTable)) === $sharesTable);
+        if ($hasSharesTable) {
+            $totalSharedReviews = (int) $this->wpdb->get_var("SELECT COUNT(*) FROM {$sharesTable}");
+            $shareRows = $this->wpdb->get_results(
+                "SELECT id, student_id, week_key, share_version, shared_at
+                 FROM {$sharesTable}
+                 ORDER BY id DESC
+                 LIMIT 500",
+                ARRAY_A
+            ) ?: [];
+            foreach ($shareRows as $sr) {
+                $sid = (int) ($sr['student_id'] ?? 0);
+                if ($sid > 0 && !isset($latestShareByStudent[$sid])) {
+                    $latestShareByStudent[$sid] = $sr;
+                }
+            }
+        }
+
+        // Batched feedback counts for latest shares
+        $fbCountByShare = [];
+        $hasFeedbackTable = ($this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $feedbackTable)) === $feedbackTable);
+        if ($hasFeedbackTable && !empty($latestShareByStudent)) {
+            $shareIds = array_values(array_map(static fn($s) => (int) $s['id'], $latestShareByStudent));
+            $ph = implode(',', array_fill(0, count($shareIds), '%d'));
+            $fbRows = $this->wpdb->get_results(
+                $this->wpdb->prepare(
+                    "SELECT shared_review_id, COUNT(*) AS cnt FROM {$feedbackTable} WHERE shared_review_id IN ({$ph}) GROUP BY shared_review_id",
+                    $shareIds
+                ),
+                ARRAY_A
+            ) ?: [];
+            foreach ($fbRows as $fr) {
+                $fbCountByShare[(int) $fr['shared_review_id']] = (int) $fr['cnt'];
+            }
+        }
+
+        // Batched open doubts per assigned student
+        $openDoubtsByStudent = [];
+        $hasDoubtsTable = ($this->wpdb->get_var($this->wpdb->prepare('SHOW TABLES LIKE %s', $doubtsTable)) === $doubtsTable);
+        if ($hasDoubtsTable && !empty($assignedRows)) {
+            $assignedIds = array_values(array_unique(array_map(static fn($r) => (int) $r['student_id'], $assignedRows)));
+            $ph = implode(',', array_fill(0, count($assignedIds), '%d'));
+            $doubtRows = $this->wpdb->get_results(
+                $this->wpdb->prepare(
+                    "SELECT student_id, COUNT(*) AS cnt FROM {$doubtsTable} WHERE student_id IN ({$ph}) AND status IN ('open', 'reopened') GROUP BY student_id",
+                    $assignedIds
+                ),
+                ARRAY_A
+            ) ?: [];
+            foreach ($doubtRows as $dr) {
+                $openDoubtsByStudent[(int) $dr['student_id']] = (int) $dr['cnt'];
+            }
+        }
+
+        // Pre-warm WP user & meta caches in bulk (0 N+1 queries)
+        $allStudentUsers = get_users(['role' => 'student', 'number' => 500]);
+        $studentById = [];
+        $allCacheIds = [];
+        foreach ($allStudentUsers as $su) {
+            if ($su instanceof WP_User && $su->ID > 0) {
+                $studentById[(int) $su->ID] = $su;
+                $allCacheIds[] = (int) $su->ID;
+            }
+        }
+        foreach ($assignedRows as $ar) {
+            $sid = (int) ($ar['student_id'] ?? 0);
+            $mid = (int) ($ar['mentor_id'] ?? 0);
+            if ($sid > 0) $allCacheIds[] = $sid;
+            if ($mid > 0) $allCacheIds[] = $mid;
+        }
+        $allCacheIds = array_values(array_unique($allCacheIds));
+        if (!empty($allCacheIds)) {
+            cache_users($allCacheIds);
+            update_meta_cache('user', $allCacheIds);
+        }
+
+        $isFixtureFn = static function (WP_User $uObj): bool {
+            if (class_exists(\CNM\Dashboard\App\Controllers\AdminController::class)) {
+                return \CNM\Dashboard\App\Controllers\AdminController::isFixtureStudent($uObj);
+            }
+            $l = strtolower((string) $uObj->user_login);
+            $e = strtolower((string) $uObj->user_email);
+            return str_starts_with($l, 'demo_') || str_starts_with($l, 'test_') || str_contains($e, '@example.com');
+        };
+
+        $cohortStudents = [];
+        $assignedRealSet = [];
+        $pendingFeedbackCount = 0;
+
+        foreach ($assignedRows as $r) {
+            $sid = (int) ($r['student_id'] ?? 0);
+            $mid = (int) ($r['mentor_id'] ?? 0);
+            if ($sid <= 0 || $mid <= 0) {
+                continue;
+            }
+            if (get_user_meta($sid, 'cnm_account_disabled', true)) {
+                continue;
+            }
+            $mentorObj = get_userdata($mid);
+            if (!$mentorObj || !OnboardingJourneyService::isEligibleMentor($mentorObj)) {
+                continue;
+            }
+            $studentObj = $studentById[$sid] ?? get_userdata($sid);
+            $isFixture = ($studentObj instanceof WP_User) ? $isFixtureFn($studentObj) : false;
+            if (!$isFixture) {
+                $assignedRealSet[$sid] = true;
+            }
+
+            $latestShare = $latestShareByStudent[$sid] ?? null;
+            $needsFeedback = false;
+            if ($latestShare) {
+                $needsFeedback = (($fbCountByShare[(int) $latestShare['id']] ?? 0) === 0);
+                if ($needsFeedback) {
+                    $pendingFeedbackCount++;
+                }
+            }
+
+            $cohortStudents[] = [
+                'student_id'             => $sid,
+                'display_name'           => (string) ($r['student_name'] ?? ('Scholar #' . $sid)),
+                'email'                  => (string) ($r['student_email'] ?? ''),
+                'target_exam'            => get_user_meta($sid, 'cnm_target_exam', true) ?: (get_user_meta($sid, 'cnm_dream_target', true) ?: null),
+                'academic_class'         => get_user_meta($sid, 'cnm_academic_class', true) ?: (get_user_meta($sid, 'cnm_class', true) ?: null),
+                'assigned_at'            => get_user_meta($sid, 'cnm_mentor_assigned_at', true) ?: null,
+                'mentor_id'              => $mid,
+                'mentor_name'            => (string) ($mentorObj->display_name ?? ('Mentor #' . $mid)),
+                'is_fixture'             => $isFixture,
+                'has_shared_review'      => ($latestShare !== null),
+                'latest_shared_week_key' => $latestShare['week_key'] ?? null,
+                'latest_share_version'   => $latestShare ? (int) $latestShare['share_version'] : 0,
+                'latest_shared_at'       => $latestShare['shared_at'] ?? null,
+                'needs_feedback'         => $needsFeedback,
+                'open_doubts_count'      => (int) ($openDoubtsByStudent[$sid] ?? 0),
+            ];
+        }
+
+        // Count real scholars & unassigned real scholars
+        $realStudentsCount = 0;
+        $unassignedRealCount = 0;
+        foreach ($studentById as $suId => $suObj) {
+            if ($isFixtureFn($suObj)) {
+                continue;
+            }
+            $realStudentsCount++;
+            if (!isset($assignedRealSet[$suId])) {
+                $unassignedRealCount++;
+            }
+        }
+
+        return [
+            'assigned_pairs_count'    => count($cohortStudents),
+            'real_assigned_count'     => count($assignedRealSet),
+            'real_students_count'     => $realStudentsCount,
+            'unassigned_real_count'   => $unassignedRealCount,
+            'total_shared_reviews'    => $totalSharedReviews,
+            'pending_feedback_count'  => $pendingFeedbackCount,
+            'cohort_students'         => $cohortStudents,
+        ];
+    }
+
+    /**
      * Retrieve an assigned student's shared weekly review snapshot, feedback history,
      * clearly separated learning evidence, and connected contextual doubts.
      *
      * Private unshared review drafts are NEVER accessed or returned here.
      */
-    public function getStudentWorkspaceForMentor(int $mentorUserId, int $studentId, ?string $weekKey = null): array {
-        $assigned = $this->assertMentorAssignedToStudent($mentorUserId, $studentId);
+    public function getStudentWorkspaceForMentor(int $mentorUserId, int $studentId, ?string $weekKey = null, bool $allowAdminOversight = false): array {
+        if ($allowAdminOversight) {
+            $this->assertEligibleMentor($mentorUserId);
+            if ($studentId <= 0) {
+                throw new InvalidArgumentException('Invalid student_id.');
+            }
+            $assigned = $this->getAssignedMentorForStudent($studentId);
+            if (!$assigned) {
+                throw new RuntimeException('This scholar does not have an assigned mentor yet.', 404);
+            }
+            $isOversightReadOnly = ((int) $assigned['mentor_id'] !== $mentorUserId);
+        } else {
+            $assigned = $this->assertMentorAssignedToStudent($mentorUserId, $studentId);
+            $isOversightReadOnly = false;
+        }
 
         $studentUser = get_userdata($studentId);
         if (!$studentUser) {
@@ -516,8 +720,9 @@ class MentorWorkflowService {
         }
 
         return [
-            'success'             => true,
-            'assigned_mentor'     => $assigned,
+            'success'               => true,
+            'is_oversight_readonly' => $isOversightReadOnly,
+            'assigned_mentor'       => $assigned,
             'student'             => [
                 'student_id'     => $studentId,
                 'display_name'   => (string) $studentUser->display_name,

@@ -31,8 +31,13 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
     <?php if ($isParentView): ?>
         <div class="cnm-reinforce-banner cnm-parent-notice-banner" id="cnmParentNotice">
             <span class="cnm-banner-icon" aria-hidden="true">👁️</span>
-            <div class="cnm-banner-text"><strong>Parent Observer Mode</strong>: only aggregate counts are shown. Question content stays private.</div>
+            <div class="cnm-banner-text">
+<strong>Parent Observer Mode</strong>: only aggregate counts are shown. Question content stays private.</div>
         </div>
+    <?php endif; ?>
+
+    <?php if (!$isParentView && (!empty($is_trial_expired_readonly) || !empty($viewModel['is_trial_expired_readonly']) || !empty($payload['is_trial_expired_readonly'])) && function_exists('cnm_render_pro_upgrade_gate_html')): ?>
+        <?php echo cnm_render_pro_upgrade_gate_html(['program' => 'reinforce', 'is_readonly_banner' => true]); ?>
     <?php endif; ?>
 
     <?php if (!empty($returnToUrl)): ?>
@@ -46,6 +51,13 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
     <?php if (!$hasAccess): ?>
         <div class="cnm-reinforce-unentitled-card" id="cnm-queue-unentitled-card">
             <div class="cnm-unentitled-badge">REINFORCE PROGRAMME</div>
+            <div class="cnm-unentitled-actions" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px;">
+                <?php $rfTrial = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTrial['can_start_trial'])): ?>
+                    <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="reinforce_gate">Start 7-Day Free Trial</button>
+                <?php endif; ?>
+                <a href="<?php echo esc_url(home_url('/checkout?offer=reinforce_full')); ?>" class="cnm-upg-btn-primary">Upgrade to REINFORCE Pro &rarr;</a>
+                <a href="<?php echo esc_url(site_url('/dashboard/upgrade')); ?>" class="cnm-upg-btn-secondary">Compare All Plans</a>
+            </div>
             <h1 class="cnm-unentitled-title">Mistake Queue</h1>
             <p class="cnm-unentitled-desc">The reassessment queue needs an active REINFORCE entitlement.</p>
             <div class="cnm-unentitled-actions"><a href="<?php echo esc_url(site_url('/dashboard/reinforce')); ?>" class="cnm-btn cnm-btn-primary">Return to REINFORCE Home</a></div>
@@ -206,7 +218,7 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
                                  data-due="<?php echo !empty($it['is_due']) ? '1' : '0'; ?>">
                             <div class="cnm-drill-card-main">
                                 <span class="cnm-meta-text"><?php echo esc_html($it['lesson_title']); ?> · from <?php echo esc_html($it['source']); ?> · due <?php echo esc_html($it['due_date']); ?></span>
-                                <strong class="cnm-queue-q"><?php echo esc_html($it['question_text']); ?></strong>
+                                <strong class="cnm-queue-q" data-no-i18n="1"><?php echo esc_html($it['question_text']); ?></strong>
                                 <span class="cnm-drill-badge cnm-queue-status-<?php echo esc_attr($it['status']); ?>"><?php echo esc_html(strtoupper($it['status'] === 'failed' ? 'ready to retry' : $it['status'])); ?></span>
                             </div>
                             <?php if ($it['status'] === 'passed'): ?>
@@ -215,7 +227,7 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
                                 <div class="cnm-queue-choices" role="group" aria-label="Choices">
                                     <?php foreach ($it['choices'] as $c): ?>
                                         <button type="button" class="cnm-btn cnm-btn-outline cnm-queue-choice" data-choice-id="<?php echo esc_attr($c['id']); ?>">
-                                            <strong><?php echo esc_html($c['id']); ?>.</strong> <?php echo esc_html($c['text']); ?>
+                                            <strong><?php echo esc_html($c['id']); ?>.</strong> <span data-no-i18n="1"><?php echo esc_html($c['text']); ?></span>
                                         </button>
                                     <?php endforeach; ?>
                                 </div>
@@ -587,7 +599,7 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
 
                       feedbackWrap.innerHTML = '<div style="margin-top: 12px; padding: 12px; border-radius: 8px; background: rgba(52,211,153,0.12); border: 1px solid rgba(52,211,153,0.3); color: #34D399;">' +
                           '<strong>✓ Passed Independently!</strong>' +
-                          (safeExplanationHtml ? '<div style="font-size: 13px; color: #F4F7FC; margin-top: 4px;">' + safeExplanationHtml + '</div>' : '') +
+                          (safeExplanationHtml ? '<div data-no-i18n="1" style="font-size: 13px; color: #F4F7FC; margin-top: 4px;">' + safeExplanationHtml + '</div>' : '') +
                       '</div>';
                   } else {
                       sessionStreak = 0;
@@ -600,11 +612,14 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
 
                       feedbackWrap.innerHTML = '<div style="margin-top: 12px; padding: 12px; border-radius: 8px; background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.3); color: #F87171;">' +
                           '<strong>⚠️ Needs Revision</strong>' +
-                          '<div style="font-size: 13px; color: #F4F7FC; margin-top: 4px;">' +
+                          '<div data-no-i18n="1" style="font-size: 13px; color: #F4F7FC; margin-top: 4px;">' +
                               (safeExplanationHtml || 'Blind spot captured. Review the concept and formula before this question re-opens for your next spaced attempt.') +
                           '</div>' +
                           lessonLinkHtml +
                       '</div>';
+                  }
+                  if (typeof window.cnmRenderMath === 'function') {
+                      window.cnmRenderMath(feedbackWrap);
                   }
 
                   // Link to next visible due question if available

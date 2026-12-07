@@ -37,9 +37,12 @@
 
     window.cnmCelebrateWin = function (opts) {
         if (!document.body) { return; }
-        if (document.documentElement && document.documentElement.getAttribute('data-cnm-motion') === 'reduced') {
+        if (document.documentElement && (document.documentElement.getAttribute('data-cnm-motion') === 'reduced' || document.documentElement.getAttribute('data-cnm-mode') === 'simple')) {
             return;
         }
+        try {
+            window.dispatchEvent(new CustomEvent('cnm:sfx', { detail: { cue: (opts && opts.sfx) || 'quest_clear' } }));
+        } catch (e) { /* ignore */ }
         var cfg = (opts && typeof opts === 'object') ? opts : {};
         var title = String(cfg.title || 'Win Logged \u2713');
         var subtext = String(cfg.subtext || 'Real progress recorded.');

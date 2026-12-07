@@ -12,6 +12,7 @@
     --muted: #9FB0C7;
     --gold: #F2B84B;
     --green: #4ADE80;
+    --glass-blur: blur(16px);
 }
 * {
     box-sizing: border-box;
@@ -20,7 +21,7 @@ body {
     margin: 0;
     background: var(--bg);
     color: var(--text);
-    font: 15px/1.55 'Inter', system-ui, -apple-system, sans-serif;
+    font: 0.9375rem/1.55 var(--cnm-font-sans, 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif);
     -webkit-font-smoothing: antialiased;
 }
 button, input, select, textarea {
@@ -2114,29 +2115,14 @@ body.sidebar-collapsed .shell {
 
 /* ==========================================
    VERSION 2 - PREMIUM STYLING UTILITIES
+   (Legacy conflicting #030303 :root block removed; inherits Navy/Gold tokens)
    ========================================== */
 
-:root {
-    --bg-color: #030303;
-    --sidebar-bg: rgba(6, 6, 6, 0.7);
-    --card-bg: rgba(14, 14, 14, 0.45);
-    --border-color: rgba(255, 255, 255, 0.045);
-    --border-hover: rgba(255, 255, 255, 0.08);
-    --primary-gold: #D4AF37;
-    --primary-purple: #8B5CF6;
-    --primary-blue: #3B82F6;
-    --primary-emerald: #10B981;
-    --text-primary: #F9FAFB;
-    --text-secondary: #9CA3AF;
-    --text-muted: #4B5563;
-    --glass-blur: blur(16px);
-}
-
 body.cnm-dashboard-theme {
-    font-family: 'Inter', -apple-system, sans-serif;
-    background: radial-gradient(circle at top left, rgba(139, 92, 246, 0.08) 0%, rgba(0, 0, 0, 0) 40%),
-                radial-gradient(circle at bottom right, rgba(212, 175, 55, 0.04) 0%, rgba(0, 0, 0, 0) 50%),
-                #030303;
+    font-family: var(--cnm-font-sans, 'Inter', 'Noto Sans Devanagari', -apple-system, sans-serif);
+    background: radial-gradient(circle at top left, rgba(139, 92, 246, 0.08) 0%, rgba(7, 14, 27, 0) 40%),
+                radial-gradient(circle at bottom right, rgba(242, 184, 75, 0.05) 0%, rgba(7, 14, 27, 0) 50%),
+                var(--bg, #070E1B);
 }
 
 .cnm-glass-card {
@@ -4301,4 +4287,50 @@ dialog select:focus-visible {
     #cnmPaletteOpenKeysBtn {
         min-height: 44px;
     }
+}
+
+/* ==========================================================================
+   Daylight Light Mode Overrides for Core App Shell & Cards
+   ========================================================================== */
+html[data-cnm-theme="light"] {
+    --bg: #F3F6FB;
+    --panel: #FFFFFF;
+    --line: #CBD5E1;
+    --text: #0F172A;
+    --muted: #475569;
+    --gold: #8A5200;
+    --green: #047857;
+}
+
+html[data-cnm-theme="light"] body,
+html[data-cnm-theme="light"] body.cnm-dashboard-theme {
+    background: #F3F6FB !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] aside,
+html[data-cnm-theme="light"] .cnm-glass-card {
+    background: #FFFFFF !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.07) !important;
+}
+
+html[data-cnm-theme="light"] .monogram {
+    background: #FEF3C7;
+    border-color: #B45309;
+    color: #8A5200;
+}
+
+html[data-cnm-theme="light"] .cnm-text-gradient {
+    background: none;
+    -webkit-text-fill-color: #0F172A;
+    color: #0F172A;
+}
+
+html[data-cnm-theme="light"] #cnmPaletteQuickTiles .cnm-palette-quick-tile,
+html[data-cnm-theme="light"] #cnmPaletteKeysView .cnm-palette-keys-card {
+    background: #F8FAFC !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
 }

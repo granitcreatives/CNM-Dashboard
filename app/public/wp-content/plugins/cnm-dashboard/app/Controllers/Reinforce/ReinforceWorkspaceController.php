@@ -53,7 +53,7 @@ class ReinforceWorkspaceController {
      * @param bool $isWeb
      * @return array{0:int, 1:?WP_REST_Response, 2:bool} [targetStudentId, errorResponse, isParentViewer]
      */
-    protected function authorizeAccess(?WP_REST_Request $request = null, bool $requireWrite = false, bool $isWeb = false): array {
+    protected function authorizeAccess(?WP_REST_Request $request = null, bool $requireWrite = false, bool $isWeb = false, ?string $subtoolOverride = null): array {
         $currentUserId = get_current_user_id();
         if ($currentUserId <= 0) {
             return [
@@ -190,6 +190,43 @@ class ReinforceWorkspaceController {
 
         // Entitlement check
         if (!$isAdmin && !$this->workspaceService->hasEntitlement($targetStudentId)) {
+            $evalKey = $subtoolOverride;
+            if ($evalKey === null && static::class === self::class) {
+                // Only ReinforceWorkspaceController itself handles the starter practice set
+                $lessonId = 0;
+                if ($request !== null) {
+                    $lessonId = (int) ($request->get_param('id') ?: $request->get_param('lesson_id') ?: 0);
+                } elseif ($isWeb) {
+                    $lessonId = (int) (isset($_GET['lesson_id']) ? $_GET['lesson_id'] : (isset($_GET['id']) ? $_GET['id'] : 1));
+                }
+                if ($lessonId > 0 && class_exists(\CNM\Dashboard\Services\Commerce\StudentTrialService::class) && \CNM\Dashboard\Services\Commerce\StudentTrialService::isStarterReinforceSet($lessonId)) {
+                    $evalKey = 'reinforce_starter';
+                }
+            }
+
+            if ($evalKey !== null) {
+                $subtoolAccess = function_exists('cnm_evaluate_subtool_access')
+                    ? cnm_evaluate_subtool_access($targetStudentId, 'reinforce', $evalKey, $requireWrite)
+                    : ['allowed' => false];
+                if (!empty($subtoolAccess['allowed'])) {
+                    return [$targetStudentId, null, $isParentViewer];
+                }
+                if (($subtoolAccess['error_code'] ?? '') === 'trial_expired_upgrade_required') {
+                    if ($isWeb) {
+                        return [$targetStudentId, null, $isParentViewer];
+                    }
+                    return [
+                        0,
+                        new WP_REST_Response([
+                            'status'     => 'error',
+                            'error_code' => 'trial_expired_upgrade_required',
+                            'message'    => 'Your 7-day free trial has expired. Upgrade to CNM Pro to make changes.',
+                        ], 403),
+                        false,
+                    ];
+                }
+            }
+
             if ($isWeb) {
                 // For web view, permit rendering the honest unentitled state card in workspace template
                 return [$targetStudentId, null, $isParentViewer];
@@ -249,7 +286,8 @@ class ReinforceWorkspaceController {
             exit;
         }
 
-        [$targetStudentId, $err, $isParentViewer] = $this->authorizeAccess(null, false, true);
+        $evalKey = (class_exists(\CNM\Dashboard\Services\Commerce\StudentTrialService::class) && \CNM\Dashboard\Services\Commerce\StudentTrialService::isStarterReinforceSet($lessonId)) ? 'reinforce_starter' : null;
+        [$targetStudentId, $err, $isParentViewer] = $this->authorizeAccess(null, false, true, $evalKey);
         if ($err !== null) {
             wp_die(esc_html($err->get_data()['message'] ?? 'Access denied.'), 'Access Denied', ['response' => $err->get_status()]);
             exit;
@@ -267,15 +305,20 @@ class ReinforceWorkspaceController {
             exit;
         }
 
+        $eval = function_exists('cnm_evaluate_subtool_access') ? cnm_evaluate_subtool_access($targetStudentId, 'reinforce', 'reinforce_starter', false) : [];
+        $isTrialExpiredReadonly = (($eval['tier'] ?? '') === 'trial_expired_readonly');
+
         $viewData = array_merge($payload, [
-            'title'           => ($payload['lesson']['title'] ?? 'Problem Workspace') . ' · REINFORCE Practice',
-            'breadcrumb'      => 'Workspace / REINFORCE / Problem Solving',
-            'context'         => 'reinforce',
-            'active_target'   => 'reinforce_workspace',
-            'studentId'       => $targetStudentId,
-            'lessonId'        => $lessonId,
-            'return_to'       => $returnKey,
-            'return_to_label' => $returnLabel,
+            'title'                     => ($payload['lesson']['title'] ?? 'Problem Workspace') . ' · REINFORCE Practice',
+            'breadcrumb'                => 'Workspace / REINFORCE / Problem Solving',
+            'context'                   => 'reinforce',
+            'active_target'             => 'reinforce_workspace',
+            'studentId'                 => $targetStudentId,
+            'lessonId'                  => $lessonId,
+            'is_trial_expired_readonly' => $isTrialExpiredReadonly,
+            'can_edit'                  => $isTrialExpiredReadonly ? false : ($payload['can_edit'] ?? true),
+            'return_to'                 => $returnKey,
+            'return_to_label'           => $returnLabel,
             'return_to_url'   => $returnUrl,
         ]);
 

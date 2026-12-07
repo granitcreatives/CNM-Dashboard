@@ -207,15 +207,26 @@ class RefocusDailyMissionsController
                 : false);
 
         if (!$hasRefocusAccess) {
-            return [
-                $targetStudentId,
-                new WP_REST_Response([
-                    'status'     => 'restricted',
-                    'error_code' => 'entitlement_required',
-                    'error'      => 'Active REFOCUS program entitlement is required to access Daily Missions.',
-                ], 403),
-                $isParentViewer,
-            ];
+            $subtoolAccess = function_exists('cnm_evaluate_subtool_access')
+                ? cnm_evaluate_subtool_access($targetStudentId, 'refocus', 'daily_missions', $requireWrite)
+                : ['allowed' => false];
+            if (!empty($subtoolAccess['allowed'])) {
+                $hasRefocusAccess = true;
+            } else {
+                $errCode = $subtoolAccess['error_code'] ?? 'entitlement_required';
+                $errMsg = !empty($subtoolAccess['is_read_only'])
+                    ? 'Your 7-day free trial has ended. Upgrading to REFOCUS Pro unlocks editing.'
+                    : 'Active REFOCUS program entitlement is required to access Daily Missions.';
+                return [
+                    $targetStudentId,
+                    new WP_REST_Response([
+                        'status'     => 'restricted',
+                        'error_code' => $errCode,
+                        'error'      => $errMsg,
+                    ], 403),
+                    $isParentViewer,
+                ];
+            }
         }
 
         return [$targetStudentId, null, $isParentViewer];
@@ -875,12 +886,16 @@ class RefocusDailyMissionsController
                 'highlight_task'   => $highlightParam,
             ]);
 
+            $eval = function_exists('cnm_evaluate_subtool_access') ? cnm_evaluate_subtool_access($targetStudentId, 'refocus', 'daily_missions', false) : [];
+            $isTrialExpiredReadonly = (($eval['tier'] ?? '') === 'trial_expired_readonly');
+
             $envelope = [
-                'status'        => 'ok',
-                'can_edit'      => !$isParentViewer,
-                'student'       => $studentMeta,
-                'navigation'    => $navigation,
-                'missions_view' => $vm,
+                'status'                    => 'ok',
+                'can_edit'                  => !$isParentViewer && !$isTrialExpiredReadonly,
+                'is_trial_expired_readonly' => $isTrialExpiredReadonly,
+                'student'                   => $studentMeta,
+                'navigation'                => $navigation,
+                'missions_view'             => $vm,
             ];
         } catch (Throwable $e) {
             $envelope = [
@@ -936,9 +951,11 @@ class RefocusDailyMissionsController
     protected function renderTemplate(array $missionsEnvelope): void
     {
         $templateData = [
-            'missions_envelope' => $missionsEnvelope,
-            'rest_base_url'     => esc_url_raw(rest_url('cnm-dashboard/v1/refocus/daily-missions')),
-            'rest_nonce'        => wp_create_nonce('wp_rest'),
+            'missions_envelope'         => $missionsEnvelope,
+            'is_trial_expired_readonly' => !empty($missionsEnvelope['is_trial_expired_readonly']),
+            'can_edit'                  => !empty($missionsEnvelope['can_edit']),
+            'rest_base_url'             => esc_url_raw(rest_url('cnm-dashboard/v1/refocus/daily-missions')),
+            'rest_nonce'                => wp_create_nonce('wp_rest'),
         ];
 
         if ($this->view !== null) {

@@ -983,6 +983,10 @@ class CourseStudentController {
         $studentId = get_current_user_id();
 
         $hasReconnectEntitlement = $this->entitlementRepo->hasAccess($studentId, 'reconnect') || $this->entitlementRepo->hasAccess($studentId, 'full_cnm');
+        $trialSubtool = function_exists('cnm_evaluate_subtool_access')
+            ? cnm_evaluate_subtool_access($studentId, 'reconnect', 'reconnect_starter', false)
+            : ['allowed' => false];
+        $isTrialActive = !empty($trialSubtool['allowed']) && ($trialSubtool['tier'] === 'trial_active');
         $targetExam = $this->resolveCanonicalExamStream($studentId);
 
         $catalogueStatus = 'ok';
@@ -1179,7 +1183,8 @@ class CourseStudentController {
             'continue_learning' => $continueLearning,
             'resume_status'     => $resumeStatus,
             'linked_mission'    => $linkedMission,
-            'has_reconnect_entitlement' => $hasReconnectEntitlement,
+            'has_reconnect_entitlement' => ($hasReconnectEntitlement || $isTrialActive),
+            'is_trial_active'   => $isTrialActive,
             'target_exam'       => $targetExam,
             'subject_map'       => $subjectMap,
             'unmapped_courses'  => $unmappedCourses,
@@ -4569,8 +4574,12 @@ class CourseStudentController {
         }
 
         $allowPreview = $this->isAdminPreviewRequested($request);
+        $subtoolAccess = function_exists('cnm_evaluate_subtool_access')
+            ? cnm_evaluate_subtool_access($targetStudentId, 'reconnect', 'reconnect_library_preview', false)
+            : ['allowed' => false];
         $hasReconnectEntitlement = $allowPreview
-            || $this->entitlementRepo->hasAccess($targetStudentId, 'reconnect');
+            || $this->entitlementRepo->hasAccess($targetStudentId, 'reconnect')
+            || !empty($subtoolAccess['allowed']);
 
         if (!$hasReconnectEntitlement) {
             return new WP_REST_Response([
@@ -4614,8 +4623,12 @@ class CourseStudentController {
         }
 
         $allowPreview = $this->isAdminPreviewRequested();
+        $subtoolAccess = function_exists('cnm_evaluate_subtool_access')
+            ? cnm_evaluate_subtool_access($studentId, 'reconnect', 'reconnect_library_preview', false)
+            : ['allowed' => false];
         $hasReconnectEntitlement = $allowPreview
-            || $this->entitlementRepo->hasAccess($studentId, 'reconnect');
+            || $this->entitlementRepo->hasAccess($studentId, 'reconnect')
+            || !empty($subtoolAccess['allowed']);
 
         if (!$hasReconnectEntitlement) {
             wp_die('You do not have an active RECONNECT entitlement to access the Concept Library.', 'Access Denied', ['response' => 403]);
@@ -5619,8 +5632,12 @@ class CourseStudentController {
         }
 
         $allowPreview = $this->isAdminPreviewRequested($request);
+        $subtoolAccess = function_exists('cnm_evaluate_subtool_access')
+            ? cnm_evaluate_subtool_access($targetStudentId, 'reconnect', 'reconnect_library_preview', false)
+            : ['allowed' => false];
         $hasReconnectEntitlement = $allowPreview
-            || $this->entitlementRepo->hasAccess($targetStudentId, 'reconnect');
+            || $this->entitlementRepo->hasAccess($targetStudentId, 'reconnect')
+            || !empty($subtoolAccess['allowed']);
 
         if (!$hasReconnectEntitlement) {
             return new WP_REST_Response([
@@ -5668,8 +5685,12 @@ class CourseStudentController {
         }
 
         $allowPreview = $this->isAdminPreviewRequested();
+        $subtoolAccess = function_exists('cnm_evaluate_subtool_access')
+            ? cnm_evaluate_subtool_access($studentId, 'reconnect', 'reconnect_library_preview', false)
+            : ['allowed' => false];
         $hasReconnectEntitlement = $allowPreview
-            || $this->entitlementRepo->hasAccess($studentId, 'reconnect');
+            || $this->entitlementRepo->hasAccess($studentId, 'reconnect')
+            || !empty($subtoolAccess['allowed']);
 
         if (!$hasReconnectEntitlement) {
             wp_die('You do not have an active RECONNECT entitlement to access My Revisit List.', 'Access Denied', ['response' => 403]);

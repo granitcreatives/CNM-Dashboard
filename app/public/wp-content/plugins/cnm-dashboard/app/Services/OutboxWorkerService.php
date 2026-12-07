@@ -672,6 +672,7 @@ class OutboxWorkerService {
         $isLectureCompleted = ($job && (($job->event_type ?? '') === 'lecture_completed' || ($job->event_name ?? '') === 'lecture_completed'));
         $isCheckpointCompleted = ($job && (($job->event_type ?? '') === 'checkpoint_completed' || ($job->event_name ?? '') === 'checkpoint_completed'));
         $isAdmissionCompleted = ($job && (($job->event_type ?? '') === 'admission_completed' || ($job->event_name ?? '') === 'admission_completed'));
+        $isFreeTrialStarted = ($job && strtolower($toolType) === 'commerce' && (($job->event_type ?? '') === 'free_trial_started' || ($job->event_name ?? '') === 'free_trial_started'));
         $isDoubtLifecycle = ($job && in_array($job->event_type ?? '', ['doubt_submitted', 'doubt_answered', 'doubt_resolved', 'doubt_reopened'], true));
         $isOnboardingJourney = ($job && in_array($job->event_type ?? '', ['onboarding_completed', 'diagnostic_completed', 'mentor_assigned', 'first_mission_completed'], true));
         $isLiveSessionLifecycle = ($job && in_array($job->event_type ?? '', [
@@ -971,6 +972,19 @@ class OutboxWorkerService {
                 },
                 'updateDashboardSnapshot'     => function() use ($studentId) {
                     $this->updateDashboardSnapshot($studentId);
+                },
+            ];
+        } elseif ($isFreeTrialStarted) {
+            // 7-day free trial activation: acknowledge and log trial start cleanly without
+            // falling into the default completion branch (which would erroneously emit ADMISSION_COMPLETED).
+            $consumers = [
+                'logFreeTrialStarted' => function() use ($studentId, $payload) {
+                    $expiresAt = (string) ($payload['expires_at'] ?? '');
+                    error_log(sprintf(
+                        'CNM OutboxWorker: Processed commerce/free_trial_started for student %d (expires_at=%s)',
+                        $studentId,
+                        $expiresAt !== '' ? $expiresAt : 'unknown'
+                    ));
                 },
             ];
         } elseif ($isAutosave) {
@@ -1295,6 +1309,11 @@ class OutboxWorkerService {
      * @throws Exception
      */
     protected function dispatchJourney(int $studentId, string $toolType, array $payload, ?object $job = null): void {
+        $jobEventType = strtolower((string) ($job->event_type ?? ($job->event_name ?? '')));
+        if (strtolower($toolType) === 'commerce' && $jobEventType === 'free_trial_started') {
+            return; // Free trial start is not a paid admission; never dispatch ADMISSION_COMPLETED
+        }
+
         if (!class_exists(\CNM\Dashboard\Journey\JourneyEventDispatcher::class)) {
             throw new Exception("dispatchJourney failed: JourneyEventDispatcher class not found.");
         }

@@ -1304,12 +1304,12 @@ function toggleTaskCompletion(taskKey) {
                 }
             }
         } else {
-            alert('Error updating task: ' + (data.error || 'Failed'));
+            if (window.CNMUI) window.CNMUI.toast('Error updating task: ' + (data.error || 'Failed'), 'error');
         }
     })
     .catch(err => {
         btn.disabled = false;
-        alert('Error: ' + err.message);
+        if (window.CNMUI) window.CNMUI.toast('Error: ' + (err.message || 'Please try again.'), 'error');
     });
 }
 
@@ -1357,8 +1357,8 @@ function toggleHistoryReport(boxId) {
     box.style.display = (box.style.display === 'none' || box.style.display === '') ? 'block' : 'none';
 }
 
-function restartProtocol() {
-    if (!confirm('Restart this Recovery Protocol? All intervention tasks will be set back to Pending.')) {
+async function restartProtocol() {
+    const confirmed = window.CNMUI ? await window.CNMUI.confirm('Restart this Recovery Protocol? All intervention tasks will be set back to Pending.', { title: 'Restart Recovery Protocol', confirmText: 'Restart Protocol', cancelText: 'Cancel', danger: true }) : false; if (!confirmed) {
         return;
     }
     const container = document.getElementById('recoveryInterventionsList');
@@ -1412,13 +1412,13 @@ document.addEventListener('DOMContentLoaded', function() {
                     if (data.success) {
                         location.reload();
                     } else {
-                        alert('Error saving assessment: ' + (data.error || 'Failed'));
+                        if (window.CNMUI) window.CNMUI.toast('Error saving assessment: ' + (data.error || 'Failed'), 'error');
                         switchFearStage(1);
                     }
                 }, 1000);
             })
             .catch(err => {
-                alert('Error: ' + err.message);
+                if (window.CNMUI) window.CNMUI.toast('Error: ' + (err.message || 'Please try again.'), 'error');
                 switchFearStage(1);
             });
         });

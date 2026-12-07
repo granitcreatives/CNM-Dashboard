@@ -41,6 +41,16 @@ class LoginMiddleware {
             exit;
         }
 
+        $userId = $this->auth->id();
+        if (!$this->auth->validateSession() || ($userId > 0 && get_user_meta($userId, 'cnm_account_disabled', true))) {
+            if ($userId > 0 && class_exists('\WP_Session_Tokens')) {
+                \WP_Session_Tokens::get_instance($userId)->destroy_all();
+            }
+            wp_logout();
+            wp_redirect(home_url('/login?error=account_disabled'));
+            exit;
+        }
+
         // If logged-in student has not completed onboarding, force redirection to onboarding wizard
         // Administrators are excluded to allow dashboard debugging/switching
         if ($this->authz->hasRole('student') && !current_user_can('manage_options')) {

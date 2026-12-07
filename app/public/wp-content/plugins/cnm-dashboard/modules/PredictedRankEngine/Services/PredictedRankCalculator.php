@@ -141,16 +141,33 @@ class PredictedRankCalculator {
             $predictionConfidence = 'Low';
         }
 
-        // 3. Compute Trajectory / Momentum
+        // 3. Compute Trajectory / Momentum (blends Readiness Slope + 14-Day Balanced XP Momentum)
         $readinessHistory = $this->repository->getRecentReadinessHistory($studentId, 7);
         $diff = 0;
         $trajectoryExcluded = false;
+        $xpMomentumScore = 0;
+
+        if (class_exists(\CNM\Dashboard\Services\Gamification\UnifiedXPEngine::class)) {
+            try {
+                $xpEngine = new \CNM\Dashboard\Services\Gamification\UnifiedXPEngine();
+                $mom = $xpEngine->computeBalancedMomentum($studentId);
+                $xpMomentumScore = max(0, min(100, (int) ($mom['xp_momentum_score'] ?? 0)));
+            } catch (\Throwable $e) {
+                $xpMomentumScore = 0;
+            }
+        }
 
         if (count($readinessHistory) < 2) {
-            // Insufficient history: exclude trajectory from formula; force Low confidence
-            $trajectoryScore = 0;
-            $trajectoryExcluded = true;
-            $predictionConfidence = 'Low';
+            if ($xpMomentumScore > 0) {
+                // Balanced 14-day verified XP momentum provides honest early trajectory signal
+                $trajectoryScore = $xpMomentumScore;
+                $trajectoryExcluded = false;
+            } else {
+                // Insufficient history: exclude trajectory from formula; force Low confidence
+                $trajectoryScore = 0;
+                $trajectoryExcluded = true;
+                $predictionConfidence = 'Low';
+            }
         } else {
             $histSum = 0;
             foreach ($readinessHistory as $h) {
@@ -160,16 +177,20 @@ class PredictedRankCalculator {
             $diff = $readinessScore - $avgHistory;
 
             if ($diff >= 5) {
-                $trajectoryScore = 100;
+                $slopeScore = 100;
             } elseif ($diff >= 1) {
-                $trajectoryScore = 80;
+                $slopeScore = 80;
             } elseif ($diff == 0) {
-                $trajectoryScore = 50;
+                $slopeScore = 50;
             } elseif ($diff >= -4) {
-                $trajectoryScore = 30;
+                $slopeScore = 30;
             } else {
-                $trajectoryScore = 10;
+                $slopeScore = 10;
             }
+
+            $trajectoryScore = $xpMomentumScore > 0
+                ? (int) round(($slopeScore * 0.50) + ($xpMomentumScore * 0.50))
+                : $slopeScore;
         }
 
         // 4. Compute composite RPI score using loaded weights
@@ -335,6 +356,37 @@ class PredictedRankCalculator {
             'prediction_confidence' => $predictionConfidence,
             'predicted_rank_unlocked' => 1,
             'last_calculated_at' => current_time('mysql'),
+        ];
+    }
+
+    /**
+     * Transparent read-only breakdown showing how Test Mastery, Readiness & Bug Closure,
+     * and 14-Day Balanced XP Momentum contribute to Projected Rank.
+     *
+     * @return array<string, mixed>
+     */
+    public function getTransparentBreakdown(int $studentId): array {
+        $xpEngine = class_exists(\CNM\Dashboard\Services\Gamification\UnifiedXPEngine::class)
+            ? new \CNM\Dashboard\Services\Gamification\UnifiedXPEngine()
+            : null;
+        $momentum = $xpEngine ? $xpEngine->computeBalancedMomentum($studentId) : [
+            'xp_momentum_score' => 0,
+            'marks_reclaimed' => 0,
+            'estimated_rank_lift_spots' => 0,
+            'pillars' => [],
+        ];
+        $bugStats = $xpEngine ? $xpEngine->getBugSquashStats($studentId) : ['total' => 0, 'squashed' => 0, 'ratio' => 0.0];
+
+        return [
+            'weights' => [
+                'test_mastery_effective_pct' => 49,
+                'readiness_execution_pct'    => 36,
+                'xp_momentum_trajectory_pct' => 15,
+            ],
+            'xp_momentum'               => $momentum,
+            'bug_squash_stats'          => $bugStats,
+            'marks_reclaimed'           => (int) ($momentum['marks_reclaimed'] ?? 0),
+            'estimated_rank_lift_spots' => (int) ($momentum['estimated_rank_lift_spots'] ?? 0),
         ];
     }
 }

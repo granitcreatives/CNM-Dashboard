@@ -123,6 +123,20 @@ class ReadinessCalculator {
         $riseHabitsScore = $this->calculateRiseHabitsComponent($riseLogs);
         $consistencyScore = $this->calculateConsistencyComponent($recentTests, $focusSessions, $recentMissions);
 
+        // Verified Bug Squash & Balanced XP recovery boost (bounded, strictly read-only)
+        if (class_exists(\CNM\Dashboard\Services\Gamification\UnifiedXPEngine::class)) {
+            try {
+                $xpEngine = new \CNM\Dashboard\Services\Gamification\UnifiedXPEngine();
+                $bugStats = $xpEngine->getBugSquashStats($studentId);
+                if ($bugStats['total'] > 0 && $bugStats['squashed'] > 0 && $weaknessScore < 100) {
+                    $bugRecoveryBonus = (int) round(min(15, $bugStats['ratio'] * 15));
+                    $weaknessScore = min(100, $weaknessScore + $bugRecoveryBonus);
+                }
+            } catch (\Throwable $e) {
+                // Non-fatal fallback to baseline readiness
+            }
+        }
+
         // 3. Compute weighted average ignoring nulls with 100% total weights
         $components = [
             'test'        => ['score' => $testScore,        'weight' => 0.40],

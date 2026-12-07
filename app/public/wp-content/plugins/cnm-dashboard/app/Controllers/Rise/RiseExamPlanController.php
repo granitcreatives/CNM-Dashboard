@@ -64,7 +64,11 @@ class RiseExamPlanController
         } elseif ($code === 409) {
             $slug = stripos($msg, 'stale') !== false ? 'stale_exam_plan' : 'replay_conflict';
         } elseif ($code === 403) {
-            $slug = strpos($msg, 'Parent') !== false ? 'parent_write_forbidden' : (strpos($msg, 'entitlement') !== false ? 'rise_entitlement_required' : 'access_denied');
+            if (strpos($msg, 'expired') !== false || strpos($msg, 'trial') !== false) {
+                $slug = 'trial_expired_upgrade_required';
+            } else {
+                $slug = strpos($msg, 'Parent') !== false ? 'parent_write_forbidden' : (strpos($msg, 'entitlement') !== false ? 'rise_entitlement_required' : 'access_denied');
+            }
         } elseif ($code === 401) {
             $slug = 'authentication_required';
         } elseif ($code === 404) {
@@ -169,11 +173,35 @@ class RiseExamPlanController
         $isParent = $user && in_array('parent', (array)$user->roles, true) && !user_can($currentUserId, 'manage_options');
 
         try {
-            $this->service->assertAccess($currentUserId, $targetStudentId, 'read');
+            $this->service->assertAccess($currentUserId, $targetStudentId, 'read', 'rise_analytics');
             $payload = $this->service->getDebriefAnalytics($currentUserId, $targetStudentId, $isParent);
         } catch (Throwable $e) {
-            wp_die(esc_html($e->getMessage()), 'Access Denied', ['response' => $e->getCode() ?: 403]);
-            exit;
+            $isCallerAdmin = user_can($currentUserId, 'manage_options') || current_user_can('manage_options');
+            if ($isParent || ($currentUserId !== $targetStudentId && !$isCallerAdmin)) {
+                wp_die(esc_html($e->getMessage()), 'Access Denied', ['response' => $e->getCode() ?: 403]);
+                exit;
+            }
+            if (function_exists('status_header')) {
+                status_header(403);
+            }
+            $cardHtml = function_exists('cnm_render_pro_upgrade_gate_html')
+                ? cnm_render_pro_upgrade_gate_html([
+                    'program'              => 'rise',
+                    'subtool_title'        => 'RISE Performance Analytics',
+                    'legacy_error_message' => $e->getMessage(),
+                ])
+                : ('<div class="cnm-pro-gate-card">' . esc_html($e->getMessage()) . '</div>');
+
+            $html = $this->view->render('layouts/student-shell', [
+                'content'       => $cardHtml,
+                'title'         => 'CNM RISE · Performance Debrief & Analytics',
+                'breadcrumb'    => 'RISE / Debrief Analytics',
+                'active_target' => 'rise_analytics',
+                'context'       => 'rise',
+                'studentId'     => $targetStudentId,
+            ]);
+            echo $html;
+            return $html;
         }
 
         $scoresTbl = $GLOBALS['wpdb']->prefix . 'cnm_test_scores';
@@ -250,12 +278,40 @@ class RiseExamPlanController
         $examType = isset($_GET['exam_type']) ? sanitize_text_field((string)$_GET['exam_type']) : $defaultExam;
 
         try {
-            $this->service->assertAccess($currentUserId, $targetStudentId, 'read');
+            $this->service->assertAccess($currentUserId, $targetStudentId, 'read', 'rise_exam_plan_preview');
             $payload = $this->service->getExamPlanPayload($currentUserId, $targetStudentId, $examType, $isParent);
-            $analyticsPayload = $this->service->getDebriefAnalytics($currentUserId, $targetStudentId, $isParent);
+            try {
+                $analyticsPayload = $this->service->getDebriefAnalytics($currentUserId, $targetStudentId, $isParent);
+            } catch (Throwable $ae) {
+                $analyticsPayload = ['analytics' => []];
+            }
         } catch (Throwable $e) {
-            wp_die(esc_html($e->getMessage()), 'Access Denied', ['response' => $e->getCode() ?: 403]);
-            exit;
+            $isCallerAdmin = user_can($currentUserId, 'manage_options') || current_user_can('manage_options');
+            if ($isParent || ($currentUserId !== $targetStudentId && !$isCallerAdmin)) {
+                wp_die(esc_html($e->getMessage()), 'Access Denied', ['response' => $e->getCode() ?: 403]);
+                exit;
+            }
+            if (function_exists('status_header')) {
+                status_header(403);
+            }
+            $cardHtml = function_exists('cnm_render_pro_upgrade_gate_html')
+                ? cnm_render_pro_upgrade_gate_html([
+                    'program'              => 'rise',
+                    'subtool_title'        => 'RISE Exam-Day Tactical Plan',
+                    'legacy_error_message' => $e->getMessage(),
+                ])
+                : ('<div class="cnm-pro-gate-card">' . esc_html($e->getMessage()) . '</div>');
+
+            $html = $this->view->render('layouts/student-shell', [
+                'content'       => $cardHtml,
+                'title'         => 'CNM RISE · Exam-Day Tactical Plan',
+                'breadcrumb'    => 'RISE / Exam Plan',
+                'active_target' => 'rise_plan',
+                'context'       => 'rise',
+                'studentId'     => $targetStudentId,
+            ]);
+            echo $html;
+            return $html;
         }
 
         $innerContent = $this->view->render('rise/exam-plan', [
@@ -296,11 +352,35 @@ class RiseExamPlanController
         $isParent = $user && in_array('parent', (array)$user->roles, true) && !user_can($currentUserId, 'manage_options');
 
         try {
-            $this->service->assertAccess($currentUserId, $targetStudentId, 'read');
+            $this->service->assertAccess($currentUserId, $targetStudentId, 'read', 'rise_autopsy');
             $analyticsPayload = $this->service->getDebriefAnalytics($currentUserId, $targetStudentId, $isParent);
         } catch (Throwable $e) {
-            wp_die(esc_html($e->getMessage()), 'Access Denied', ['response' => $e->getCode() ?: 403]);
-            exit;
+            $isCallerAdmin = user_can($currentUserId, 'manage_options') || current_user_can('manage_options');
+            if ($isParent || ($currentUserId !== $targetStudentId && !$isCallerAdmin)) {
+                wp_die(esc_html($e->getMessage()), 'Access Denied', ['response' => $e->getCode() ?: 403]);
+                exit;
+            }
+            if (function_exists('status_header')) {
+                status_header(403);
+            }
+            $cardHtml = function_exists('cnm_render_pro_upgrade_gate_html')
+                ? cnm_render_pro_upgrade_gate_html([
+                    'program'              => 'rise',
+                    'subtool_title'        => 'RISE Rehearsal Autopsy & Synthesis',
+                    'legacy_error_message' => $e->getMessage(),
+                ])
+                : ('<div class="cnm-pro-gate-card">' . esc_html($e->getMessage()) . '</div>');
+
+            $html = $this->view->render('layouts/student-shell', [
+                'content'       => $cardHtml,
+                'title'         => 'CNM RISE · Rehearsal Autopsy & Synthesis',
+                'breadcrumb'    => 'RISE / Autopsy',
+                'active_target' => 'rise_autopsy',
+                'context'       => 'rise',
+                'studentId'     => $targetStudentId,
+            ]);
+            echo $html;
+            return $html;
         }
 
         $autItemsTbl = $GLOBALS['wpdb']->prefix . 'cnm_mock_autopsy_items';
@@ -349,7 +429,7 @@ class RiseExamPlanController
             $user = get_userdata($currentUserId);
             $isParent = $user && in_array('parent', (array)$user->roles, true) && !user_can($currentUserId, 'manage_options');
 
-            $this->service->assertAccess($currentUserId, $targetStudentId, 'read');
+            $this->service->assertAccess($currentUserId, $targetStudentId, 'read', 'rise_analytics');
             $data = $this->service->getDebriefAnalytics($currentUserId, $targetStudentId, $isParent);
 
             return new WP_REST_Response([
@@ -376,7 +456,7 @@ class RiseExamPlanController
             $defaultExam = (stripos($targetExamMeta, 'NEET') !== false) ? 'NEET' : 'JEE';
             $examType = sanitize_text_field((string)($request->get_param('exam_type') ?: $defaultExam));
 
-            $this->service->assertAccess($currentUserId, $targetStudentId, 'read');
+            $this->service->assertAccess($currentUserId, $targetStudentId, 'read', 'rise_exam_plan_preview');
             $data = $this->service->getExamPlanPayload($currentUserId, $targetStudentId, $examType, $isParent);
 
             return new WP_REST_Response([

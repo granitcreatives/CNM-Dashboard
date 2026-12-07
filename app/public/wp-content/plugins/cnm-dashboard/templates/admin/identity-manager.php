@@ -1325,7 +1325,11 @@ async function viewBatch(batchId) {
             });
         }
     } catch (e) {
-        alert('Failed to load batch: ' + e.message);
+        if (window.CNMUI) {
+            window.CNMUI.toast('Failed to load batch: ' + (e.message || 'Unknown error'), 'error');
+        } else if (typeof showNotification === 'function') {
+            showNotification('Failed to load batch: ' + (e.message || 'Unknown error'), 'danger');
+        }
     }
 }
 

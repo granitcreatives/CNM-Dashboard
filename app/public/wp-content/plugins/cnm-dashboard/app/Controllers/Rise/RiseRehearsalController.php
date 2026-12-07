@@ -65,7 +65,11 @@ class RiseRehearsalController
         } elseif ($code === 409) {
             $slug = stripos($msg, 'stale') !== false ? 'stale_rehearsal' : 'replay_conflict';
         } elseif ($code === 403) {
-            $slug = strpos($msg, 'Parent') !== false ? 'parent_write_forbidden' : (strpos($msg, 'entitlement') !== false ? 'rise_entitlement_required' : 'access_denied');
+            if (strpos($msg, 'expired') !== false || strpos($msg, 'trial') !== false) {
+                $slug = 'trial_expired_upgrade_required';
+            } else {
+                $slug = strpos($msg, 'Parent') !== false ? 'parent_write_forbidden' : (strpos($msg, 'entitlement') !== false ? 'rise_entitlement_required' : 'access_denied');
+            }
         } elseif ($code === 401) {
             $slug = 'authentication_required';
         } elseif ($code === 404) {
@@ -257,11 +261,35 @@ class RiseRehearsalController
         $isParent = $user && in_array('parent', (array)$user->roles, true) && !user_can($currentUserId, 'manage_options');
 
         try {
-            $this->service->assertAccess($currentUserId, $targetStudentId, 'read');
+            $this->service->assertAccess($currentUserId, $targetStudentId, 'read', 'rise_cockpit');
             $rehearsal = $this->service->getRehearsal($uid, $targetStudentId, $isParent);
         } catch (Throwable $e) {
-            wp_die(esc_html($e->getMessage()), 'Access Denied', ['response' => $e->getCode() ?: 403]);
-            exit;
+            $isCallerAdmin = user_can($currentUserId, 'manage_options') || current_user_can('manage_options');
+            if ($isParent || ($currentUserId !== $targetStudentId && !$isCallerAdmin)) {
+                wp_die(esc_html($e->getMessage()), 'Access Denied', ['response' => $e->getCode() ?: 403]);
+                exit;
+            }
+            if (function_exists('status_header')) {
+                status_header(403);
+            }
+            $cardHtml = function_exists('cnm_render_pro_upgrade_gate_html')
+                ? cnm_render_pro_upgrade_gate_html([
+                    'program'              => 'rise',
+                    'subtool_title'        => 'RISE Timed Rehearsal Cockpit',
+                    'legacy_error_message' => $e->getMessage(),
+                ])
+                : ('<div class="cnm-pro-gate-card">' . esc_html($e->getMessage()) . '</div>');
+
+            $html = $this->view->render('layouts/student-shell', [
+                'content'       => $cardHtml,
+                'title'         => 'CNM RISE · Examination Cockpit',
+                'breadcrumb'    => 'RISE / Examination Cockpit',
+                'active_target' => 'rise_home',
+                'context'       => 'rise',
+                'studentId'     => $targetStudentId,
+            ]);
+            echo $html;
+            return $html;
         }
 
         // If completed or expired, redirect to results
@@ -318,11 +346,35 @@ class RiseRehearsalController
         $isParent = $user && in_array('parent', (array)$user->roles, true) && !user_can($currentUserId, 'manage_options');
 
         try {
-            $this->service->assertAccess($currentUserId, $targetStudentId, 'read');
+            $this->service->assertAccess($currentUserId, $targetStudentId, 'read', 'rise_cockpit');
             $rehearsal = $this->service->getRehearsal($uid, $targetStudentId, $isParent);
         } catch (Throwable $e) {
-            wp_die(esc_html($e->getMessage()), 'Access Denied', ['response' => $e->getCode() ?: 403]);
-            exit;
+            $isCallerAdmin = user_can($currentUserId, 'manage_options') || current_user_can('manage_options');
+            if ($isParent || ($currentUserId !== $targetStudentId && !$isCallerAdmin)) {
+                wp_die(esc_html($e->getMessage()), 'Access Denied', ['response' => $e->getCode() ?: 403]);
+                exit;
+            }
+            if (function_exists('status_header')) {
+                status_header(403);
+            }
+            $cardHtml = function_exists('cnm_render_pro_upgrade_gate_html')
+                ? cnm_render_pro_upgrade_gate_html([
+                    'program'              => 'rise',
+                    'subtool_title'        => 'RISE Rehearsal Results & Debrief',
+                    'legacy_error_message' => $e->getMessage(),
+                ])
+                : ('<div class="cnm-pro-gate-card">' . esc_html($e->getMessage()) . '</div>');
+
+            $html = $this->view->render('layouts/student-shell', [
+                'content'       => $cardHtml,
+                'title'         => 'CNM RISE · Rehearsal Results & Debrief',
+                'breadcrumb'    => 'RISE / Results & Debrief',
+                'active_target' => 'rise_home',
+                'context'       => 'rise',
+                'studentId'     => $targetStudentId,
+            ]);
+            echo $html;
+            return $html;
         }
 
         $innerContent = $this->view->render('rise/results', [
@@ -371,7 +423,7 @@ class RiseRehearsalController
         $options = $this->extractMutationOptions($request, $body);
 
         try {
-            $this->service->assertAccess($currentUserId, $targetStudentId, 'write');
+            $this->service->assertAccess($currentUserId, $targetStudentId, 'write', 'rise_cockpit');
             $result = $this->service->startRehearsal($targetStudentId, $body, $options);
             $present = $this->service->getRepository()->present($result['rehearsal']);
             return $this->buildMutationResponse([
@@ -394,7 +446,7 @@ class RiseRehearsalController
         $isParent = $user && in_array('parent', (array)$user->roles, true) && !user_can($currentUserId, 'manage_options');
 
         try {
-            $this->service->assertAccess($currentUserId, $targetStudentId, 'read');
+            $this->service->assertAccess($currentUserId, $targetStudentId, 'read', 'rise_cockpit');
             $data = $this->service->getRehearsal($uid, $targetStudentId, $isParent);
             return new WP_REST_Response(['status' => 'success', 'data' => $data], 200);
         } catch (Throwable $e) {
@@ -414,7 +466,7 @@ class RiseRehearsalController
         $choiceId = (string)($body['choice_id'] ?? $request->get_param('choice_id') ?? '');
 
         try {
-            $this->service->assertAccess($currentUserId, $targetStudentId, 'write');
+            $this->service->assertAccess($currentUserId, $targetStudentId, 'write', 'rise_cockpit');
             $result = $this->service->saveAnswer($targetStudentId, $uid, $questionId, $choiceId, $options);
             $present = $this->service->getRepository()->present($result['rehearsal']);
             return $this->buildMutationResponse([
@@ -438,7 +490,7 @@ class RiseRehearsalController
         $flagged = (bool)($body['flagged'] ?? $request->get_param('flagged') ?? true);
 
         try {
-            $this->service->assertAccess($currentUserId, $targetStudentId, 'write');
+            $this->service->assertAccess($currentUserId, $targetStudentId, 'write', 'rise_cockpit');
             $result = $this->service->toggleFlag($targetStudentId, $uid, $questionId, $flagged, $options);
             $present = $this->service->getRepository()->present($result['rehearsal']);
             return $this->buildMutationResponse([
@@ -459,7 +511,7 @@ class RiseRehearsalController
         $options = $this->extractMutationOptions($request, $body);
 
         try {
-            $this->service->assertAccess($currentUserId, $targetStudentId, 'write');
+            $this->service->assertAccess($currentUserId, $targetStudentId, 'write', 'rise_cockpit');
             $result = $this->service->submitRehearsal($targetStudentId, $uid, $options);
             $present = $this->service->getRepository()->present($result['rehearsal']);
             return $this->buildMutationResponse([
@@ -482,7 +534,7 @@ class RiseRehearsalController
         $reflection = (array)($body['reflection'] ?? $body);
 
         try {
-            $this->service->assertAccess($currentUserId, $targetStudentId, 'write');
+            $this->service->assertAccess($currentUserId, $targetStudentId, 'write', 'rise_cockpit');
             $result = $this->service->saveDebrief($targetStudentId, $uid, $reflection, $options);
             $present = $this->service->getRepository()->present($result['rehearsal']);
             return $this->buildMutationResponse([

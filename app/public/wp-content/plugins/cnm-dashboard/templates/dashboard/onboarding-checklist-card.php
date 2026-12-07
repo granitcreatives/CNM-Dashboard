@@ -33,8 +33,8 @@ $readiness = $checklist['academic_readiness'] ?? [];
         <div style="display: flex; align-items: center; gap: 10px;">
             <span style="font-size: 22px;">🎯</span>
             <div>
-                <h3 style="margin: 0; font-size: 17px; font-weight: 700; color: var(--text-primary, #f8fafc);">Student Activation Journey</h3>
-                <span style="font-size: 12px; color: var(--text-muted, #94a3b8);">Authoritative operational onboarding milestones</span>
+                <h3 style="margin: 0; font-size: 17px; font-weight: 700; color: var(--text-primary, #f8fafc);">Your Getting Started Checklist</h3>
+                <span style="font-size: 12px; color: var(--text-muted, #94a3b8);">Simple setup steps to personalize your study workspace</span>
             </div>
         </div>
         <div style="display: flex; align-items: center; gap: 10px;">
@@ -54,7 +54,7 @@ $readiness = $checklist['academic_readiness'] ?? [];
             </span>
         </div>
         <span style="font-size: 11px; color: #94a3b8; font-style: italic;">
-            Operational activation is kept strictly separate from academic readiness.
+            Your setup progress is tracked separately from your academic readiness score.
         </span>
     </div>
 
@@ -86,17 +86,17 @@ $readiness = $checklist['academic_readiness'] ?? [];
                         <?php if (!empty($m['completed_at'])): ?>
                             Completed: <?php echo esc_html(substr((string)$m['completed_at'], 0, 10)); ?>
                         <?php else: ?>
-                            Authoritative evidence recorded
+                            Step completed
                         <?php endif; ?>
                         <?php if ($key === 'diagnostic_completed' && !empty($m['evidence']['score_percentage'])): ?>
-                            (Logged Result: <?php echo number_format((float)$m['evidence']['score_percentage'], 1); ?>%<?php echo !empty($m['evidence']['is_manual']) ? ' - Manual/External Entry' : ''; ?>)
+                            (Logged Result: <?php echo number_format((float)$m['evidence']['score_percentage'], 1); ?>%<?php echo !empty($m['evidence']['is_manual']) ? ' - Self-Logged' : ''; ?>)
                         <?php elseif ($key === 'onboarding_submitted' && !empty($m['evidence']['target_exam'])): ?>
                             (Exam: <?php echo esc_html($m['evidence']['target_exam']); ?>)
                         <?php endif; ?>
                     </div>
                     <?php if ($key === 'diagnostic_completed'): ?>
                         <div style="margin-top: 6px;">
-                            <button type="button" id="btnOpenDiagModal" onclick="openDiagResultModal()" class="cnm-btn" style="display: none; background: rgba(245, 158, 11, 0.2); color: var(--primary-gold, #f59e0b); border: 1px solid rgba(245, 158, 11, 0.4); padding: 3px 8px; font-size: 10px; border-radius: 4px; font-weight: 600; cursor: pointer;">
+                            <button type="button" id="btnOpenDiagModal" onclick="openDiagResultModal()" class="cnm-btn" style="display: none; min-height: 44px; background: rgba(245, 158, 11, 0.2); color: var(--primary-gold, #f59e0b); border: 1px solid rgba(245, 158, 11, 0.4); padding: 10px 14px; font-size: 12px; border-radius: 6px; font-weight: 600; cursor: pointer;">
                                 Retry Saved Submission →
                             </button>
                         </div>
@@ -107,24 +107,24 @@ $readiness = $checklist['academic_readiness'] ?? [];
                     </div>
                     <?php if ($key === 'diagnostic_completed'): ?>
                         <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                            <button type="button" id="btnOpenDiagModal" onclick="openDiagResultModal()" class="cnm-btn" style="background: var(--primary-gold, #f59e0b); color: #000; border: none; padding: 5px 12px; font-size: 11px; border-radius: 4px; font-weight: 700; cursor: pointer;">
+                            <button type="button" id="btnOpenDiagModal" onclick="openDiagResultModal()" class="cnm-btn" style="min-height: 44px; background: var(--primary-gold, #f59e0b); color: #000; border: none; padding: 10px 16px; font-size: 12px; border-radius: 6px; font-weight: 700; cursor: pointer;">
                                 Log Diagnostic Result →
                             </button>
-                            <a href="<?php echo esc_url(home_url('/tests/add')); ?>" style="font-size: 11px; color: var(--primary-gold, #f59e0b); text-decoration: underline;">
-                                Full Form
+                            <a href="<?php echo esc_url(home_url('/dashboard/rise')); ?>" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 12px; color: var(--primary-gold, #f59e0b); text-decoration: underline;">
+                                Open RISE Tests
                             </a>
                         </div>
                     <?php elseif ($key === 'first_mission_completed'): ?>
                         <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                            <button type="button" id="btnCompleteFirstMission" onclick="completeFirstMissionAction()" class="cnm-btn" style="background: var(--primary-gold, #f59e0b); color: #000; border: none; padding: 5px 12px; font-size: 11px; border-radius: 4px; font-weight: 700; cursor: pointer;">
+                            <button type="button" id="btnCompleteFirstMission" onclick="completeFirstMissionAction()" class="cnm-btn" style="min-height: 44px; background: var(--primary-gold, #f59e0b); color: #000; border: none; padding: 10px 16px; font-size: 12px; border-radius: 6px; font-weight: 700; cursor: pointer;">
                                 Complete First Mission →
                             </button>
-                            <a href="<?php echo esc_url(home_url('/missions')); ?>" style="font-size: 11px; color: var(--primary-gold, #f59e0b); text-decoration: underline;">
+                            <a href="<?php echo esc_url(home_url('/dashboard/refocus/daily-missions')); ?>" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 12px; color: var(--primary-gold, #f59e0b); text-decoration: underline;">
                                 Missions View
                             </a>
                         </div>
                     <?php elseif (!empty($m['action_url'])): ?>
-                        <a href="<?php echo esc_url(home_url($m['action_url'])); ?>" class="cnm-btn cnm-btn--primary" style="display: inline-block; padding: 4px 10px; font-size: 11px; text-decoration: none; border-radius: 4px; font-weight: 600;">
+                        <a href="<?php echo esc_url(home_url($m['action_url'])); ?>" class="cnm-btn cnm-btn--primary" style="display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px; font-size: 12px; text-decoration: none; border-radius: 6px; font-weight: 600;">
                             <?php echo esc_html($m['action_label'] ?? 'Take Action →'); ?>
                         </a>
                     <?php endif; ?>
@@ -135,16 +135,16 @@ $readiness = $checklist['academic_readiness'] ?? [];
     </div>
 
     <!-- Student-Facing Modal for Logging Diagnostic Result -->
-    <div id="diagResultModal" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); z-index: 99999; align-items: center; justify-content: center; backdrop-filter: blur(4px);">
+    <div id="diagResultModal" role="dialog" aria-modal="true" aria-labelledby="diagResultModalTitle" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); z-index: 99999; align-items: center; justify-content: center; backdrop-filter: blur(4px);">
         <div style="background: #0f172a; border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 12px; padding: 24px; max-width: 500px; width: 90%; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5); color: #f8fafc;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px;">
-                <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--primary-gold, #f59e0b); display: flex; align-items: center; gap: 8px;">
+                <h3 id="diagResultModalTitle" style="margin: 0; font-size: 16px; font-weight: 700; color: var(--primary-gold, #f59e0b); display: flex; align-items: center; gap: 8px;">
                     <span>📝</span> Log Diagnostic Result
                 </h3>
-                <button type="button" onclick="closeDiagResultModal()" style="background: none; border: none; color: #94a3b8; font-size: 20px; cursor: pointer; line-height: 1;">&times;</button>
+                <button type="button" aria-label="Close" onclick="closeDiagResultModal()" style="min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; background: none; border: none; color: #94a3b8; font-size: 20px; cursor: pointer; line-height: 1;">&times;</button>
             </div>
             <p style="font-size: 12px; color: #94a3b8; margin-top: 0; margin-bottom: 16px; line-height: 1.4;">
-                Log your baseline diagnostic assessment score. Records authoritative logged test results with manual/external provenance (not native server-marked assessment).
+                Log your starting practice test score so we can establish a clear study baseline for your plan.
             </p>
             <div id="diagModalAlert" style="display: none; padding: 10px; border-radius: 6px; font-size: 12px; margin-bottom: 12px;"></div>
             <form id="diagResultForm" onsubmit="submitDiagResultForm(event)" style="display: flex; flex-direction: column; gap: 12px;">
@@ -194,9 +194,9 @@ $readiness = $checklist['academic_readiness'] ?? [];
                     <input type="number" id="modal_diag_max_marks" value="" placeholder="720" step="any" oninput="saveDiagDraft()" required style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 8px 10px; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
                 </div>
                 <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; flex-wrap: wrap;">
-                    <button type="button" id="btnAbandonDiagDraft" onclick="abandonDiagDraft()" class="cnm-btn" style="background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); padding: 8px 14px; border-radius: 6px; font-size: 12px; cursor: pointer; display: none;">Abandon Draft / Reset</button>
-                    <button type="button" onclick="closeDiagResultModal()" class="cnm-btn" style="background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 8px 16px; border-radius: 6px; font-size: 12px; cursor: pointer;">Cancel</button>
-                    <button type="submit" id="btnSubmitDiagResult" class="cnm-btn" style="background: var(--primary-gold, #f59e0b); color: #000; border: none; padding: 8px 18px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;">Save Logged Diagnostic Result</button>
+                    <button type="button" id="btnAbandonDiagDraft" onclick="abandonDiagDraft()" class="cnm-btn" style="min-height: 44px; background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); padding: 10px 14px; border-radius: 6px; font-size: 12px; cursor: pointer; display: none;">Abandon Draft / Reset</button>
+                    <button type="button" onclick="closeDiagResultModal()" class="cnm-btn" style="min-height: 44px; background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 10px 16px; border-radius: 6px; font-size: 12px; cursor: pointer;">Cancel</button>
+                    <button type="submit" id="btnSubmitDiagResult" class="cnm-btn" style="min-height: 44px; background: var(--primary-gold, #f59e0b); color: #000; border: none; padding: 10px 18px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;">Save Logged Diagnostic Result</button>
                 </div>
             </form>
         </div>
@@ -377,15 +377,31 @@ $readiness = $checklist['academic_readiness'] ?? [];
         }
     }
 
+    var diagModalTrapCleanup = null;
     function openDiagResultModal() {
         var modal = document.getElementById('diagResultModal');
-        if (modal) modal.style.display = 'flex';
+        if (modal) {
+            modal.style.display = 'flex';
+            if (window.CNMUI && typeof window.CNMUI.trapFocus === 'function') {
+                diagModalTrapCleanup = window.CNMUI.trapFocus(modal, closeDiagResultModal);
+            }
+        }
         restoreDiagDraft();
     }
     function closeDiagResultModal() {
         var modal = document.getElementById('diagResultModal');
         if (modal) modal.style.display = 'none';
+        if (typeof diagModalTrapCleanup === 'function') {
+            diagModalTrapCleanup();
+            diagModalTrapCleanup = null;
+        }
     }
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            var modal = document.getElementById('diagResultModal');
+            if (modal && modal.style.display !== 'none') closeDiagResultModal();
+        }
+    });
 
     async function submitDiagResultForm(e) {
         e.preventDefault();
@@ -543,7 +559,7 @@ $readiness = $checklist['academic_readiness'] ?? [];
             if (!res.ok) throw new Error('Failed to complete first mission.');
             window.location.reload();
         } catch (err) {
-            alert(err.message);
+            if (window.CNMUI) window.CNMUI.toast(err.message || 'Failed to complete first mission.', 'error');
             if (btn) {
                 btn.disabled = false;
                 btn.textContent = 'Complete First Mission →';

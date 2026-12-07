@@ -4700,3 +4700,117 @@
 
 
 
+
+/* ==========================================================================
+   Daylight Light Mode Overrides (REINFORCE — WCAG AA >= 4.5:1)
+   ========================================================================== */
+html[data-cnm-theme="light"] {
+    --cnm-rf-bg: #F3F6FB;
+    --cnm-rf-card-bg: #FFFFFF;
+    --cnm-rf-card-sub: #F8FAFC;
+    --cnm-rf-border: #CBD5E1;
+    --cnm-rf-border-light: #94A3B8;
+    --cnm-rf-gold: #8A5200;
+    --cnm-rf-gold-hover: #734400;
+    --cnm-rf-teal: #0F766E;
+    --cnm-rf-teal-dark: #115E59;
+    --cnm-rf-blue: #1D4ED8;
+    --cnm-rf-green: #047857;
+    --cnm-rf-red: #B91C1C;
+    --cnm-rf-text: #0F172A;
+    --cnm-rf-text-muted: #334155;
+    --cnm-rf-text-subtle: #475569;
+}
+
+html[data-cnm-theme="light"] .cnm-reinforce-container {
+    color: #0F172A;
+    font-family: var(--cnm-font-sans, 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif);
+}
+
+html[data-cnm-theme="light"] .cnm-btn-primary {
+    background-color: #F2B84B !important;
+    border-color: #B45309 !important;
+    color: #17120A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-btn-primary:hover,
+html[data-cnm-theme="light"] .cnm-btn-primary:focus-visible {
+    background-color: #E5A732 !important;
+    border-color: #8A5200 !important;
+    color: #17120A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-btn-secondary {
+    background-color: #F8FAFC !important;
+    border-color: #94A3B8 !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-arena-filter-pill,
+html[data-cnm-theme="light"] .cnm-arena-kbd-hint,
+html[data-cnm-theme="light"] .cnm-arena-shield-badge,
+html[data-cnm-theme="light"] .cnm-batch-cap-container,
+html[data-cnm-theme="light"] .cnm-bm-badge,
+html[data-cnm-theme="light"] .cnm-bm-card,
+html[data-cnm-theme="light"] .cnm-bm-metric,
+html[data-cnm-theme="light"] .cnm-calibration-insight,
+html[data-cnm-theme="light"] .cnm-card-in-progress,
+html[data-cnm-theme="light"] .cnm-choice-option,
+html[data-cnm-theme="light"] .cnm-combo-pill,
+html[data-cnm-theme="light"] .cnm-conf-pill,
+html[data-cnm-theme="light"] .cnm-dna-pill-btn,
+html[data-cnm-theme="light"] .cnm-drill-preset-bar,
+html[data-cnm-theme="light"] .cnm-drill-preset-btn,
+html[data-cnm-theme="light"] .cnm-hm-untested,
+html[data-cnm-theme="light"] .cnm-map-chip-reset,
+html[data-cnm-theme="light"] .cnm-next-step-why-item,
+html[data-cnm-theme="light"] .cnm-pace-chip,
+html[data-cnm-theme="light"] .cnm-pace-gauge,
+html[data-cnm-theme="light"] .cnm-progressive-drawer__toggle,
+html[data-cnm-theme="light"] .cnm-reassess-arena-hud,
+html[data-cnm-theme="light"] .cnm-res-exam-badge,
+html[data-cnm-theme="light"] .cnm-res-reveal-pill,
+html[data-cnm-theme="light"] .cnm-res-subj-pill,
+html[data-cnm-theme="light"] .cnm-rough-canvas-wrap,
+html[data-cnm-theme="light"] .cnm-rough-pad-drawer,
+html[data-cnm-theme="light"] .cnm-rough-pad-toggle,
+html[data-cnm-theme="light"] .cnm-rough-tool-btn,
+html[data-cnm-theme="light"] .cnm-skill-core,
+html[data-cnm-theme="light"] .cnm-sl-blitz-card,
+html[data-cnm-theme="light"] .cnm-sl-chapter-tile,
+html[data-cnm-theme="light"] .cnm-sl-dna-panel,
+html[data-cnm-theme="light"] .cnm-sl-dna-pill,
+html[data-cnm-theme="light"] .cnm-sl-heatmap-panel,
+html[data-cnm-theme="light"] .cnm-sl-metric-block,
+html[data-cnm-theme="light"] .cnm-sl-pill,
+html[data-cnm-theme="light"] .cnm-sl-pill-marks,
+html[data-cnm-theme="light"] .cnm-sl-toast,
+html[data-cnm-theme="light"] .cnm-speed-lab-deck,
+html[data-cnm-theme="light"] .cnm-step-formula,
+html[data-cnm-theme="light"] .cnm-suggested-card {
+    background: #FFFFFF !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-arena-retention-track,
+html[data-cnm-theme="light"] .cnm-bm-bar-track,
+html[data-cnm-theme="light"] .cnm-pace-track,
+html[data-cnm-theme="light"] .cnm-sl-dna-mini-bar,
+html[data-cnm-theme="light"] .cnm-sl-track {
+    background: #E2E8F0 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-hm-mastered,
+html[data-cnm-theme="light"] .cnm-prereq-ready,
+html[data-cnm-theme="light"] .cnm-sl-pace-fast {
+    background: #ECFDF5 !important;
+    border-color: #6EE7B7 !important;
+    color: #065F46 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-stat-card-alert {
+    background: #FEF2F2 !important;
+    border-color: #FCA5A5 !important;
+    color: #991B1B !important;
+}

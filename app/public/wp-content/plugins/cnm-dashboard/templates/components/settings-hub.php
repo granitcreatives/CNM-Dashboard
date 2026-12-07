@@ -40,6 +40,17 @@ $toolPrefs = is_array($prefs['tools'] ?? null) ? $prefs['tools'] : [];
 $notifPrefs = is_array($prefs['notifications'] ?? null) ? $prefs['notifications'] : [];
 
 $theme = ($appPrefs['theme'] ?? 'dark') === 'light' ? 'light' : 'dark';
+$dashboardMode = ($appPrefs['dashboard_mode'] ?? 'simple') === 'gamified' ? 'gamified' : 'simple';
+$canUseGamified = (bool) ($viewData['can_use_gamified'] ?? (function_exists('cnm_can_use_gamified_mode') ? cnm_can_use_gamified_mode($targetStudentId) : true));
+$privacyPrefs = is_array($prefs['privacy'] ?? null) ? $prefs['privacy'] : [];
+$leaderboardMode = in_array(($privacyPrefs['leaderboard_mode'] ?? 'callsign'), ['callsign', 'anonymous', 'hidden'], true) ? (string) $privacyPrefs['leaderboard_mode'] : 'callsign';
+$examMonthAutoCalm = array_key_exists('exam_month_auto_calm', $privacyPrefs) ? (bool) $privacyPrefs['exam_month_auto_calm'] : true;
+$arenaCallsign = (string) ($viewData['arena_callsign'] ?? (function_exists('cnm_get_student_arena_callsign') ? cnm_get_student_arena_callsign($targetStudentId) : 'Quantum_Scholar'));
+$musicEnabled = !empty($toolPrefs['music_enabled']);
+$musicTrack = (string) ($toolPrefs['music_track'] ?? 'auto');
+$musicAutoMatch = array_key_exists('music_auto_match', $toolPrefs) ? (bool) $toolPrefs['music_auto_match'] : true;
+$musicAutoDuck = array_key_exists('music_auto_duck', $toolPrefs) ? (bool) $toolPrefs['music_auto_duck'] : true;
+$sfxEnabled = array_key_exists('sfx_enabled', $toolPrefs) ? (bool) $toolPrefs['sfx_enabled'] : true;
 $uiLang = function_exists('cnm_get_student_ui_lang') ? cnm_get_student_ui_lang($targetStudentId) : (($appPrefs['lang'] ?? 'en') === 'hi' ? 'hi' : 'en');
 $fontScale = in_array(($appPrefs['font_scale'] ?? 'md'), ['md', 'lg', 'xl'], true) ? $appPrefs['font_scale'] : 'md';
 $density = ($appPrefs['density'] ?? 'comfortable') === 'compact' ? 'compact' : 'comfortable';
@@ -226,6 +237,17 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                         <div>
                             <h2 class="cnm-set-card-title">Appearance &amp; Workspace</h2>
                             <p class="cnm-set-card-desc">Changes apply instantly across every 5R program screen.</p>
+                        </div>
+                    </div>
+
+                    <div class="cnm-set-row" id="cnmSettingsDashboardModeRow">
+                        <div class="cnm-set-row-copy">
+                            <span class="cnm-set-row-label" data-cnm-lex="settings.mode_card_title">Dashboard Style (Simple vs. Gamified)</span>
+                            <span class="cnm-set-row-sub">Choose Simple Study Desk (everyday plain language, zero clutter) or Gamified Rank Arena (XP, Bug Tracker, Leagues, adaptive music). Your data stays 100% synced.</span>
+                        </div>
+                        <div class="cnm-set-seg" role="radiogroup" aria-label="Dashboard Style">
+                            <button type="button" class="cnm-set-seg-btn<?php echo $dashboardMode === 'simple' ? ' is-active' : ''; ?>" data-cnm-mode-btn="simple" data-pref-group="appearance" data-pref-key="dashboard_mode" data-pref-val="simple" aria-pressed="<?php echo $dashboardMode === 'simple' ? 'true' : 'false'; ?>" <?php echo $disabledAttr; ?>>Simple Desk</button>
+                            <button type="button" class="cnm-set-seg-btn<?php echo $dashboardMode === 'gamified' ? ' is-active' : ''; ?>" data-cnm-mode-btn="gamified" data-pref-group="appearance" data-pref-key="dashboard_mode" data-pref-val="gamified" aria-pressed="<?php echo $dashboardMode === 'gamified' ? 'true' : 'false'; ?>" <?php echo $disabledAttr; ?>>Gamified Arena<?php echo !$canUseGamified ? ' (Trial)' : ''; ?></button>
                         </div>
                     </div>
 
@@ -511,9 +533,42 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                     <div class="cnm-set-row">
                         <div class="cnm-set-row-copy">
                             <span class="cnm-set-row-label">Focus Soundscape Volume (<span id="cnmSetVolumeReadout"><?php echo (int) $focusVolume; ?></span>%)</span>
-                            <span class="cnm-set-row-sub">Default ambient audio level for Focus Blocks.</span>
+                            <span class="cnm-set-row-sub">Default ambient audio level for Focus Blocks and Adaptive Study Music.</span>
                         </div>
                         <input type="range" id="cnmSetFocusVolume" min="0" max="100" step="5" value="<?php echo (int) $focusVolume; ?>" data-pref-range="tools.focus_volume" style="width: 180px; min-height: 44px;" <?php echo $disabledAttr; ?>>
+                    </div>
+
+                    <div class="cnm-set-row">
+                        <div class="cnm-set-row-copy">
+                            <span class="cnm-set-row-label">Adaptive Study Music (Gamified Mode)</span>
+                            <span class="cnm-set-row-sub">Match music and soundscapes automatically to Focus Reactor, Training Arena, Bug Tracker, and Bio-Reset.</span>
+                        </div>
+                        <label class="cnm-set-switch">
+                            <input type="checkbox" id="cnmSetMusicAutoMatch" data-pref-toggle="tools.music_auto_match" <?php checked($musicAutoMatch); ?> <?php echo $disabledAttr; ?>>
+                            <span class="cnm-set-switch-track" aria-hidden="true"></span>
+                        </label>
+                    </div>
+
+                    <div class="cnm-set-row">
+                        <div class="cnm-set-row-copy">
+                            <span class="cnm-set-row-label">Auto-Pause Music During Video Lessons &amp; Exams</span>
+                            <span class="cnm-set-row-sub">Smoothly ducks background music whenever a lecture plays, a mentor call starts, or a timed mock begins.</span>
+                        </div>
+                        <label class="cnm-set-switch">
+                            <input type="checkbox" id="cnmSetMusicAutoDuck" data-pref-toggle="tools.music_auto_duck" <?php checked($musicAutoDuck); ?> <?php echo $disabledAttr; ?>>
+                            <span class="cnm-set-switch-track" aria-hidden="true"></span>
+                        </label>
+                    </div>
+
+                    <div class="cnm-set-row">
+                        <div class="cnm-set-row-copy">
+                            <span class="cnm-set-row-label">Gamified Micro-SFX (XP &amp; Bug Squash Chimes)</span>
+                            <span class="cnm-set-row-sub">Crisp synthesized chimes on XP gains, squashed bugs, and level ups.</span>
+                        </div>
+                        <label class="cnm-set-switch">
+                            <input type="checkbox" id="cnmSetSfxEnabled" data-pref-toggle="tools.sfx_enabled" <?php checked($sfxEnabled); ?> <?php echo $disabledAttr; ?>>
+                            <span class="cnm-set-switch-track" aria-hidden="true"></span>
+                        </label>
                     </div>
                 </div>
             </div>
@@ -622,6 +677,36 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
             <!-- TAB 6: PRIVACY & SECURITY -->
             <!-- ============================================================ -->
             <div class="cnm-set-pane" id="cnmSetPanePrivacy" role="tabpanel" data-set-pane="privacy" hidden>
+                <div class="cnm-set-card">
+                    <div class="cnm-set-card-head">
+                        <div>
+                            <h2 class="cnm-set-card-title">Rank Arena &amp; Leaderboard Privacy</h2>
+                            <p class="cnm-set-card-desc">Control how you appear in weekly JEE/NEET cohort leagues. Your real surname, email, and mock scores are never shown publicly.</p>
+                        </div>
+                    </div>
+                    <div class="cnm-set-row">
+                        <div class="cnm-set-row-copy">
+                            <span class="cnm-set-row-label">Leaderboard Visibility</span>
+                            <span class="cnm-set-row-sub">Active Callsign: <strong><?php echo esc_html($arenaCallsign); ?></strong>. Solo mode hides you from leaderboards while keeping all XP and Rank Momentum active.</span>
+                        </div>
+                        <div class="cnm-set-seg" role="group" aria-label="Leaderboard Visibility">
+                            <button type="button" class="cnm-set-seg-btn<?php echo $leaderboardMode === 'callsign' ? ' is-active' : ''; ?>" data-pref-group="privacy" data-pref-key="leaderboard_mode" data-pref-val="callsign" aria-pressed="<?php echo $leaderboardMode === 'callsign' ? 'true' : 'false'; ?>" <?php echo $disabledAttr; ?>>Show Callsign</button>
+                            <button type="button" class="cnm-set-seg-btn<?php echo $leaderboardMode === 'anonymous' ? ' is-active' : ''; ?>" data-pref-group="privacy" data-pref-key="leaderboard_mode" data-pref-val="anonymous" aria-pressed="<?php echo $leaderboardMode === 'anonymous' ? 'true' : 'false'; ?>" <?php echo $disabledAttr; ?>>Anonymous</button>
+                            <button type="button" class="cnm-set-seg-btn<?php echo $leaderboardMode === 'hidden' ? ' is-active' : ''; ?>" data-pref-group="privacy" data-pref-key="leaderboard_mode" data-pref-val="hidden" aria-pressed="<?php echo $leaderboardMode === 'hidden' ? 'true' : 'false'; ?>" <?php echo $disabledAttr; ?>>Hide Me (Solo)</button>
+                        </div>
+                    </div>
+                    <div class="cnm-set-row">
+                        <div class="cnm-set-row-copy">
+                            <span class="cnm-set-row-label">Exam-Month Calm Mode Reminder</span>
+                            <span class="cnm-set-row-sub">Suggest switching to calm Simple Mode within 21 days of your target exam.</span>
+                        </div>
+                        <label class="cnm-set-switch">
+                            <input type="checkbox" id="cnmSetExamMonthCalm" data-pref-toggle="privacy.exam_month_auto_calm" <?php checked($examMonthAutoCalm); ?> <?php echo $disabledAttr; ?>>
+                            <span class="cnm-set-switch-track" aria-hidden="true"></span>
+                        </label>
+                    </div>
+                </div>
+
                 <div class="cnm-set-card">
                     <div class="cnm-set-card-head">
                         <div>

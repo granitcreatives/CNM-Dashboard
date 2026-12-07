@@ -12,6 +12,7 @@ use CNM\Dashboard\Routing\Middleware\AdminRoleMiddleware;
 use CNM\Dashboard\Routing\Middleware\DoubtStaffRoleMiddleware;
 use CNM\Dashboard\Routing\Middleware\CrmStaffRoleMiddleware;
 use CNM\Dashboard\Routing\Middleware\MentorRoleMiddleware;
+use CNM\Dashboard\Routing\Middleware\ProductAccessMiddleware;
 
 // 1. Guest Auth Pages (Redirect to dashboard/parent if already logged in)
 $router->web('/login', 'CNM\\Dashboard\\App\\Controllers\\AuthController@login', [GuestMiddleware::class]);
@@ -37,15 +38,18 @@ $router->web('/dashboard/journey', 'CNM\\Dashboard\\Modules\\Dashboard\\Controll
     StudentRoleMiddleware::class
 ]);
 
-// Test Management Scorecard & History Web Routes
-$router->web('/tests/{id}', \CNM\Dashboard\Modules\TestManagement\Controllers\TestController::class . '@renderDetailsPage', [
-    LoginMiddleware::class
-]);
-$router->web('/dashboard/tests/{id}', \CNM\Dashboard\Modules\TestManagement\Controllers\TestController::class . '@renderDetailsPage', [
-    LoginMiddleware::class
-]);
+// Test Management Scorecard & History Web Routes (/tests/history MUST precede /tests/{id})
 $router->web('/tests/history', \CNM\Dashboard\Modules\TestManagement\Controllers\TestController::class . '@renderHistoryPage', [
-    LoginMiddleware::class
+    LoginMiddleware::class,
+    ProductAccessMiddleware::class . ':rise,refocus'
+]);
+$router->web('/tests/{id:\d+}', \CNM\Dashboard\Modules\TestManagement\Controllers\TestController::class . '@renderDetailsPage', [
+    LoginMiddleware::class,
+    ProductAccessMiddleware::class . ':rise,refocus'
+]);
+$router->web('/dashboard/tests/{id:\d+}', \CNM\Dashboard\Modules\TestManagement\Controllers\TestController::class . '@renderDetailsPage', [
+    LoginMiddleware::class,
+    ProductAccessMiddleware::class . ':rise,refocus'
 ]);
 
 // 4. Enforce login and parent role checks for parent dashboard portal
@@ -79,6 +83,62 @@ $router->web('/admin/courses', 'CNM\\Dashboard\\App\\Controllers\\CourseAdminCon
     LoginMiddleware::class,
     AdminRoleMiddleware::class
 ]);
+$router->get('/admin/omnibar', \CNM\Dashboard\App\Controllers\AdminController::class . '@omnibarSearch');
+
+// Support same-origin cookie auth alongside X-WP-Nonce on read-only GET /admin/omnibar strictly for manage_options admins
+add_filter('rest_authentication_errors', static function ($result) {
+    if (!empty($result)) {
+        return $result;
+    }
+
+    $hasRestNonce = isset($_REQUEST['_wpnonce']) || isset($_SERVER['HTTP_X_WP_NONCE']);
+    if ($hasRestNonce) {
+        return $result;
+    }
+
+    $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+    $reqPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) ?: '');
+    $restRoute = isset($_GET['rest_route']) && is_scalar($_GET['rest_route']) ? (string) $_GET['rest_route'] : '';
+    $isOmnibarGet = ($method === 'GET') && (
+        preg_match('#/wp-json/cnm-dashboard/v1/admin/omnibar/?$#', $reqPath) === 1
+        || preg_match('#^/?cnm-dashboard/v1/admin/omnibar/?$#', $restRoute) === 1
+    );
+    if (!$isOmnibarGet) {
+        return $result;
+    }
+
+    // Enforce same-origin safety when authenticating via cookie without X-WP-Nonce
+    $secFetchSite = strtolower((string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''));
+    if ($secFetchSite === 'cross-site') {
+        return $result;
+    }
+    if (!empty($_SERVER['HTTP_ORIGIN'])) {
+        $originHost = strtolower((string) (parse_url((string) $_SERVER['HTTP_ORIGIN'], PHP_URL_HOST) ?: ''));
+        $siteHost = strtolower((string) (parse_url(home_url(), PHP_URL_HOST) ?: ''));
+        if ($originHost === '' || ($siteHost !== '' && $originHost !== $siteHost)) {
+            return $result;
+        }
+    }
+
+    $uid = (int) get_current_user_id();
+    if ($uid <= 0 && function_exists('wp_validate_auth_cookie')) {
+        $uid = (int) wp_validate_auth_cookie('', 'logged_in');
+    }
+    if ($uid <= 0) {
+        return $result;
+    }
+
+    if (get_user_meta($uid, 'cnm_account_disabled', true)) {
+        return new \WP_Error('cnm_account_disabled', 'Your account has been disabled.', ['status' => 403]);
+    }
+
+    if (!user_can($uid, 'manage_options')) {
+        return new \WP_Error('rest_forbidden', 'Administrator privileges required.', ['status' => 403]);
+    }
+
+    wp_set_current_user($uid);
+    return true;
+}, 90);
 
 // 6. Universal Tool API endpoints (RISE, REWIRE, REFOCUS tools)
 $router->post('/today/task-toggle', \CNM\Dashboard\App\Controllers\UniversalToolController::class . '@toggleTodayTask');
@@ -131,6 +191,8 @@ $router->get('/courses/admin/all', \CNM\Dashboard\App\Controllers\CourseAdminCon
 $router->get('/courses/admin/student-progress/{id}', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@getStudentProgress');
 $router->get('/courses/admin/taxonomy', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@getAcademicTaxonomy');
 $router->get('/courses/admin/published-lessons', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@getPublishedLessons');
+$router->post('/courses/admin/provision-canonical-chapters', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@provisionCanonicalChapters');
+$router->post('/courses/admin/sections/{id}/quick-content', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@saveSectionQuickContent');
 $router->get('/courses/admin/{id}', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@getCourseTree');
 $router->post('/courses', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@createCourse');
 $router->post('/courses/{id}', \CNM\Dashboard\App\Controllers\CourseAdminController::class . '@updateCourse');
@@ -510,6 +572,20 @@ $router->get('/student/account', \CNM\Dashboard\App\Controllers\StudentAccountCo
 $router->post('/student/account/profile', \CNM\Dashboard\App\Controllers\StudentAccountController::class . '@updateProfile');
 $router->post('/student/account/share-code/regenerate', \CNM\Dashboard\App\Controllers\StudentAccountController::class . '@regenerateShareCode');
 
+// 27e. 7-Day Free Trial, Public Plans Showcase & Pro Upgrade Hub
+$router->web('/plans', 'CNM\\Dashboard\\App\\Controllers\\StudentTrialController@showPublicPlansWeb');
+$router->web('/free-trial', 'CNM\\Dashboard\\App\\Controllers\\StudentTrialController@showPublicPlansWeb');
+$router->web('/dashboard/upgrade', 'CNM\\Dashboard\\App\\Controllers\\StudentTrialController@showUpgradeWeb', [
+    LoginMiddleware::class,
+    StudentRoleMiddleware::class
+]);
+$router->web('/dashboard/upgrade/{program}', 'CNM\\Dashboard\\App\\Controllers\\StudentTrialController@showProgramUpgradeWeb', [
+    LoginMiddleware::class,
+    StudentRoleMiddleware::class
+]);
+$router->get('/student/trial/status', \CNM\Dashboard\App\Controllers\StudentTrialController::class . '@getTrialStatusRest');
+$router->post('/student/trial/start', \CNM\Dashboard\App\Controllers\StudentTrialController::class . '@startTrialRest');
+
 // 28. Programme Modular Routes (Isolated per Builder Swarm Agent)
 $cnmRoutesDir = __DIR__;
 if (file_exists($cnmRoutesDir . '/reconnect-authoring.php')) {
@@ -523,6 +599,9 @@ if (file_exists($cnmRoutesDir . '/rewire.php')) {
 }
 if (file_exists($cnmRoutesDir . '/rise.php')) {
     require_once $cnmRoutesDir . '/rise.php';
+}
+if (file_exists($cnmRoutesDir . '/arena.php')) {
+    require_once $cnmRoutesDir . '/arena.php';
 }
 
 

@@ -38,14 +38,14 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
 
 <div class="cnm-rise-container" id="cnm-rise-exam-plan-root" data-student-id="<?php echo esc_attr((string)$studentId); ?>" data-plan-version="<?php echo esc_attr((string)$version); ?>" data-exam-type="<?php echo esc_attr($examType); ?>">
 
-    <!-- Programme Navigation Strip -->
+    <!-- Programme Navigation Strip (1:1 Order & Labels with Left Sidebar) -->
     <nav class="cnm-rise-nav-strip" aria-label="RISE Programme Navigation">
         <a href="<?php echo esc_url(site_url('/dashboard/rise')); ?>" class="cnm-rise-nav-tab">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <circle cx="12" cy="12" r="10"></circle>
                 <polyline points="12 6 12 12 16 14"></polyline>
             </svg>
-            <span>Timed Rehearsals</span>
+            <span>Exam Cockpit</span>
         </a>
         <a href="<?php echo esc_url(site_url('/dashboard/rise/analytics')); ?>" class="cnm-rise-nav-tab">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -53,7 +53,14 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
                 <line x1="12" y1="20" x2="12" y2="4"></line>
                 <line x1="6" y1="20" x2="6" y2="14"></line>
             </svg>
-            <span>Performance Debrief</span>
+            <span>Debrief &amp; Analytics</span>
+        </a>
+        <a href="<?php echo esc_url(site_url('/dashboard/rise/autopsy')); ?>" class="cnm-rise-nav-tab">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <span>Autopsy &amp; Synthesis</span>
         </a>
         <a href="<?php echo esc_url(site_url('/dashboard/rise/exam-plan')); ?>" class="cnm-rise-nav-tab active" aria-current="page">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -63,20 +70,14 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
                 <line x1="16" y1="17" x2="8" y2="17"></line>
                 <polyline points="10 9 9 9 8 9"></polyline>
             </svg>
-            <span>Exam-Day Tactical Plan</span>
-        </a>
-        <a href="<?php echo esc_url(site_url('/dashboard/rise/autopsy')); ?>" class="cnm-rise-nav-tab">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <span>Rehearsal Autopsy</span>
+            <span>Exam-Day Plan</span>
         </a>
     </nav>
 
     <!-- Header / Grounded Orientation -->
     <div class="cnm-rise-hero" style="margin-top: 20px;">
-        <div class="cnm-rise-badge">RISE · Exam-Day Operations</div>
+        <div class="cnm-rise-badge">
+<?php if (!empty($is_trial_expired_readonly) || !empty($viewModel['is_trial_expired_readonly']) || !empty($payload['is_trial_expired_readonly'])) { if (function_exists('cnm_render_pro_upgrade_gate_html')) { echo cnm_render_pro_upgrade_gate_html(['program' => 'rise', 'is_readonly_banner' => true]); } } ?>RISE · Exam-Day Operations</div>
         <h1 class="cnm-rise-title">Exam-Day Tactical Plan</h1>
         <p class="cnm-rise-lead">
             Eliminate exam-morning cognitive load. Review official verified logistics, rehearsed section order,
@@ -243,7 +244,8 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
             </div>
             <?php if (!$isParent): ?>
                 <button type="button" id="cnmOpenTacticalBreathingBtn" class="cnm-rise-btn cnm-rise-btn-primary cnm-rise-btn-sm">
-                    &#127788; Launch 60s Pre-Exam Reset
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+                    <span>Launch 60s Pre-Exam Reset</span>
                 </button>
             <?php endif; ?>
         </div>
@@ -1268,9 +1270,14 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
             clearInterval(tacTimer);
             tacTimer = null;
             tacticalModal.classList.remove('is-open');
+            if (openTacticalBtn) openTacticalBtn.focus();
         }
 
         openTacticalBtn.addEventListener('click', function() {
+            // Stop inline breathing timer if running so two timers never run simultaneously
+            if (exitBreathingBtn && exitBreathingBtn.style.display !== 'none') {
+                exitBreathingBtn.click();
+            }
             tacTotalLeft = 60;
             tacPaused = false;
             tacStepIdx = 0;
@@ -1278,6 +1285,7 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
             if (tacticalPauseBtn) tacticalPauseBtn.textContent = 'Pause';
             tacticalModal.classList.add('is-open');
             renderTacticalState();
+            if (tacticalCloseBtn) tacticalCloseBtn.focus();
             clearInterval(tacTimer);
             tacTimer = setInterval(function() {
                 if (tacPaused) return;
@@ -1307,6 +1315,28 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
         if (tacticalCloseBtn) {
             tacticalCloseBtn.addEventListener('click', stopTacticalProtocol);
         }
+        tacticalModal.addEventListener('click', function(e) {
+            if (e.target === tacticalModal) stopTacticalProtocol();
+        });
+        document.addEventListener('keydown', function(e) {
+            if (!tacticalModal.classList.contains('is-open')) return;
+            if (e.key === 'Escape') {
+                stopTacticalProtocol();
+            } else if (e.key === 'Tab') {
+                const focusables = tacticalModal.querySelectorAll('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])');
+                if (focusables.length > 0) {
+                    const first = focusables[0];
+                    const last = focusables[focusables.length - 1];
+                    if (e.shiftKey && document.activeElement === first) {
+                        e.preventDefault();
+                        last.focus();
+                    } else if (!e.shiftKey && document.activeElement === last) {
+                        e.preventDefault();
+                        first.focus();
+                    }
+                }
+            }
+        });
     }
 
     // -------------------------------------------------------------------------

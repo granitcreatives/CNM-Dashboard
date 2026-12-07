@@ -1914,3 +1914,70 @@ body.cnm-refocus-theme {
         z-index: 90;
     }
 }
+
+
+/* ==========================================================================
+   Daylight Light Mode Overrides (REFOCUS Mock Autopsy — WCAG AA >= 4.5:1)
+   ========================================================================== */
+html[data-cnm-theme="light"] {
+    --rh-bg: #F3F6FB;
+    --rh-rail-bg: #FFFFFF;
+    --rh-card: #FFFFFF;
+    --rh-card-elev: #F8FAFC;
+    --rh-border: #CBD5E1;
+    --rh-border-strong: #94A3B8;
+    --rh-text: #0F172A;
+    --rh-muted: #334155;
+    --rh-subtle: #475569;
+    --rh-gold: #8A5200;
+    --rh-gold-ink: #17120A;
+}
+
+html[data-cnm-theme="light"] .cnm-ma-btn-outline,
+html[data-cnm-theme="light"] .cnm-ma-cause-row,
+html[data-cnm-theme="light"] .cnm-ma-conflict-comparison,
+html[data-cnm-theme="light"] .cnm-ma-contrib-chip,
+html[data-cnm-theme="light"] .cnm-ma-correction-card,
+html[data-cnm-theme="light"] .cnm-ma-denom-card,
+html[data-cnm-theme="light"] .cnm-ma-detail-meta-strip,
+html[data-cnm-theme="light"] .cnm-ma-explanation-details,
+html[data-cnm-theme="light"] .cnm-ma-filter-pill,
+html[data-cnm-theme="light"] .cnm-ma-follow-step-card,
+html[data-cnm-theme="light"] .cnm-ma-info-notice,
+html[data-cnm-theme="light"] .cnm-ma-metric-card,
+html[data-cnm-theme="light"] .cnm-ma-mobile-q-card,
+html[data-cnm-theme="light"] .cnm-ma-plan-day-chip,
+html[data-cnm-theme="light"] .cnm-ma-prompt-box,
+html[data-cnm-theme="light"] .cnm-ma-save-pill,
+html[data-cnm-theme="light"] .cnm-ma-state-card,
+html[data-cnm-theme="light"] .cnm-ma-stats-strip,
+html[data-cnm-theme="light"] .cnm-ma-step-num,
+html[data-cnm-theme="light"] .cnm-ma-test-row-card,
+html[data-cnm-theme="light"] .cnm-ma-topic-row {
+    background: #FFFFFF !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-ma-banner-ok,
+html[data-cnm-theme="light"] .cnm-ma-detail-saved-banner,
+html[data-cnm-theme="light"] .cnm-ma-pill-green {
+    background: #ECFDF5 !important;
+    border-color: #6EE7B7 !important;
+    color: #065F46 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-ma-bar-track {
+    background: #E2E8F0 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-ma-input,
+html[data-cnm-theme="light"] .cnm-ma-textarea {
+    background: #FFFFFF !important;
+    border-color: #94A3B8 !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-ma-kicker {
+    color: #8A5200 !important;
+}

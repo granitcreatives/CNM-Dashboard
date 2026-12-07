@@ -1419,3 +1419,59 @@ body.cnm-refocus-theme {
         text-align: left !important;
     }
 }
+
+
+/* ==========================================================================
+   Daylight Light Mode Overrides (REFOCUS Progress & Wins — WCAG AA >= 4.5:1)
+   ========================================================================== */
+html[data-cnm-theme="light"] .cnm-refocus-theme {
+    --rh-bg: #F3F6FB;
+    --rh-rail-bg: #FFFFFF;
+    --rh-card: #FFFFFF;
+    --rh-card-elev: #F8FAFC;
+    --rh-inset: #F1F5F9;
+    --rh-border: #CBD5E1;
+    --rh-border-strong: #94A3B8;
+    --rh-text: #0F172A;
+    --rh-muted: #334155;
+    --rh-subtle: #475569;
+    --rh-gold: #8A5200;
+    --rh-gold-hover: #734400;
+    --rh-gold-text: #8A5200;
+    --rh-gold-soft: rgba(138, 82, 0, 0.10);
+    --rh-gold-border: rgba(138, 82, 0, 0.36);
+    --rh-gold-ink: #17120A;
+}
+
+html[data-cnm-theme="light"] .cnm-pw-action-sheet,
+html[data-cnm-theme="light"] .cnm-pw-btn-secondary,
+html[data-cnm-theme="light"] .cnm-pw-cal-cell,
+html[data-cnm-theme="light"] .cnm-pw-card,
+html[data-cnm-theme="light"] .cnm-pw-evidence-block,
+html[data-cnm-theme="light"] .cnm-pw-fav-btn,
+html[data-cnm-theme="light"] .cnm-pw-hamburger-btn,
+html[data-cnm-theme="light"] .cnm-pw-menu-trigger,
+html[data-cnm-theme="light"] .cnm-pw-modal-dialog,
+html[data-cnm-theme="light"] .cnm-pw-preset-btn,
+html[data-cnm-theme="light"] .cnm-pw-private-note-box,
+html[data-cnm-theme="light"] .cnm-pw-separate-manual-box,
+html[data-cnm-theme="light"] .cnm-pw-win-card {
+    background: #FFFFFF !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-pw-banner-success {
+    background: #ECFDF5 !important;
+    border-color: #6EE7B7 !important;
+    color: #065F46 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-pw-date-input,
+html[data-cnm-theme="light"] .cnm-pw-select,
+html[data-cnm-theme="light"] .cnm-pw-textarea,
+html[data-cnm-theme="light"] .cnm-pw-text-input {
+    background: #FFFFFF !important;
+    border-color: #94A3B8 !important;
+    color: #0F172A !important;
+}

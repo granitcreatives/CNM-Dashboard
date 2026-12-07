@@ -205,5 +205,30 @@ class AuthorizationService {
         ));
         return !empty($mapping);
     }
+
+    /**
+     * Evaluate subtool access considering free trial, post-trial read-only, and Pro entitlements.
+     *
+     * @param int $studentId
+     * @param string $programCode
+     * @param string $subtoolKey
+     * @param bool $isWrite
+     * @return array
+     */
+    public function evaluateSubtoolAccess(int $studentId, string $programCode, string $subtoolKey, bool $isWrite = false): array {
+        if (class_exists(\CNM\Dashboard\Services\Commerce\StudentTrialService::class)) {
+            return \CNM\Dashboard\Services\Commerce\StudentTrialService::evaluateSubtoolAccess($studentId, $programCode, $subtoolKey, $isWrite);
+        }
+        return [
+            'allowed'                => false,
+            'tier'                   => 'pro_locked',
+            'is_read_only'           => false,
+            'can_start_trial'        => true,
+            'trial_days_remaining'   => 0,
+            'recommended_offer_code' => strtolower($programCode) . '_full',
+            'bundle_offer_code'      => 'full_cnm_pro',
+            'error_code'             => 'entitlement_required',
+        ];
+    }
 }
 

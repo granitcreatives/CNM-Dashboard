@@ -167,12 +167,16 @@ $sbProgramAccent = match ($sbProgramKey) {
     <div class="workspace-label">
         <span class="cnm-program-accent-dot" aria-hidden="true"></span>
         <?php
-        if ($isReconnect) echo 'RECONNECT · CONCEPT LEARNING';
-        elseif ($isReinforce) echo 'REINFORCE · PRACTICE &amp; DRILLS';
-        elseif ($isRewire) echo 'REWIRE · MINDSET &amp; HABITS';
-        elseif ($isRise) echo 'RISE · EXAM TESTING LAB';
-        else echo 'STUDENT WORKSPACE';
+        $wsLexKey = 'shell.workspace_label';
+        $wsFallback = 'STUDY DESK';
+        if ($isReconnect) { $wsLexKey = 'shell.reconnect_label'; $wsFallback = 'LEARN · CHAPTERS & LESSONS'; }
+        elseif ($isReinforce) { $wsLexKey = 'shell.reinforce_label'; $wsFallback = 'PRACTICE · QUESTIONS & SETS'; }
+        elseif ($isRewire) { $wsLexKey = 'shell.rewire_label'; $wsFallback = 'MISTAKE LOG & HABITS'; }
+        elseif ($isRise) { $wsLexKey = 'shell.rise_label'; $wsFallback = 'MOCK TESTS'; }
+        elseif ($curNav === 'arena') { $wsLexKey = 'shell.arena_label'; $wsFallback = 'RANK ARENA · WEEKLY LEAGUES'; }
+        $wsLabelText = function_exists('cnm_lex') ? cnm_lex($wsLexKey, $targetStudentId, $wsFallback) : $wsFallback;
         ?>
+        <span data-cnm-lex="<?php echo esc_attr($wsLexKey); ?>"><?php echo esc_html($wsLabelText); ?></span>
     </div>
     
     <nav id="nav" class="cnm-nav-container" aria-label="<?php echo $isReconnect ? 'RECONNECT Navigation' : 'Main Navigation'; ?>">
@@ -185,7 +189,7 @@ $sbProgramAccent = match ($sbProgramKey) {
                data-tooltip="Home"
                <?php echo in_array($curNav, ['home', 'courses'], true) ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('home'); ?></span>
-                <span class="cnm-nav-label">Home</span>
+                <span class="cnm-nav-label" data-cnm-lex="reconnect.nav.home"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('reconnect.nav.home', $targetStudentId, 'Learn Home') : 'Home'); ?></span>
             </a>
 
             <?php
@@ -200,7 +204,7 @@ $sbProgramAccent = match ($sbProgramKey) {
                data-tooltip="Subject & Chapter Map"
                <?php echo $curNav === 'chapter_map' ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('chapter_map'); ?></span>
-                <span class="cnm-nav-label">Subject &amp; Chapter Map</span>
+                <span class="cnm-nav-label" data-cnm-lex="reconnect.nav.chapter_map"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('reconnect.nav.chapter_map', $targetStudentId, 'Chapters') : 'Subject & Chapter Map'); ?></span>
             </a>
 
             <a href="<?php echo esc_url(site_url('/dashboard/courses/library')); ?>"
@@ -211,7 +215,7 @@ $sbProgramAccent = match ($sbProgramKey) {
                data-tooltip="Concept Library"
                <?php echo $curNav === 'library' ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('library'); ?></span>
-                <span class="cnm-nav-label">Concept Library</span>
+                <span class="cnm-nav-label" data-cnm-lex="reconnect.nav.library"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('reconnect.nav.library', $targetStudentId, 'Saved Notes & Formulas') : 'Concept Library'); ?></span>
             </a>
 
             <a href="<?php echo esc_url(site_url('/dashboard/courses/revisit')); ?>"
@@ -222,7 +226,7 @@ $sbProgramAccent = match ($sbProgramKey) {
                data-tooltip="My Revisit List"
                <?php echo $curNav === 'revisit' ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('revisit'); ?></span>
-                <span class="cnm-nav-label">My Revisit List</span>
+                <span class="cnm-nav-label" data-cnm-lex="reconnect.nav.revisit"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('reconnect.nav.revisit', $targetStudentId, 'Revise Again') : 'My Revisit List'); ?></span>
             </a>
 
             <a href="<?php echo esc_url(site_url('/dashboard/courses/doubts')); ?>"
@@ -232,7 +236,7 @@ $sbProgramAccent = match ($sbProgramKey) {
                data-tooltip="Concept Doubts"
                <?php echo $curNav === 'doubts' ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('doubts'); ?></span>
-                <span class="cnm-nav-label">Concept Doubts</span>
+                <span class="cnm-nav-label" data-cnm-lex="reconnect.nav.doubts"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('reconnect.nav.doubts', $targetStudentId, 'Concept Doubts') : 'Concept Doubts'); ?></span>
             </a>
 
             <div class="sep" role="separator"></div>
@@ -254,7 +258,7 @@ $sbProgramAccent = match ($sbProgramKey) {
                data-tooltip="Practice Home"
                <?php echo in_array($curNav, ['reinforce_home', 'reinforce', 'workspace'], true) ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('home'); ?></span>
-                <span class="cnm-nav-label">Practice Home</span>
+                <span class="cnm-nav-label" data-cnm-lex="reinforce.nav.home"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('reinforce.nav.home', $targetStudentId, 'Practice Home') : 'Practice Home'); ?></span>
             </a>
             <a href="<?php echo esc_url(site_url('/dashboard/reinforce/map')); ?>"
                class="cnm-nav-item <?php echo in_array($curNav, ['reinforce_map', 'problem_workspace'], true) ? 'active' : ''; ?>"
@@ -263,7 +267,7 @@ $sbProgramAccent = match ($sbProgramKey) {
                data-tooltip="Topic &amp; Practice Map"
                <?php echo in_array($curNav, ['reinforce_map', 'problem_workspace'], true) ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('chapter_map'); ?></span>
-                <span class="cnm-nav-label">Topic &amp; Practice Map</span>
+                <span class="cnm-nav-label" data-cnm-lex="reinforce.nav.map"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('reinforce.nav.map', $targetStudentId, 'Topic Practice List') : 'Topic & Practice Map'); ?></span>
             </a>
             <a href="<?php echo esc_url(site_url('/dashboard/reinforce/drills')); ?>"
                class="cnm-nav-item <?php echo $curNav === 'drills' ? 'active' : ''; ?>"
@@ -272,7 +276,7 @@ $sbProgramAccent = match ($sbProgramKey) {
                data-tooltip="Drills &amp; Problems"
                <?php echo $curNav === 'drills' ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('drills'); ?></span>
-                <span class="cnm-nav-label">Drills &amp; Problems</span>
+                <span class="cnm-nav-label" data-cnm-lex="reinforce.nav.drills"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('reinforce.nav.drills', $targetStudentId, 'Practice Sets') : 'Drills & Problems'); ?></span>
             </a>
             <a href="<?php echo esc_url(site_url('/dashboard/reinforce/reassessments')); ?>"
                class="cnm-nav-item <?php echo $curNav === 'reassessments' ? 'active' : ''; ?>"
@@ -281,7 +285,7 @@ $sbProgramAccent = match ($sbProgramKey) {
                data-tooltip="Reassessments Queue"
                <?php echo $curNav === 'reassessments' ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('practice'); ?></span>
-                <span class="cnm-nav-label">Reassessments</span>
+                <span class="cnm-nav-label" data-cnm-lex="reinforce.nav.reassessments"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('reinforce.nav.reassessments', $targetStudentId, 'Re-Try Wrong Questions') : 'Reassessments'); ?></span>
             </a>
             <a href="<?php echo esc_url(site_url('/dashboard/reinforce/resources')); ?>"
                class="cnm-nav-item <?php echo $curNav === 'resources' ? 'active' : ''; ?>"
@@ -290,7 +294,7 @@ $sbProgramAccent = match ($sbProgramKey) {
                data-tooltip="Resources &amp; Cheatsheets"
                <?php echo $curNav === 'resources' ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('library'); ?></span>
-                <span class="cnm-nav-label">Resources</span>
+                <span class="cnm-nav-label" data-cnm-lex="reinforce.nav.resources"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('reinforce.nav.resources', $targetStudentId, 'Formula Sheets') : 'Resources'); ?></span>
             </a>
             <a href="<?php echo esc_url(site_url('/dashboard/reinforce/doubts')); ?>"
                class="cnm-nav-item <?php echo $curNav === 'reinforce_doubts' ? 'active' : ''; ?>"
@@ -299,7 +303,7 @@ $sbProgramAccent = match ($sbProgramKey) {
                data-tooltip="Execution Doubts"
                <?php echo $curNav === 'reinforce_doubts' ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('doubts'); ?></span>
-                <span class="cnm-nav-label">Execution Doubts</span>
+                <span class="cnm-nav-label" data-cnm-lex="reinforce.nav.doubts"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('reinforce.nav.doubts', $targetStudentId, 'Question Doubts') : 'Execution Doubts'); ?></span>
             </a>
             <div class="sep" role="separator"></div>
             <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>"
@@ -319,34 +323,34 @@ $sbProgramAccent = match ($sbProgramKey) {
                data-tooltip="Mindset Home"
                <?php echo in_array($curNav, ['rewire_home', 'rewire', 'workspace'], true) ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('home'); ?></span>
-                <span class="cnm-nav-label">Mindset Home</span>
+                <span class="cnm-nav-label" data-cnm-lex="rewire.nav.home"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rewire.nav.home', $targetStudentId, 'Habits & Calm') : 'Mindset Home'); ?></span>
             </a>
             <a href="<?php echo esc_url(site_url('/dashboard/rewire/logs')); ?>"
                class="cnm-nav-item <?php echo $curNav === 'logs' ? 'active' : ''; ?>"
                data-nav="logs"
-               title="Reflective Logs &amp; Journal"
-               data-tooltip="Reflective Logs &amp; Journal"
+               title="Mistake Log / Bug Tracker"
+               data-tooltip="Mistake Log / Bug Tracker"
                <?php echo $curNav === 'logs' ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('mindset'); ?></span>
-                <span class="cnm-nav-label">Reflective Logs</span>
+                <span class="cnm-nav-label" data-cnm-lex="rewire.nav.logs"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rewire.nav.logs', $targetStudentId, 'Mistake Log & Notes') : 'Reflective Logs'); ?></span>
             </a>
             <a href="<?php echo esc_url(site_url('/dashboard/rewire/contracts')); ?>"
                class="cnm-nav-item <?php echo $curNav === 'contracts' ? 'active' : ''; ?>"
                data-nav="contracts"
-               title="Study Contracts &amp; Track"
-               data-tooltip="Study Contracts &amp; Track"
+               title="Study Rules"
+               data-tooltip="Study Rules"
                <?php echo $curNav === 'contracts' ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('plan'); ?></span>
-                <span class="cnm-nav-label">Study Contracts</span>
+                <span class="cnm-nav-label" data-cnm-lex="rewire.nav.contracts"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rewire.nav.contracts', $targetStudentId, 'My Study Rules') : 'Study Contracts'); ?></span>
             </a>
             <a href="<?php echo esc_url(site_url('/dashboard/rewire/reset')); ?>"
                class="cnm-nav-item <?php echo $curNav === 'reset' ? 'active' : ''; ?>"
                data-nav="reset"
-               title="Reset &amp; Calibrate"
-               data-tooltip="Reset &amp; Calibrate"
+               title="Calm Break / Bio-Reset"
+               data-tooltip="Calm Break / Bio-Reset"
                <?php echo $curNav === 'reset' ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('support'); ?></span>
-                <span class="cnm-nav-label">Reset Tool</span>
+                <span class="cnm-nav-label" data-cnm-lex="rewire.nav.reset"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rewire.nav.reset', $targetStudentId, '2-Minute Calm Break') : 'Reset Tool'); ?></span>
             </a>
             <div class="sep" role="separator"></div>
             <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>"
@@ -366,7 +370,7 @@ $sbProgramAccent = match ($sbProgramKey) {
                data-tooltip="Exam Cockpit"
                <?php echo in_array($curNav, ['rise_home', 'rise', 'rehearsal', 'workspace'], true) ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('home'); ?></span>
-                <span class="cnm-nav-label">Exam Cockpit</span>
+                <span class="cnm-nav-label" data-cnm-lex="rise.nav.home"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rise.nav.home', $targetStudentId, 'Mock Tests') : 'Exam Cockpit'); ?></span>
             </a>
             <a href="<?php echo esc_url(site_url('/dashboard/rise/analytics')); ?>"
                class="cnm-nav-item <?php echo in_array($curNav, ['analytics', 'rise_analytics'], true) ? 'active' : ''; ?>"
@@ -375,7 +379,7 @@ $sbProgramAccent = match ($sbProgramKey) {
                data-tooltip="Performance Debrief &amp; Analytics"
                <?php echo in_array($curNav, ['analytics', 'rise_analytics'], true) ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('progress'); ?></span>
-                <span class="cnm-nav-label">Debrief &amp; Analytics</span>
+                <span class="cnm-nav-label" data-cnm-lex="rise.nav.analytics"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rise.nav.analytics', $targetStudentId, 'Score & Accuracy Report') : 'Debrief & Analytics'); ?></span>
             </a>
             <a href="<?php echo esc_url(site_url('/dashboard/rise/autopsy')); ?>"
                class="cnm-nav-item <?php echo in_array($curNav, ['autopsy', 'rise_autopsy'], true) ? 'active' : ''; ?>"
@@ -384,7 +388,7 @@ $sbProgramAccent = match ($sbProgramKey) {
                data-tooltip="Autopsy &amp; Synthesis"
                <?php echo in_array($curNav, ['autopsy', 'rise_autopsy'], true) ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('exam'); ?></span>
-                <span class="cnm-nav-label">Autopsy &amp; Synthesis</span>
+                <span class="cnm-nav-label" data-cnm-lex="rise.nav.autopsy"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rise.nav.autopsy', $targetStudentId, 'Test Error Analysis') : 'Autopsy & Synthesis'); ?></span>
             </a>
             <a href="<?php echo esc_url(site_url('/dashboard/rise/exam-plan')); ?>"
                class="cnm-nav-item <?php echo in_array($curNav, ['exam_plan', 'rise_plan', 'rise_exam_plan'], true) ? 'active' : ''; ?>"
@@ -393,7 +397,7 @@ $sbProgramAccent = match ($sbProgramKey) {
                data-tooltip="Exam-Day Plan &amp; Calm Protocol"
                <?php echo in_array($curNav, ['exam_plan', 'rise_plan', 'rise_exam_plan'], true) ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('plan'); ?></span>
-                <span class="cnm-nav-label">Exam-Day Plan</span>
+                <span class="cnm-nav-label" data-cnm-lex="rise.nav.exam_plan"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('rise.nav.exam_plan', $targetStudentId, 'Exam-Day Checklist') : 'Exam-Day Plan'); ?></span>
             </a>
             <div class="sep" role="separator"></div>
             <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>"
@@ -405,65 +409,80 @@ $sbProgramAccent = match ($sbProgramKey) {
                 <span class="cnm-nav-label">Back to dashboard</span>
             </a>
         <?php else: ?>
-            <!-- Primary Navigation (Main Student Dashboard) -->
+            <!-- Primary Navigation (Main Student Dashboard — Dual-Mode Lexicon) -->
+            <?php
+            $lex = static function (string $key, string $fallback) use ($targetStudentId): string {
+                return function_exists('cnm_lex') ? cnm_lex($key, $targetStudentId, $fallback) : $fallback;
+            };
+            ?>
             <a href="/dashboard#today"
                class="cnm-nav-item <?php echo $curNav === 'today' ? 'active' : ''; ?>"
                data-nav="today"
-               title="Today"
-               data-tooltip="Today"
+               title="<?php echo esc_attr($lex('nav.today', 'Today')); ?>"
+               data-tooltip="<?php echo esc_attr($lex('nav.today', 'Today')); ?>"
                <?php echo $curNav === 'today' ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('today'); ?></span>
-                <span class="cnm-nav-label">Today</span>
+                <span class="cnm-nav-label" data-cnm-lex="nav.today" data-cnm-lex-title="nav.today"><?php echo esc_html($lex('nav.today', 'Today')); ?></span>
+            </a>
+
+            <a href="<?php echo esc_url(site_url('/dashboard/arena')); ?>"
+               class="cnm-nav-item cnm-arena-nav-item <?php echo $curNav === 'arena' ? 'active' : ''; ?>"
+               data-nav="arena"
+               title="<?php echo esc_attr($lex('nav.arena', 'Rank Arena & Leagues')); ?>"
+               data-tooltip="<?php echo esc_attr($lex('nav.arena', 'Rank Arena & Leagues')); ?>"
+               <?php echo $curNav === 'arena' ? 'aria-current="page"' : ''; ?>>
+                <span class="cnm-nav-icon-wrap" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/></svg></span>
+                <span class="cnm-nav-label" data-cnm-lex="nav.arena" data-cnm-lex-title="nav.arena"><?php echo esc_html($lex('nav.arena', 'Rank Arena & Leagues')); ?></span>
             </a>
 
             <a href="<?php echo esc_url(site_url('/dashboard/courses')); ?>"
                class="cnm-nav-item <?php echo in_array($curNav, ['learn', 'courses'], true) ? 'active' : ''; ?>"
                data-nav="learn"
-               title="Learn (RECONNECT)"
-               data-tooltip="Learn (RECONNECT)"
+               title="<?php echo esc_attr($lex('nav.learn', 'Learn')); ?>"
+               data-tooltip="<?php echo esc_attr($lex('nav.learn', 'Learn')); ?>"
                <?php echo in_array($curNav, ['learn', 'courses'], true) ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('learn'); ?></span>
-                <span class="cnm-nav-label">Learn (RECONNECT)</span>
+                <span class="cnm-nav-label" data-cnm-lex="nav.learn" data-cnm-lex-title="nav.learn"><?php echo esc_html($lex('nav.learn', 'Learn')); ?></span>
             </a>
 
             <a href="<?php echo esc_url(site_url('/dashboard/reinforce')); ?>"
                class="cnm-nav-item <?php echo in_array($curNav, ['practice', 'reinforce'], true) ? 'active' : ''; ?>"
                data-nav="practice"
-               title="Practice (REINFORCE)"
-               data-tooltip="Practice (REINFORCE)"
+               title="<?php echo esc_attr($lex('nav.practice', 'Practice')); ?>"
+               data-tooltip="<?php echo esc_attr($lex('nav.practice', 'Practice')); ?>"
                <?php echo in_array($curNav, ['practice', 'reinforce'], true) ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('practice'); ?></span>
-                <span class="cnm-nav-label">Practice (REINFORCE)</span>
+                <span class="cnm-nav-label" data-cnm-lex="nav.practice" data-cnm-lex-title="nav.practice"><?php echo esc_html($lex('nav.practice', 'Practice')); ?></span>
             </a>
 
             <a href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>"
                class="cnm-nav-item <?php echo in_array($curNav, ['refocus', 'plan'], true) ? 'active' : ''; ?>"
                data-nav="plan"
-               title="Strategy &amp; Plan (REFOCUS)"
-               data-tooltip="Strategy &amp; Plan (REFOCUS)"
+               title="<?php echo esc_attr($lex('nav.plan', 'Study Plan & Timer')); ?>"
+               data-tooltip="<?php echo esc_attr($lex('nav.plan', 'Study Plan & Timer')); ?>"
                <?php echo in_array($curNav, ['refocus', 'plan'], true) ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('plan'); ?></span>
-                <span class="cnm-nav-label">Strategy (REFOCUS)</span>
+                <span class="cnm-nav-label" data-cnm-lex="nav.plan" data-cnm-lex-title="nav.plan"><?php echo esc_html($lex('nav.plan', 'Study Plan & Timer')); ?></span>
             </a>
 
             <a href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>"
                class="cnm-nav-item <?php echo in_array($curNav, ['rewire', 'mindset'], true) ? 'active' : ''; ?>"
                data-nav="rewire"
-               title="Mindset &amp; Habits (REWIRE)"
-               data-tooltip="Mindset &amp; Habits (REWIRE)"
+               title="<?php echo esc_attr($lex('nav.rewire', 'Mistake Log & Habits')); ?>"
+               data-tooltip="<?php echo esc_attr($lex('nav.rewire', 'Mistake Log & Habits')); ?>"
                <?php echo in_array($curNav, ['rewire', 'mindset'], true) ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('mindset'); ?></span>
-                <span class="cnm-nav-label">Mindset (REWIRE)</span>
+                <span class="cnm-nav-label" data-cnm-lex="nav.rewire" data-cnm-lex-title="nav.rewire"><?php echo esc_html($lex('nav.rewire', 'Mistake Log & Habits')); ?></span>
             </a>
 
             <a href="<?php echo esc_url(site_url('/dashboard/rise')); ?>"
                class="cnm-nav-item <?php echo in_array($curNav, ['rise', 'exam'], true) ? 'active' : ''; ?>"
                data-nav="rise"
-               title="Exam Testing (RISE)"
-               data-tooltip="Exam Testing (RISE)"
+               title="<?php echo esc_attr($lex('nav.rise', 'Mock Tests')); ?>"
+               data-tooltip="<?php echo esc_attr($lex('nav.rise', 'Mock Tests')); ?>"
                <?php echo in_array($curNav, ['rise', 'exam'], true) ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('exam'); ?></span>
-                <span class="cnm-nav-label">Exam Testing (RISE)</span>
+                <span class="cnm-nav-label" data-cnm-lex="nav.rise" data-cnm-lex-title="nav.rise"><?php echo esc_html($lex('nav.rise', 'Mock Tests')); ?></span>
             </a>
 
             <div class="sep" role="separator"></div>
@@ -472,21 +491,21 @@ $sbProgramAccent = match ($sbProgramKey) {
             <a href="/dashboard/live-sessions"
                class="cnm-nav-item <?php echo $curNav === 'sessions' ? 'active' : ''; ?>"
                data-nav="sessions"
-               title="Live sessions"
-               data-tooltip="Live sessions"
+               title="<?php echo esc_attr($lex('nav.sessions', 'Live Classes')); ?>"
+               data-tooltip="<?php echo esc_attr($lex('nav.sessions', 'Live Classes')); ?>"
                <?php echo $curNav === 'sessions' ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('sessions'); ?></span>
-                <span class="cnm-nav-label">Live sessions</span>
+                <span class="cnm-nav-label" data-cnm-lex="nav.sessions" data-cnm-lex-title="nav.sessions"><?php echo esc_html($lex('nav.sessions', 'Live Classes')); ?></span>
             </a>
 
             <a href="/dashboard#support"
                class="cnm-nav-item <?php echo $curNav === 'support' ? 'active' : ''; ?>"
                data-nav="support"
-               title="Support"
-               data-tooltip="Support"
+               title="<?php echo esc_attr($lex('nav.support', 'Ask a Doubt')); ?>"
+               data-tooltip="<?php echo esc_attr($lex('nav.support', 'Ask a Doubt')); ?>"
                <?php echo $curNav === 'support' ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('support'); ?></span>
-                <span class="cnm-nav-label">Support</span>
+                <span class="cnm-nav-label" data-cnm-lex="nav.support" data-cnm-lex-title="nav.support"><?php echo esc_html($lex('nav.support', 'Ask a Doubt')); ?></span>
             </a>
         <?php endif; ?>
     </nav>

@@ -839,7 +839,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 missionBtn.textContent = 'Save Plan & Continue';
             } catch (err) {
                 console.error('Mission launch save error:', err);
-                alert('Save error: ' + err.message);
+                if (window.CNMUI) window.CNMUI.toast('Save error: ' + (err.message || 'Please try again.'), 'error');
                 missionBtn.disabled = false;
                 missionBtn.textContent = 'Save Plan & Continue';
             }
@@ -982,7 +982,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 bugBtn.textContent = '✔ Save Distraction & Plan';
             } catch (err) {
                 console.error('Bug tracker save error:', err);
-                alert('Save error: ' + err.message);
+                if (window.CNMUI) window.CNMUI.toast('Save error: ' + (err.message || 'Please try again.'), 'error');
                 bugBtn.disabled = false;
                 bugBtn.textContent = '✔ Save Distraction & Plan';
             }
@@ -1028,7 +1028,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }, 800);
             } catch (err) {
                 console.error('Power zone save error:', err);
-                alert('Save error: ' + err.message);
+                if (window.CNMUI) window.CNMUI.toast('Save error: ' + (err.message || 'Please try again.'), 'error');
                 pzBtn.disabled = false;
                 pzBtn.textContent = '⚡ Save Priority & Launch Focus Block';
             }
@@ -1139,7 +1139,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             } catch (err) {
                 console.error('Reset engine save error:', err);
-                alert('Save error: ' + err.message);
+                if (window.CNMUI) window.CNMUI.toast('Save error: ' + (err.message || 'Please try again.'), 'error');
                 resetBtn.disabled = false;
                 resetBtn.textContent = '🛡️ Execute Recovery Reset';
             }

@@ -1495,7 +1495,7 @@ body.cnm-dm-domino-active #cnmDmCompletedSection:hover {
         radial-gradient(circle at 12% 88%, rgba(56, 189, 248, 0.11), transparent 46%),
         radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.06), transparent 60%);
     color: #F8FAFC;
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: var(--cnm-font-sans, 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
     overflow-x: clip;
 }
 
@@ -1631,6 +1631,8 @@ body.cnm-dm-domino-active #cnmDmCompletedSection:hover {
 
 .cnm-auth-card .cnm-input {
     min-height: 46px;
+    width: 100%;
+    font-size: 1rem;
     background: rgba(8, 15, 29, 0.82);
     border: 1px solid rgba(148, 163, 184, 0.24);
     color: #F8FAFC;
@@ -1640,8 +1642,9 @@ body.cnm-dm-domino-active #cnmDmCompletedSection:hover {
 
 .cnm-auth-card .cnm-input:focus {
     border-color: #F59E0B;
-    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
-    outline: none;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22);
+    outline: 2px solid var(--cnm-focus-outline, #F2B84B);
+    outline-offset: 1px;
 }
 
 .cnm-auth-pwd-wrap {
@@ -1681,7 +1684,8 @@ body.cnm-dm-domino-active #cnmDmCompletedSection:hover {
 .cnm-auth-pwd-toggle:focus-visible {
     color: #FCD34D;
     background-color: rgba(245, 158, 11, 0.10);
-    outline: none;
+    outline: 2px solid var(--cnm-focus-outline, #F2B84B);
+    outline-offset: 2px;
 }
 
 .cnm-auth-submit-btn,
@@ -1697,6 +1701,32 @@ body.cnm-dm-domino-active #cnmDmCompletedSection:hover {
     align-items: center;
     min-height: 44px;
     padding: 0 4px;
+}
+
+.cnm-auth-trial-explore-link,
+.cnm-auth-card a.cnm-auth-trial-explore-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-weight: 700;
+    text-decoration: none;
+    color: #F2B84B;
+    background: rgba(242, 184, 75, 0.10);
+    border: 1px solid rgba(242, 184, 75, 0.28);
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.cnm-auth-trial-explore-link:hover,
+.cnm-auth-trial-explore-link:focus-visible,
+.cnm-auth-card a.cnm-auth-trial-explore-link:hover,
+.cnm-auth-card a.cnm-auth-trial-explore-link:focus-visible {
+    background: rgba(242, 184, 75, 0.18);
+    border-color: #F2B84B;
+    color: #FDE68A;
 }
 
 .cnm-parent-exec-shell .cnm-cards-grid {
@@ -1715,10 +1745,13 @@ body.cnm-dm-domino-active #cnmDmCompletedSection:hover {
 
 .cnm-auth-card select.cnm-input {
     min-height: 46px;
+    width: 100%;
+    font-size: 1rem;
     background-color: rgba(8, 15, 29, 0.88) !important;
     color: #F8FAFC !important;
     border: 1px solid rgba(148, 163, 184, 0.24);
     border-radius: 12px;
+    box-sizing: border-box;
 }
 
 .cnm-reg-two-col {
@@ -1963,9 +1996,40 @@ body.cnm-dm-domino-active #cnmDmCompletedSection:hover {
     }
 }
 
+@media (max-width: 768px) {
+    .cnm-auth-stage {
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+    }
+    .cnm-auth-lang-bar {
+        position: static !important;
+        top: auto !important;
+        right: auto !important;
+        left: auto !important;
+        width: 100%;
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: 12px;
+        z-index: 2;
+    }
+    .cnm-auth-card .cnm-input,
+    .cnm-auth-card input,
+    .cnm-auth-card select,
+    .cnm-auth-card textarea {
+        font-size: 1rem !important;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+    .cnm-reg-two-col {
+        grid-template-columns: 1fr;
+    }
+}
+
 @media (max-width: 560px) {
     .cnm-auth-stage {
-        padding: 20px 14px;
+        padding: 16px 14px 28px;
     }
     .cnm-auth-arch-panel,
     .cnm-auth-card,
@@ -1983,6 +2047,12 @@ body.cnm-dm-domino-active #cnmDmCompletedSection:hover {
 }
 
 /* Daylight Light Mode Contrast Overrides for Auth & Onboarding Screens */
+html[data-cnm-theme="light"] body {
+    font-family: var(--cnm-font-sans, 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif);
+    background: #F3F6FB !important;
+    color: #0F172A !important;
+}
+
 html[data-cnm-theme="light"] .cnm-auth-stage {
     background: #F3F6FB !important;
     color: #0F172A !important;
@@ -1992,9 +2062,37 @@ html[data-cnm-theme="light"] .cnm-auth-arch-panel,
 html[data-cnm-theme="light"] .cnm-auth-card,
 html[data-cnm-theme="light"] .cnm-onboard-card {
     background: #FFFFFF !important;
-    border-color: #D8E1EE !important;
+    border-color: #CBD5E1 !important;
     color: #0F172A !important;
     box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08) !important;
+}
+
+html[data-cnm-theme="light"] .cnm-auth-eyebrow {
+    background: #FEF3C7 !important;
+    border-color: #D97706 !important;
+    color: #8A5200 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-auth-program-row {
+    background: #F8FAFC !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-auth-program-row:hover {
+    background: #FFFFFF !important;
+    border-color: #8A5200 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-auth-program-badge {
+    background: #FEF3C7 !important;
+    border-color: #D97706 !important;
+    color: #8A5200 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-auth-arch-foot {
+    border-top-color: #E2E8F0 !important;
+    color: #475569 !important;
 }
 
 html[data-cnm-theme="light"] .cnm-auth-arch-title,
@@ -2012,6 +2110,63 @@ html[data-cnm-theme="light"] .cnm-label-small {
     color: #334155 !important;
 }
 
+html[data-cnm-theme="light"] .cnm-auth-card .cnm-input,
+html[data-cnm-theme="light"] .cnm-auth-card select.cnm-input,
+html[data-cnm-theme="light"] .cnm-auth-card input,
+html[data-cnm-theme="light"] .cnm-auth-card select,
+html[data-cnm-theme="light"] .cnm-auth-card textarea {
+    background-color: #FFFFFF !important;
+    background: #FFFFFF !important;
+    border-color: #94A3B8 !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-auth-card .cnm-input::placeholder {
+    color: #64748B !important;
+}
+
+html[data-cnm-theme="light"] .cnm-auth-pwd-toggle {
+    color: #475569 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-auth-pwd-toggle:hover,
+html[data-cnm-theme="light"] .cnm-auth-pwd-toggle:focus-visible {
+    color: #8A5200 !important;
+    background-color: #FEF3C7 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-auth-card a {
+    color: #8A5200 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-auth-trial-explore-link,
+html[data-cnm-theme="light"] .cnm-auth-card a.cnm-auth-trial-explore-link {
+    color: #8A5200 !important;
+    background: #FEF3C7 !important;
+    border-color: #D97706 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-auth-trial-explore-link:hover,
+html[data-cnm-theme="light"] .cnm-auth-trial-explore-link:focus-visible,
+html[data-cnm-theme="light"] .cnm-auth-card a.cnm-auth-trial-explore-link:hover,
+html[data-cnm-theme="light"] .cnm-auth-card a.cnm-auth-trial-explore-link:focus-visible {
+    color: #734400 !important;
+    background: #FDE68A !important;
+    border-color: #B45309 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-reg-pwd-label,
+html[data-cnm-theme="light"] #cnmRegPwdStrengthLabel {
+    color: #475569 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-auth-submit-btn,
+html[data-cnm-theme="light"] .cnm-auth-card button[type="submit"] {
+    background: #F2B84B !important;
+    border-color: #B45309 !important;
+    color: #17120A !important;
+}
+
 html[data-cnm-theme="light"] .cnm-ob-choice-card,
 html[data-cnm-theme="light"] .cnm-ob-summary-box,
 html[data-cnm-theme="light"] .cnm-ob-chip {
@@ -2023,6 +2178,6 @@ html[data-cnm-theme="light"] .cnm-ob-chip {
 html[data-cnm-theme="light"] .cnm-ob-choice-card.is-selected,
 html[data-cnm-theme="light"] .cnm-ob-chip.is-active {
     background: #FFFBEB !important;
-    border-color: #C88409 !important;
-    color: #92400E !important;
+    border-color: #B45309 !important;
+    color: #8A5200 !important;
 }

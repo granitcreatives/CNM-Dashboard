@@ -79,26 +79,11 @@ $timeBlocks  = [
 ];
 
 /**
- * Master Chapter Dataset for Dynamic Dropdown
+ * Master Chapter Dataset for Dynamic Dropdown (Authoritative 116-chapter curriculum)
  */
-$chaptersMaster = [
-    'Physics' => [
-        'Class 11' => ['01 Units & Measurements', '02 Motion in a Straight Line', '03 Motion in a Plane', '04 Laws of Motion', '05 Work Energy Power', '06 Rotational Motion', '07 Gravitation', '08 Thermodynamics', '09 SHM & Waves'],
-        'Class 12' => ['01 Electrostatics', '02 Current Electricity', '03 Magnetism', '04 EMI & AC', '05 Ray Optics', '06 Wave Optics', '07 Modern Physics', '08 Semiconductors']
-    ],
-    'Chemistry' => [
-        'Class 11' => ['01 Basic Concepts', '02 Structure of Atom', '03 Periodic Classification', '04 Chemical Bonding', '05 Thermodynamics', '06 Equilibrium', '07 Hydrocarbons'],
-        'Class 12' => ['01 Solutions', '02 Electrochemistry', '03 Chemical Kinetics', '04 d & f Block Elements', '05 Coordination Compounds', '06 Organic Chemistry', '07 Biomolecules']
-    ],
-    'Mathematics' => [
-        'Class 11' => ['01 Sets & Functions', '02 Trigonometry', '03 Complex Numbers', '04 Permutations & Combinations', '05 Sequences & Series', '06 Straight Lines', '07 Conic Sections', '08 Limits & Derivatives'],
-        'Class 12' => ['01 Matrices & Determinants', '02 Continuity & Differentiability', '03 Application of Derivatives', '04 Integrals', '05 Differential Equations', '06 Vectors & 3D', '07 Probability']
-    ],
-    'Biology' => [
-        'Class 11' => ['01 Living World', '02 Biological Classification', '03 Plant Kingdom', '04 Animal Kingdom', '05 Cell Biology', '06 Plant Physiology', '07 Human Physiology'],
-        'Class 12' => ['01 Reproduction', '02 Genetics & Evolution', '03 Biotechnology', '04 Biology in Human Welfare', '05 Ecology']
-    ]
-];
+$chaptersMaster = function_exists('cnm_get_canonical_chapter_taxonomy')
+    ? cnm_get_canonical_chapter_taxonomy(null, true)
+    : [];
 
 $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Test', 'Mock Analysis', 'Concept Review'];
 ?>
@@ -2154,7 +2139,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     allPlannerMap = previousPlannerMap;
                     renderPlannerTable();
                 }
-                alert('Failed to save study task: ' + err.message);
+                if (window.CNMUI) window.CNMUI.toast('Failed to save study task: ' + (err.message || 'Please try again.'), 'error');
                 return { success: false, error: err, isNetworkError: false };
             }
         });
@@ -2222,7 +2207,7 @@ document.addEventListener('DOMContentLoaded', () => {
             console.error('[moveTask] Unexpected exception:', err);
             allPlannerMap = prev;
             renderPlannerTable();
-            alert('Failed to save study task: ' + (err.message || 'Unknown error'));
+            if (window.CNMUI) window.CNMUI.toast('Failed to save study task: ' + (err.message || 'Unknown error'), 'error');
         } finally {
             isMovingTask = false;
         }
@@ -3069,7 +3054,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 if (!resp.ok || !res.success) {
-                    alert('Error saving review item: ' + (res.error || 'Unknown error'));
+                    if (window.CNMUI) window.CNMUI.toast('Error saving review item: ' + (res.error || 'Unknown error'), 'error');
                     return;
                 }
 
@@ -3077,7 +3062,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 reviewItemModal.style.display = 'none';
                 fetchReviewQueue();
             } catch (err) {
-                alert('Network error while saving review item: ' + err.message);
+                if (window.CNMUI) window.CNMUI.toast('Network error while saving review item: ' + (err.message || 'Please try again.'), 'error');
             } finally {
                 if (submitBtn) {
                     submitBtn.disabled = false;
@@ -3251,7 +3236,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const customNextDate = rqCustomNextDateInput.value;
 
             if (!itemUid || !outcome) {
-                alert('Please select a recall outcome before submitting.');
+                if (window.CNMUI) window.CNMUI.toast('Please select a recall outcome before submitting.', 'warning');
                 return;
             }
 
@@ -3278,7 +3263,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
                 const res = await resp.json();
                 if (!resp.ok || !res.success) {
-                    alert('Error submitting review: ' + (res.error || 'Unknown error'));
+                    if (window.CNMUI) window.CNMUI.toast('Error submitting review: ' + (res.error || 'Unknown error'), 'error');
                     submitRecallOutcomeBtn.disabled = false;
                     submitRecallOutcomeBtn.textContent = 'Submit Review';
                     return;
@@ -3287,7 +3272,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 recallModal.style.display = 'none';
                 fetchReviewQueue();
             } catch (err) {
-                alert('Network error while recording review: ' + err.message);
+                if (window.CNMUI) window.CNMUI.toast('Network error while recording review: ' + (err.message || 'Please try again.'), 'error');
                 submitRecallOutcomeBtn.disabled = false;
                 submitRecallOutcomeBtn.textContent = 'Submit Review';
             }
@@ -3367,7 +3352,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 if (!resp.ok || !res.success) {
-                    alert('Error scheduling task: ' + (res.error || 'Unknown error'));
+                    if (window.CNMUI) window.CNMUI.toast('Error scheduling task: ' + (res.error || 'Unknown error'), 'error');
                     return;
                 }
 
@@ -3378,7 +3363,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     renderPlannerTable();
                 }
             } catch (err) {
-                alert('Network error while scheduling revision task: ' + err.message);
+                if (window.CNMUI) window.CNMUI.toast('Network error while scheduling revision task: ' + (err.message || 'Please try again.'), 'error');
             } finally {
                 if (submitBtn) {
                     submitBtn.disabled = false;
@@ -3405,12 +3390,12 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             const res = await resp.json();
             if (!resp.ok || !res.success) {
-                alert('Error updating archive status: ' + (res.error || 'Unknown error'));
+                if (window.CNMUI) window.CNMUI.toast('Error updating archive status: ' + (res.error || 'Unknown error'), 'error');
                 return;
             }
             fetchReviewQueue();
         } catch (err) {
-            alert('Network error while archiving item: ' + err.message);
+            if (window.CNMUI) window.CNMUI.toast('Network error while archiving item: ' + (err.message || 'Please try again.'), 'error');
         }
     }
 

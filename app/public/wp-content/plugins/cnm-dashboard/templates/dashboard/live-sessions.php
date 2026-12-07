@@ -10,6 +10,7 @@ $currentStudentId = get_current_user_id();
 $restNonce = wp_create_nonce('wp_rest');
 ?>
 <div class="cnm-live-student-wrap">
+<?php if (!empty($is_trial_expired_readonly) || !empty($viewModel['is_trial_expired_readonly']) || !empty($payload['is_trial_expired_readonly'])) { if (function_exists('cnm_render_pro_upgrade_gate_html')) { echo cnm_render_pro_upgrade_gate_html(['program' => 'reconnect', 'is_readonly_banner' => true]); } } ?>
     <!-- Top Header -->
     <div class="title-row">
         <div>
@@ -242,7 +243,7 @@ function renderSessions() {
 
             '<div class="section-head" style="border-top: 1px solid var(--line); padding-top: 12px; margin-bottom: 0; flex-wrap: wrap; gap: 10px;">' +
                 '<div>' +
-                    (!isEntitled ? '<span style="font-size: 12px; color: #ef4444;">⚠️ Requires active ' + escapeHtml(s.program_slug.toUpperCase()) + ' entitlement</span>' : '') +
+                    (!isEntitled ? '<span style="font-size: 12px; color: #ef4444;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="vertical-align:middle;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Requires active ' + escapeHtml(s.program_slug.toUpperCase()) + ' entitlement</span>' : '') +
                 '</div>' +
                 '<div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">' +
                     renderCardActions(s) +
@@ -320,7 +321,15 @@ async function registerForSession(sessionId) {
 }
 
 async function cancelRegistration(sessionId) {
-    if (!confirm('Are you sure you want to cancel your registration?')) return;
+    var confirmed = window.CNMUI
+        ? await window.CNMUI.confirm('Are you sure you want to cancel your registration?', {
+            title: 'Cancel Registration',
+            confirmText: 'Cancel Registration',
+            cancelText: 'Keep Seat',
+            danger: true
+        })
+        : false;
+    if (!confirmed) return;
     try {
         var res = await fetch('/wp-json/cnm-dashboard/v1/live-sessions/' + sessionId + '/cancel-registration', {
             method: 'POST',
@@ -350,10 +359,12 @@ async function requestJoinLink(sessionId) {
             if (data.meeting_passcode) msg += 'Passcode: ' + data.meeting_passcode + '\n';
             window.open(data.meeting_link, '_blank');
         } else {
-            alert(data.message || 'Joining link not active yet.');
+            if (window.CNMUI) window.CNMUI.toast(data.message || 'Joining link not active yet.', 'info');
+            else showAlert(data.message || 'Joining link not active yet.', false);
         }
     } catch (err) {
-        alert(err.message);
+        if (window.CNMUI) window.CNMUI.toast(err.message || 'Cannot retrieve join link.', 'error');
+        else showAlert(err.message || 'Cannot retrieve join link.', true);
     }
 }
 
@@ -392,7 +403,8 @@ async function viewResources(sessionId) {
         document.getElementById('resModalContent').innerHTML = html;
         document.getElementById('studentResourceModal').style.display = 'flex';
     } catch (e) {
-        alert(e.message);
+        if (window.CNMUI) window.CNMUI.toast(e.message || 'Failed to load resources.', 'error');
+        else showAlert(e.message || 'Failed to load resources.', true);
     }
 }
 

@@ -49,6 +49,58 @@ class AccessPolicy {
     ];
 
     /**
+     * Always-free subtools available pre- and post-trial without active subscription.
+     */
+    public const ALWAYS_FREE_SUBTOOLS = [
+        'rewire_reset',
+        'today_view',
+        'support_hub',
+    ];
+
+    /**
+     * Subtools unlocked during the 7-day free trial.
+     * Saved data remains visible in read-only mode after trial expiration.
+     */
+    public const TRIAL_INCLUDED_SUBTOOLS = [
+        'refocus_home',
+        'rank_snapshot',
+        'daily_missions',
+        'focus_blocks',
+        'progress_wins',
+        'rewire_mvd',
+        'reconnect_starter',
+        'reconnect_library_preview',
+        'reinforce_starter',
+        'reinforce_resources_preview',
+        'rise_home_preview',
+        'rise_exam_plan_preview',
+    ];
+
+    /**
+     * Advanced subtools requiring active Pro entitlement (Individual program Pro or All-5R Pro Pass).
+     */
+    public const PRO_ONLY_SUBTOOLS = [
+        'blueprint',
+        'weekly_planner',
+        'mock_autopsy',
+        'weekly_review',
+        'strategy_sessions',
+        'rewire_logs',
+        'rewire_contracts',
+        'reconnect_full_course',
+        'reconnect_revisit',
+        'reconnect_doubts',
+        'reinforce_map',
+        'reinforce_drills',
+        'reinforce_reassessments',
+        'reinforce_doubts',
+        'rise_cockpit',
+        'rise_analytics',
+        'rise_autopsy',
+        'live_sessions_join',
+    ];
+
+    /**
      * Unconfirmed / future products without established definitions in the current codebase.
      * All five CNM core programs now have confirmed definitions.
      */

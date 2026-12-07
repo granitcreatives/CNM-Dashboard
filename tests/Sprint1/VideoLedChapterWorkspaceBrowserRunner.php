@@ -83,6 +83,7 @@ $courseId = $courseRepo->createCourse([
     'slug'                     => 'fluid-mechanics-ws-' . $uidSuffix,
     'product_code'             => 'reconnect',
     'status'                   => 'published',
+    'is_test_fixture'          => 1,
     'completion_threshold_pct' => 80,
     'created_by'               => $adminId,
 ]);
@@ -468,6 +469,7 @@ $wpdb->delete("{$wpdb->prefix}cnm_outbox_events", ['student_id' => $studentId]);
 $wpdb->delete("{$wpdb->prefix}cnm_outbox_events", ['student_id' => $student2Id]);
 $wpdb->delete("{$wpdb->prefix}cnm_learning_ledger", ['student_id' => $studentId]);
 $wpdb->delete("{$wpdb->prefix}cnm_learning_ledger", ['student_id' => $student2Id]);
+$courseRepo->deleteCourse($courseId);
 wp_delete_user($adminId);
 wp_delete_user($studentId);
 wp_delete_user($student2Id);

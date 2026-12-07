@@ -10,7 +10,7 @@
  */
 
 $restNonce = wp_create_nonce('wp_rest');
-$tutors = get_users(['role__in' => ['administrator', 'tutor', 'editor']]);
+$tutors = get_users(['role__in' => ['administrator', 'tutor', 'cnm_tutor', 'mentor']]);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -323,7 +323,7 @@ include __DIR__ . '/nav-header.php';
 window.cnm_doubt_admin = {
     nonce: '<?php echo esc_js($restNonce); ?>',
     currentUserId: <?php echo (int) get_current_user_id(); ?>,
-    tutors: <?php echo wp_json_encode(array_map(fn($t) => ['id' => $t->ID, 'name' => $t->display_name], $tutors)); ?>
+    tutors: <?php echo wp_json_encode(array_map(fn($t) => ['id' => $t->ID, 'name' => $t->display_name], $tutors), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>
 };
 
 (function() {
@@ -373,8 +373,9 @@ window.cnm_doubt_admin = {
             renderDoubts(currentDoubts);
         })
         .catch(function(err) {
-            list.innerHTML = '<div class="empty-state"><h4 style="color:#ef4444;">Failed to load doubts</h4><p>' + err.message + '</p></div>';
-            showBanner('Error loading doubts: ' + err.message, true);
+            var errMsg = (err && err.message) ? err.message : 'Unknown error';
+            list.innerHTML = '<div class="empty-state"><h4 style="color:#ef4444;">Failed to load doubts</h4><p>' + escapeHtml(errMsg) + '</p></div>';
+            showBanner('Error loading doubts: ' + errMsg, true);
         });
     }
 
@@ -403,12 +404,14 @@ window.cnm_doubt_admin = {
 
         var html = '';
         doubts.forEach(function(d) {
-            var statusBadge = '<span class="badge badge-' + d.status + '">' + d.status + '</span>';
+            var safeId = parseInt(d.id, 10) || 0;
+            var safeStatusClass = String(d.status || '').replace(/[^a-z0-9_-]/gi, '');
+            var statusBadge = '<span class="badge badge-' + escapeHtml(safeStatusClass) + '">' + escapeHtml(d.status || '') + '</span>';
             var refBadge = '';
             if (d.reference_type === 'video_timestamp' && d.video_timestamp_seconds !== null) {
-                refBadge = '<span class="badge badge-ref">⏱️ Video: ' + formatTime(d.video_timestamp_seconds) + '</span>';
+                refBadge = '<span class="badge badge-ref">⏱️ Video: ' + escapeHtml(formatTime(d.video_timestamp_seconds)) + '</span>';
             } else if (d.reference_type === 'checkpoint_question' && d.question_id) {
-                refBadge = '<span class="badge badge-ref">❓ Checkpoint Question #' + d.question_id + '</span>';
+                refBadge = '<span class="badge badge-ref">❓ Checkpoint Question #' + escapeHtml(d.question_id) + '</span>';
             } else {
                 refBadge = '<span class="badge badge-ref">📖 General Discussion</span>';
             }
@@ -416,15 +419,15 @@ window.cnm_doubt_admin = {
             var tutorOptions = '<option value="">-- Unassigned --</option>';
             window.cnm_doubt_admin.tutors.forEach(function(t) {
                 var sel = (d.assigned_tutor_id === t.id) ? 'selected' : '';
-                tutorOptions += '<option value="' + t.id + '" ' + sel + '>' + t.name + '</option>';
+                tutorOptions += '<option value="' + escapeHtml(t.id) + '" ' + sel + '>' + escapeHtml(t.name) + '</option>';
             });
 
-            html += '<div class="doubt-card" id="doubt-card-' + d.id + '">';
+            html += '<div class="doubt-card" id="doubt-card-' + safeId + '">';
             html += '  <div class="doubt-header">';
             html += '    <div>';
             html += '      <div class="doubt-title">' + escapeHtml(d.title) + '</div>';
             html += '      <div class="doubt-meta">';
-            html += '        <span>👤 <strong>' + escapeHtml(d.student_name) + '</strong> (ID: ' + d.student_id + ')</span>';
+            html += '        <span>👤 <strong>' + escapeHtml(d.student_name) + '</strong> (ID: ' + escapeHtml(d.student_id) + ')</span>';
             html += '        <span>📚 ' + escapeHtml(d.subject_name) + ' &bull; ' + escapeHtml(d.topic_name) + '</span>';
             html += '        <span>🗓️ ' + escapeHtml(d.created_at) + '</span>';
             html += '      </div>';
@@ -438,30 +441,30 @@ window.cnm_doubt_admin = {
             html += '  <div class="doubt-content">' + nl2br(escapeHtml(d.content)) + '</div>';
 
             // Thread container placeholder
-            html += '  <div id="thread-' + d.id + '" class="replies-thread" style="display:none;"></div>';
+            html += '  <div id="thread-' + safeId + '" class="replies-thread" style="display:none;"></div>';
 
             // Actions & reply row
             html += '  <div class="reply-form">';
             html += '    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">';
             html += '      <div style="display:flex; gap:8px; align-items:center;">';
             html += '        <label style="font-size:12px; color:var(--text-muted);">Assigned Tutor:</label>';
-            html += '        <select class="select-input" id="tutor-select-' + d.id + '" style="padding:4px 8px; font-size:12px;">' + tutorOptions + '</select>';
-            html += '        <button class="btn btn-sm" onclick="assignTutor(' + d.id + ')">Save</button>';
-            html += '        <button class="btn btn-sm" onclick="toggleThread(' + d.id + ')">💬 View Thread (' + d.replies_count + ')</button>';
+            html += '        <select class="select-input" id="tutor-select-' + safeId + '" style="padding:4px 8px; font-size:12px;">' + tutorOptions + '</select>';
+            html += '        <button class="btn btn-sm" onclick="assignTutor(' + safeId + ')">Save</button>';
+            html += '        <button class="btn btn-sm" onclick="toggleThread(' + safeId + ')">💬 View Thread (' + (parseInt(d.replies_count, 10) || 0) + ')</button>';
             html += '      </div>';
             html += '      <div style="display:flex; gap:8px;">';
             if (d.status !== 'resolved') {
-                html += '        <button class="btn btn-sm" style="color:#34d399; border-color:rgba(16,185,129,0.3);" onclick="resolveDoubt(' + d.id + ')">✅ Mark Resolved</button>';
+                html += '        <button class="btn btn-sm" style="color:#34d399; border-color:rgba(16,185,129,0.3);" onclick="resolveDoubt(' + safeId + ')">✅ Mark Resolved</button>';
             } else {
-                html += '        <button class="btn btn-sm" style="color:#c084fc; border-color:rgba(168,85,247,0.3);" onclick="reopenDoubt(' + d.id + ')">🔄 Reopen</button>';
+                html += '        <button class="btn btn-sm" style="color:#c084fc; border-color:rgba(168,85,247,0.3);" onclick="reopenDoubt(' + safeId + ')">🔄 Reopen</button>';
             }
             html += '      </div>';
             html += '    </div>';
 
             html += '    <div style="margin-top:10px;">';
-            html += '      <textarea id="reply-text-' + d.id + '" class="reply-textarea" placeholder="Type tutor clarification / reply to student..."></textarea>';
+            html += '      <textarea id="reply-text-' + safeId + '" class="reply-textarea" placeholder="Type tutor clarification / reply to student..."></textarea>';
             html += '      <div style="display:flex; justify-content:flex-end; margin-top:6px;">';
-            html += '        <button class="btn btn-gold btn-sm" onclick="sendReply(' + d.id + ')">📨 Send Reply as Staff</button>';
+            html += '        <button class="btn btn-gold btn-sm" onclick="sendReply(' + safeId + ')">📨 Send Reply as Staff</button>';
             html += '      </div>';
             html += '    </div>';
             html += '  </div>';
@@ -501,7 +504,7 @@ window.cnm_doubt_admin = {
                 var isTutor = (r.author_role === 'tutor' || r.author_role === 'admin');
                 thHtml += '<div class="reply-item ' + (isTutor ? 'reply-tutor' : 'reply-student') + '">';
                 thHtml += '  <div class="reply-meta">';
-                thHtml += '    <span><strong>' + (isTutor ? '👨‍🏫 ' : '👤 ') + escapeHtml(r.author_name) + '</strong> (' + r.author_role + ')</span>';
+                thHtml += '    <span><strong>' + (isTutor ? '👨‍🏫 ' : '👤 ') + escapeHtml(r.author_name) + '</strong> (' + escapeHtml(r.author_role) + ')</span>';
                 thHtml += '    <span>' + escapeHtml(r.created_at) + '</span>';
                 thHtml += '  </div>';
                 thHtml += '  <div>' + nl2br(escapeHtml(r.content)) + '</div>';
@@ -510,7 +513,7 @@ window.cnm_doubt_admin = {
             threadEl.innerHTML = thHtml;
         })
         .catch(function(err) {
-            threadEl.innerHTML = '<div style="font-size:12px; color:#ef4444;">Failed to load thread: ' + err.message + '</div>';
+            threadEl.innerHTML = '<div style="font-size:12px; color:#ef4444;">Failed to load thread: ' + escapeHtml((err && err.message) ? err.message : 'Unknown error') + '</div>';
         });
     };
 
@@ -518,7 +521,8 @@ window.cnm_doubt_admin = {
         var textEl = document.getElementById('reply-text-' + doubtId);
         var content = textEl.value.trim();
         if (!content) {
-            alert('Please enter reply text.');
+            if (window.CNMUI) window.CNMUI.toast('Please enter reply text.', 'warning');
+            else showBanner('Please enter reply text.', true);
             return;
         }
 
@@ -545,8 +549,15 @@ window.cnm_doubt_admin = {
         });
     };
 
-    window.resolveDoubt = function(doubtId) {
-        if (!confirm('Mark this doubt as resolved?')) return;
+    window.resolveDoubt = async function(doubtId) {
+        var ok = window.CNMUI
+            ? await window.CNMUI.confirm('Mark this doubt as resolved?', {
+                title: 'Resolve Doubt',
+                confirmText: 'Mark Resolved',
+                cancelText: 'Cancel'
+            })
+            : false;
+        if (!ok) return;
         var actionId = 'res_adm_' + doubtId + '_' + Date.now();
         fetch('/wp-json/cnm-dashboard/v1/courses/doubts/' + doubtId + '/resolve', {
             method: 'POST',
@@ -606,7 +617,7 @@ window.cnm_doubt_admin = {
     };
 
     function escapeHtml(str) {
-        if (!str) return '';
+        if (str === null || str === undefined) return '';
         return String(str)
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')

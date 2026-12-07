@@ -49,7 +49,7 @@ class MissionController {
         $userId = get_current_user_id();
         $studentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $userId;
 
-        if (!$this->checkAccess($userId, $studentId)) {
+        if (!$this->checkAccess($userId, $studentId, 'GET')) {
             return new WP_REST_Response(['error' => 'Unauthorized access.'], 403);
         }
 
@@ -76,7 +76,7 @@ class MissionController {
         $userId = get_current_user_id();
         $studentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $userId;
 
-        if (!$this->checkAccess($userId, $studentId)) {
+        if (!$this->checkAccess($userId, $studentId, 'POST')) {
             return new WP_REST_Response(['error' => 'Unauthorized access.'], 403);
         }
 
@@ -101,7 +101,7 @@ class MissionController {
         $userId = get_current_user_id();
         $studentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $userId;
 
-        if (!$this->checkAccess($userId, $studentId)) {
+        if (!$this->checkAccess($userId, $studentId, 'POST')) {
             return new WP_REST_Response(['error' => 'Unauthorized access.'], 403);
         }
 
@@ -126,7 +126,7 @@ class MissionController {
         $userId = get_current_user_id();
         $studentId = $request->get_param('student_id') ? (int) $request->get_param('student_id') : $userId;
 
-        if (!$this->checkAccess($userId, $studentId)) {
+        if (!$this->checkAccess($userId, $studentId, 'POST')) {
             return new WP_REST_Response(['error' => 'Unauthorized access.'], 403);
         }
 
@@ -238,19 +238,34 @@ class MissionController {
     /**
      * Access validations rules.
      *
-     * @param int $userId
-     * @param int $studentId
+     * Explicitly denies non-GET writes for linked parents/observers (allowing only
+     * the owning student or an administrator to mutate mission state).
+     *
+     * @param int         $userId
+     * @param int         $studentId
+     * @param string|null $httpMethod
      * @return bool
      */
-    protected function checkAccess(int $userId, int $studentId): bool {
-        if ($this->authz->hasRole('administrator')) {
+    protected function checkAccess(int $userId, int $studentId, ?string $httpMethod = null): bool {
+        if ($userId <= 0 || $studentId <= 0) {
+            return false;
+        }
+        if ($this->authz->hasRole('administrator') || (function_exists('current_user_can') && current_user_can('manage_options'))) {
             return true;
         }
+
+        $method = strtoupper($httpMethod ?: (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+        $isWrite = ($method !== 'GET' && $method !== 'HEAD');
+
+        if ($this->authz->hasRole('parent')) {
+            if ($isWrite || $userId === $studentId) {
+                return false;
+            }
+            return $this->isParentOf($userId, $studentId);
+        }
+
         if ($userId === $studentId && $this->authz->hasRole('student')) {
             return true;
-        }
-        if ($this->authz->hasRole('parent')) {
-            return $this->isParentOf($userId, $studentId);
         }
         return false;
     }

@@ -148,6 +148,54 @@ if ($recallSubjectDefault === '') {
 $recallBaseLessonUrl = site_url('/dashboard/courses/lesson/' . (int) ($lesson['id'] ?? 0));
 $recallDefaultPrompt = 'Explain the core concept and key relations from "' . (string) ($lesson['title'] ?? 'this lesson') . '" without checking notes.';
 $recallDefaultNote = trim($courseTitle . (!empty($lesson['topic_name']) ? ' · ' . $lesson['topic_name'] : ''));
+
+// Resolve Chapter Exam Weightage & High-Yield Pareto Badge via ChapterWeightageData
+$chapterWeightageInfo = [
+    'weightage_available' => false,
+    'weightage_label'     => '',
+    'yield_tier'          => 'UNAVAILABLE',
+    'yield_label'         => '',
+    'yield_short'         => '',
+    'matched_chapter'     => null,
+];
+if (class_exists('\CNM\Dashboard\Services\ChapterWeightageData')) {
+    $wSubjectCandidate = $subjectLabel !== '' && $subjectLabel !== 'Subject' ? $subjectLabel : $courseTitle;
+    $wExamCandidate = (stripos($courseTitle, 'NEET') !== false || stripos($wSubjectCandidate, 'Bio') !== false) ? 'NEET' : 'JEE';
+    $chapterCandidates = array_filter([
+        (string) ($lesson['sub_topic_name'] ?? ''),
+        (string) ($lesson['section_title'] ?? ''),
+        (string) ($lesson['topic_name'] ?? ''),
+        (string) ($lesson['title'] ?? ''),
+        (string) $courseTitle,
+    ]);
+    foreach (['Physics', 'Chemistry', 'Mathematics', 'Biology'] as $canonSubj) {
+        if (stripos($wSubjectCandidate, $canonSubj) !== false || stripos($courseTitle, $canonSubj) !== false) {
+            $wSubjectCandidate = $canonSubj;
+            break;
+        }
+    }
+    foreach ($chapterCandidates as $candName) {
+        $wLookup = \CNM\Dashboard\Services\ChapterWeightageData::getWeightageAcrossClasses($wExamCandidate, $wSubjectCandidate, $candName);
+        if (!empty($wLookup['weightage_available'])) {
+            $chapterWeightageInfo = $wLookup;
+            break;
+        }
+        // Try parts before colon or dash (e.g. "Rotational Motion & Mechanics" -> "Rotational Motion")
+        $splitParts = preg_split('/[\:\—\–\-\&]/u', $candName);
+        if (!empty($splitParts[0]) && trim($splitParts[0]) !== $candName) {
+            $wLookup2 = \CNM\Dashboard\Services\ChapterWeightageData::getWeightageAcrossClasses($wExamCandidate, $wSubjectCandidate, trim($splitParts[0]));
+            if (!empty($wLookup2['weightage_available'])) {
+                $chapterWeightageInfo = $wLookup2;
+                break;
+            }
+        }
+    }
+}
+$formulaCardsCount = ($lessonFormulaChart && !empty($lessonFormulaChart['entries']) && is_array($lessonFormulaChart['entries'])) ? count($lessonFormulaChart['entries']) : 0;
+$handbookSectionsCount = ($lessonHandbook && !empty($lessonHandbook['sections']) && is_array($lessonHandbook['sections'])) ? count($lessonHandbook['sections']) : 0;
+$hasPdfOrHandbook = ($handbookSectionsCount > 0 || !empty($lessonHandbook['has_pdf']) || !empty($lesson['resource_url']));
+$checkpointQuestionsCount = (!empty($checkpoint['questions']) && is_array($checkpoint['questions'])) ? count($checkpoint['questions']) : 0;
+$chapterExercisesList = (!empty($lesson['chapter_exercises']) && is_array($lesson['chapter_exercises'])) ? $lesson['chapter_exercises'] : [];
 ?>
 <div class="cnm-lms-player-container"
      data-lesson-id="<?php echo esc_attr($lesson['id']); ?>"
@@ -197,6 +245,18 @@ $recallDefaultNote = trim($courseTitle . (!empty($lesson['topic_name']) ? ' · '
             <p class="cnm-lesson-subtitle">
                 <?php echo esc_html($courseTitle); ?><?php if (!empty($lesson['topic_name'])): ?> · <?php echo esc_html($lesson['topic_name']); ?><?php endif; ?>
             </p>
+            <?php if (!empty($chapterWeightageInfo['weightage_available'])): ?>
+                <div class="cnm-rcx-roi-row" id="cnm-header-chapter-weightage-row" style="margin-top: 6px;">
+                    <span class="cnm-rcx-roi-badge" id="cnm-header-weightage-badge" title="<?php echo esc_attr($chapterWeightageInfo['source_citation'] ?? 'Exam weightage trend'); ?>">
+                        <span>Exam Weightage: ~<?php echo esc_html($chapterWeightageInfo['weightage_label']); ?></span>
+                    </span>
+                    <?php if (!empty($chapterWeightageInfo['yield_short'])): ?>
+                        <span class="cnm-rcx-roi-badge <?php echo ($chapterWeightageInfo['yield_tier'] ?? '') === 'HIGH_YIELD' ? 'is-emerald' : 'is-cyan'; ?>" id="cnm-header-yield-badge">
+                            <span><?php echo esc_html($chapterWeightageInfo['yield_label'] ?: $chapterWeightageInfo['yield_short']); ?></span>
+                        </span>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
         </div>
         <?php
         $conceptReturnUrl = !empty($returnContext['reconnect_lesson_return']['url'])
@@ -554,6 +614,96 @@ $recallDefaultNote = trim($courseTitle . (!empty($lesson['topic_name']) ? ' · '
                         </div>
                     </div>
 
+                    <!-- Udemy-Style Chapter Engagement & Resources Bar -->
+                    <div class="cnm-udemy-chapter-bar" id="cnm-udemy-chapter-engagement-bar" role="region" aria-label="Chapter Engagement and Resources Bar" style="background: linear-gradient(155deg, rgba(17, 26, 43, 0.96) 0%, rgba(9, 17, 32, 0.98) 100%); border: 1px solid rgba(242, 184, 75, 0.35); border-radius: 12px; padding: 12px 14px; margin-top: 12px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box;">
+                        <div class="cnm-udemy-chapter-bar-top" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+                            <div class="cnm-udemy-weightage-cluster" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <span style="font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #9FB0C7;">Chapter Engagement &amp; Resources</span>
+                                <?php if (!empty($chapterWeightageInfo['weightage_available'])): ?>
+                                    <span class="cnm-rcx-roi-badge" id="cnm-chapter-bar-weightage-badge">
+                                        <span>Weightage: ~<?php echo esc_html($chapterWeightageInfo['weightage_label']); ?></span>
+                                    </span>
+                                    <?php if (!empty($chapterWeightageInfo['yield_short'])): ?>
+                                        <span class="cnm-rcx-roi-badge <?php echo ($chapterWeightageInfo['yield_tier'] ?? '') === 'HIGH_YIELD' ? 'is-emerald' : 'is-cyan'; ?>" id="cnm-chapter-bar-yield-badge">
+                                            <span><?php echo esc_html($chapterWeightageInfo['yield_short']); ?></span>
+                                        </span>
+                                    <?php endif; ?>
+                                <?php else: ?>
+                                    <span class="cnm-rcx-roi-badge is-cyan" id="cnm-chapter-bar-weightage-badge">
+                                        <span>Core Syllabus Chapter</span>
+                                    </span>
+                                <?php endif; ?>
+                            </div>
+
+                            <div class="cnm-udemy-engagement-actions" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <button type="button"
+                                        id="cnm-btn-udemy-bookmark-chapter"
+                                        class="btn"
+                                        style="min-height: 44px; min-width: 44px; padding: 8px 14px; border-radius: 8px; background: rgba(242, 184, 75, 0.14); border: 1px solid rgba(242, 184, 75, 0.48); color: #F2B84B; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;"
+                                        aria-label="Bookmark Chapter or Timestamp">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                                    <span>Bookmark Chapter / Timestamp</span>
+                                </button>
+                                <button type="button"
+                                        id="cnm-btn-udemy-ask-doubt-chapter"
+                                        class="btn"
+                                        style="min-height: 44px; min-width: 44px; padding: 8px 14px; border-radius: 8px; background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.48); color: #38BDF8; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;"
+                                        aria-label="Ask a Doubt on this Chapter">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                    <span>Ask a Doubt on this Chapter</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Udemy-Style Chapter Content Pills -->
+                        <div class="cnm-udemy-resource-pills-row" id="cnm-udemy-chapter-content-pills" role="navigation" aria-label="Jump to Chapter Content Resources" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
+                            <button type="button"
+                                    class="btn cnm-udemy-content-pill is-active"
+                                    data-jump-resource="video"
+                                    style="min-height: 44px; min-width: 44px; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
+                                <span>Video Lecture</span>
+                                <span class="tag gold" style="font-size: 10px; padding: 1px 6px;"><?php echo esc_html($durationLabel); ?></span>
+                            </button>
+                            <button type="button"
+                                    class="btn cnm-udemy-content-pill"
+                                    data-jump-resource="handbook"
+                                    style="min-height: 44px; min-width: 44px; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
+                                <span>PDF / Handbook</span>
+                                <?php if ($hasPdfOrHandbook): ?>
+                                    <span class="tag gold" style="font-size: 10px; padding: 1px 6px;"><?php echo $handbookSectionsCount > 0 ? (int) $handbookSectionsCount : 'PDF'; ?></span>
+                                <?php endif; ?>
+                            </button>
+                            <button type="button"
+                                    class="btn cnm-udemy-content-pill"
+                                    data-jump-resource="formula-chart"
+                                    style="min-height: 44px; min-width: 44px; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
+                                <span>Formula Cards</span>
+                                <?php if ($formulaCardsCount > 0): ?>
+                                    <span class="tag gold" style="font-size: 10px; padding: 1px 6px;"><?php echo (int) $formulaCardsCount; ?></span>
+                                <?php endif; ?>
+                            </button>
+                            <button type="button"
+                                    class="btn cnm-udemy-content-pill"
+                                    data-jump-resource="checkpoint"
+                                    style="min-height: 44px; min-width: 44px; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
+                                <span>Concept Check Quiz</span>
+                                <?php if ($checkpointQuestionsCount > 0): ?>
+                                    <span class="tag gold" style="font-size: 10px; padding: 1px 6px;"><?php echo (int) $checkpointQuestionsCount; ?> Q</span>
+                                <?php endif; ?>
+                            </button>
+                            <button type="button"
+                                    class="btn cnm-udemy-content-pill"
+                                    data-jump-resource="practice-exercise"
+                                    data-practice-href="<?php echo esc_url($hasLinkedPractice ? $attemptHandoffHref : ''); ?>"
+                                    style="min-height: 44px; min-width: 44px; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
+                                <span>Practice Exercise</span>
+                                <?php if ($hasLinkedPractice || !empty($chapterExercisesList)): ?>
+                                    <span class="tag gold" style="font-size: 10px; padding: 1px 6px;">Ready</span>
+                                <?php endif; ?>
+                            </button>
+                        </div>
+                    </div>
+
                     <!-- Saved Moments & Contextual Doubt Actions Row -->
                     <div class="cnm-saved-moments-section">
                         <button type="button" id="cnm-btn-add-to-plan" class="cnm-ctrl-btn" style="border-color: rgba(242, 184, 75, 0.4); color: var(--gold); min-height: 44px; gap: 6px;" aria-label="Schedule this lesson into your weekly plan">
@@ -665,7 +815,7 @@ $recallDefaultNote = trim($courseTitle . (!empty($lesson['topic_name']) ? ' · '
                         : ($lesson['content_notes'] ?? '');
                     ?>
                     <?php if (!empty($lessonDescriptionHtml)): ?>
-                        <div class="cnm-lesson-description" style="color: #BBC7D8; line-height: 1.7; margin: 12px 0 20px;">
+                        <div class="cnm-lesson-description" data-no-i18n="1" style="color: #BBC7D8; line-height: 1.7; margin: 12px 0 20px;">
                             <?php echo wp_kses_post($lessonDescriptionHtml); ?>
                         </div>
                     <?php endif; ?>
@@ -949,7 +1099,7 @@ $recallDefaultNote = trim($courseTitle . (!empty($lesson['topic_name']) ? ' · '
                                 <?php endif; ?>
                             </div>
                         </div>
-                        <div id="cnm-formula-entries-list" style="display: flex; flex-direction: column; gap: 14px;">
+                        <div id="cnm-formula-entries-list" data-no-i18n="1" style="display: flex; flex-direction: column; gap: 14px;">
                             <?php foreach (($lessonFormulaChart['entries'] ?? []) as $fIdx => $fEntry):
                                 $fName = (string) ($fEntry['name'] ?? 'Relation');
                                 $fExpr = (string) ($fEntry['expression'] ?? '');
@@ -1103,7 +1253,7 @@ $recallDefaultNote = trim($courseTitle . (!empty($lesson['topic_name']) ? ' · '
                                 </div>
                             </div>
 
-                            <div id="cnm-handbook-article-body">
+                            <div id="cnm-handbook-article-body" data-no-i18n="1">
                                 <?php foreach ($hbSections as $sIdx => $hbSec):
                                     $secId = (string) ($hbSec['id'] ?? ('sec_' . ($sIdx + 1)));
                                     $secTitle = (string) ($hbSec['title'] ?? ('Section ' . ($sIdx + 1)));
@@ -1688,7 +1838,7 @@ $recallDefaultNote = trim($courseTitle . (!empty($lesson['topic_name']) ? ' · '
                                     ?>
                                         <div class="cnm-quiz-question-box" id="checkpoint-active-q-<?php echo esc_attr($qId); ?>" data-question-id="<?php echo esc_attr($qId); ?>">
                                             <div style="font-weight: 600; margin-bottom: 10px; color: var(--text);">
-                                                <?php echo esc_html($qIdx + 1); ?>. <?php echo esc_html($q['question_text'] ?? $q['prompt'] ?? ''); ?>
+                                                <?php echo esc_html($qIdx + 1); ?>. <span data-no-i18n="1"><?php echo esc_html($q['question_text'] ?? $q['prompt'] ?? ''); ?></span>
                                             </div>
                                             <div style="display: flex; flex-direction: column; gap: 8px;">
                                                 <?php foreach ($q['choices'] as $ch): 
@@ -1697,7 +1847,7 @@ $recallDefaultNote = trim($courseTitle . (!empty($lesson['topic_name']) ? ' · '
                                                     <label class="answer <?php echo $isSel ? 'selected' : ''; ?>" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 10px 14px; cursor: pointer;">
                                                         <input type="radio" name="checkpoint_q_<?php echo esc_attr($qId); ?>" value="<?php echo esc_attr($ch['id']); ?>" <?php echo $isSel ? 'checked' : ''; ?> class="cnm-quiz-choice-input" style="accent-color: var(--gold); cursor: pointer;">
                                                         <strong style="color: var(--gold);"><?php echo esc_html($ch['id']); ?>.</strong>
-                                                        <span><?php echo esc_html($ch['text']); ?></span>
+                                                        <span data-no-i18n="1"><?php echo esc_html($ch['text']); ?></span>
                                                     </label>
                                                 <?php endforeach; ?>
                                             </div>
@@ -1724,8 +1874,8 @@ $recallDefaultNote = trim($courseTitle . (!empty($lesson['topic_name']) ? ' · '
                                                         <span class="cnm-practice-error-text"></span>
                                                         <button type="button" class="btn sm cnm-practice-retry" style="margin-left: 6px; min-height: 44px;">Retry</button>
                                                     </div>
-                                                    <div class="feedback cnm-practice-hint" style="margin-top: 10px; font-size: 12px; <?php echo $hintSeen ? '' : 'display: none;'; ?>"><strong>Hint (assisted):</strong> <span class="cnm-practice-hint-text"><?php echo esc_html($rv['hint'] ?? ''); ?></span></div>
-                                                    <div class="feedback cnm-practice-solution" style="margin-top: 10px; font-size: 12px; <?php echo $solSeen ? '' : 'display: none;'; ?>"><strong>Worked solution (viewed &mdash; not counted as independent):</strong> <span class="cnm-practice-solution-text"><?php echo esc_html($rv['solution'] ?? ''); ?></span></div>
+                                                    <div class="feedback cnm-practice-hint" style="margin-top: 10px; font-size: 12px; <?php echo $hintSeen ? '' : 'display: none;'; ?>"><strong>Hint (assisted):</strong> <span class="cnm-practice-hint-text" data-no-i18n="1"><?php echo esc_html($rv['hint'] ?? ''); ?></span></div>
+                                                    <div class="feedback cnm-practice-solution" style="margin-top: 10px; font-size: 12px; <?php echo $solSeen ? '' : 'display: none;'; ?>"><strong>Worked solution (viewed &mdash; not counted as independent):</strong> <span class="cnm-practice-solution-text" data-no-i18n="1"><?php echo esc_html($rv['solution'] ?? ''); ?></span></div>
                                                 </div>
                                             <?php endif; ?>
                                         </div>
@@ -1943,7 +2093,7 @@ $recallDefaultNote = trim($courseTitle . (!empty($lesson['topic_name']) ? ' · '
                 </div>
 
                 <!-- Existing Doubts List -->
-                <div id="cnm-doubts-list-container" style="margin-top: 16px; display: flex; flex-direction: column; gap: 10px;">
+                <div id="cnm-doubts-list-container" data-no-i18n="1" style="margin-top: 16px; display: flex; flex-direction: column; gap: 10px;">
                     <?php if (!empty($doubts)): ?>
                         <?php foreach ($doubts as $d):
                             $dId = (int) ($d['id'] ?? 0);
@@ -3499,13 +3649,13 @@ document.addEventListener('DOMContentLoaded', function() {
                     } else {
                         delBtn.textContent = '✕';
                         delBtn.disabled = false;
-                        alert('Could not delete moment: ' + (d.message || d.error));
+                        if (window.CNMUI) window.CNMUI.toast('Could not delete moment: ' + (d.message || d.error || 'Please try again.'), 'error');
                     }
                 })
                 .catch(function(err) {
                     delBtn.textContent = '✕';
                     delBtn.disabled = false;
-                    alert('Error deleting moment: ' + err.message);
+                    if (window.CNMUI) window.CNMUI.toast('Error deleting moment: ' + (err.message || 'Please try again.'), 'error');
                 });
             });
         }
@@ -4156,13 +4306,16 @@ document.addEventListener('DOMContentLoaded', function() {
                             '<strong>Question #' + (idx + 1) + '</strong>' +
                             '<span class="tag ' + (r.is_correct ? '' : 'gold') + '">' + (r.is_correct ? 'Correct' : 'Incorrect') + '</span>' +
                             '</div>' +
-                            '<div style="font-size:13px; margin-bottom:8px;">' + (r.question_text || r.prompt || '') + '</div>' +
+                            '<div data-no-i18n="1" style="font-size:13px; margin-bottom:8px;">' + (r.question_text || r.prompt || '') + '</div>' +
                             '<div class="mini">Your answer: <strong style="color:var(--text);">' + (r.student_answer || r.user_choice || '—') + '</strong> · Correct: <strong style="color:var(--gold);">' + (r.correct_answer || r.correct_choice || '') + '</strong></div>' +
-                            (r.explanation ? '<div class="feedback" style="margin-top:10px; font-size:12px;">' + r.explanation + '</div>' : '') +
+                            (r.explanation ? '<div class="feedback" data-no-i18n="1" style="margin-top:10px; font-size:12px;">' + r.explanation + '</div>' : '') +
                             (returnBtn || '') +
                             mistakeRevisionBtn;
                         listEl.appendChild(card);
                     });
+                    if (typeof window.cnmRenderMath === 'function') {
+                        window.cnmRenderMath(listEl);
+                    }
                 }
                 try {
                     localStorage.removeItem(chkDraftKey);
@@ -4294,13 +4447,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             } else {
                 btn.textContent = originalText;
-                alert('Failed to add to revision queue: ' + (data.message || data.error));
+                if (window.CNMUI) window.CNMUI.toast('Failed to add to revision queue: ' + (data.message || data.error || 'Please try again.'), 'error');
             }
         })
         .catch(function(err) {
             btn.disabled = false;
             btn.textContent = originalText;
-            alert('Network error adding to revision queue: ' + err.message);
+            if (window.CNMUI) window.CNMUI.toast('Network error adding to revision queue: ' + (err.message || 'Please try again.'), 'error');
         });
     });
 
@@ -5350,6 +5503,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 var box = ctrl.querySelector(kind === 'hint' ? '.cnm-practice-hint' : '.cnm-practice-solution');
                 box.querySelector(kind === 'hint' ? '.cnm-practice-hint-text' : '.cnm-practice-solution-text').textContent = (kind === 'hint' ? d.hint : d.solution) || '';
                 box.style.display = 'block';
+                if (typeof window.cnmRenderMath === 'function') {
+                    window.cnmRenderMath(box);
+                }
                 ctrl.setAttribute(kind === 'hint' ? 'data-hint-seen' : 'data-solution-seen', '1');
                 renderPracticeStatus(ctrl);
                 if (kind === 'solution') {
@@ -5512,6 +5668,7 @@ document.addEventListener('DOMContentLoaded', function() {
             wrap.style.cssText = 'background:#141715; border:1px solid var(--line); border-radius:8px; padding:12px 14px;';
             var q = document.createElement('div');
             q.style.cssText = 'font-weight:600; margin-bottom:8px;';
+            q.setAttribute('data-no-i18n', '1');
             q.textContent = item.question_text;
             wrap.appendChild(q);
             var state = document.createElement('div');
@@ -5558,7 +5715,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         inp.disabled = true;
                     }
                     var s1 = document.createElement('strong'); s1.style.color = 'var(--gold)'; s1.textContent = ch.id + '.';
-                    var s2 = document.createElement('span'); s2.textContent = ch.text;
+                    var s2 = document.createElement('span'); s2.setAttribute('data-no-i18n', '1'); s2.textContent = ch.text;
                     lab.appendChild(inp); lab.appendChild(s1); lab.appendChild(s2);
                     form.appendChild(lab);
                 });
@@ -5577,6 +5734,9 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             host.appendChild(wrap);
         });
+        if (typeof window.cnmRenderMath === 'function') {
+            window.cnmRenderMath(host);
+        }
     }
 
     function submitReassessment(item, wrap, btn) {
@@ -6437,6 +6597,10 @@ document.addEventListener('DOMContentLoaded', function() {
             listEl.appendChild(card);
         });
 
+        if (typeof window.cnmRenderMath === 'function') {
+            window.cnmRenderMath(listEl);
+        }
+
         var tabFc = document.getElementById('tab-formula-chart');
         if (tabFc) tabFc.setAttribute('data-expect-published', '1');
         return true;
@@ -6662,6 +6826,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 articleBodyEl.appendChild(art);
             }
         });
+
+        if (articleBodyEl && typeof window.cnmRenderMath === 'function') {
+            window.cnmRenderMath(articleBodyEl);
+        }
 
         var tabHb = document.getElementById('tab-handbook');
         if (tabHb) tabHb.setAttribute('data-expect-published', '1');
@@ -8844,6 +9012,9 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!existing) {
             list.prepend(card);
         }
+        if (typeof window.cnmRenderMath === 'function') {
+            window.cnmRenderMath(card);
+        }
     }
     window.__cnmUpsertMainColumnDoubtCard = upsertMainColumnDoubtCard;
 
@@ -10512,6 +10683,111 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         syncCheckpointDecompression();
+    })();
+
+    // Udemy-Style Chapter Engagement & Resources Bar Handlers
+    (function initUdemyChapterEngagementBar() {
+        var btnUdemyBm = document.getElementById('cnm-btn-udemy-bookmark-chapter');
+        var btnUdemyDbt = document.getElementById('cnm-btn-udemy-ask-doubt-chapter');
+        var contentPills = document.querySelectorAll('.cnm-udemy-content-pill');
+
+        if (btnUdemyBm) {
+            btnUdemyBm.addEventListener('click', function() {
+                var saveMomentBtn = document.getElementById('cnm-btn-save-moment');
+                if (saveMomentBtn && !saveMomentBtn.disabled) {
+                    saveMomentBtn.click();
+                    try { saveMomentBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+                } else {
+                    var openDrawerBtn = document.getElementById('cnm-btn-open-reconnect-drawer');
+                    if (openDrawerBtn) openDrawerBtn.click();
+                }
+            });
+        }
+
+        if (btnUdemyDbt) {
+            btnUdemyDbt.addEventListener('click', function() {
+                var doubtCard = document.getElementById('cnm-doubt-card');
+                var doubtFormBox = document.getElementById('cnm-doubt-form-box');
+                var toggleDoubtBtn = document.getElementById('cnm-btn-toggle-ask-doubt');
+                var doubtTitleInp = document.getElementById('cnm-doubt-title-input');
+
+                if (doubtFormBox && doubtFormBox.style.display === 'none' && toggleDoubtBtn) {
+                    toggleDoubtBtn.click();
+                } else if (doubtFormBox) {
+                    doubtFormBox.style.display = 'block';
+                }
+                if (doubtCard && typeof doubtCard.scrollIntoView === 'function') {
+                    doubtCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+                if (doubtTitleInp && typeof doubtTitleInp.focus === 'function') {
+                    setTimeout(function() {
+                        try { doubtTitleInp.focus({ preventScroll: true }); } catch (e) {}
+                    }, 120);
+                }
+            });
+        }
+
+        contentPills.forEach(function(pill) {
+            pill.addEventListener('click', function() {
+                var resKey = pill.getAttribute('data-jump-resource') || 'video';
+                contentPills.forEach(function(p) { p.classList.toggle('is-active', p === pill); });
+
+                if (resKey === 'video') {
+                    if (typeof switchLessonTab === 'function') {
+                        switchLessonTab('key-idea', false);
+                    }
+                    var vidCard = document.getElementById('cnm-rcx-video-player-card') || document.getElementById('cnm-video-container');
+                    if (vidCard && typeof vidCard.scrollIntoView === 'function') {
+                        vidCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                    return;
+                }
+
+                if (resKey === 'handbook') {
+                    var tabHb = document.getElementById('tab-handbook');
+                    if (tabHb) tabHb.click();
+                    var suppCard = document.getElementById('cnm-lesson-supplements-card');
+                    if (suppCard && typeof suppCard.scrollIntoView === 'function') {
+                        suppCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                    return;
+                }
+
+                if (resKey === 'formula-chart') {
+                    var tabFc = document.getElementById('tab-formula-chart');
+                    if (tabFc) tabFc.click();
+                    var suppCard2 = document.getElementById('cnm-lesson-supplements-card');
+                    if (suppCard2 && typeof suppCard2.scrollIntoView === 'function') {
+                        suppCard2.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                    return;
+                }
+
+                if (resKey === 'checkpoint') {
+                    var tabChk = document.getElementById('tab-checkpoint');
+                    if (tabChk) tabChk.click();
+                    var suppCard3 = document.getElementById('cnm-lesson-supplements-card');
+                    if (suppCard3 && typeof suppCard3.scrollIntoView === 'function') {
+                        suppCard3.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                    return;
+                }
+
+                if (resKey === 'practice-exercise') {
+                    var handoffCard = document.getElementById('cnm-practice-handoff-card') || document.getElementById('cnm-practice-not-published-card');
+                    if (handoffCard && typeof handoffCard.scrollIntoView === 'function') {
+                        handoffCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        return;
+                    }
+                    var tabChkFallback = document.getElementById('tab-checkpoint');
+                    if (tabChkFallback) tabChkFallback.click();
+                    var suppCard4 = document.getElementById('cnm-lesson-supplements-card');
+                    if (suppCard4 && typeof suppCard4.scrollIntoView === 'function') {
+                        suppCard4.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                }
+            });
+        });
     })();
 });
 </script>

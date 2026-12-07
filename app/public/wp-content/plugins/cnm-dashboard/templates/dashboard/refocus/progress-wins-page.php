@@ -167,6 +167,7 @@ $bootPayload = [
         </header>
 
         <main class="cnm-pw-main" id="cnmPwMainContent">
+<?php if (empty($isParentView) && (!empty($is_trial_expired_readonly) || !empty($snapshot['is_trial_expired_readonly']) || !empty($missions_envelope['is_trial_expired_readonly']) || !empty($missions['is_trial_expired_readonly']) || !empty($focus_envelope['is_trial_expired_readonly']) || !empty($focus['is_trial_expired_readonly']) || !empty($pw_envelope['is_trial_expired_readonly']) || !empty($progress['is_trial_expired_readonly']) || !empty($viewModel['is_trial_expired_readonly']) || !empty($payload['is_trial_expired_readonly'])) && function_exists('cnm_render_pro_upgrade_gate_html')) { echo cnm_render_pro_upgrade_gate_html(['program' => 'refocus', 'is_readonly_banner' => true]); } ?>
             <?php if ($status === 'restricted'): ?>
                 <section class="cnm-pw-state-card cnm-pw-state-restricted" id="cnmPwRestrictedCard" role="alert">
                     <div class="cnm-pw-eyebrow">PROGRAM ACCESS REQUIRED</div>
@@ -174,7 +175,12 @@ $bootPayload = [
                     <p class="cnm-pw-body-copy">
                         <?php echo esc_html((string) ($pw_envelope['error_message'] ?? 'Active REFOCUS program entitlement is required to access Progress & Wins.')); ?>
                     </p>
-                    <div class="cnm-pw-state-actions">
+                    <div class="cnm-pw-state-actions" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                        <?php $rfTr = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTr['can_start_trial'])): ?>
+                            <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="refocus_gate">Start 7-Day Free Trial</button>
+                        <?php endif; ?>
+                        <a href="<?php echo esc_url(home_url('/checkout?offer=refocus_full')); ?>" class="cnm-upg-btn-primary">Upgrade to REFOCUS Pro &rarr;</a>
+                        <a href="<?php echo esc_url(site_url('/dashboard/upgrade')); ?>" class="cnm-upg-btn-secondary">All-5R Pro Pass</a>
                         <a class="cnm-pw-btn cnm-pw-btn-secondary" href="<?php echo esc_url((string) $backWorkspace['url']); ?>">
                             &larr; Return to Workspace
                         </a>

@@ -196,15 +196,26 @@ class RefocusFocusBlocksController
                 : false);
 
         if (!$hasRefocusAccess) {
-            return [
-                $targetStudentId,
-                new WP_REST_Response([
-                    'status'     => 'restricted',
-                    'error_code' => 'entitlement_required',
-                    'error'      => 'Active REFOCUS program entitlement is required to access Focus Blocks.',
-                ], 403),
-                $isParentViewer,
-            ];
+            $subtoolAccess = function_exists('cnm_evaluate_subtool_access')
+                ? cnm_evaluate_subtool_access($targetStudentId, 'refocus', 'focus_blocks', $requireWrite)
+                : ['allowed' => false];
+            if (!empty($subtoolAccess['allowed'])) {
+                $hasRefocusAccess = true;
+            } else {
+                $errCode = $subtoolAccess['error_code'] ?? 'entitlement_required';
+                $errMsg = !empty($subtoolAccess['is_read_only'])
+                    ? 'Your 7-day free trial has ended. Upgrading to REFOCUS Pro unlocks editing.'
+                    : 'Active REFOCUS program entitlement is required to access Focus Blocks.';
+                return [
+                    $targetStudentId,
+                    new WP_REST_Response([
+                        'status'     => 'restricted',
+                        'error_code' => $errCode,
+                        'error'      => $errMsg,
+                    ], 403),
+                    $isParentViewer,
+                ];
+            }
         }
 
         return [$targetStudentId, null, $isParentViewer];
@@ -536,12 +547,16 @@ class RefocusFocusBlocksController
                 $targetStudentId,
                 $this->extractViewOptions($_GET, $isParentViewer)
             );
+            $eval = function_exists('cnm_evaluate_subtool_access') ? cnm_evaluate_subtool_access($targetStudentId, 'refocus', 'focus_blocks', false) : [];
+            $isTrialExpiredReadonly = (($eval['tier'] ?? '') === 'trial_expired_readonly');
+
             $envelope = [
-                'status'     => 'ok',
-                'can_edit'   => !$isParentViewer,
-                'student'    => $studentMeta,
-                'navigation' => $navigation,
-                'focus_view' => $vm,
+                'status'                    => 'ok',
+                'can_edit'                  => !$isParentViewer && !$isTrialExpiredReadonly,
+                'is_trial_expired_readonly' => $isTrialExpiredReadonly,
+                'student'                   => $studentMeta,
+                'navigation'                => $navigation,
+                'focus_view'                => $vm,
             ];
         } catch (Throwable $e) {
             $envelope = [
@@ -595,10 +610,12 @@ class RefocusFocusBlocksController
     protected function renderTemplate(array $focusEnvelope): void
     {
         $templateData = [
-            'focus_envelope'         => $focusEnvelope,
-            'rest_base_url'          => esc_url_raw(rest_url('cnm-dashboard/v1/refocus/focus-blocks')),
-            'daily_missions_api_url' => esc_url_raw(rest_url('cnm-dashboard/v1/refocus/daily-missions')),
-            'rest_nonce'             => wp_create_nonce('wp_rest'),
+            'focus_envelope'            => $focusEnvelope,
+            'is_trial_expired_readonly' => !empty($focusEnvelope['is_trial_expired_readonly']),
+            'can_edit'                  => !empty($focusEnvelope['can_edit']),
+            'rest_base_url'             => esc_url_raw(rest_url('cnm-dashboard/v1/refocus/focus-blocks')),
+            'daily_missions_api_url'    => esc_url_raw(rest_url('cnm-dashboard/v1/refocus/daily-missions')),
+            'rest_nonce'                => wp_create_nonce('wp_rest'),
         ];
 
         if ($this->view !== null) {

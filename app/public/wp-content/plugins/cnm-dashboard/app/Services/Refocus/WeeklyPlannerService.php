@@ -1704,11 +1704,8 @@ class WeeklyPlannerService
 
                 if (!empty($savedGrades) || !empty($chapterProfiles)) {
                     $priorities = ChapterPriorityEngine::calculateAllPriorities($studentId, $targetExam, 'all', $savedGrades, $chapterProfiles);
-                    $addedRs = 0;
+                    $eligibleRsItems = [];
                     foreach ($priorities as $pItem) {
-                        if ($addedRs >= 4) {
-                            break;
-                        }
                         $grade = strtoupper(trim((string) ($pItem['grade'] ?? 'UNRATED')));
                         if (!in_array($grade, ['C', 'B', 'N/A'], true)) {
                             continue;
@@ -1721,27 +1718,68 @@ class WeeklyPlannerService
                         if ($normChap === '' || isset($scheduledChapterKeysThisWeek[$normChap]) || isset($seenSuggestionKeys[$normChap])) {
                             continue;
                         }
+                        $eligibleRsItems[] = $pItem;
+                    }
+
+                    // 3-Subject Pillar Balance: guarantee representation of each active subject with an eligible gap before doubling up
+                    $balancedRsItems = [];
+                    $pickedRsKeys = [];
+                    $pickedRsSubjects = [];
+                    foreach ($eligibleRsItems as $pItem) {
+                        if (count($balancedRsItems) >= 4) {
+                            break;
+                        }
+                        $subj = (string) ($pItem['subject'] ?? 'Physics');
+                        $cKey = (string) ($pItem['chap_id'] ?? $pItem['chapter']);
+                        if (!isset($pickedRsSubjects[$subj])) {
+                            $pickedRsSubjects[$subj] = true;
+                            $pickedRsKeys[$cKey] = true;
+                            $balancedRsItems[] = $pItem;
+                        }
+                    }
+                    foreach ($eligibleRsItems as $pItem) {
+                        if (count($balancedRsItems) >= 4) {
+                            break;
+                        }
+                        $cKey = (string) ($pItem['chap_id'] ?? $pItem['chapter']);
+                        if (isset($pickedRsKeys[$cKey])) {
+                            continue;
+                        }
+                        $pickedRsKeys[$cKey] = true;
+                        $balancedRsItems[] = $pItem;
+                    }
+                    usort($balancedRsItems, static function (array $a, array $b): int {
+                        return ($b['priority_score'] ?? 0) <=> ($a['priority_score'] ?? 0);
+                    });
+
+                    foreach ($balancedRsItems as $pItem) {
+                        $grade = strtoupper(trim((string) ($pItem['grade'] ?? 'UNRATED')));
+                        $chapName = trim((string) ($pItem['chapter_name'] ?? ($pItem['chapter'] ?? '')));
+                        $normChap = ChapterPriorityEngine::normalizeChapterName($chapName);
                         $seenSuggestionKeys[$normChap] = true;
 
                         $subj = (string) ($pItem['subject'] ?? 'Physics');
                         $cleanChap = (string) preg_replace('/^\d+\s+/', '', $chapName);
+                        $wTag = (!empty($pItem['weightage_available']) && !empty($pItem['weightage_label']))
+                            ? sprintf(' (~%s planning weightage assumption%s; model v2025.1)', (string) $pItem['weightage_label'], !empty($pItem['yield_short']) ? ' · ' . (string) $pItem['yield_short'] : '')
+                            : ' (Ordering uses internal syllabus planning model v2025.1)';
                         if ($grade === 'C') {
                             $actionPrefix = 'Concept repair: ';
                             $taskType = 'Theory';
                             $dur = 60;
-                            $reason = 'Your Rank Snapshot rating: C (core concept understanding needs work). Ordering uses internal syllabus planning model v2025.1.';
+                            $reason = 'Your Rank Snapshot rating: C (core concept understanding needs work).' . $wTag . '.';
                             $criterion = 'Review core concept derivation and solve 4 foundational checkpoint problems without hints.';
                         } elseif ($grade === 'B') {
                             $actionPrefix = 'Application practice: ';
                             $taskType = 'Problem Solving';
                             $dur = 60;
-                            $reason = 'Your Rank Snapshot rating: B (concepts understood; problem application needs practice). Ordering uses internal syllabus planning model v2025.1.';
+                            $reason = 'Your Rank Snapshot rating: B (concepts understood; problem application needs practice).' . $wTag . '.';
                             $criterion = 'Solve 8 mixed application problems independently within target time.';
                         } else {
                             $actionPrefix = 'Start foundation: ';
                             $taskType = 'Theory';
                             $dur = 60;
-                            $reason = 'Your Rank Snapshot rating: N/A (topic marked not started yet). Ordering uses internal syllabus planning model v2025.1.';
+                            $reason = 'Your Rank Snapshot rating: N/A (topic marked not started yet).' . $wTag . '.';
                             $criterion = 'Complete introductory concept overview and summarize key formulas.';
                         }
 
@@ -1758,11 +1796,13 @@ class WeeklyPlannerService
                             'source'               => 'rank_snapshot',
                             'source_badge'         => 'From Rank Snapshot',
                             'priority_reason'      => $reason,
+                            'weightage_label'      => (string) ($pItem['weightage_label'] ?? ''),
+                            'yield_tier'           => (string) ($pItem['yield_tier'] ?? ''),
+                            'yield_short'          => (string) ($pItem['yield_short'] ?? ''),
                             'autopsy_entry_uid'    => null,
                             'review_item_uid'      => null,
                             'mentor_feedback_id'   => null,
                         ];
-                        $addedRs++;
                     }
                 }
             } catch (Throwable $e) {

@@ -546,7 +546,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     window.startFocusSession = function() {
         if (!subjectSelect.value || !topicSelect.value || !subTopicSelect.value) {
-            alert('Please select Subject, Topic and Sub-topic to start.');
+            if (window.CNMUI) window.CNMUI.toast('Please select Subject, Topic and Sub-topic to start.', 'warning');
             return;
         }
 
@@ -630,8 +630,16 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     };
 
-    window.cancelSession = function() {
-        if (confirm('Are you sure you want to discard this focus study session? Progress will not be saved.')) {
+    window.cancelSession = async function() {
+        const confirmed = window.CNMUI
+            ? await window.CNMUI.confirm('Are you sure you want to discard this focus study session? Progress will not be saved.', {
+                title: 'Discard Focus Session',
+                confirmText: 'Discard Session',
+                cancelText: 'Keep Studying',
+                danger: true
+            })
+            : false;
+        if (confirmed) {
             resetTimerWorkspace();
         }
     };
@@ -717,7 +725,7 @@ document.addEventListener('DOMContentLoaded', function() {
             startTimerLoop();
         })
         .catch(err => {
-            alert(err.message);
+            if (window.CNMUI) window.CNMUI.toast(err.message || 'Could not sync focus telemetry.', 'error');
             btn.disabled = false;
             btn.textContent = 'Sync Focus Telemetry';
         });
@@ -729,7 +737,7 @@ document.addEventListener('DOMContentLoaded', function() {
     };
 
     function endBreak() {
-        alert('Break phase completed! Time to refocus.');
+        if (window.CNMUI) window.CNMUI.toast('Break phase completed! Time to refocus.', 'info');
         resetTimerWorkspace();
     }
 
@@ -921,11 +929,21 @@ document.addEventListener('DOMContentLoaded', function() {
             closeEditFocusModal();
             loadRefocusHistory(1);
         })
-        .catch(err => alert(err.message));
+        .catch(err => {
+            if (window.CNMUI) window.CNMUI.toast(err.message || 'Failed to update session.', 'error');
+        });
     };
 
-    window.deleteFocusSession = function(id) {
-        if (!confirm('Are you sure you want to delete this study session?')) return;
+    window.deleteFocusSession = async function(id) {
+        const confirmed = window.CNMUI
+            ? await window.CNMUI.confirm('Are you sure you want to delete this study session?', {
+                title: 'Delete Study Session',
+                confirmText: 'Delete Session',
+                cancelText: 'Cancel',
+                danger: true
+            })
+            : false;
+        if (!confirmed) return;
 
         fetch('/wp-json/cnm-dashboard/v1/refocus/session/delete', {
             method: 'POST',
@@ -942,7 +960,9 @@ document.addEventListener('DOMContentLoaded', function() {
         .then(() => {
             loadRefocusHistory(1);
         })
-        .catch(err => alert(err.message));
+        .catch(err => {
+            if (window.CNMUI) window.CNMUI.toast(err.message || 'Failed to delete session.', 'error');
+        });
     };
 
     let syncInterval = null;

@@ -130,7 +130,7 @@ $nonce = wp_create_nonce('wp_rest');
                 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px;">
                     <div>
                         <span style="font-size: 12px; font-weight: 700; color: #94A3B8;"><?php echo esc_html($cleanCourseTitle); ?> &middot; <?php echo esc_html($cleanLessonTitle); ?></span>
-                        <h2 style="font-size: 17px; font-weight: 700; color: #F4F7FC; margin: 4px 0 0;"><?php echo esc_html((string) ($d['title'] ?? '')); ?></h2>
+                        <h2 data-no-i18n="1" style="font-size: 17px; font-weight: 700; color: #F4F7FC; margin: 4px 0 0;"><?php echo esc_html((string) ($d['title'] ?? '')); ?></h2>
                     </div>
                     <span class="cnm-status-pill" style="font-size: 11px; font-weight: 800; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; <?php
                         if ($isResolved) {
@@ -145,7 +145,7 @@ $nonce = wp_create_nonce('wp_rest');
                     </span>
                 </div>
 
-                <div class="cnm-doubt-body" style="font-size: 14px; color: #CBD5E1; line-height: 1.6; margin-bottom: 16px; white-space: pre-wrap;"><?php echo esc_html((string) ($d['content'] ?? '')); ?></div>
+                <div class="cnm-doubt-body" data-no-i18n="1" style="font-size: 14px; color: #CBD5E1; line-height: 1.6; margin-bottom: 16px; white-space: pre-wrap;"><?php echo esc_html((string) ($d['content'] ?? '')); ?></div>
 
                 <!-- Academic Action Bridge -->
                 <div class="cnm-doubt-actions" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border-top: 1px solid #1A2638; padding-top: 14px;">
@@ -190,7 +190,7 @@ $nonce = wp_create_nonce('wp_rest');
                                 <strong style="font-size: 12px; color: <?php echo $isInst ? '#F2B84B' : '#94A3B8'; ?>;"><?php echo $isInst ? 'Faculty Mentor' : 'You'; ?></strong>
                                 <span style="font-size: 11px; color: #64748B;"><?php echo esc_html((string) ($r['created_at'] ?? '')); ?></span>
                             </div>
-                            <div style="font-size: 13px; color: #CBD5E1; line-height: 1.5; white-space: pre-wrap;"><?php echo esc_html((string) ($r['content'] ?? '')); ?></div>
+                            <div data-no-i18n="1" style="font-size: 13px; color: #CBD5E1; line-height: 1.5; white-space: pre-wrap;"><?php echo esc_html((string) ($r['content'] ?? '')); ?></div>
                         </div>
                         <?php endforeach; ?>
                         <?php endif; ?>
@@ -327,7 +327,7 @@ $nonce = wp_create_nonce('wp_rest');
             var content = (document.getElementById('cnmDoubtContentInput').value || '').trim();
 
             if (!title || !content) {
-                alert('Please enter both a summary title and detailed question.');
+                if (window.CNMUI) window.CNMUI.toast('Please enter both a summary title and detailed question.', 'warning');
                 return;
             }
 
@@ -366,12 +366,12 @@ $nonce = wp_create_nonce('wp_rest');
                     closeModal();
                     window.location.reload();
                 } else {
-                    alert(data.error || data.message || 'Failed to submit doubt.');
+                    if (window.CNMUI) window.CNMUI.toast(data.error || data.message || 'Failed to submit doubt.', 'error');
                     if (subBtn) { subBtn.disabled = false; subBtn.textContent = 'Submit Concept Doubt →'; }
                 }
             })
             .catch(function(err) {
-                alert('Network error submitting doubt.');
+                if (window.CNMUI) window.CNMUI.toast('Network error submitting doubt.', 'error');
                 if (subBtn) { subBtn.disabled = false; subBtn.textContent = 'Submit Concept Doubt →'; }
             });
         });
@@ -436,20 +436,24 @@ $nonce = wp_create_nonce('wp_rest');
                     body.style.color = '#CBD5E1';
                     body.style.lineHeight = '1.5';
                     body.style.whiteSpace = 'pre-wrap';
+                    body.setAttribute('data-no-i18n', '1');
                     body.textContent = text;
 
                     card.appendChild(header);
                     card.appendChild(body);
                     list.appendChild(card);
+                    if (typeof window.cnmRenderMath === 'function') {
+                        window.cnmRenderMath(card);
+                    }
                 }
                 if (textarea) textarea.value = '';
             } else {
-                alert(data.error || 'Failed to post reply.');
+                if (window.CNMUI) window.CNMUI.toast(data.error || 'Failed to post reply.', 'error');
             }
             if (subBtn) { subBtn.disabled = false; subBtn.textContent = 'Send Follow-up'; }
         })
         .catch(function() {
-            alert('Network error.');
+            if (window.CNMUI) window.CNMUI.toast('Network error.', 'error');
             if (subBtn) { subBtn.disabled = false; subBtn.textContent = 'Send Follow-up'; }
         });
     });

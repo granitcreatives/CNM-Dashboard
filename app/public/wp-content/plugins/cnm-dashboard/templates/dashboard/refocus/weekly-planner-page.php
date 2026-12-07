@@ -183,6 +183,7 @@ $renderNavIcon = static function (string $key): string {
         </header>
 
         <main class="cnm-wp-main" id="cnmWpMainContent">
+<?php if (!empty($is_trial_expired_readonly) || !empty($viewModel['is_trial_expired_readonly']) || !empty($payload['is_trial_expired_readonly'])) { if (function_exists('cnm_render_pro_upgrade_gate_html')) { echo cnm_render_pro_upgrade_gate_html(['program' => 'refocus', 'is_readonly_banner' => true]); } } ?>
             <?php if ($status === 'restricted'): ?>
                 <section class="cnm-wp-state-card" id="cnmWpRestrictedCard" aria-labelledby="cnmWpRestrictedHeading">
                     <h1 id="cnmWpRestrictedHeading" style="margin:0 0 10px; font-size:24px;">REFOCUS Entitlement Required</h1>
@@ -192,7 +193,15 @@ $renderNavIcon = static function (string $key): string {
                     <a class="cnm-wp-btn cnm-wp-btn--gold" href="<?php echo esc_url((string) $backWorkspace['url']); ?>">
                         Return to My workspace
                     </a>
-                </section>
+                
+                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+                    <?php $rfTr = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTr['can_start_trial'])): ?>
+                        <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="refocus_gate">Start 7-Day Free Trial</button>
+                    <?php endif; ?>
+                    <a href="<?php echo esc_url(home_url('/checkout?offer=refocus_full')); ?>" class="cnm-upg-btn-primary">Upgrade to REFOCUS Pro &rarr;</a>
+                    <a href="<?php echo esc_url(site_url('/dashboard/upgrade')); ?>" class="cnm-upg-btn-secondary">All-5R Pro Pass</a>
+                </div>
+</section>
 
             <?php elseif ($status === 'unavailable' || empty($vm)): ?>
                 <section class="cnm-wp-state-card" id="cnmWpUnavailableCard" aria-labelledby="cnmWpUnavailableHeading">
@@ -1179,7 +1188,22 @@ $renderNavIcon = static function (string $key): string {
                                 <div class="cnm-wp-form-grid">
                                     <div class="cnm-wp-field">
                                         <label for="cnmWpFieldChapter">Chapter</label>
-                                        <input type="text" class="cnm-wp-input" id="cnmWpFieldChapter" maxlength="140" placeholder="e.g., Rotational Motion">
+                                        <input type="text" class="cnm-wp-input" id="cnmWpFieldChapter" list="cnmWpCanonicalChaptersList" maxlength="140" placeholder="e.g., Rotational Motion">
+                                        <datalist id="cnmWpCanonicalChaptersList">
+                                            <?php
+                                            $wpCatalog = \CNM\Dashboard\Services\ChapterWeightageData::getEnrichedCatalogForExam($isNeet ? 'NEET' : 'JEE');
+                                            foreach ($wpCatalog as $wpSubj => $wpClasses):
+                                                foreach ($wpClasses as $wpCls => $wpChaps):
+                                                    foreach ($wpChaps as $wpCh):
+                                                        $wpLabel = sprintf('%s · %s (%s%s)', $wpSubj, $wpCls, (string) $wpCh['weightage_label'], !empty($wpCh['yield_short']) ? ' · ' . $wpCh['yield_short'] : '');
+                                            ?>
+                                                <option value="<?php echo esc_attr((string) $wpCh['clean_title']); ?>" label="<?php echo esc_attr($wpLabel); ?>"></option>
+                                            <?php
+                                                    endforeach;
+                                                endforeach;
+                                            endforeach;
+                                            ?>
+                                        </datalist>
                                     </div>
                                     <div class="cnm-wp-field">
                                         <label for="cnmWpFieldSubtopic">Subtopic (optional)</label>

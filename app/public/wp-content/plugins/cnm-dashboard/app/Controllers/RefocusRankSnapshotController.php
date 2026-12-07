@@ -192,15 +192,26 @@ class RefocusRankSnapshotController
                 : false);
 
         if (!$hasRefocusAccess) {
-            return [
-                $targetStudentId,
-                new WP_REST_Response([
-                    'status'     => 'restricted',
-                    'error_code' => 'entitlement_required',
-                    'error'      => 'Active REFOCUS program entitlement is required to access Rank Snapshot.',
-                ], 403),
-                $isParentViewer,
-            ];
+            $subtoolAccess = function_exists('cnm_evaluate_subtool_access')
+                ? cnm_evaluate_subtool_access($targetStudentId, 'refocus', 'rank_snapshot', $requireWrite)
+                : ['allowed' => false];
+            if (!empty($subtoolAccess['allowed'])) {
+                $hasRefocusAccess = true;
+            } else {
+                $errCode = $subtoolAccess['error_code'] ?? 'entitlement_required';
+                $errMsg = !empty($subtoolAccess['is_read_only'])
+                    ? 'Your 7-day free trial has ended. Upgrading to REFOCUS Pro unlocks editing.'
+                    : 'Active REFOCUS program entitlement is required to access Rank Snapshot.';
+                return [
+                    $targetStudentId,
+                    new WP_REST_Response([
+                        'status'     => 'restricted',
+                        'error_code' => $errCode,
+                        'error'      => $errMsg,
+                    ], 403),
+                    $isParentViewer,
+                ];
+            }
         }
 
         return [$targetStudentId, null, $isParentViewer];
@@ -552,6 +563,14 @@ class RefocusRankSnapshotController
             $subj = isset($_GET['subject']) ? sanitize_text_field((string) $_GET['subject']) : null;
             $chap = isset($_GET['chapter']) ? sanitize_text_field((string) $_GET['chapter']) : null;
             $vm = $this->service->getViewModel($targetStudentId, $isParentViewer, $subj, $chap);
+            $subAccess = function_exists('cnm_evaluate_subtool_access')
+                ? cnm_evaluate_subtool_access($targetStudentId, 'refocus', 'rank_snapshot', false)
+                : ['is_read_only' => false];
+            if (!empty($subAccess['is_read_only'])) {
+                $vm['is_read_only'] = true;
+                $vm['can_edit'] = false;
+                $vm['is_trial_expired_readonly'] = true;
+            }
         } catch (Throwable $e) {
             $vm = [
                 'status'        => 'unavailable',
@@ -593,10 +612,12 @@ class RefocusRankSnapshotController
     protected function renderTemplate(array $snapshotModel): void
     {
         $templateData = [
-            'snapshot'       => $snapshotModel,
-            'rest_base_url'  => esc_url_raw(rest_url('cnm-dashboard/v1/refocus/rank-snapshot')),
-            'rest_plan_url'  => esc_url_raw(rest_url('cnm-dashboard/v1/plan/task/create')),
-            'rest_nonce'     => wp_create_nonce('wp_rest'),
+            'snapshot'                  => $snapshotModel,
+            'is_trial_expired_readonly' => !empty($snapshotModel['is_trial_expired_readonly']),
+            'can_edit'                  => !empty($snapshotModel['can_edit']),
+            'rest_base_url'             => esc_url_raw(rest_url('cnm-dashboard/v1/refocus/rank-snapshot')),
+            'rest_plan_url'             => esc_url_raw(rest_url('cnm-dashboard/v1/plan/task/create')),
+            'rest_nonce'                => wp_create_nonce('wp_rest'),
         ];
 
         if ($this->view !== null) {

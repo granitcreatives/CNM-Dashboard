@@ -66,6 +66,10 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
         </div>
     <?php endif; ?>
 
+    <?php if (!$isParentView && (!empty($is_trial_expired_readonly) || !empty($viewModel['is_trial_expired_readonly']) || !empty($payload['is_trial_expired_readonly'])) && function_exists('cnm_render_pro_upgrade_gate_html')): ?>
+        <?php echo cnm_render_pro_upgrade_gate_html(['program' => 'reinforce', 'is_readonly_banner' => true]); ?>
+    <?php endif; ?>
+
     <!-- Return Context Navigation Bar -->
     <?php if (!empty($returnToUrl)): ?>
         <div class="cnm-return-context-bar" id="cnm-return-context-bar">
@@ -80,6 +84,13 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
         <!-- Unentitled State -->
         <div class="cnm-reinforce-unentitled-card" id="cnm-reinforce-unentitled-card">
             <div class="cnm-unentitled-badge">REINFORCE PROGRAMME</div>
+            <div class="cnm-unentitled-actions" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px;">
+                <?php $rfTrial = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTrial['can_start_trial'])): ?>
+                    <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="reinforce_gate">Start 7-Day Free Trial</button>
+                <?php endif; ?>
+                <a href="<?php echo esc_url(home_url('/checkout?offer=reinforce_full')); ?>" class="cnm-upg-btn-primary">Upgrade to REINFORCE Pro &rarr;</a>
+                <a href="<?php echo esc_url(site_url('/dashboard/upgrade')); ?>" class="cnm-upg-btn-secondary">Compare All Plans</a>
+            </div>
             <h1 class="cnm-unentitled-title">Problem Solving Dexterity &amp; Practice</h1>
             <p class="cnm-unentitled-desc">
                 REINFORCE provides animated problem-solving walkthroughs, graded practice sets, timed drills, and mistake reassessments designed to build competitive examination dexterity.
@@ -106,9 +117,9 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
                     <span class="cnm-tag-pill cnm-tag-teal">REINFORCE</span>
                     <span class="cnm-tag-exam"><?php echo esc_html($student['target_exam'] ?? 'JEE'); ?> SPRINT</span>
                 </div>
-                <h1 class="cnm-hero-title">Practice &amp; Problem Solving</h1>
-                <p class="cnm-hero-subtitle">
-                    Move from passive study to active mastery through structured method, deliberate practice, and accuracy techniques.
+                <h1 class="cnm-hero-title" data-cnm-lex="reinforce.hero.title"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('reinforce.hero.title', (int) $pulseStudentId, 'Practice Questions') : 'Practice & Problem Solving'); ?></h1>
+                <p class="cnm-hero-subtitle" data-cnm-lex="reinforce.hero.sub">
+                    <?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('reinforce.hero.sub', (int) $pulseStudentId, 'Build accuracy by solving questions topic by topic.') : 'Move from passive study to active mastery through structured method, deliberate practice, and accuracy techniques.'); ?>
                 </p>
             </div>
             <div class="cnm-hero-actions">
@@ -184,6 +195,104 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
                         <?php endif; ?>
                     </div>
                 </div>
+            </div>
+        </section>
+
+        <?php
+        $rfSetsCompleted = max(0, (int) ($stats['sets_completed'] ?? 0));
+        $rfTotalSets = max(0, (int) ($stats['total_sets_available'] ?? 0));
+        $rfSetsRemaining = max(0, $rfTotalSets - $rfSetsCompleted);
+        $rfReassessDue = max(0, (int) ($stats['reassessments_pending'] ?? 0));
+        $rfQuestionsAttempted = max(0, (int) ($stats['questions_attempted'] ?? 0));
+        $rfAccuracyPct = round(max(0.0, min(100.0, (float) ($stats['accuracy_percentage'] ?? 0.0))), 1);
+        $rfCompletionPct = $rfTotalSets > 0 ? min(100, (int) round(($rfSetsCompleted / $rfTotalSets) * 100)) : 0;
+
+        $rfAccSublabel = $rfQuestionsAttempted === 0
+            ? 'Ready to calibrate'
+            : ($rfAccuracyPct >= 80.0 ? 'Sharp Precision' : ($rfAccuracyPct >= 60.0 ? 'Steady Climbing' : 'Calibrating Accuracy'));
+        $rfAccAccent = $rfAccuracyPct >= 75.0 ? 'emerald' : ($rfAccuracyPct >= 50.0 ? 'gold' : 'cyan');
+
+        $rfGaugePayload = [
+            'value'    => $rfAccuracyPct,
+            'max'      => 100,
+            'label'    => 'First-Try Accuracy',
+            'sublabel' => $rfAccSublabel,
+            'unit'     => '%',
+            'accent'   => $rfAccAccent,
+        ];
+        $rfGaugeJson = wp_json_encode($rfGaugePayload);
+        if (!is_string($rfGaugeJson) || $rfGaugeJson === '') {
+            $rfGaugeJson = '{"value":0,"max":100,"label":"First-Try Accuracy","sublabel":"Ready to calibrate","unit":"%","accent":"cyan"}';
+        }
+
+        $rfDonutSlices = ($rfSetsCompleted + $rfSetsRemaining + $rfReassessDue) > 0
+            ? [
+                ['label' => 'Solved', 'value' => $rfSetsCompleted, 'color' => '#34D399'],
+                ['label' => 'Remaining', 'value' => $rfSetsRemaining, 'color' => '#38BDF8'],
+                ['label' => 'Reassess Due', 'value' => $rfReassessDue, 'color' => '#F59E0B'],
+            ]
+            : [
+                ['label' => 'Solved', 'value' => 0, 'color' => '#34D399'],
+                ['label' => 'Queued Sets', 'value' => 1, 'color' => '#38BDF8'],
+            ];
+        $rfDonutPayload = [
+            'centerValue' => $rfTotalSets > 0 ? ($rfSetsCompleted . '/' . $rfTotalSets) : (string) $rfSetsCompleted,
+            'centerLabel' => 'Sets Solved',
+            'slices'      => $rfDonutSlices,
+        ];
+        $rfDonutJson = wp_json_encode($rfDonutPayload);
+        if (!is_string($rfDonutJson) || $rfDonutJson === '') {
+            $rfDonutJson = '{"centerValue":"0","centerLabel":"Sets Solved","slices":[{"label":"Queued Sets","value":1,"color":"#38BDF8"}]}';
+        }
+
+        $rfEnergyPayload = [
+            'value'    => $rfCompletionPct,
+            'max'      => 100,
+            'segments' => 12,
+            'label'    => 'Arena Execution Charge',
+            'unit'     => '%',
+            'accent'   => $rfCompletionPct >= 75 ? 'emerald' : 'gold',
+        ];
+        $rfEnergyJson = wp_json_encode($rfEnergyPayload);
+        if (!is_string($rfEnergyJson) || $rfEnergyJson === '') {
+            $rfEnergyJson = '{"value":0,"max":100,"segments":12,"label":"Arena Execution Charge","unit":"%","accent":"gold"}';
+        }
+        ?>
+
+        <!-- Training Arena Gamified Visual Deck (Strictly Gamified Mode Only) -->
+        <section id="cnmTrainingArenaCharts" class="cnm-gchart-grid cnm-gchart-grid--3 cnm-gamified-only" aria-label="Training Arena Visual Telemetry" style="margin-bottom: 20px;">
+            <div class="cnm-gchart-card">
+                <div class="cnm-gchart-head">
+                    <span class="cnm-gchart-eyebrow">ACCURACY SPEEDOMETER</span>
+                    <span class="cnm-gchart-badge"><?php echo esc_html($rfQuestionsAttempted . ' Qs Attempted'); ?></span>
+                </div>
+                <div class="cnm-gchart-mount"
+                     data-cnm-chart="radial-gauge"
+                     data-cnm-chart-data="<?php echo esc_attr($rfGaugeJson); ?>">
+                </div>
+            </div>
+            <div class="cnm-gchart-card">
+                <div class="cnm-gchart-head">
+                    <span class="cnm-gchart-eyebrow">PRACTICE MASTERY DONUT</span>
+                    <span class="cnm-gchart-badge"><?php echo esc_html($rfReassessDue > 0 ? ($rfReassessDue . ' Reassess Due') : ($rfSetsRemaining . ' Remaining')); ?></span>
+                </div>
+                <div class="cnm-gchart-mount"
+                     data-cnm-chart="donut-ring"
+                     data-cnm-chart-data="<?php echo esc_attr($rfDonutJson); ?>">
+                </div>
+            </div>
+            <div class="cnm-gchart-card">
+                <div class="cnm-gchart-head">
+                    <span class="cnm-gchart-eyebrow">ARENA EXECUTION ENERGY</span>
+                    <span class="cnm-gchart-badge"><?php echo esc_html($rfSetsCompleted . ' / ' . $rfTotalSets . ' Sets'); ?></span>
+                </div>
+                <div class="cnm-gchart-mount"
+                     data-cnm-chart="segmented-xp-bar"
+                     data-cnm-chart-data="<?php echo esc_attr($rfEnergyJson); ?>">
+                </div>
+                <p class="cnm-gchart-sub" style="margin: 8px 0 0; font-size: 12px; opacity: 0.82;">
+                    <?php echo esc_html($rfReassessDue > 0 ? ('Clear ' . $rfReassessDue . ' reassessment ' . ($rfReassessDue === 1 ? 'item' : 'items') . ' for bonus mastery XP.') : 'Solve graded sets to charge your arena execution meter.'); ?>
+                </p>
             </div>
         </section>
 

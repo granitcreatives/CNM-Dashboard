@@ -225,18 +225,29 @@ class RefocusProgressWinsController
                 }
             }
             if (!$hasRefocus) {
-                return [
-                    $targetStudentId,
-                    new WP_REST_Response([
-                        'status'     => 'error',
-                        'error_code' => 'refocus_entitlement_required',
-                        'code'       => 'refocus_entitlement_required',
-                        'error'      => 'Active REFOCUS entitlement is required to access Progress & Wins.',
-                        'message'    => 'Active REFOCUS entitlement is required to access Progress & Wins.',
-                    ], 403),
-                    $isParentViewer,
-                    false,
-                ];
+                $subtoolAccess = function_exists('cnm_evaluate_subtool_access')
+                    ? cnm_evaluate_subtool_access($targetStudentId, 'refocus', 'progress_wins', $isWrite)
+                    : ['allowed' => false];
+                if (!empty($subtoolAccess['allowed'])) {
+                    $hasRefocus = true;
+                } else {
+                    $errCode = $subtoolAccess['error_code'] ?? 'refocus_entitlement_required';
+                    $errMsg = !empty($subtoolAccess['is_read_only'])
+                        ? 'Your 7-day free trial has ended. Upgrading to REFOCUS Pro unlocks editing.'
+                        : 'Active REFOCUS entitlement is required to access Progress & Wins.';
+                    return [
+                        $targetStudentId,
+                        new WP_REST_Response([
+                            'status'     => 'error',
+                            'error_code' => $errCode,
+                            'code'       => $errCode,
+                            'error'      => $errMsg,
+                            'message'    => $errMsg,
+                        ], 403),
+                        $isParentViewer,
+                        false,
+                    ];
+                }
             }
         }
 
@@ -315,25 +326,33 @@ class RefocusProgressWinsController
             if (($vm['status'] ?? 'ok') === 'unavailable') {
                 status_header(503);
             }
+            $eval = function_exists('cnm_evaluate_subtool_access') ? cnm_evaluate_subtool_access($studentId, 'refocus', 'progress_wins', false) : [];
+            $isTrialExpiredReadonly = (($eval['tier'] ?? '') === 'trial_expired_readonly');
+
             $pw_envelope = [
-                'status'         => (string) ($vm['status'] ?? 'ok'),
-                'can_edit'       => !$isParentViewer,
-                'is_parent_view' => $isParentViewer,
-                'student'        => $vm['student'],
-                'navigation'     => $vm['navigation'],
-                'workspace'      => $vm,
+                'status'                    => (string) ($vm['status'] ?? 'ok'),
+                'can_edit'                  => !$isParentViewer && !$isTrialExpiredReadonly,
+                'is_trial_expired_readonly' => $isTrialExpiredReadonly,
+                'is_parent_view'            => $isParentViewer,
+                'student'                   => $vm['student'],
+                'navigation'                => $vm['navigation'],
+                'workspace'                 => $vm,
             ];
         } catch (InvalidArgumentException $e) {
             // Fallback to default This week if query params had invalid dates on page load
             $vm = $this->progressWinsService->getWorkspaceViewModel($studentId, [], $isParentViewer);
             $vm['initial_validation_error'] = $e->getMessage();
+            $eval = function_exists('cnm_evaluate_subtool_access') ? cnm_evaluate_subtool_access($studentId, 'refocus', 'progress_wins', false) : [];
+            $isTrialExpiredReadonly = (($eval['tier'] ?? '') === 'trial_expired_readonly');
+
             $pw_envelope = [
-                'status'         => 'ok',
-                'can_edit'       => !$isParentViewer,
-                'is_parent_view' => $isParentViewer,
-                'student'        => $vm['student'],
-                'navigation'     => $vm['navigation'],
-                'workspace'      => $vm,
+                'status'                    => 'ok',
+                'can_edit'                  => !$isParentViewer && !$isTrialExpiredReadonly,
+                'is_trial_expired_readonly' => $isTrialExpiredReadonly,
+                'is_parent_view'            => $isParentViewer,
+                'student'                   => $vm['student'],
+                'navigation'                => $vm['navigation'],
+                'workspace'                 => $vm,
             ];
         } catch (Throwable $e) {
             status_header(503);
@@ -365,6 +384,8 @@ class RefocusProgressWinsController
      */
     protected function renderTemplate(array $pw_envelope, string $rest_base_url, string $rest_nonce): void
     {
+        $is_trial_expired_readonly = !empty($pw_envelope['is_trial_expired_readonly']);
+        $can_edit = !empty($pw_envelope['can_edit']);
         $templateFile = dirname(__DIR__, 2) . '/templates/dashboard/refocus/progress-wins-page.php';
         if (is_file($templateFile)) {
             include $templateFile;

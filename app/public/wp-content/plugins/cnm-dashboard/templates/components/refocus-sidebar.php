@@ -88,6 +88,22 @@ if (!function_exists('cnm_render_rh_nav_svg')) {
         };
     }
 }
+if (!defined('CNM_UI_PRIMITIVES_RENDERED')) {
+    define('CNM_UI_PRIMITIVES_RENDERED', true);
+    $cnmRfHeadPluginFile = defined('CNM_DASHBOARD_DIR')
+        ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
+        : (dirname(__DIR__, 2) . '/cnm-dashboard.php');
+    $cnmRfTokensDisk = dirname(__DIR__, 2) . '/assets/css/cnm-design-tokens.css';
+    $cnmRfUiPrimDisk = dirname(__DIR__, 2) . '/assets/js/cnm-ui-primitives.js';
+    $cnmRfTokensVer  = is_file($cnmRfTokensDisk) ? (string) filemtime($cnmRfTokensDisk) : '1.0.0';
+    $cnmRfUiPrimVer  = is_file($cnmRfUiPrimDisk) ? (string) filemtime($cnmRfUiPrimDisk) : '1.0.0';
+    $cnmRfTokensUrl  = plugins_url('assets/css/cnm-design-tokens.css', $cnmRfHeadPluginFile);
+    $cnmRfUiPrimUrl  = plugins_url('assets/js/cnm-ui-primitives.js', $cnmRfHeadPluginFile);
+    ?>
+    <link rel="stylesheet" href="<?php echo esc_url($cnmRfTokensUrl); ?>?ver=<?php echo esc_attr($cnmRfTokensVer); ?>">
+    <script src="<?php echo esc_url($cnmRfUiPrimUrl); ?>?ver=<?php echo esc_attr($cnmRfUiPrimVer); ?>"></script>
+    <?php
+}
 ?>
 <!-- Program Navigation Rail (Canonical REFOCUS Sidebar) -->
 <aside class="cnm-rh-rail" id="cnmRhNavDrawer" aria-label="REFOCUS program navigation">
@@ -148,6 +164,9 @@ if (!function_exists('cnm_render_rh_nav_svg')) {
             </a>
         </div>
         <?php
+        if (function_exists('cnm_render_mode_switcher_html')) {
+            echo cnm_render_mode_switcher_html((int) ($targetStudentId ?? 0), 'sidebar');
+        }
         $refocusUiLang = function_exists('cnm_get_student_ui_lang') ? cnm_get_student_ui_lang((int) ($targetStudentId ?? 0)) : 'en';
         if (function_exists('cnm_render_lang_toggle_html')) {
             echo cnm_render_lang_toggle_html($refocusUiLang, 'sidebar');
@@ -175,6 +194,15 @@ if (!function_exists('cnm_render_rh_nav_svg')) {
         <?php endif; ?>
     </div>
 
+    <?php
+    $rhHasRefocusPro = true;
+    $rhStudentEvalId = (int) ($targetStudentId ?? 0);
+    if ($rhStudentEvalId > 0 && function_exists('cnm_evaluate_subtool_access')) {
+        $rhBpEval = cnm_evaluate_subtool_access($rhStudentEvalId, 'refocus', 'blueprint', false);
+        $rhHasRefocusPro = !empty($rhBpEval['allowed']);
+    }
+    $rhProOnlyNavKeys = ['blueprint', 'weekly_planner', 'mock_autopsy', 'weekly_review', 'strategy_sessions'];
+    ?>
     <?php if (!empty($navGroups)): ?>
         <nav class="cnm-rh-nav-groups" aria-label="REFOCUS tools">
             <?php foreach ($navGroups as $group): ?>
@@ -184,6 +212,22 @@ if (!function_exists('cnm_render_rh_nav_svg')) {
                         <?php
                         $itemKey = (string) ($item['key'] ?? '');
                         $isActive = ($curActiveKey === $itemKey);
+                        $showRhProTag = (!$rhHasRefocusPro && in_array($itemKey, $rhProOnlyNavKeys, true));
+                        $rhLexMap = [
+                            'rank_snapshot'     => 'refocus.nav.rank_snapshot',
+                            'blueprint'         => 'refocus.nav.blueprint',
+                            'weekly_planner'    => 'refocus.nav.weekly_planner',
+                            'daily_missions'    => 'refocus.nav.daily_missions',
+                            'focus_blocks'      => 'refocus.nav.focus_blocks',
+                            'mock_autopsy'      => 'refocus.nav.mock_autopsy',
+                            'weekly_review'     => 'refocus.nav.weekly_review',
+                            'strategy_sessions' => 'refocus.nav.strategy',
+                            'progress_wins'     => 'refocus.nav.progress_wins',
+                        ];
+                        $rhLexKey = $rhLexMap[$itemKey] ?? '';
+                        $rhItemLabel = ($rhLexKey !== '' && function_exists('cnm_lex'))
+                            ? cnm_lex($rhLexKey, $rhStudentEvalId, (string) $item['label'])
+                            : (string) $item['label'];
                         ?>
                         <?php if (!empty($item['accessible'])): ?>
                             <a class="cnm-rh-nav-link<?php echo $isActive ? ' is-active' : ''; ?>"
@@ -191,7 +235,10 @@ if (!function_exists('cnm_render_rh_nav_svg')) {
                                data-rh-nav-key="<?php echo esc_attr($itemKey); ?>"
                                <?php echo $isActive ? 'aria-current="page"' : ''; ?>>
                                 <?php echo cnm_render_rh_nav_svg($itemKey); ?>
-                                <span><?php echo esc_html((string) $item['label']); ?></span>
+                                <span<?php echo $rhLexKey !== '' ? (' data-cnm-lex="' . esc_attr($rhLexKey) . '"') : ''; ?>><?php echo esc_html($rhItemLabel); ?></span>
+                                <?php if ($showRhProTag): ?>
+                                    <span class="cnm-rh-pro-tag">PRO</span>
+                                <?php endif; ?>
                             </a>
                         <?php else: ?>
                             <div class="cnm-rh-nav-disabled"
@@ -448,7 +495,7 @@ if (!function_exists('cnm_render_rh_nav_svg')) {
 </script>
 
 <!-- Mobile Bottom Navigation Bar (Gen-Z Thumb Zone) -->
-<nav class="cnm-mobile-bottom-nav" aria-label="Mobile Navigation">
+<nav class="cnm-mobile-bottom-nav" aria-label="Mobile Navigation" style="overflow-x: clip;">
     <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>" class="cnm-mob-nav-item" aria-label="Today">
         <span class="cnm-mob-nav-icon">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
@@ -479,6 +526,12 @@ if (!function_exists('cnm_render_rh_nav_svg')) {
         </span>
         <span class="cnm-mob-nav-label">Mindset</span>
     </a>
+    <a href="<?php echo esc_url(site_url('/dashboard/rise')); ?>" class="cnm-mob-nav-item" aria-label="RISE Exam Rehearsal">
+        <span class="cnm-mob-nav-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        </span>
+        <span class="cnm-mob-nav-label">Mocks</span>
+    </a>
 </nav>
 
 <!-- Universal Command Palette Component -->
@@ -498,6 +551,7 @@ if (!defined('CNM_I18N_ASSETS_RENDERED')) {
     $cnmRfLangCfg = function_exists('cnm_get_lang_client_config')
         ? cnm_get_lang_client_config((int) ($targetStudentId ?? 0))
         : ['lang' => 'en', 'restUrl' => '', 'nonce' => '', 'isReadOnly' => false];
+    $cnmRfLangCfg['isLoggedIn'] = function_exists('is_user_logged_in') ? is_user_logged_in() : false;
     $cnmRfDictDisk = dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js';
     $cnmRfI18nDisk = dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js';
     $cnmRfDictVer  = is_file($cnmRfDictDisk) ? (string) filemtime($cnmRfDictDisk) : '1.0.0';
@@ -510,14 +564,39 @@ if (!defined('CNM_I18N_ASSETS_RENDERED')) {
     $cnmRfPrefsJsDisk = dirname(__DIR__, 2) . '/assets/js/cnm-student-prefs.js';
     $cnmRfPrefsJsVer  = is_file($cnmRfPrefsJsDisk) ? (string) filemtime($cnmRfPrefsJsDisk) : '1.0.0';
     $cnmRfPrefsJsUrl  = plugins_url('assets/js/cnm-student-prefs.js', $cnmRfPluginFile);
+    $cnmRfUpgCssDisk  = dirname(__DIR__, 2) . '/assets/css/student-upgrade.css';
+    $cnmRfUpgCssVer   = is_file($cnmRfUpgCssDisk) ? (string) filemtime($cnmRfUpgCssDisk) : '1.0.0';
+    $cnmRfUpgCssUrl   = plugins_url('assets/css/student-upgrade.css', $cnmRfPluginFile);
+    $cnmRfTrialJsDisk = dirname(__DIR__, 2) . '/assets/js/cnm-student-trial.js';
+    $cnmRfTrialJsVer  = is_file($cnmRfTrialJsDisk) ? (string) filemtime($cnmRfTrialJsDisk) : '1.0.0';
+    $cnmRfTrialJsUrl  = plugins_url('assets/js/cnm-student-trial.js', $cnmRfPluginFile);
+    ?>
+    <link rel="stylesheet" href="<?php echo esc_url($cnmRfUpgCssUrl); ?>?ver=<?php echo esc_attr($cnmRfUpgCssVer); ?>">
+    <?php
+    if (function_exists('cnm_render_dual_mode_head_assets')) {
+        echo cnm_render_dual_mode_head_assets((int) ($targetStudentId ?? 0), '1.0.0');
+    }
     ?>
     <script>
+        (function(){
+            var m = <?php echo wp_json_encode(function_exists('cnm_get_student_dashboard_mode') ? cnm_get_student_dashboard_mode((int) ($targetStudentId ?? 0)) : 'simple'); ?>;
+            if (document.documentElement && !document.documentElement.getAttribute('data-cnm-mode')) {
+                document.documentElement.setAttribute('data-cnm-mode', m);
+            }
+        })();
         window.CNM_LANG_CONFIG = window.CNM_LANG_CONFIG || <?php echo wp_json_encode($cnmRfLangCfg); ?>;
+        window.CNM_I18N_CONFIG = window.CNM_I18N_CONFIG || window.CNM_LANG_CONFIG;
         window.CNM_STUDENT_PREFS = window.CNM_STUDENT_PREFS || <?php echo wp_json_encode($cnmRfPrefsPayload); ?>;
     </script>
     <script src="<?php echo esc_url($cnmRfDictUrl); ?>?ver=<?php echo esc_attr($cnmRfDictVer); ?>" defer></script>
     <script src="<?php echo esc_url($cnmRfI18nUrl); ?>?ver=<?php echo esc_attr($cnmRfI18nVer); ?>" defer></script>
+    <?php
+    if (function_exists('cnm_render_dual_mode_footer_assets')) {
+        echo cnm_render_dual_mode_footer_assets((int) ($targetStudentId ?? 0), '1.0.0');
+    }
+    ?>
     <script src="<?php echo esc_url($cnmRfPrefsJsUrl); ?>?ver=<?php echo esc_attr($cnmRfPrefsJsVer); ?>" defer></script>
+    <script src="<?php echo esc_url($cnmRfTrialJsUrl); ?>?ver=<?php echo esc_attr($cnmRfTrialJsVer); ?>" defer></script>
     <?php
 }
 ?>

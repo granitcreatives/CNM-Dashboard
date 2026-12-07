@@ -22,6 +22,7 @@ require_once plugin_dir_path( __FILE__ ) . 'app/helpers.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/i18n-hinglish.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/student-settings-helper.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/student-account-helper.php';
+require_once plugin_dir_path( __FILE__ ) . 'includes/student-trial-helper.php';
 
 // 2. Initialize Autoloading
 \CNM\Dashboard\App\Autoloader::register();
@@ -74,6 +75,71 @@ add_action( 'plugins_loaded', function() {
     }
 }, 5 );
 
+// 4a. Enforce cnm_account_disabled globally across wp-login.php, XML-RPC, and custom sign-on
+add_filter( 'authenticate', function( $user, $username, $password ) {
+    if ( $user instanceof \WP_User && ! empty( $user->ID ) ) {
+        if ( get_user_meta( (int) $user->ID, 'cnm_account_disabled', true ) ) {
+            return new \WP_Error(
+                'cnm_account_disabled',
+                __( 'Your account has been disabled. Please contact the administrator.', 'cnm-dashboard' )
+            );
+        }
+    }
+    return $user;
+}, 99, 3 );
+
+// 4a-2. Redirect root `/` away from stock WP theme ("Hello world!") to role-appropriate CNM route
+add_action( 'template_redirect', function() {
+    if ( is_admin() || wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || ( defined( 'WP_CLI' ) && WP_CLI ) ) {
+        return;
+    }
+    // Never intercept post/page/preview/rest_route/feed/search query requests
+    if ( ! empty( $_GET['p'] ) || ! empty( $_GET['page_id'] ) || ! empty( $_GET['preview'] ) || ! empty( $_GET['rest_route'] ) || ! empty( $_GET['feed'] ) || ! empty( $_GET['s'] ) ) {
+        return;
+    }
+
+    $reqUri = (string) ( $_SERVER['REQUEST_URI'] ?? '' );
+    $reqPath = (string) ( parse_url( $reqUri, PHP_URL_PATH ) ?: '' );
+    $homePath = (string) ( parse_url( home_url( '/' ), PHP_URL_PATH ) ?: '/' );
+    $normReq = '/' . trim( $reqPath, '/' );
+    $normHome = '/' . trim( $homePath, '/' );
+
+    if ( $normReq !== $normHome ) {
+        return;
+    }
+    if ( ! ( is_front_page() || is_home() ) ) {
+        return;
+    }
+
+    if ( is_user_logged_in() ) {
+        $user = wp_get_current_user();
+        if ( $user && ! empty( $user->ID ) && get_user_meta( (int) $user->ID, 'cnm_account_disabled', true ) ) {
+            if ( class_exists( '\WP_Session_Tokens' ) ) {
+                \WP_Session_Tokens::get_instance( (int) $user->ID )->destroy_all();
+            }
+            wp_logout();
+            wp_redirect( home_url( '/login?error=account_disabled' ), 302 );
+            exit;
+        }
+
+        $roles = ( $user && isset( $user->roles ) ) ? (array) $user->roles : [];
+        if ( user_can( $user, 'manage_options' ) || in_array( 'administrator', $roles, true ) ) {
+            $target = home_url( '/admin' );
+        } elseif ( in_array( 'parent', $roles, true ) ) {
+            $target = home_url( '/parent' );
+        } elseif ( ! empty( array_intersect( $roles, [ 'mentor', 'tutor', 'cnm_tutor', 'instructor' ] ) ) ) {
+            $target = home_url( '/admin/mentoring' );
+        } else {
+            $target = home_url( '/dashboard' );
+        }
+    } else {
+        $target = home_url( '/plans' );
+    }
+
+    wp_redirect( $target, 302 );
+    exit;
+}, 1 );
+
 // 4b. Track first and latest login for student operational journey
 add_action( 'wp_login', function( $user_login, $user ) {
     if ( $user && isset( $user->ID ) ) {
@@ -125,6 +191,9 @@ add_action( 'deleted_user', function( $userId ) {
         'cnm_weekly_reviews',
         'cnm_strategy_applications',
         'cnm_progress_wins_state',
+        'cnm_leaderboard_entries',
+        'cnm_student_badges',
+        'cnm_quests',
     ];
     foreach ( $tables as $table ) {
         $col = ( $table === 'cnm_notifications' ) ? 'recipient_id' : 'student_id';
@@ -164,16 +233,15 @@ global $cnm_last_smtp_host, $cnm_last_smtp_port;
 $cnm_last_smtp_host = '';
 $cnm_last_smtp_port = '';
 
-// Force PHPMailer to connect via SMTP directly in local/development environment to bypass OS-level mail issues
+// Force PHPMailer to connect via SMTP directly ONLY in explicit local environment (Mailpit)
 add_action( 'phpmailer_init', function( $phpmailer ) {
     global $cnm_last_smtp_host, $cnm_last_smtp_port;
 
     // Only apply if the mailer is set to default 'mail' (do not overwrite production SMTP plugins)
     if ( $phpmailer->Mailer === 'mail' ) {
-        $is_local = ( isset($_SERVER['REMOTE_ADDR']) && in_array($_SERVER['REMOTE_ADDR'], ['127.0.0.1', '::1'], true) ) ||
-                    ( strpos( home_url(), '.local' ) !== false ) || 
-                    ( strpos( home_url(), 'localhost' ) !== false ) ||
-                    ( defined( 'WP_DEBUG' ) && WP_DEBUG );
+        $homeHost = strtolower( (string) ( parse_url( home_url(), PHP_URL_HOST ) ?: '' ) );
+        $is_local = ( function_exists( 'wp_get_environment_type' ) && wp_get_environment_type() === 'local' ) ||
+                    ( $homeHost === 'cnm-student-dashboard.local' );
 
         if ( $is_local ) {
             $smtp_host = ini_get( 'SMTP' ) ?: 'localhost';
@@ -215,14 +283,6 @@ add_filter( 'retrieve_password_message', function( $message, $key, $user_login, 
         $message = preg_replace( '#https?://[^\s]+/wp-login\.php\?action=rp[^\s]+#i', $branded_url, $message );
     }
 
-    $is_dev = ( defined( 'WP_DEBUG' ) && WP_DEBUG ) || 
-              ( function_exists( 'wp_get_environment_type' ) && wp_get_environment_type() === 'development' ) || 
-              ( strpos( home_url(), '.local' ) !== false ) || 
-              ( strpos( home_url(), 'localhost' ) !== false );
-
-    if ( $is_dev ) {
-        error_log( "CNM DEVELOPMENT FALLBACK - PASS RESET LINK: " . $branded_url );
-    }
     return $message;
 }, 10, 4 );
 

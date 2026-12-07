@@ -43,6 +43,132 @@
         'Search': 'खोजें',
         'Search topics or tools...': 'टॉपिक या टूल खोजें...',
         'Search chapters, practice sets, or study tools…': 'चैप्टर, प्रैक्टिस सेट या स्टडी टूल खोजें…',
+
+        // =====================================================================
+        // DUAL DASHBOARD: SIMPLE STUDY DESK & GAMIFIED RANK ARENA LEXICON
+        // =====================================================================
+        'Simple': 'सिंपल',
+        'Gamified': 'गेमिफ़ाइड',
+        'Simple Desk': 'सिंपल डेस्क',
+        'Gamified Arena': 'गेमिफ़ाइड एरीना',
+        'Simple Study Desk': 'सिंपल स्टडी डेस्क',
+        'Gamified Rank Arena': 'गेमिफ़ाइड रैंक एरीना',
+        'STUDY DESK': 'स्टडी डेस्क',
+        'RANK ARENA · COMMAND OS': 'रैंक एरीना · कमांड ओएस',
+        'Command Center': 'कमांड सेंटर',
+        'Rank Arena & Leagues': 'रैंक एरीना और लीग',
+        'Rank Arena & Weekly Leagues': 'रैंक एरीना और साप्ताहिक लीग',
+        'Learn': 'पढ़ाई करें',
+        'Concept Forge': 'कॉन्सेप्ट फ़ोर्ज',
+        'Practice': 'प्रैक्टिस',
+        'Training Arena': 'ट्रेनिंग एरीना',
+        'Study Plan & Timer': 'स्टडी प्लान और टाइमर',
+        'Strategy HQ': 'स्ट्रैटेजी मुख्यालय',
+        'Mistake Log & Habits': 'गलतियों की डायरी और आदतें',
+        'Operator Lab': 'ऑपरेटर लैब',
+        'Mock Tests': 'मॉक टेस्ट',
+        'Boss Arena': 'बॉस एरीना',
+        'Live Classes': 'लाइव क्लासेस',
+        'Live Squad Raids': 'लाइव स्क्वाड रेड्स',
+        'Ask a Doubt': 'सवाल पूछें',
+        'Mentor Comms': 'मेंटर कॉम्स',
+        'Study Timer': 'स्टडी टाइमर',
+        'Focus Reactor': 'फ़ोकस रिएक्टर',
+        'Mistake Log': 'गलतियों की डायरी',
+        'Bug Tracker': 'बग ट्रैकर',
+        'Mistake & Study Notebook': 'गलतियों और पढ़ाई की नोटबुक',
+        'Bug Tracker & Victory Log': 'बग ट्रैकर और जीत का लॉग',
+        'Negative Thought Reset': 'तनाव वाले विचार बदलें',
+        'Glitch Neutralizer': 'ग्लिच न्यूट्रलाइज़र',
+        "Today's Good Moments": 'आज के अच्छे पल',
+        'Win Vault': 'विन वॉल्ट',
+        'Save Mistake': 'गलती सेव करें',
+        'Log Bug (+20 XP)': 'बग लॉग करें (+20 एक्सपी)',
+        'Mark as Revised': 'दोबारा पढ़ लिया',
+        'Squash Bug (+90 XP)': 'बग फ़िक्स करें (+90 एक्सपी)',
+        'Bug Squashed': 'बग फ़िक्स हो गया',
+        'Study Habits & Calm': 'पढ़ाई की आदतें और शांति',
+        'Operator HQ': 'ऑपरेटर मुख्यालय',
+        'Light-Day Plan': 'हल्के दिन का प्लान',
+        'Streak Shield Protocol (MVD)': 'स्ट्रीक शील्ड प्रोटोकॉल',
+        'Study Thoughts Check': 'पढ़ाई के विचार जाँचें',
+        'Mindset Re-Coding': 'माइंडसेट री-कोडिंग',
+        'My Student Promise': 'मेरा स्टडी वादा',
+        'Operator Identity Card': 'ऑपरेटर पहचान कार्ड',
+        '2-Minute Calm Break': '2 मिनट का शांत ब्रेक',
+        'Bio-Reset Engine': 'बायो-रीसेट इंजन',
+        'Score & Rank Check': 'स्कोर और रैंक जाँच',
+        'Rank Radar & AIR': 'रैंक रडार और एआईआर',
+        'Syllabus Plan': 'सिलेबस प्लान',
+        'Campaign Blueprint': 'कैंपेन ब्लूप्रिंट',
+        'Weekly Timetable': 'साप्ताहिक स्टडी प्लान',
+        'Weekly Sprint Board': 'साप्ताहिक स्प्रिंट बोर्ड',
+        "Today's Checklist": 'आज की चेकलिस्ट',
+        'Daily Quests': 'डेली क्वेस्ट्स',
+        'Test Mistake Review': 'टेस्ट गलती रिव्यू',
+        'Post-Battle Autopsy': 'पोस्ट-बैटल ऑटॉप्सी',
+        'Sunday Check-In': 'रविवार चेक-इन',
+        'Weekly Boss Debrief': 'साप्ताहिक बॉस डीब्रीफ़',
+        'Mentor Calls': 'मेंटर कॉल',
+        'War-Room Briefings': 'वॉर-रूम ब्रीफ़िंग',
+        'My Progress & Wins': 'मेरी प्रगति और जीत',
+        'Trophy Vault & XP': 'ट्रॉफ़ी वॉल्ट और एक्सपी',
+        'Learn Chapters Clearly': 'चैप्टर साफ़ समझें',
+        'Practice Questions': 'सवाल हल करें',
+        'Topic Practice List': 'टॉपिक प्रैक्टिस सूची',
+        'Mastery Grid': 'मास्टरी ग्रिड',
+        'Practice Sets': 'प्रैक्टिस सेट',
+        'Speed Drills': 'स्पीड ड्रिल्स',
+        'Re-Try Wrong Questions': 'गलत सवाल फिर हल करें',
+        'Redemption Duels': 'रिडेम्पशन ड्यूल्स',
+        'Formula Sheets': 'फ़ॉर्मूला शीट्स',
+        'Loadout Schematics': 'लोडआउट शीट्स',
+        'Question Doubts': 'सवाल के डाउट',
+        'Tactical Helpdesk': 'टैक्टिकल हेल्पडेस्क',
+        'Score & Accuracy Report': 'स्कोर और सटीकता रिपोर्ट',
+        'Combat Telemetry': 'कॉम्बैट टेलीमेट्री',
+        'Test Error Analysis': 'टेस्ट गलती विश्लेषण',
+        'Damage Forensics': 'डैमेज फ़ॉरेंसिक्स',
+        'Exam-Day Checklist': 'एग्ज़ाम डे चेकलिस्ट',
+        'Final Raid Playbook': 'फ़ाइनल रेड प्लेबुक',
+        'Weekly League (XP)': 'साप्ताहिक लीग (एक्सपी)',
+        'Focus Champions (Mins)': 'फ़ोकस चैंपियंस (मिनट)',
+        'Bug Hunters (Fixed)': 'बग हंटर्स (फ़िक्स)',
+        'Streak Guardians (Days)': 'स्ट्रीक गार्जियंस (दिन)',
+        'Active Quests & Bounties': 'सक्रिय क्वेस्ट्स और इनाम',
+        'Trophy Vault & Badges': 'ट्रॉफ़ी वॉल्ट और बैज',
+        'Operator Identity & Privacy': 'ऑपरेटर पहचान और प्राइवेसी',
+        'Show Callsign': 'कॉलसाइन दिखाएँ',
+        'Anonymous Scholar': 'गुमनाम छात्र',
+        'Solo Mode (Hide Me)': 'सोलो मोड (मुझे छिपाएँ)',
+        'Save Identity': 'पहचान सेव करें',
+        'Auto-Match Room': 'रूम के अनुसार संगीत',
+        'Velvet Lo-Fi Pulse': 'वेलवेट लो-फ़ाई पल्स',
+        'Deep Focus Synth': 'डीप फ़ोकस सिंथ',
+        'Speed Drill Tempo': 'स्पीड ड्रिल टेम्पो',
+        'Analytical Ambient': 'शांत एम्बिएंट धुन',
+        '40Hz Gamma Focus': '40 हर्ट्ज़ गामा फ़ोकस',
+        '10Hz Alpha Flow': '10 हर्ट्ज़ अल्फ़ा फ़्लो',
+        'Light Rain': 'हल्की बारिश',
+        'Forest Stream': 'जंगल की धारा',
+        'Warm Brown Noise': 'ब्राउन नॉइज़',
+        'Dashboard Style (Simple vs. Gamified)': 'डैशबोर्ड स्टाइल (सिंपल या गेमिफ़ाइड)',
+        'Your calm, straightforward study plan for today.': 'आज के लिए आपका शांत और आसान स्टडी प्लान।',
+        'Start Studying →': 'पढ़ाई शुरू करें →',
+        'Open Arena & Rival Board →': 'एरीना और लीडरबोर्ड खोलें →',
+        'Weekly Cohort League': 'साप्ताहिक कोहोर्ट लीग',
+        'XP Rank Momentum & Marks': 'एक्सपी रैंक मोमेंटम और मार्क्स',
+        'Physics Power': 'फ़िज़िक्स पावर',
+        'Chemistry Power': 'केमिस्ट्री पावर',
+        'Mathematics Power': 'मैथ्स पावर',
+        'Biology Power': 'बायोलॉजी पावर',
+        'Every verified lesson, focus block, practice drill, and squashed mistake earns XP that climbs your weekly pod AND powers your 14-day Projected Rank Momentum.': 'हर पूरा पाठ, फ़ोकस ब्लॉक, प्रैक्टिस ड्रिल और फ़िक्स की गई गलती आपको एक्सपी देती है, जिससे आपकी साप्ताहिक रैंक और 14-दिन का संभावित रैंक मोमेंटम बढ़ता है।',
+        'Only your Callsign or Anonymous handle is ever shown on cohort leaderboards.': 'लीडरबोर्ड पर सिर्फ़ आपका कॉलसाइन या गुमनाम नाम दिखता है — निजी जानकारी हमेशा सुरक्षित रहती है।',
+        'Top 5 advance to the next league Monday 00:00 IST. Fresh weekly pods keep competition fair for everyone.': 'शीर्ष 5 छात्र सोमवार रात 12 बजे अगली लीग में पहुँचते हैं। हर हफ़्ते नया पॉड सबको बराबर मौका देता है।',
+        'How Your XP Drives Projected Rank': 'आपका एक्सपी संभावित रैंक को कैसे बढ़ाता है',
+        '14-Day Balanced Momentum (15% trajectory pillar) caps each pillar at 35% so well-rounded study beats spam. Raw mock scores remain untouched and honest.': '14-दिन का संतुलित मोमेंटम हर हिस्से को अधिकतम 35% तक रखता है ताकि संतुलित पढ़ाई आगे बढ़े। आपके असली मॉक स्कोर हमेशा ईमानदार और सुरक्षित रहते हैं।',
+        'Complete real study milestones and claim bonus XP chests.': 'असली पढ़ाई के लक्ष्य पूरे करें और बोनस एक्सपी जीतें।',
+        'Earned through authentic study consistency, bug hunting, and mock stamina.': 'रोज़ की नियमित पढ़ाई, गलतियाँ सुधारने और मॉक टेस्ट पूरा करने से मिलते हैं।',
         'Search chapters, practice sets, or study tools...': 'चैप्टर, प्रैक्टिस सेट या स्टडी टूल खोजें...',
         'Workspace / Today': 'वर्कस्पेस / आज',
         'Workspace / Learn': 'वर्कस्पेस / कॉन्सेप्ट सीखें',
@@ -932,7 +1058,278 @@
         'Complete Setup': 'सेटअप पूरा करें',
         'Save & Return': 'सेव करें और वापस जाएँ',
         'Next Step': 'अगला चरण',
-        'Back': 'पीछे'
+        'Back': 'पीछे',
+
+        // =====================================================================
+        // 12. 7-DAY FREE TRIAL, READ-ONLY SOFT-LOCK, UPGRADE HUB & CHECKOUT (100% DEVANAGARI)
+        // =====================================================================
+        'PLANS & 7-DAY FREE TRIAL': 'प्लान और 7-दिन का मुफ़्त ट्रायल',
+        '7-Day Free Trial': '7-दिन का मुफ़्त ट्रायल',
+        '7-Day Free Trial Available': '7-दिन का मुफ़्त ट्रायल उपलब्ध',
+        'Start Free Trial': 'मुफ़्त ट्रायल शुरू करें',
+        'Start 7-Day Free Trial': '7-दिन का मुफ़्त ट्रायल शुरू करें',
+        'Start Your 7-Day Free Trial': 'अपना 7-दिन का मुफ़्त ट्रायल शुरू करें',
+        'Start 7-Day Free Trial & Launch →': '7-दिन का मुफ़्त ट्रायल शुरू करें और आगे बढ़ें →',
+        'Activating 7-Day Free Trial…': '7-दिन का मुफ़्त ट्रायल चालू हो रहा है…',
+        '7-day free trial activated. Opening your workspace…': '7-दिन का मुफ़्त ट्रायल शुरू हो गया। आपका वर्कस्पेस खुल रहा है…',
+        'Try All 5 Study Programs Free for 7 Days': 'सभी 5 स्टडी प्रोग्राम 7 दिन के लिए मुफ़्त आज़माएँ',
+        'Experience starter lessons, practice sets, focus blocks, and mindset tools with no payment required today.': 'शुरुआती पाठ, प्रैक्टिस सेट, फ़ोकस ब्लॉक और माइंडसेट टूल आज़माएँ — आज कोई भुगतान आवश्यक नहीं।',
+        'Explore starter tools across all 5 programs for 7 days — no payment required today.': '7 दिन तक सभी 5 प्रोग्राम के शुरुआती टूल आज़माएँ — आज कोई भुगतान नहीं।',
+        'Try starter tools across all 5 programs free for 7 days — no payment required today.': 'सभी 5 प्रोग्राम के शुरुआती टूल 7 दिन के लिए मुफ़्त आज़माएँ — आज कोई भुगतान नहीं।',
+        'You Have Full All-5R Pro Access': 'आपके पास सभी 5आर प्रो प्रोग्राम की पूरी पहुँच है',
+        'Your 7-Day Trial Has Ended': 'आपका 7-दिन का ट्रायल समाप्त हो गया है',
+        'Your 7-Day Free Trial Has Ended': 'आपका 7-दिन का मुफ़्त ट्रायल समाप्त हो गया है',
+        'Your 7-day trial has ended — 100% of your logged progress is safely preserved. Upgrade to Pro to continue editing and unlock all 5 programs.': 'आपका 7-दिन का ट्रायल समाप्त हो गया है — आपकी 100% प्रगति सुरक्षित है। आगे एडिट करने और सभी 5 प्रोग्राम खोलने के लिए प्रो में अपग्रेड करें।',
+        'Your 7-day trial has ended — your saved progress below is safe in read-only view. Upgrade to Pro to continue editing.': 'आपका 7-दिन का ट्रायल समाप्त हो गया है — नीचे आपकी सेव प्रगति सुरक्षित है। आगे एडिट करने के लिए प्रो में अपग्रेड करें।',
+        'Your 7-day trial has ended — your saved progress is safe. Upgrade to Pro to keep editing.': 'आपका 7-दिन का ट्रायल समाप्त हो गया है — आपकी प्रगति सुरक्षित है। आगे एडिट करने के लिए प्रो में अपग्रेड करें।',
+        'Your 7-day trial has ended. Upgrade to Pro to continue saving changes.': 'आपका 7-दिन का ट्रायल समाप्त हो गया है। बदलाव सेव करने के लिए प्रो में अपग्रेड करें।',
+        'Upgrade to Pro': 'प्रो में अपग्रेड करें',
+        'Upgrade to Pro →': 'प्रो में अपग्रेड करें →',
+        'Upgrade to All-5R Pro Pass →': 'ऑल-5आर प्रो पास लें →',
+        'Upgrade to REINFORCE Pro →': 'रीइनफ़ोर्स प्रो लें →',
+        'Upgrade to REFOCUS Pro →': 'रीफ़ोकस प्रो लें →',
+        'All-5R Pro Pass': 'ऑल-5आर प्रो पास',
+        'CNM All-5R Pro Pass': 'सीएनएम ऑल-5आर प्रो पास',
+        'Unlock All 5 Programs →': 'सभी 5 प्रोग्राम अनलॉक करें →',
+        'Unlock All 5 Programs — ₹14,999/yr': 'सभी 5 प्रोग्राम अनलॉक करें — ₹14,999/वर्ष',
+        'Compare Plans': 'प्लान की तुलना करें',
+        'Compare All Plans': 'सभी प्लान की तुलना करें',
+        'Compare All Plans →': 'सभी प्लान की तुलना करें →',
+        'Back to Workspace': 'वर्कस्पेस पर वापस',
+        '← Back to Plans & Workspace': '← प्लान और वर्कस्पेस पर वापस',
+        'Best Value': 'सर्वश्रेष्ठ बचत',
+        'Save 40%': '40% बचत',
+        'Active Pro': 'सक्रिय प्रो',
+        'Starter Sample': 'शुरुआती सैंपल',
+        'PRO': 'प्रो',
+        'Free Essentials': 'मुफ़्त सुविधाएँ',
+        'Pro Access': 'प्रो पहुँच',
+        'Free Essentials vs. 7-Day Trial vs. Pro': 'मुफ़्त सुविधाएँ बनाम 7-दिन ट्रायल बनाम प्रो',
+        'Compare what is included at every stage — your logged study progress is never deleted.': 'हर स्तर पर क्या शामिल है, तुलना करें — आपकी दर्ज पढ़ाई की प्रगति कभी नहीं मिटती।',
+        'View My Programs': 'मेरे प्रोग्राम देखें',
+        'Plans & Pro Upgrade': 'प्लान और प्रो अपग्रेड',
+        'CNM Pro Plans & 7-Day Free Trial': 'सीएनएम प्रो प्लान और 7-दिन का मुफ़्त ट्रायल',
+        'Student Workspace / Plans & Upgrade': 'विद्यार्थी वर्कस्पेस / प्लान और अपग्रेड',
+        'Student Enrolment': 'विद्यार्थी नामांकन',
+        'Every program across RECONNECT, REINFORCE, REFOCUS, REWIRE, and RISE is unlocked on your account.': 'आपके अकाउंट पर रीकनेक्ट, रीइनफ़ोर्स, रीफ़ोकस, रीवायर और राइज़ के सभी प्रोग्राम अनलॉक हैं।',
+        'Explore starter tools across all 5 programs. Upgrade anytime to keep editing and unlock full Pro features.': 'सभी 5 प्रोग्राम के शुरुआती टूल आज़माएँ। आगे एडिट करने और सभी प्रो सुविधाएँ खोलने के लिए कभी भी अपग्रेड करें।',
+        'Complete 1-year access to RECONNECT, REINFORCE, REFOCUS, REWIRE, and RISE — all tools, unlimited doubts, mock tests, and strategy planners.': 'रीकनेक्ट, रीइनफ़ोर्स, रीफ़ोकस, रीवायर और राइज़ की पूरी 1-वर्ष की पहुँच — सभी टूल, अनलिमिटेड डाउट, मॉक टेस्ट और रणनीति प्लानर।',
+        '/ Year': '/ वर्ष',
+        'Upgrade →': 'अपग्रेड →',
+        'Open Program →': 'प्रोग्राम खोलें →',
+        'Concept Foundations & Lectures': 'कॉन्सेप्ट आधार और वीडियो लेक्चर',
+        'Practice Sets, Drills & Reassessments': 'प्रैक्टिस सेट, स्पीड ड्रिल और री-टेस्ट',
+        'Strategy, Weekly Planner & Mock Autopsy': 'रणनीति, साप्ताहिक प्लानर और मॉक टेस्ट रिव्यू',
+        'Mindset, Reflection Logs & Study Contracts': 'माइंडसेट, विचार लॉग और पढ़ाई नियम',
+        'Timed Exam Rehearsals & Debrief': 'टाइम्ड परीक्षा अभ्यास और नतीजों का विश्लेषण',
+        'Full animated syllabus lectures': 'पूरे सिलेबस के एनिमेटेड वीडियो लेक्चर',
+        'Formula library & revisit list': 'फ़ॉर्मूला लाइब्रेरी और रिवीज़न लिस्ट',
+        'Direct faculty Concept Doubts': 'शिक्षकों से सीधे कॉन्सेप्ट डाउट पूछें',
+        'Complete Topic & Practice Map': 'पूरा टॉपिक और प्रैक्टिस मैप',
+        'Speed drills & mistake reassessments': 'स्पीड ड्रिल और गलती सुधार अभ्यास',
+        'Direct faculty Execution Doubts': 'शिक्षकों से सीधे प्रैक्टिस डाउट पूछें',
+        '90-Day Blueprint & Weekly Planner': '90-दिन ब्लूप्रिंट और साप्ताहिक प्लानर',
+        'Mock Autopsy marks recovery': 'मॉक टेस्ट रिव्यू और अंक सुधार',
+        'Weekly Reviews & Strategy Sessions': 'साप्ताहिक रिव्यू और रणनीति सेशन',
+        'Full Light-Day & Inner Study Script': 'पूरा हल्का-दिन प्लान और स्टडी स्क्रिप्ट',
+        'Private Reflection Logs (Type A-D)': 'निजी विचार लॉग (टाइप अ-द)',
+        'Study Contracts & Mentor Snapshots': 'स्टडी नियम और मेंटर स्नैपशॉट',
+        'Full-length NTA-style mock rehearsals': 'पूरे 3-घंटे के मॉक टेस्ट अभ्यास',
+        'Score trend & quadrant analytics': 'स्कोर ग्राफ़ और विस्तृत विश्लेषण',
+        'Error autopsy & Exam-Day Plan': 'गलती विश्लेषण और परीक्षा-दिवस प्लान',
+        'Today & 5R Study Guide': 'आज की सूची और 5आर गाइड',
+        'Starter Lessons & Library Preview': 'शुरुआती पाठ और लाइब्रेरी झलक',
+        'Full Syllabus, Revisit List & Concept Doubts': 'पूरा सिलेबस, रिवीज़न लिस्ट और कॉन्सेप्ट डाउट्स',
+        'Study Guide Preview': 'स्टडी गाइड झलक',
+        'Starter Practice Set & Resources': 'शुरुआती प्रैक्टिस सेट और सामग्री',
+        'Full Topic Map, Speed Drills & Execution Doubts': 'पूरा टॉपिक मैप, स्पीड ड्रिल और प्रैक्टिस डाउट्स',
+        'Today Checklist': 'आज की चेकलिस्ट',
+        'Rank Snapshot, Missions, Focus Blocks & Wins': 'रैंक स्नैपशॉट, मिशन, फ़ोकस ब्लॉक और जीत',
+        '90-Day Blueprint, Weekly Planner & Mock Autopsy': '90-दिन ब्लूप्रिंट, साप्ताहिक प्लानर और मॉक रिव्यू',
+        '3-Minute Study Reset': '3-मिनट स्टडी रीसेट',
+        'Light-Day Floor & Battery Check': 'हल्का-दिन प्लान और ऊर्जा जाँच',
+        'Inner Study Script, Reflection Logs & Contracts': 'स्टडी स्क्रिप्ट, विचार लॉग और नियम',
+        'Guide Preview': 'गाइड झलक',
+        'Exam Cockpit & Plan Preview': 'एग्जाम कॉकपिट और प्लान झलक',
+        'Full Timed Rehearsals, Analytics & Error Autopsy': 'पूरे टाइम्ड मॉक टेस्ट, विश्लेषण और गलती सुधार',
+        'CNM All-5R Pro Pass — Complete Exam Workspace (1 Year)': 'सीएनएम ऑल-5आर प्रो पास — संपूर्ण एग्ज़ाम वर्कस्पेस (1 वर्ष)',
+        'Universal umbrella access across all 5 programs: RECONNECT, REINFORCE, REFOCUS, REWIRE, and RISE plus Live Sessions.': 'सभी 5 प्रोग्राम (रीकनेक्ट, रीइनफ़ोर्स, रीफ़ोकस, रीवायर और राइज़) तथा लाइव क्लासेस की पूरी पहुँच।',
+        'RECONNECT — Conceptual Mastery (1 Year)': 'रीकनेक्ट — कॉन्सेप्ट महारत (1 वर्ष)',
+        'REWIRE — Habit Mastery & Daily Routines (1 Year)': 'रीवायर — आदत और दैनिक रूटीन (1 वर्ष)',
+        'REINFORCE — Problem Solving & DPP Mastery (1 Year)': 'रीइनफ़ोर्स — सवाल अभ्यास और डीपीपी (1 वर्ष)',
+        'REFOCUS — Strategic Execution & Planning (1 Year)': 'रीफ़ोकस — रणनीति और साप्ताहिक प्लानिंग (1 वर्ष)',
+        'RISE — Diagnostic Testing & CBT Rehearsals (1 Year)': 'राइज़ — मॉक टेस्ट और परीक्षा अभ्यास (1 वर्ष)',
+        'All-5R Pro Pass ₹14,999': 'ऑल-5आर प्रो पास ₹14,999',
+        'RECONNECT ₹4,999': 'रीकनेक्ट ₹4,999',
+        'REINFORCE ₹4,999': 'रीइनफ़ोर्स ₹4,999',
+        'REFOCUS ₹4,999': 'रीफ़ोकस ₹4,999',
+        'REWIRE ₹4,999': 'रीवायर ₹4,999',
+        'RISE ₹4,999': 'राइज़ ₹4,999',
+        'Server-Authoritative Provisional Price': 'आधिकारिक वार्षिक शुल्क',
+        'Enrolling Active Student:': 'सक्रिय विद्यार्थी का नामांकन:',
+        'Your account identity and existing course history will be preserved.': 'आपका अकाउंट और पिछली पढ़ाई की पूरी प्रगति सुरक्षित रहेगी।',
+        'Total Payable:': 'कुल देय राशि:',
+        'Proceed to Secure Payment →': 'सुरक्षित भुगतान करें →',
+        'Sign In to Complete Purchase →': 'खरीद पूरी करने के लिए लॉग इन करें →',
+        'Checkout Disabled (No Gateway)': 'भुगतान गेटवे उपलब्ध नहीं',
+        '256-bit Encrypted • Server-Verified • Immediate Activation': '256-बिट सुरक्षित • सर्वर द्वारा सत्यापित • तुरंत चालू',
+
+        // 9.9/10 Persuasion Hub, Bottleneck Matcher, Deep-Dives, Public Plans & Parent Summary
+        'CNM Exam Prep': 'सीएनएम एग्ज़ाम प्रेप',
+        'Open Student Plans →': 'विद्यार्थी प्लान खोलें →',
+        'Explore 7-Day Free Trial & Pro Plans →': '7-दिन मुफ़्त ट्रायल और प्रो प्लान देखें →',
+        '7-Day Free Trial Ready After Setup · ₹0 Today': 'सेटअप के बाद 7-दिन मुफ़्त ट्रायल तैयार · आज ₹0',
+        '✓ ₹0 today · ✓ No auto-debit · ✓ 100% progress saved forever': '✓ आज ₹0 · ✓ कोई ऑटो-डेबिट नहीं · ✓ 100% प्रगति हमेशा सुरक्षित',
+        '₹0 Required Today': 'आज ₹0 आवश्यक',
+        'No Auto-Debit': 'कोई ऑटो-डेबिट नहीं',
+        '100% Progress Saved Forever': '100% प्रगति हमेशा सुरक्षित',
+        'Your Saved Momentum:': 'आपकी सेव की गई प्रगति:',
+        'FIND YOUR HIGHEST-IMPACT UPGRADE': 'अपने लिए सबसे ज़रूरी अपग्रेड चुनें',
+        'Where Do You Want Your Biggest Jump Next?': 'आगे आप अपनी तैयारी में सबसे बड़ा सुधार कहाँ चाहते हैं?',
+        'Tap the challenge you feel most in your preparation right now to see the exact toolset built to solve it.': 'अभी अपनी तैयारी में जो सबसे बड़ी अड़चन महसूस हो रही है उस पर टैप करें और सही समाधान देखें।',
+        'Want one complete rank system': 'संपूर्ण रैंक सिस्टम चाहिए',
+        'Concepts fade after lectures': 'लेक्चर के बाद कॉन्सेप्ट भूलना',
+        'Slow speed or negative marks': 'धीमी स्पीड या नेगेटिव अंक',
+        'Timetables break by mid-week': 'टाइमटेबल बीच हफ़्ते टूटना',
+        'Overthinking & low-energy days': 'ओवरथिंकिंग व कम ऊर्जा वाले दिन',
+        'Panic in 3-hour mock exams': '3-घंटे मॉक टेस्ट में घबराहट',
+        'RECONNECT Pro': 'रीकनेक्ट प्रो',
+        'REINFORCE Pro': 'रीइनफ़ोर्स प्रो',
+        'REFOCUS Pro': 'रीफ़ोकस प्रो',
+        'REWIRE Pro': 'रीवायर प्रो',
+        'RISE Pro': 'राइज़ प्रो',
+        '₹14,999 / Year': '₹14,999 / वर्ष',
+        '₹4,999 / Year': '₹4,999 / वर्ष',
+        '~₹41 / day · Save ₹9,996 (40%)': '~₹41 / दिन · ₹9,996 की बचत (40%)',
+        '~₹41 / day · Save ₹9,996': '~₹41 / दिन · ₹9,996 की बचत',
+        '~₹41 / day · Saves ₹9,996 vs. ₹24,995 separate': '~₹41 / दिन · अलग लेने पर ₹24,995 की तुलना में ₹9,996 बचत',
+        '~₹14 / day': '~₹14 / दिन',
+        '~₹14 / day · 365 Days': '~₹14 / दिन · 365 दिन',
+        '~₹14 / day · 365 Days Access': '~₹14 / दिन · 365 दिन की पहुँच',
+        '~₹14 / day · 365 Days Full Access': '~₹14 / दिन · पूरे 365 दिन की पहुँच',
+        'Instead of ₹24,995 separate + Live Masterclasses Included': 'अलग लेने पर ₹24,995 के बजाय + लाइव मास्टरक्लास शामिल',
+        'Upgrade Now →': 'अभी अपग्रेड करें →',
+        'See Full Breakdown →': 'पूरा विवरण देखें →',
+        'Explore All-5R Pass →': 'ऑल-5आर पास देखें →',
+        '← All Plans & 7-Day Trial': '← सभी प्लान और 7-दिन ट्रायल',
+        'All-5R Pass · Save 40%': 'ऑल-5आर पास · 40% बचत',
+        'Best Value · Save ₹9,996': 'सर्वश्रेष्ठ बचत · ₹9,996 बचाएँ',
+        'Smart Bundle Math': 'स्मार्ट बंडल बचत',
+        'Save ₹9,996': '₹9,996 बचाएँ',
+        'Single payment · 365 days full access · No auto-debit': 'एकमुश्त भुगतान · 365 दिन पूरी पहुँच · कोई ऑटो-डेबिट नहीं',
+        'HOW YOUR 7-DAY FREE TRIAL WORKS': 'आपका 7-दिन का मुफ़्त ट्रायल कैसे काम करता है',
+        'Prove the System in Your Own Study Routine Before Paying a Rupee': 'एक रुपया देने से पहले अपनी रोज़ की पढ़ाई में सिस्टम आज़माएँ',
+        'Day 1 · 15 Minutes': 'दिन 1 · 15 मिनट',
+        'Days 2–5 · Daily Habit': 'दिन 2–5 · रोज़ की आदत',
+        'Days 6–7 · Zero-Risk Decision': 'दिन 6–7 · बिना जोखिम निर्णय',
+        'Experience Starter Concept Lectures, Timed Practice & Light-Day Floor': 'शुरुआती कॉन्सेप्ट लेक्चर, टाइम्ड प्रैक्टिस और हल्का-दिन प्लान आज़माएँ',
+        'Test a full starter RECONNECT lesson, solve a starter REINFORCE set, and keep consistency steady with Daily Missions & MVD.': 'पहला रीकनेक्ट पाठ देखें, शुरुआती रीइनफ़ोर्स सेट हल करें और दैनिक मिशन के साथ नियमित रहें।',
+        'Review Real Progress With Parents — 100% of Your Data Stays Safe': 'माता-पिता के साथ असली प्रगति देखें — आपका 100% डेटा सुरक्षित रहता है',
+        'Upgrade a single program (₹4,999/yr) or unlock all 5 programs (₹14,999/yr). Even if you wait, your logged trial work remains visible in read-only mode.': 'एक प्रोग्राम (₹4,999/वर्ष) लें या सभी 5 प्रोग्राम (₹14,999/वर्ष) अनलॉक करें। रुकने पर भी आपकी दर्ज प्रगति सुरक्षित दिखाई देती रहेगी।',
+        'See tough derivations visually so formulas click once and stay clear in tests.': 'कठिन डेरिवेशन को विज़ुअल रूप में समझें ताकि फ़ॉर्मूले टेस्ट में साफ़ याद रहें।',
+        'Close the gap between knowing theory and solving fast without -1 traps.': 'थ्योरी जानने और बिना नेगेटिव अंक के तेज़ सवाल हल करने का अंतर मिटाएँ।',
+        'Wake up every morning to one realistic, high-weightage plan backed by mentor reviews.': 'हर सुबह मेंटर रिव्यू और उच्च-अंक चैप्टर्स पर आधारित व्यावहारिक प्लान के साथ शुरुआत करें।',
+        'Steady your focus privately so one exhausting day never costs you a full study week.': 'अपना फ़ोकस शांत रखें ताकि एक थकान भरा दिन पूरे हफ़्ते की पढ़ाई न बिगाड़े।',
+        'Practice realistic 180-minute CBT pacing until your actual exam hall feels familiar.': '180-मिनट के असली परीक्षा माहौल का अभ्यास करें ताकि एग्ज़ाम हॉल बिल्कुल परिचित लगे।',
+        'DISCUSSING WITH PARENTS?': 'माता-पिता से चर्चा कर रहे हैं?',
+        'Share a Clear, Transparent Academic Summary With Your Parents': 'अपने माता-पिता के साथ साफ़ और पारदर्शी शैक्षणिक विवरण शेयर करें',
+        'Copy a concise summary covering syllabus coverage, read-only Parent Portal visibility, single-payment 1-year validity (zero auto-debit), and the 40% All-5R bundle savings.': 'सिलेबस कवरेज, रीड-ओनली पेरेंट पोर्टल, एकमुश्त 1-वर्ष की वैधता (कोई ऑटो-डेबिट नहीं) और 40% बचत का संक्षिप्त विवरण कॉपी करें।',
+        'Copy a clear overview covering syllabus coverage, read-only Parent Portal visibility, and single-payment 1-year validity.': 'सिलेबस कवरेज, रीड-ओनली पेरेंट पोर्टल और 1-वर्ष की एकमुश्त वैधता का विवरण कॉपी करें।',
+        'Copy Summary for Parents': 'माता-पिता के लिए विवरण कॉपी करें',
+        'Academic summary copied — ready to paste in WhatsApp or email for your parents.': 'विवरण कॉपी हो गया — अपने माता-पिता को व्हाट्सऐप या ईमेल पर भेजने के लिए तैयार है।',
+        'Could not copy automatically. Please try again.': 'अपने-आप कॉपी नहीं हो सका। कृपया फिर प्रयास करें।',
+        'COMMON QUESTIONS FROM STUDENTS & PARENTS': 'विद्यार्थियों और अभिभावकों के सामान्य प्रश्न',
+        'Clear Answers Before You Decide': 'निर्णय लेने से पहले हर सवाल का साफ़ जवाब',
+        'Do I need a credit card or UPI mandate to start the 7-day free trial?': 'क्या 7-दिन का मुफ़्त ट्रायल शुरू करने के लिए कार्ड या यूपीआई ऑटो-पे ज़रूरी है?',
+        'No. Your 7-day free trial activates in 1 click with ₹0 payment details required. There are zero automatic charges when the 7 days end.': 'नहीं। आपका 7-दिन का मुफ़्त ट्रायल बिना किसी पेमेंट विवरण के 1 क्लिक में चालू होता है। 7 दिन पूरे होने पर कोई ऑटो-चार्ज नहीं कटता।',
+        'What happens to my Rank Snapshot ratings, Focus Block hours, and notes if I don’t upgrade on Day 7?': 'यदि मैं 7वें दिन अपग्रेड न करूँ तो मेरे रैंक स्नैपशॉट, फ़ोकस घंटे और नोट्स का क्या होगा?',
+        '100% of your logged study progress stays safely preserved in your account in read-only view, and Today + Study Bio-Reset remain free forever. Whenever you upgrade later, full editing unlocks immediately.': 'आपकी 100% दर्ज प्रगति आपके अकाउंट में केवल-देखने (रीड-ओनली) मोड में पूरी तरह सुरक्षित रहती है, और आज की सूची व स्टडी रीसेट हमेशा मुफ़्त रहते हैं। जब भी आप बाद में अपग्रेड करेंगे, एडिटिंग तुरंत खुल जाएगी।',
+        'Should I start with one individual program (₹4,999/yr) or the CNM All-5R Pro Pass (₹14,999/yr)?': 'मुझे एक सिंगल प्रोग्राम (₹4,999/वर्ष) लेना चाहिए या सीएनएम ऑल-5आर प्रो पास (₹14,999/वर्ष)?',
+        'If you only need one focused capability right now (for example, REFOCUS planning or RISE timed mocks), a single program Pro pass is ₹4,999/year (~₹14/day). If you want lectures, DPPs, planning, mindset tools, mocks, and Live Masterclasses connected together, the All-5R Pro Pass saves ₹9,996 (40% off ₹24,995 separate).': 'यदि आपको अभी केवल एक सुविधा चाहिए (जैसे रीफ़ोकस प्लानर या राइज़ मॉक टेस्ट), तो सिंगल प्रोग्राम ₹4,999/वर्ष (~₹14/दिन) का है। यदि आप लेक्चर, प्रैक्टिस, प्लानर, माइंडसेट, मॉक टेस्ट और लाइव क्लासेस एक साथ चाहते हैं, तो ऑल-5आर प्रो पास में ₹9,996 (40%) की बचत होती है।',
+        'How can my parents track my progress if they sponsor my Pro plan?': 'यदि मेरे माता-पिता प्रो प्लान दिलाते हैं तो वे मेरी प्रगति कैसे देख सकते हैं?',
+        'You can share your Parent Observer Code from your Profile page anytime. Parents get a clean, read-only academic progress view while your personal REWIRE mindset reflections remain strictly private to you.': 'आप अपने प्रोफ़ाइल पेज से कभी भी पेरेंट कोड शेयर कर सकते हैं। अभिभावकों को साफ़ रीड-ओनली शैक्षणिक प्रगति दिखती है, जबकि आपके निजी रीवायर विचार केवल आप तक सीमित रहते हैं।',
+        'Is access a recurring monthly subscription or a transparent 1-year academic pass?': 'क्या यह मासिक ऑटो-सब्सक्रिप्शन है या पारदर्शी 1-वर्ष का पास?',
+        'Every Pro offer is a transparent, single-payment 365-day academic year pass with a clear UTC expiry date — no hidden auto-renewals.': 'हर प्रो प्लान एक पारदर्शी, एकमुश्त 365-दिन का वार्षिक पास है जिसकी समाप्ति तिथि स्पष्ट दिखती है — कोई छुपा ऑटो-नवीनीकरण नहीं।',
+        'Stop juggling 5 separate apps — connect every lecture, drill, plan, and mock into one calm daily routine.': '5 अलग-अलग ऐप संभालना छोड़ें — हर लेक्चर, प्रैक्टिस, प्लान और मॉक टेस्ट को एक शांत दैनिक रूटीन में जोड़ें।',
+        'When your mock mistakes automatically schedule into your weekly plan, link back to exact concept moments, and adjust on low-energy days, daily prep feels calm and predictable.': 'जब मॉक टेस्ट की गलतियाँ अपने-आप आपके साप्ताहिक प्लान में जुड़ती हैं, सटीक कॉन्सेप्ट पल दिखाती हैं और कम-ऊर्जा वाले दिन के अनुसार ढलती हैं, तो रोज़ की तैयारी शांत और सटीक हो जाती है।',
+        'Saves ₹9,996/year vs. unlocking each program separately — plus Live Interactive Masterclasses included': 'अलग-अलग प्रोग्राम लेने की तुलना में ₹9,996/वर्ष की बचत — साथ में लाइव मास्टरक्लास शामिल',
+        'Every chapter rating, focus minute, and mistake log works together in one shared student workspace': 'हर चैप्टर रेटिंग, फ़ोकस मिनट और गलती लॉग एक ही जुड़े हुए वर्कस्पेस में साथ काम करते हैं',
+        'Turn long passive lectures into visual intuition that sticks when twisted questions appear.': 'लंबे उबाऊ लेक्चर को ऐसी विज़ुअल समझ में बदलें जो घुमावदार सवालों में भी साथ दे।',
+        'Instead of re-watching 2-hour videos before every test, build crystal-clear first-principles understanding with interactive checkpoints and active-recall formula cards.': 'हर टेस्ट से पहले 2-घंटे के वीडियो दोबारा देखने के बजाय, इंटरैक्टिव चेकपॉइंट और एक्टिव-रिकॉल फ़ॉर्मूला कार्ड से मज़बूत पकड़ बनाएँ।',
+        'Active-Recall Formula Occlusion cards + timestamped My Revisit List for rapid pre-mock revision': 'एक्टिव-रिकॉल फ़ॉर्मूला कार्ड और टाइमस्टैम्प वाली रिवीज़न लिस्ट से मॉक से पहले तेज़ दोहराव',
+        'Direct Faculty Concept Doubts tied to the exact video second where a question arose': 'वीडियो के सटीक सेकंड से जुड़े सीधे शिक्षक कॉन्सेप्ट डाउट्स',
+        'Bridge the gap between understanding theory in class and solving unfamiliar problems on time.': 'क्लास में थ्योरी समझने और अनजाने सवाल समय पर हल करने के बीच का अंतर पाटें।',
+        'Stop losing marks to repeated calculation slips and trap options. Every wrong or assisted question automatically returns in spaced reassessments until you solve it independently.': 'बार-बार होने वाली कैलकुलेशन गलतियों से अंक गँवाना बंद करें। हर गलत सवाल स्पेस्ड री-टेस्ट में तब तक लौटता है जब तक आप उसे खुद हल न कर लें।',
+        'Stepwise problem-solving walkthroughs with progressive hints that preserve independent thinking': 'कदम-दर-कदम हल और क्रमिक संकेत जो आपकी खुद सोचने की क्षमता बनाए रखते हैं',
+        'Automated Spaced Mistake Reassessment Queue + direct Faculty Execution Doubts': 'ऑटोमैटिक गलती सुधार री-टेस्ट कतार और सीधे शिक्षक प्रैक्टिस डाउट्स',
+        'Wake up every morning knowing your highest-yield study move — realistic for your real schedule.': 'हर सुबह उठते ही जानें कि आज का सबसे उपयोगी कदम क्या है — आपके असली शेड्यूल के अनुसार।',
+        'No more rewriting unrealistic Sunday timetables. Your plan adapts to your coaching hours, balances all 3 subjects by exam weightage, and includes structured 1:1 mentor feedback.': 'अब हर रविवार नया अव्यावहारिक टाइमटेबल बनाने की ज़रूरत नहीं। आपका प्लान कोचिंग घंटों के अनुसार ढलता है, तीनों विषयों में संतुलन रखता है और 1:1 मेंटर सुझाव देता है।',
+        'Conflict-aware 7-Day Weekly Power Planner + Mock Autopsy marks-recovery scheduling': 'समय-टकराव जांचने वाला 7-दिन प्लानर और मॉक रिव्यू से अंक-सुधार शेड्यूलिंग',
+        'Guided Strategy Sessions + Weekly Review with opt-in 1:1 Mentor Feedback proposals': 'रणनीति सेशन और साप्ताहिक रिव्यू के साथ 1:1 मेंटर सुझाव',
+        'Protect your consistency on tough days so one exhausting afternoon never costs you a full week.': 'कठिन दिनों में भी अपनी निरंतरता बचाएँ ताकि एक थकाऊ दोपहर पूरा हफ़्ता न बिगाड़े।',
+        'A 100% private mental-steady workspace built for competitive exam pressure — capture recurring study patterns, quiet comparison stress, and reset calmly in minutes.': 'प्रतियोगी परीक्षा के दबाव के लिए बना 100% निजी स्पेस — दोहराई जाने वाली आदतें पकड़ें, तुलना का तनाव शांत करें और मिनटों में रीसेट हों।',
+        'Persistent Inner Study Script & Self-Definition builder to anchor steady exam confidence': 'स्थिर आत्मविश्वास के लिए आपकी निजी स्टडी स्क्रिप्ट और पहचान बिल्डर',
+        'Hourly Learning Ledger (Type A–D error habits) + 5-second Daily Win Log': 'लर्निंग लॉग (टाइप अ–द गलती आदतें) और 5-सेकंड दैनिक जीत लॉग',
+        'Circle of Control worksheet & Study Pattern Bug Tracker — strictly private unless you share': 'नियंत्रण दायरा वर्कशीट और आदत ट्रैकर — जब तक आप शेयर न करें पूरी तरह निजी',
+        'Walk into your actual 3-hour exam hall feeling calm, practiced, and in complete control of the clock.': 'असली 3-घंटे के परीक्षा हॉल में शांत, अनुभवी और घड़ी पर पूरे नियंत्रण के साथ कदम रखें।',
+        'Many students know 80% of the paper at home yet lose 40+ marks to clock pressure in the hall. Rehearse under realistic NTA/CBT conditions until exam-day pacing becomes second nature.': 'कई विद्यार्थी घर पर पेपर जानते हुए भी घड़ी के दबाव में 40+ अंक खो देते हैं। असली सीबीटी माहौल में इतना अभ्यास करें कि समय प्रबंधन आपकी आदत बन जाए।',
+        '4-Quadrant Speed-vs-Accuracy Debrief isolating time-traps from genuine concept gaps': '4-हिस्सों वाला स्पीड-बनाम-सटीकता विश्लेषण जो समय-जाल और कॉन्सेप्ट की कमी को अलग दिखाए',
+        '72-Hour Post-Mock Error Autopsy + saved personal Exam-Day Round-1/Round-2 Pacing Plans': '72-घंटे मॉक गलती विश्लेषण और सेव किया हुआ राउंड-1/राउंड-2 परीक्षा प्लान',
+        'WHY STUDENTS UPGRADE': 'विद्यार्थी अपग्रेड क्यों करते हैं',
+        'How Your Daily Preparation Shifts': 'आपकी रोज़ की तैयारी में क्या बदलाव आता है',
+        'Common Study Friction': 'सामान्य पढ़ाई की अड़चन',
+        'With CNM Pro': 'सीएनएम प्रो के साथ',
+        'WHAT IS INCLUDED': 'इसमें क्या शामिल है',
+        'Every Workspace & Feature Inside This Plan': 'इस प्लान में शामिल हर टूल और सुविधा',
+        'Pro Unlocked': 'प्रो में खुला',
+        'Bundle Bonus': 'बंडल बोनस',
+        '7-Day Trial': '7-दिन ट्रायल',
+        'Free / 7-Day Trial': 'मुफ़्त / 7-दिन ट्रायल',
+        'Pro Exclusive': 'केवल प्रो में',
+        'Want All 5 Programs Working Together + Live Masterclasses?': 'क्या सभी 5 प्रोग्राम और लाइव मास्टरक्लास एक साथ चाहते हैं?',
+        'Unlocking all 5 programs separately costs ₹24,995/year. The CNM All-5R Pro Pass gives you RECONNECT, REINFORCE, REFOCUS, REWIRE, RISE, and Live Interactive Masterclasses for ₹14,999/year (~₹41/day).': 'पाँचों प्रोग्राम अलग-अलग लेने पर ₹24,995/वर्ष लगते हैं। सीएनएम ऑल-5आर प्रो पास में रीकनेक्ट, रीइनफ़ोर्स, रीफ़ोकस, रीवायर, राइज़ और लाइव मास्टरक्लास केवल ₹14,999/वर्ष (~₹41/दिन) में मिलते हैं।',
+        '100% Progress Continuity': '100% प्रगति निरंतरता',
+        'All your saved Rank Snapshot ratings, Focus Block minutes, and study notes transfer automatically the second payment verifies.': 'आपकी सेव की गई रैंक स्नैपशॉट रेटिंग, फ़ोकस मिनट और नोट्स भुगतान सत्यापित होते ही तुरंत अनलॉक हो जाते हैं।',
+        'Admission Confirmed & Verified': 'नामांकन सत्यापित और चालू',
+        'Your payment has been cryptographically verified and your Pro access is active immediately. All your existing study progress has been preserved.': 'आपका भुगतान सत्यापित हो गया है और आपकी प्रो पहुँच तुरंत चालू हो गई है। आपकी पिछली पूरी प्रगति सुरक्षित है।',
+        'Launch All-5R Workspace →': 'ऑल-5आर वर्कस्पेस खोलें →',
+        'Open RECONNECT Courses →': 'रीकनेक्ट कोर्स खोलें →',
+        'Open REINFORCE Workspace →': 'रीइनफ़ोर्स वर्कस्पेस खोलें →',
+        'Open REFOCUS Strategy Hub →': 'रीफ़ोकस रणनीति हब खोलें →',
+        'Open REWIRE Studio →': 'रीवायर स्टूडियो खोलें →',
+        'Open RISE Exam Cockpit →': 'राइज़ एग्ज़ाम कॉकपिट खोलें →',
+        'CNM All-5R Pro Pass — Every Tool, Every Chapter, One Calm Routine': 'सीएनएम ऑल-5आर प्रो पास — हर टूल, हर चैप्टर, एक शांत रूटीन',
+        'See Every Derivation Visually So Tough Concepts Click Once and Stay': 'हर डेरिवेशन को विज़ुअल रूप से समझें ताकि कठिन कॉन्सेप्ट एक बार में पक्के हो जाएँ',
+        'Turn Chapter Theory Into Fast, Accurate +4 Marks Under Time Pressure': 'चैप्टर की थ्योरी को समय के दबाव में तेज़ और सटीक +4 अंकों में बदलें',
+        'Replace Timetable Stress With a Data-Backed 90-Day High-Yield Execution Plan': 'टाइमटेबल के तनाव की जगह डेटा-आधारित 90-दिन का उच्च-अंक प्लान अपनाएँ',
+        'Build Quiet Mental Armor So Burnout and Self-Doubt Stop Stealing Study Weeks': 'शांत मानसिक मज़बूती बनाएँ ताकि थकान और झिझक आपकी पढ़ाई के हफ़्ते न छीनें',
+        'Master 180-Minute Exam-Hall Pacing So Nothing Surprises You on Test Day': '180-मिनट के परीक्षा समय-प्रबंधन में महारत पाएँ ताकि परीक्षा के दिन कुछ नया न लगे',
+        'Concept Mastery · 1 Year': 'कॉन्सेप्ट महारत · 1 वर्ष',
+        'Problem Dexterity · 1 Year': 'सवाल अभ्यास · 1 वर्ष',
+        'Strategy & Mentorship · 1 Year': 'रणनीति व मेंटरशिप · 1 वर्ष',
+        'Mindset & Habits · 1 Year': 'माइंडसेट व आदतें · 1 वर्ष',
+        'Exam Rehearsal · 1 Year': 'परीक्षा अभ्यास · 1 वर्ष',
+        '01 · RECONNECT PRO — ANIMATED CONCEPT TEACHING': '01 · रीकनेक्ट प्रो — एनिमेटेड कॉन्सेप्ट शिक्षण',
+        '02 · REINFORCE PRO — PROBLEM SOLVING & TIMED DRILLS': '02 · रीइनफ़ोर्स प्रो — सवाल अभ्यास और स्पीड ड्रिल',
+        '03 · REFOCUS PRO — STRATEGY, PLANNING & MENTORSHIP': '03 · रीफ़ोकस प्रो — रणनीति, प्लानिंग और मेंटरशिप',
+        '04 · REWIRE PRO — MINDSET STABILIZATION & STUDY PATTERNS': '04 · रीवायर प्रो — माइंडसेट और पढ़ाई की आदतें',
+        '05 · RISE PRO — TIMED CBT REHEARSALS & EXAM TEMPERAMENT': '05 · राइज़ प्रो — टाइम्ड मॉक अभ्यास और परीक्षा संयम',
+        'Watching lectures in one app, solving random PDFs in another, and losing track of mock mistakes.': 'एक ऐप में लेक्चर देखना, दूसरी जगह पीडीएफ़ हल करना और मॉक की गलतियों का हिसाब खो देना।',
+        'Closed-loop prep: every mock error schedules into your planner, links to targeted drills, and opens the exact concept visual.': 'जुड़ी हुई तैयारी: मॉक की हर गलती सीधे प्लानर में जुड़ती है, सटीक ड्रिल खोलती है और संबंधित कॉन्सेप्ट दिखाती है।',
+        'Rebuilding ambitious timetables every Sunday that collapse under school or coaching load.': 'हर रविवार बड़ा टाइमटेबल बनाना जो स्कूल या कोचिंग के भार से बीच हफ़्ते टूट जाए।',
+        'Capacity-aware 90-Day Blueprint + Light-Day MVD floor keeps your daily streak alive even on exhausting days.': 'क्षमता के अनुसार 90-दिन ब्लूप्रिंट और हल्का-दिन प्लान थकान वाले दिनों में भी आपकी स्ट्रीक बनाए रखता है।',
+        'Paying separately for concept courses, DPP banks, mentorship planners, and CBT test series (₹24,995+).': 'कॉन्सेप्ट कोर्स, डीपीपी बैंक, मेंटरशिप प्लानर और टेस्ट सीरीज़ के लिए अलग-अलग शुल्क देना (₹24,995+)।',
+        'One transparent ₹14,999 annual pass (~₹41/day) unlocking all 5 programs + Live Faculty Masterclasses.': 'एक पारदर्शी ₹14,999 वार्षिक पास (~₹41/दिन) जिसमें सभी 5 प्रोग्राम और लाइव मास्टरक्लास खुलते हैं।',
+        'RECONNECT Full Syllabus & Concept Doubts': 'रीकनेक्ट पूरा सिलेबस और कॉन्सेप्ट डाउट्स',
+        'REINFORCE Practice Map, Drills & Reassessments': 'रीइनफ़ोर्स प्रैक्टिस मैप, ड्रिल और री-टेस्ट',
+        'REFOCUS 90-Day Blueprint, Planner & Mentorship': 'रीफ़ोकस 90-दिन ब्लूप्रिंट, प्लानर और मेंटरशिप',
+        'High-weightage 90-Day Blueprint, 7-Day Power Planner, Mock Autopsy, Strategy Sessions, and 1:1 Mentor Reviews.': 'उच्च-अंक 90-दिन ब्लूप्रिंट, 7-दिन प्लानर, मॉक रिव्यू, रणनीति सेशन और 1:1 मेंटर रिव्यू।',
+        'REWIRE Mindset Logs, Contracts & Reset Studio': 'रीवायर विचार लॉग, स्टडी नियम और रीसेट स्टूडियो',
+        'Private Inner Study Script, Type A–D Learning Ledger, Win Log, Circle of Control, and Study Bio-Reset.': 'निजी स्टडी स्क्रिप्ट, टाइप अ–द लर्निंग लॉग, जीत लॉग, नियंत्रण दायरा और स्टडी रीसेट।',
+        'RISE 3-Hour NTA Rehearsals & 4-Quadrant Analytics': 'राइज़ 3-घंटे मॉक अभ्यास और 4-हिस्सों वाला विश्लेषण',
+        'Realistic 180-minute CBT mock exams, quadrant pacing analytics, 72-hour error synthesis, and Exam-Day Plans.': 'असली 180-मिनट सीबीटी मॉक परीक्षा, गति-सटीकता विश्लेषण, 72-घंटे गलती सुधार और परीक्षा-दिवस प्लान।',
+        'Live Interactive Masterclasses & Recordings': 'लाइव इंटरैक्टिव मास्टरक्लास और रिकॉर्डिंग्स',
+        'Priority seat registration, live faculty strategy/problem sessions, and full replay access.': 'प्राथमिकता सीट रजिस्ट्रेशन, लाइव शिक्षक रणनीति/सवाल सेशन और पूरी रिकॉर्डिंग सुविधा।'
     };
 
     // =========================================================================
@@ -1141,6 +1538,161 @@
         {
             re: /^Clear\s+(\d+)\s+Due\s+Retention\s+Items?,\s*Then\s+Execute\s+Today's\s+Sprint$/i,
             hi: function (_, n) { return 'पहले ' + n + ' बकाया रिवीज़न पूरा करें, फिर आज का स्प्रिंट शुरू करें'; }
+        },
+        {
+            re: /^(\d+)\s+Days?\s+Remaining\s+in\s+Your\s+7-Day\s+Trial$/i,
+            hi: function (_, n) { return 'आपके 7-दिन के ट्रायल में ' + n + ' दिन बाकी हैं'; }
+        },
+        {
+            re: /^Trial\s*[·•]\s*(\d+)d\s+left$/i,
+            hi: function (_, n) { return 'ट्रायल · ' + n + ' दिन बाकी'; }
+        },
+        {
+            re: /^Upgrade\s+to\s+(RECONNECT|REINFORCE|REFOCUS|REWIRE|RISE|PRO)\s+Pro\s*[—–-]\s*₹([\d,]+)\/yr$/i,
+            hi: function (_, p, amt) {
+                var pm = { reconnect: 'रीकनेक्ट', reinforce: 'रीइनफ़ोर्स', refocus: 'रीफ़ोकस', rewire: 'रीवायर', rise: 'राइज़', pro: 'प्रो' };
+                return (pm[p.toLowerCase()] || 'प्रो') + ' प्रो लें — ₹' + amt + '/वर्ष';
+            }
+        },
+        {
+            re: /^(RECONNECT|REINFORCE|REFOCUS|REWIRE|RISE|PRO)\s*[·•]\s*PRO\s+ACCESS$/i,
+            hi: function (_, p) {
+                var pm = { reconnect: 'रीकनेक्ट', reinforce: 'रीइनफ़ोर्स', refocus: 'रीफ़ोकस', rewire: 'रीवायर', rise: 'राइज़', pro: 'प्रो' };
+                return (pm[p.toLowerCase()] || 'प्रो') + ' · प्रो पहुँच';
+            }
+        },
+        {
+            re: /^(RECONNECT|REINFORCE|REFOCUS|REWIRE|RISE|FULL_CNM)\s+ENROLMENT$/i,
+            hi: function (_, p) {
+                var pm = { reconnect: 'रीकनेक्ट', reinforce: 'रीइनफ़ोर्स', refocus: 'रीफ़ोकस', rewire: 'रीवायर', rise: 'राइज़', full_cnm: 'ऑल-5आर प्रो' };
+                return (pm[p.toLowerCase()] || 'प्रो') + ' नामांकन';
+            }
+        },
+        {
+            re: /^Unlock\s+full\s+access\s+to\s+(RECONNECT|REINFORCE|REFOCUS|REWIRE|RISE|PRO)\s+tools,\s+saved\s+study\s+progress,\s+and\s+structured\s+exam\s+preparation\.$/i,
+            hi: function (_, p) {
+                var pm = { reconnect: 'रीकनेक्ट', reinforce: 'रीइनफ़ोर्स', refocus: 'रीफ़ोकस', rewire: 'रीवायर', rise: 'राइज़', pro: 'प्रो' };
+                return (pm[p.toLowerCase()] || 'प्रो') + ' के सभी टूल्स, सेव की गई प्रगति और पूरी परीक्षा तैयारी अनलॉक करें।';
+            }
+        },
+        {
+            re: /^(?:Why|Explore)\s+(RECONNECT|REINFORCE|REFOCUS|REWIRE|RISE)\s+Pro(?:\s*→)?$/i,
+            hi: function (m, p) {
+                var pm = { reconnect: 'रीकनेक्ट', reinforce: 'रीइनफ़ोर्स', refocus: 'रीफ़ोकस', rewire: 'रीवायर', rise: 'राइज़' };
+                var arrow = m.indexOf('→') !== -1 ? ' →' : '';
+                return (pm[p.toLowerCase()] || 'प्रो') + ' प्रो विस्तार से देखें' + arrow;
+            }
+        },
+        {
+            re: /^(JEE|NEET)\s*\((\d+)\s+Chapters\)$/i,
+            hi: function (_, ex, n) {
+                return (ex.toUpperCase() === 'NEET' ? 'नीट' : 'जेईई') + ' (' + n + ' चैप्टर)';
+            }
+        },
+        {
+            re: /^(\d+)\s+(JEE|NEET)\s+Chapters\s+Mapped$/i,
+            hi: function (_, n, ex) {
+                return n + ' ' + (ex.toUpperCase() === 'NEET' ? 'नीट' : 'जेईई') + ' चैप्टर शामिल';
+            }
+        },
+        {
+            re: /^Map\s+Your\s+(JEE|NEET)\s+Starting\s+Point\s*&\s*Run\s+1\s+Calm\s+Focus\s+Block$/i,
+            hi: function (_, ex) {
+                return 'अपनी ' + (ex.toUpperCase() === 'NEET' ? 'नीट' : 'जेईई') + ' शुरुआती स्थिति जाँचें और 1 शांत फ़ोकस ब्लॉक पूरा करें';
+            }
+        },
+        {
+            re: /^Rate\s+high-weightage\s+chapters\s+in\s+Rank\s+Snapshot\s+and\s+complete\s+one\s+distraction-free\s+25m\s+sprint\s*—\s*₹0\s+required\s+today\.$/i,
+            hi: function () {
+                return 'रैंक स्नैपशॉट में मुख्य चैप्टर्स रेट करें और बिना ध्यान भटकाए 25 मिनट का 1 स्प्रिंट पूरा करें — आज ₹0 शुल्क।';
+            }
+        },
+        {
+            re: /^All\s+(\d+)\s+canonical\s+(JEE|NEET)\s+chapters\s+across\s+RECONNECT,\s+REINFORCE,\s+REFOCUS,\s+REWIRE,\s+and\s+RISE$/i,
+            hi: function (_, n, ex) {
+                return 'रीकनेक्ट, रीइनफ़ोर्स, रीफ़ोकस, रीवायर और राइज़ में सभी ' + n + ' ' + (ex.toUpperCase() === 'NEET' ? 'नीट' : 'जेईई') + ' चैप्टर्स शामिल';
+            }
+        },
+        {
+            re: /^Full\s+animated\s+concept\s+lectures\s*&\s*derivation\s+handbooks\s+across\s+(\d+)\s+(JEE|NEET)\s+syllabus\s+chapters$/i,
+            hi: function (_, n, ex) {
+                return 'सभी ' + n + ' ' + (ex.toUpperCase() === 'NEET' ? 'नीट' : 'जेईई') + ' चैप्टर्स के एनिमेटेड लेक्चर और डेरिवेशन हैंडबुक';
+            }
+        },
+        {
+            re: /^Timed\s+Speed-Lab\s+Drills\s+calibrated\s+to\s+([\d]+s\/question)\s+(JEE|NEET)\s+exam\s+pacing$/i,
+            hi: function (_, pace, ex) {
+                var pHi = pace.replace('s/question', ' सेकंड/सवाल');
+                return (ex.toUpperCase() === 'NEET' ? 'नीट' : 'जेईई') + ' परीक्षा गति (' + pHi + ') के अनुसार टाइम्ड स्पीड ड्रिल';
+            }
+        },
+        {
+            re: /^Capacity-bounded\s+90-Day\s+Blueprint\s+prioritizing\s+high-weightage\s+(JEE|NEET)\s+chapters\s+first$/i,
+            hi: function (_, ex) {
+                return 'उच्च-अंक वाले ' + (ex.toUpperCase() === 'NEET' ? 'नीट' : 'जेईई') + ' चैप्टर्स को प्राथमिकता देने वाला 90-दिन ब्लूप्रिंट';
+            }
+        },
+        {
+            re: /^Full\s+180-minute\s+NTA\/CBT\s+Timed\s+Exam\s+Rehearsals\s+tailored\s+to\s+(JEE|NEET)\s+marking\s+rules\s*\(\+4\s*\/\s*-1\)$/i,
+            hi: function (_, ex) {
+                return (ex.toUpperCase() === 'NEET' ? 'नीट' : 'जेईई') + ' अंकन नियमों (+4 / -1) पर आधारित पूरे 180-मिनट सीबीटी मॉक टेस्ट';
+            }
+        },
+        {
+            re: /^Does\s+this\s+cover\s+the\s+latest\s+(JEE|NEET)\s+syllabus\s+and\s+chapter\s+weightages\?$/i,
+            hi: function (_, ex) {
+                return 'क्या इसमें नवीनतम ' + (ex.toUpperCase() === 'NEET' ? 'नीट' : 'जेईई') + ' सिलेबस और चैप्टर वेटेज शामिल हैं?';
+            }
+        },
+        {
+            re: /^Yes\.\s+All\s+(\d+)\s+canonical\s+(JEE|NEET)\s+chapters\s+across\s+Class\s+11\s+and\s+Class\s+12\s+are\s+mapped\s+with\s+chapter-wise\s+weightage\s+prioritization\s+and\s+3-subject\s+balance\.$/i,
+            hi: function (_, n, ex) {
+                return 'हाँ। कक्षा 11 और कक्षा 12 के सभी ' + n + ' ' + (ex.toUpperCase() === 'NEET' ? 'नीट' : 'जेईई') + ' चैप्टर्स वेटेज प्राथमिकता और तीनों विषयों के संतुलन के साथ शामिल हैं।';
+            }
+        },
+        {
+            re: /^COMPLETE\s+(JEE|NEET)\s+5-PROGRAM\s+OPERATING\s+SYSTEM$/i,
+            hi: function (_, ex) {
+                return 'संपूर्ण ' + (ex.toUpperCase() === 'NEET' ? 'नीट' : 'जेईई') + ' 5-प्रोग्राम स्टडी सिस्टम';
+            }
+        },
+        {
+            re: /^Unlock\s+100%\s+of\s+RECONNECT,\s+REINFORCE,\s+REFOCUS,\s+REWIRE,\s+and\s+RISE\s+across\s+all\s+(\d+)\s+(JEE|NEET)\s+chapters\s*\(([^)]+)\)\s*—\s*plus\s+Live\s+Interactive\s+Masterclasses\s*—\s*for\s+365\s+days\.$/i,
+            hi: function (_, n, ex) {
+                var subjHi = ex.toUpperCase() === 'NEET' ? 'फ़िज़िक्स, केमिस्ट्री और बायोलॉजी' : 'फ़िज़िक्स, केमिस्ट्री और मैथ्स';
+                return 'सभी ' + n + ' ' + (ex.toUpperCase() === 'NEET' ? 'नीट' : 'जेईई') + ' चैप्टर्स (' + subjHi + ') के लिए रीकनेक्ट, रीइनफ़ोर्स, रीफ़ोकस, रीवायर, राइज़ और लाइव मास्टरक्लास पूरे 365 दिन के लिए अनलॉक करें।';
+            }
+        },
+        {
+            re: /^Animated\s+visual\s+lectures,\s+Formula\s+Occlusion\s+cards,\s+My\s+Revisit\s+List,\s+and\s+Faculty\s+Concept\s+Doubts\s+across\s+(\d+)\s+chapters\.$/i,
+            hi: function (_, n) {
+                return 'सभी ' + n + ' चैप्टर्स के एनिमेटेड लेक्चर, फ़ॉर्मूला कार्ड, रिवीज़न लिस्ट और शिक्षक कॉन्सेप्ट डाउट्स।';
+            }
+        },
+        {
+            re: /^Stepwise\s+DPP\s+workspaces,\s+([\d]+s\/Q)\s+timed\s+Speed\s+Drills,\s+Spaced\s+Mistake\s+Reassessments,\s+and\s+Execution\s+Doubts\.$/i,
+            hi: function (_, pace) {
+                return 'कदम-दर-कदम डीपीपी अभ्यास, ' + pace.replace('s/Q', ' सेकंड/सवाल') + ' स्पीड ड्रिल, गलती सुधार री-टेस्ट और प्रैक्टिस डाउट्स।';
+            }
+        },
+        {
+            re: /^(\d+)\s+min\s+focused$/i,
+            hi: function (_, n) { return n + ' मिनट फ़ोकस'; }
+        },
+        {
+            re: /^(\d+)\s+chapters?\s+rated$/i,
+            hi: function (_, n) { return n + ' चैप्टर रेट किए'; }
+        },
+        {
+            re: /^(\d+)\s+wins?\s+logged$/i,
+            hi: function (_, n) { return n + ' जीत दर्ज'; }
+        },
+        {
+            re: /^Student\s+Workspace\s*\/\s*Plans\s*&\s*Upgrade\s*\/\s*(.+)$/i,
+            hi: function (_, sub) {
+                var sm = { 'all-5r pro pass': 'ऑल-5आर प्रो पास', 'reconnect pro': 'रीकनेक्ट प्रो', 'reinforce pro': 'रीइनफ़ोर्स प्रो', 'refocus pro': 'रीफ़ोकस प्रो', 'rewire pro': 'रीवायर प्रो', 'rise pro': 'राइज़ प्रो' };
+                return 'विद्यार्थी वर्कस्पेस / प्लान और अपग्रेड / ' + (sm[sub.trim().toLowerCase()] || 'प्रो प्लान');
+            }
         }
     ];
 
@@ -1390,7 +1942,14 @@
         version: 'संस्करण', beta: 'बीटा', preview: 'प्रिव्यू', mode: 'मोड', view: 'दृश्य',
         zone: 'ज़ोन', room: 'कक्ष', studio: 'स्टूडियो', desk: 'डेस्क', hub: 'केंद्र',
         engine: 'इंजन', ledger: 'लॉग', funnel: 'रास्ता', radar: 'रडार', compass: 'दिशा',
-        streak: 'स्ट्रीक', flame: 'आग', trophy: 'ट्रॉफ़ी', star: 'तारा', target: 'लक्ष्य'
+        streak: 'स्ट्रीक', flame: 'आग', trophy: 'ट्रॉफ़ी', star: 'तारा', target: 'लक्ष्य',
+        xp: 'एक्सपी', lvl: 'लेवल', ovr: 'पावर', sfx: 'ध्वनि', arena: 'एरीना', league: 'लीग',
+        pod: 'पॉड', quest: 'क्वेस्ट', quests: 'क्वेस्ट्स', badge: 'बैज', badges: 'बैज',
+        bug: 'बग', bugs: 'बग्स', squashed: 'फ़िक्स', callsign: 'कॉलसाइन', gamified: 'गेमिफ़ाइड',
+        simple: 'सिंपल', forge: 'फ़ोर्ज', reactor: 'रिएक्टर', boss: 'बॉस', vault: 'वॉल्ट',
+        momentum: 'मोमेंटम', reclaimed: 'वापस पाए', bronze: 'ब्रॉन्ज़', silver: 'सिल्वर',
+        gold: 'गोल्ड', platinum: 'प्लैटिनम', diamond: 'डायमंड', titan: 'टाइटन', cadet: 'कैडेट',
+        challenger: 'चैलेंजर', contender: 'कंटेंडर', tactician: 'टैक्टिशियन', grandmaster: 'ग्रैंडमास्टर'
     };
 
     root.CNM_HINGLISH_DICT = {

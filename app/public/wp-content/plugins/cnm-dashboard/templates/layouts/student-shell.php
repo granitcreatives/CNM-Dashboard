@@ -157,8 +157,13 @@ $pluginMainFile = defined('CNM_DASHBOARD_DIR')
     ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
     : (dirname(__DIR__, 2) . '/cnm-dashboard.php');
 $interFontUrl = plugins_url('assets/fonts/inter/Inter-VariableFont_slnt,wght.woff2', $pluginMainFile);
+$cnmTokensCssDisk = dirname(__DIR__, 2) . '/assets/css/cnm-design-tokens.css';
+$cnmTokensCssVer = is_file($cnmTokensCssDisk) ? (string) filemtime($cnmTokensCssDisk) : (string) $version;
+$cnmTokensCssUrl = plugins_url('assets/css/cnm-design-tokens.css', $pluginMainFile);
+$cnmUiPrimJsDisk = dirname(__DIR__, 2) . '/assets/js/cnm-ui-primitives.js';
+$cnmUiPrimJsVer = is_file($cnmUiPrimJsDisk) ? (string) filemtime($cnmUiPrimJsDisk) : (string) $version;
+$cnmUiPrimJsUrl = plugins_url('assets/js/cnm-ui-primitives.js', $pluginMainFile);
 $themeCssUrl = plugins_url('assets/css/refocus-theme.css', $pluginMainFile);
-$reconnectAuthoringCssUrl = plugins_url('assets/css/reconnect-authoring.css', $pluginMainFile);
 $reinforceCssUrl          = plugins_url('assets/css/reinforce.css', $pluginMainFile);
 $rewireCssUrl             = plugins_url('assets/css/rewire.css', $pluginMainFile);
 $riseCssUrl               = plugins_url('assets/css/rise.css', $pluginMainFile);
@@ -168,6 +173,7 @@ $katexAutoRenderJsUrl     = plugins_url('assets/vendor/katex/auto-render.min.js'
 $katexHelperJsUrl         = plugins_url('assets/js/cnm-math-render.js', $pluginMainFile);
 $cnmUiLang                = function_exists('cnm_get_student_ui_lang') ? cnm_get_student_ui_lang($targetStudentId) : 'en';
 $cnmLangCfg               = function_exists('cnm_get_lang_client_config') ? cnm_get_lang_client_config($targetStudentId) : ['lang' => $cnmUiLang, 'restUrl' => '', 'nonce' => '', 'isReadOnly' => false];
+$cnmLangCfg['isLoggedIn'] = function_exists('is_user_logged_in') ? is_user_logged_in() : false;
 $cnmI18nDictDisk          = dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js';
 $cnmI18nDisk              = dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js';
 $cnmI18nDictVer           = is_file($cnmI18nDictDisk) ? (string) filemtime($cnmI18nDictDisk) : (string) $version;
@@ -186,12 +192,18 @@ $cnmSettingsCssUrl        = plugins_url('assets/css/student-settings.css', $plug
 $cnmAccountCssDisk        = dirname(__DIR__, 2) . '/assets/css/student-account.css';
 $cnmAccountCssVer         = is_file($cnmAccountCssDisk) ? (string) filemtime($cnmAccountCssDisk) : (string) $version;
 $cnmAccountCssUrl         = plugins_url('assets/css/student-account.css', $pluginMainFile);
+$cnmUpgradeCssDisk        = dirname(__DIR__, 2) . '/assets/css/student-upgrade.css';
+$cnmUpgradeCssVer         = is_file($cnmUpgradeCssDisk) ? (string) filemtime($cnmUpgradeCssDisk) : (string) $version;
+$cnmUpgradeCssUrl         = plugins_url('assets/css/student-upgrade.css', $pluginMainFile);
 $cnmPrefsJsDisk           = dirname(__DIR__, 2) . '/assets/js/cnm-student-prefs.js';
 $cnmPrefsJsVer            = is_file($cnmPrefsJsDisk) ? (string) filemtime($cnmPrefsJsDisk) : (string) $version;
 $cnmPrefsJsUrl            = plugins_url('assets/js/cnm-student-prefs.js', $pluginMainFile);
 $cnmAccountJsDisk         = dirname(__DIR__, 2) . '/assets/js/cnm-student-account.js';
 $cnmAccountJsVer          = is_file($cnmAccountJsDisk) ? (string) filemtime($cnmAccountJsDisk) : (string) $version;
 $cnmAccountJsUrl          = plugins_url('assets/js/cnm-student-account.js', $pluginMainFile);
+$cnmTrialJsDisk           = dirname(__DIR__, 2) . '/assets/js/cnm-student-trial.js';
+$cnmTrialJsVer            = is_file($cnmTrialJsDisk) ? (string) filemtime($cnmTrialJsDisk) : (string) $version;
+$cnmTrialJsUrl            = plugins_url('assets/js/cnm-student-trial.js', $pluginMainFile);
 ?>
 <!DOCTYPE html>
 <html <?php echo $cnmHtmlAttrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
@@ -202,11 +214,13 @@ $cnmAccountJsUrl          = plugins_url('assets/js/cnm-student-account.js', $plu
     <!-- Preload Local Variable Font -->
     <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
     <!-- Standalone SaaS Asset Isolation -->
+    <link rel="stylesheet" href="<?php echo esc_url($cnmTokensCssUrl); ?>?ver=<?php echo esc_attr($cnmTokensCssVer); ?>">
     <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>?ver=<?php echo esc_attr($version); ?>">
     <link rel="stylesheet" href="<?php echo esc_url($app_css_url); ?>?ver=<?php echo esc_attr($version); ?>">
     <link rel="stylesheet" href="<?php echo esc_url($cnmSettingsCssUrl); ?>?ver=<?php echo esc_attr($cnmSettingsCssVer); ?>">
     <link rel="stylesheet" href="<?php echo esc_url($cnmAccountCssUrl); ?>?ver=<?php echo esc_attr($cnmAccountCssVer); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($reconnectAuthoringCssUrl); ?>?ver=<?php echo esc_attr($version); ?>">
+    <link rel="stylesheet" href="<?php echo esc_url($cnmUpgradeCssUrl); ?>?ver=<?php echo esc_attr($cnmUpgradeCssVer); ?>">
+    <?php if (function_exists('cnm_render_dual_mode_head_assets')) { echo cnm_render_dual_mode_head_assets($targetStudentId, (string) $version); } ?>
     <link rel="stylesheet" href="<?php echo esc_url($reinforceCssUrl); ?>?ver=<?php echo esc_attr($version); ?>">
     <link rel="stylesheet" href="<?php echo esc_url($rewireCssUrl); ?>?ver=<?php echo esc_attr($version); ?>">
     <link rel="stylesheet" href="<?php echo esc_url($riseCssUrl); ?>?ver=<?php echo esc_attr($version); ?>">
@@ -218,6 +232,7 @@ $cnmAccountJsUrl          = plugins_url('assets/js/cnm-student-account.js', $plu
         window.wpApiSettings.nonce = '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>';
         window.wpApiSettings.student_id = <?php echo (int) $targetStudentId; ?>;
         window.CNM_LANG_CONFIG = <?php echo wp_json_encode($cnmLangCfg); ?>;
+        window.CNM_I18N_CONFIG = window.CNM_LANG_CONFIG;
         window.CNM_STUDENT_PREFS = <?php echo wp_json_encode($cnmPrefsPayload); ?>;
         window.CNM_SHELL_PULSE = <?php echo wp_json_encode([
             'available'       => (bool) $shellPulse['available'],
@@ -236,8 +251,12 @@ $cnmAccountJsUrl          = plugins_url('assets/js/cnm-student-account.js', $plu
             'currentUserId'   => (int) $shellCurrentUserId,
         ]); ?>;
     </script>
+    <?php if (!defined('CNM_UI_PRIMITIVES_RENDERED')) { define('CNM_UI_PRIMITIVES_RENDERED', true); ?>
+    <script src="<?php echo esc_url($cnmUiPrimJsUrl); ?>?ver=<?php echo esc_attr($cnmUiPrimJsVer); ?>"></script>
+    <?php } ?>
 </head>
 <body class="cnm-dashboard-theme cnm-refocus-theme">
+    <a href="#main-content" class="cnm-skip-link">Skip to main content</a>
     <div class="cnm-app-wrapper">
         <!-- Sidebar Navigation -->
         <?php
@@ -256,8 +275,10 @@ $cnmAccountJsUrl          = plugins_url('assets/js/cnm-student-account.js', $plu
         $mobActiveNav = 'today';
         if ($sidebarContext === 'reconnect') {
             $mobActiveNav = 'concepts';
-        } elseif (in_array($sidebarContext, ['reinforce', 'rise'], true)) {
+        } elseif ($sidebarContext === 'reinforce') {
             $mobActiveNav = 'practice';
+        } elseif ($sidebarContext === 'rise') {
+            $mobActiveNav = 'rise';
         } elseif ($sidebarContext === 'refocus') {
             $mobActiveNav = 'deepwork';
         } elseif ($sidebarContext === 'rewire') {
@@ -305,6 +326,8 @@ $cnmAccountJsUrl          = plugins_url('assets/js/cnm-student-account.js', $plu
                     <span class="sample cnm-header-target-tag" style="display: inline-flex; align-items: center; padding: 4px 10px; background: rgba(242, 184, 75, 0.12); border: 1px solid rgba(242, 184, 75, 0.3); border-radius: 6px; color: #F2B84B; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;">
                         <?php echo esc_html($dto->targetExam ?: 'JEE'); ?>
                     </span>
+                    <?php if (function_exists('cnm_render_mode_switcher_html')) { echo cnm_render_mode_switcher_html($targetStudentId, 'header'); } ?>
+                    <?php if (function_exists('cnm_render_trial_header_pill_html')) { echo cnm_render_trial_header_pill_html($targetStudentId); } ?>
                     <?php if (function_exists('cnm_render_lang_toggle_html')) { echo cnm_render_lang_toggle_html($cnmUiLang, 'header'); } ?>
                     <div class="cnm-header-dropdown" id="cnmHeaderProgramsDropdown">
                         <button type="button" class="cnm-header-programs-btn" id="cnmHeaderProgramsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="cnmHeaderProgramsMenu" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; min-height: 44px; box-sizing: border-box; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #BBC7D8; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s ease;">
@@ -330,6 +353,7 @@ $cnmAccountJsUrl          = plugins_url('assets/js/cnm-student-account.js', $plu
                         <div class="cnm-header-dropdown-menu" id="cnmHeaderAccountMenu" role="menu" hidden>
                             <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/profile')); ?>"><span>My Profile &amp; Account</span></a>
                             <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/profile?tab=programs')); ?>"><span>My 5R Programs &amp; Receipts</span></a>
+                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/upgrade')); ?>"><span>Plans &amp; Pro Upgrade</span></a>
                             <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/profile?tab=overview#cnmAccountOnboardingCard')); ?>"><span>6-Step Onboarding Progress</span></a>
                             <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/settings')); ?>"><span>Settings &amp; Preferences</span></a>
                             <div class="cnm-header-dropdown-divider" role="separator"></div>
@@ -344,6 +368,14 @@ $cnmAccountJsUrl          = plugins_url('assets/js/cnm-student-account.js', $plu
                 <script>
                 (function() {
                     'use strict';
+                    var openClosers = [];
+                    function closeAllDropdowns(exceptCloser) {
+                        for (var i = 0; i < openClosers.length; i++) {
+                            if (openClosers[i] !== exceptCloser) {
+                                openClosers[i]();
+                            }
+                        }
+                    }
                     function bindDropdown(wrapId, btnId, menuId) {
                         var wrap = document.getElementById(wrapId);
                         var btn = document.getElementById(btnId);
@@ -353,9 +385,13 @@ $cnmAccountJsUrl          = plugins_url('assets/js/cnm-student-account.js', $plu
                             menu.hidden = true;
                             btn.setAttribute('aria-expanded', 'false');
                         }
+                        openClosers.push(closeMenu);
                         btn.addEventListener('click', function(e) {
                             e.stopPropagation();
                             var willOpen = menu.hidden;
+                            if (willOpen) {
+                                closeAllDropdowns(closeMenu);
+                            }
                             menu.hidden = !willOpen;
                             btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
                         });
@@ -376,7 +412,7 @@ $cnmAccountJsUrl          = plugins_url('assets/js/cnm-student-account.js', $plu
             </header>
 
             <!-- Main Content Area -->
-            <main class="cnm-main-content">
+            <main id="main-content" class="cnm-main-content" tabindex="-1">
                 <div id="cnm-dashboard-root">
                     <?php echo $content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                 </div>
@@ -384,7 +420,7 @@ $cnmAccountJsUrl          = plugins_url('assets/js/cnm-student-account.js', $plu
         </div>
 
         <!-- Mobile Bottom Navigation Bar (Gen-Z Thumb Zone) -->
-        <nav class="cnm-mobile-bottom-nav" aria-label="Mobile Navigation">
+        <nav class="cnm-mobile-bottom-nav" aria-label="Mobile Navigation" style="overflow-x: clip;">
             <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>" class="cnm-mob-nav-item <?php echo ($mobActiveNav === 'today') ? 'active' : ''; ?>" aria-label="Today">
                 <span class="cnm-mob-nav-icon">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
@@ -415,6 +451,12 @@ $cnmAccountJsUrl          = plugins_url('assets/js/cnm-student-account.js', $plu
                 </span>
                 <span class="cnm-mob-nav-label">Mindset</span>
             </a>
+            <a href="<?php echo esc_url(site_url('/dashboard/rise')); ?>" class="cnm-mob-nav-item <?php echo ($mobActiveNav === 'rise') ? 'active' : ''; ?>" aria-label="RISE Exam Rehearsal">
+                <span class="cnm-mob-nav-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                </span>
+                <span class="cnm-mob-nav-label">Mocks</span>
+            </a>
         </nav>
 
         <!-- Universal Command Palette Component (handles command-palette.js internally) -->
@@ -433,8 +475,10 @@ $cnmAccountJsUrl          = plugins_url('assets/js/cnm-student-account.js', $plu
     ?>
     <script src="<?php echo esc_url($cnmI18nDictUrl); ?>?ver=<?php echo esc_attr($cnmI18nDictVer); ?>" defer></script>
     <script src="<?php echo esc_url($cnmI18nUrl); ?>?ver=<?php echo esc_attr($cnmI18nVer); ?>" defer></script>
+    <?php if (function_exists('cnm_render_dual_mode_footer_assets')) { echo cnm_render_dual_mode_footer_assets($targetStudentId, (string) $version); } ?>
     <script src="<?php echo esc_url($cnmPrefsJsUrl); ?>?ver=<?php echo esc_attr($cnmPrefsJsVer); ?>" defer></script>
     <script src="<?php echo esc_url($cnmAccountJsUrl); ?>?ver=<?php echo esc_attr($cnmAccountJsVer); ?>" defer></script>
+    <script src="<?php echo esc_url($cnmTrialJsUrl); ?>?ver=<?php echo esc_attr($cnmTrialJsVer); ?>" defer></script>
     <script src="<?php echo esc_url(str_replace('app.js', 'cnm-micro-rewards.js', $app_js_url)); ?>?ver=<?php echo esc_attr($microRewardsVer); ?>" defer></script>
     <script src="<?php echo esc_url($katexJsUrl); ?>?ver=<?php echo esc_attr($version); ?>"></script>
     <script src="<?php echo esc_url($katexAutoRenderJsUrl); ?>?ver=<?php echo esc_attr($version); ?>"></script>

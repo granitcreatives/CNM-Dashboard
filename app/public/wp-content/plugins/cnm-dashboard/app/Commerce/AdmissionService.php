@@ -160,6 +160,15 @@ class AdmissionService {
                 $this->orderRepo->updateMetadata($orderId, $metadata);
 
                 $this->entitlementRepo->commitTransaction();
+
+                // Non-blocking trial conversion tracking
+                try {
+                    if (class_exists(\CNM\Dashboard\Services\Commerce\StudentTrialService::class)) {
+                        \CNM\Dashboard\Services\Commerce\StudentTrialService::markTrialConverted($studentId, $orderNumber, $productCode);
+                    }
+                } catch (\Throwable $te) {
+                    // Non-fatal
+                }
             } catch (Throwable $e) {
                 $this->entitlementRepo->rollbackTransaction();
                 $this->orderRepo->updateAdmissionStatus($orderId, 'failed', $e->getMessage());
@@ -233,8 +242,12 @@ class AdmissionService {
             $this->entitlementRepo->beginTransaction();
             try {
                 // 1. Safely guarantee entitlement exists using original source 'order_purchase' and original dates
-                $hasAccess = $this->entitlementRepo->hasAccess($studentId, $productCode);
-                if (!$hasAccess) {
+                $tblEnt = $this->entitlementRepo->getTableEntitlements();
+                $existingEntitlement = $wpdb->get_var($wpdb->prepare(
+                    "SELECT id FROM {$tblEnt} WHERE student_id = %d AND product_code = %s AND source = 'order_purchase' AND reference_id = %s AND revoked_at IS NULL LIMIT 1",
+                    $studentId, $productCode, $orderNumber
+                ));
+                if (!$existingEntitlement) {
                     $this->entitlementRepo->grantEntitlement($studentId, $productCode, [
                         'source'       => 'order_purchase', // Reuses original grant key
                         'reference_id' => $orderNumber,

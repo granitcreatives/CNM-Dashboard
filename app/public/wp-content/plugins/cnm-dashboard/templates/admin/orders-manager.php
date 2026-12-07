@@ -768,8 +768,7 @@ include __DIR__ . '/nav-header.php';
         }
 
         function openOrderConfirm(title, message, okLabel, onConfirm) {
-            if (window.__auto_confirm || (typeof window.confirm === 'function' && !/\[native code\]/.test(Function.prototype.toString.call(window.confirm)))) {
-                if (!window.__auto_confirm && !window.confirm(message)) return;
+            if (window.__auto_confirm) {
                 if (typeof onConfirm === 'function') onConfirm();
                 return;
             }

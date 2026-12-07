@@ -27,7 +27,8 @@
     var OBSERVER_SESSION_KEY = 'cnm_ui_lang_preview';
     var COOKIE_NAME = 'cnm_ui_lang';
     var ATTRS = ['placeholder', 'title', 'aria-label', 'data-tooltip', 'label'];
-    var SKIP_SELECTOR = 'script, style, noscript, code, pre, .katex, .MathJax, [data-no-i18n], .cnm-lang-toggle, #cnmCockpitClock';
+    var SKIP_SELECTOR = 'script, style, noscript, code, pre, kbd, var, math, .katex, .katex-display, .MathJax, [data-no-i18n], [data-cnm-user-content], .cnm-lang-toggle, #cnmCockpitClock';
+    var MCQ_OPTION_SELECTOR = '[data-cnm-mcq-option], .cnm-mcq-opt-letter, .cnm-option-badge, .cnm-opt-key, .cnm-choice-badge, [data-choice-id]';
 
     var isApplying = false;
     var rafPending = false;
@@ -37,9 +38,44 @@
     var sortedPhrases = null;
 
     function getConfig() {
-        return root.CNM_LANG_CONFIG && typeof root.CNM_LANG_CONFIG === 'object'
+        var langCfg = root.CNM_LANG_CONFIG && typeof root.CNM_LANG_CONFIG === 'object'
             ? root.CNM_LANG_CONFIG
-            : {};
+            : null;
+        var i18nCfg = root.CNM_I18N_CONFIG && typeof root.CNM_I18N_CONFIG === 'object'
+            ? root.CNM_I18N_CONFIG
+            : null;
+        if (langCfg && i18nCfg) {
+            var merged = {};
+            var k;
+            for (k in langCfg) {
+                if (Object.prototype.hasOwnProperty.call(langCfg, k)) merged[k] = langCfg[k];
+            }
+            for (k in i18nCfg) {
+                if (Object.prototype.hasOwnProperty.call(i18nCfg, k)) merged[k] = i18nCfg[k];
+            }
+            return merged;
+        }
+        return i18nCfg || langCfg || {};
+    }
+
+    function isLoggedInUser(cfg) {
+        if (typeof cfg.isLoggedIn === 'boolean') {
+            return cfg.isLoggedIn;
+        }
+        if (root.CNM_I18N_CONFIG && typeof root.CNM_I18N_CONFIG.isLoggedIn === 'boolean') {
+            return root.CNM_I18N_CONFIG.isLoggedIn;
+        }
+        if (root.CNM_LANG_CONFIG && typeof root.CNM_LANG_CONFIG.isLoggedIn === 'boolean') {
+            return root.CNM_LANG_CONFIG.isLoggedIn;
+        }
+        var path = root.location ? String(root.location.pathname || '') : '';
+        if (/^\/(?:login|register|signup|forgot-password|reset-password|plans|free-trial)(?:\/|$|\?)/i.test(path)) {
+            if (root.wpApiSettings && Number(root.wpApiSettings.student_id) > 0) {
+                return true;
+            }
+            return false;
+        }
+        return Boolean(cfg.restUrl && cfg.nonce);
     }
 
     function isReadOnly() {
@@ -270,18 +306,107 @@
     }
 
     // -------------------------------------------------------------------------
-    // Stage 0: Math & Pure-Number Guard
+    // Stage 0: STEM, Chemical Formula, SI Unit & Math Protection Guard
+    // Prevents scientific symbols, formulas, units, and math expressions from
+    // ever being altered or phonetically transliterated.
     // -------------------------------------------------------------------------
+    var PROTECTED_STEM_EXACT = {
+        'pH': 1, 'pOH': 1, 'pKa': 1, 'pKb': 1, 'pKw': 1, 'Ka': 1, 'Kb': 1, 'Kw': 1, 'Kp': 1, 'Kc': 1, 'Ksp': 1,
+        'kg': 1, 'mg': 1, 'ug': 1, 'ng': 1, 'pg': 1, 'km': 1, 'dm': 1, 'cm': 1, 'mm': 1, 'um': 1, 'nm': 1, 'pm': 1, 'fm': 1,
+        'ms': 1, 'us': 1, 'ns': 1, 'ps': 1, 'mol': 1, 'mmol': 1, 'Hz': 1, 'kHz': 1, 'MHz': 1, 'GHz': 1,
+        'Pa': 1, 'kPa': 1, 'MPa': 1, 'GPa': 1, 'atm': 1, 'bar': 1, 'torr': 1, 'mmHg': 1,
+        'kJ': 1, 'MJ': 1, 'cal': 1, 'kcal': 1, 'kW': 1, 'MW': 1, 'mW': 1, 'mV': 1, 'kV': 1, 'MV': 1,
+        'mA': 1, 'nA': 1, 'mC': 1, 'nC': 1, 'pC': 1, 'mF': 1, 'nF': 1, 'pF': 1, 'mH': 1, 'mT': 1, 'Wb': 1,
+        'mL': 1, 'ml': 1, 'dL': 1, 'cc': 1, 'eV': 1, 'keV': 1, 'MeV': 1, 'GeV': 1,
+        'rad': 1, 'sr': 1, 'cd': 1, 'lm': 1, 'lx': 1, 'Bq': 1, 'Gy': 1, 'Sv': 1, 'amu': 1, 'Da': 1, 'kDa': 1, 'rpm': 1, 'dB': 1, 'ppm': 1, 'ppb': 1, 'ohm': 1,
+        'NaOH': 1, 'NaCl': 1, 'KCl': 1, 'HCl': 1, 'HBr': 1, 'HI': 1, 'HF': 1, 'KOH': 1, 'LiOH': 1,
+        'MgO': 1, 'CaO': 1, 'ZnO': 1, 'CuO': 1, 'FeO': 1, 'NaH': 1, 'KH': 1, 'CO': 1, 'NO': 1,
+        'PhOH': 1, 'MeOH': 1, 'EtOH': 1, 'AcOH': 1, 'RCOOH': 1, 'RCHO': 1, 'ROH': 1, 'RCl': 1,
+        'DNA': 1, 'RNA': 1, 'mRNA': 1, 'tRNA': 1, 'rRNA': 1, 'cDNA': 1, 'ATP': 1, 'ADP': 1, 'AMP': 1, 'NADH': 1, 'NADPH': 1,
+        'IUPAC': 1, 'NCERT': 1, 'NTA': 1, 'VSEPR': 1, 'SHM': 1, 'EMF': 1, 'RMS': 1, 'STP': 1, 'NTP': 1, 'LED': 1, 'CRT': 1, 'NMR': 1, 'EDTA': 1,
+        'A': 1, 'B': 1, 'C': 1, 'D': 1, 'M': 1, 'N': 1, 'V': 1, 'W': 1, 'J': 1, 'K': 1, 'L': 1, 'T': 1, 'F': 1, 'H': 1, 'R': 1, 'P': 1, 'S': 1, 'G': 1, 'U': 1, 'Q': 1, 'I': 1, 'E': 1, 'X': 1, 'Y': 1, 'Z': 1
+    };
+
+    function isProtectedStemToken(tok) {
+        if (!tok) return false;
+        if (Object.prototype.hasOwnProperty.call(PROTECTED_STEM_EXACT, tok)) {
+            return true;
+        }
+        // Single Latin letter (math variables, SI units, grades, brand monogram)
+        if (tok.length === 1 && /^[A-Za-z]$/.test(tok)) {
+            return true;
+        }
+        // Mixed-case chemical/scientific identifiers (e.g. pH, NaOH, pKa, mRNA, kHz, eV, CaO, HCl)
+        if (/[a-z][A-Z]/.test(tok) || /[A-Z][a-z]+[A-Z]/.test(tok) || /^[A-Z]{2,}[a-z]+/.test(tok)) {
+            return true;
+        }
+        // Chemical formulas or ion codes containing digits/charges (e.g. H2SO4, CO2, Ph3C+, Fe2+)
+        if (/[A-Za-z]/.test(tok) && /[0-9+\-^]/.test(tok)) {
+            return true;
+        }
+        return false;
+    }
+
+    function pushMaskToken(tokens, match) {
+        var idx = tokens.length;
+        tokens.push(match);
+        return '\uE000' + idx + '\uE001';
+    }
+
     function maskProtectedTokens(str, tokens) {
-        // Mask math equations (e.g., W = F * d * cos(90) = 0, F = ma, E = mc^2, sin(x), cos(90))
-        var out = str.replace(
-            /(?:[A-Za-z]\s*=\s*[A-Za-z0-9\s*+\-\/^().°]+(?:\s*=\s*[A-Za-z0-9.°]+)?|\b(?:sin|cos|tan|cot|sec|csc|log|ln)\s*\([^)]*\))/g,
+        var out = str;
+
+        // 0a. Inline/display LaTeX delimiters ($...$, $$...$$, \(...\), \[...\])
+        out = out.replace(/\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+\$/g, function (m) {
+            return pushMaskToken(tokens, m);
+        });
+
+        // 0b. Math equations, derivatives & functions (e.g. F = ma, E = mc^2, sin(x), f(x), dy/dx)
+        out = out.replace(
+            /(?:[A-Za-z]\s*=\s*[A-Za-z0-9\s*+\-\/^().°]+(?:\s*=\s*[A-Za-z0-9.°]+)?|\b(?:sin|cos|tan|cot|sec|csc|log|ln|exp|lim|sqrt)\s*\([^)]*\)|\bd\^?\d*[a-zA-Z]?\/d[a-zA-Z]\^?\d*\b|\b[fghFGH]\([a-zA-Z0-9,\s+\-*\/^]+\))/g,
             function (m) {
-                var idx = tokens.length;
-                tokens.push(m);
-                return '\uE000' + idx + '\uE001';
+                return pushMaskToken(tokens, m);
             }
         );
+
+        // 0c. Coordination complexes (e.g. [Fe(CN)6]4-)
+        out = out.replace(/\[[A-Za-z0-9()+\-]+\](?:\d*[+\-])?/g, function (m) {
+            return pushMaskToken(tokens, m);
+        });
+
+        // 0d. Compound SI units with slashes, exponents, or middots (e.g. m/s, m/s^2, m/s², kJ/mol, kg/m^3, Ω·m)
+        out = out.replace(
+            /(^|[\s(,;:=+\-])((?:(?:k|m|c|d|n|p|M|G|μ|µ)?(?:m|g|s|J|N|V|A|W|C|L|K|Pa|Hz|mol|rad|Ω|cal)(?:\^?[+\-]?\d+|[²³⁻¹²³]+)?)(?:(?:\/|·|⋅)(?:k|m|c|d|n|p|M|G|μ|µ)?(?:m|g|s|J|N|V|A|W|C|L|K|Pa|Hz|mol|rad|h|hr|min|Ω|cal)(?:\^?[+\-]?\d+|[²³⁻¹²³]+)?)+)(?=$|[\s),;:.!?])/g,
+            function (_, pre, unitExpr) {
+                return pre + pushMaskToken(tokens, unitExpr);
+            }
+        );
+
+        // 0e. Numeric quantities paired with SI/scientific units (e.g. 0.01 M, 2 kg, 50 Hz, 12 V, 10 Ω, 25 °C)
+        out = out.replace(
+            /(\d+(?:\.\d+)?(?:\s*[×x]\s*10(?:\^?[+\-]?\d+))?)\s*(kg|mg|μg|µg|ng|g|km|cm|mm|μm|µm|nm|pm|Å|m|ms|μs|µs|ns|s|mol|mmol|μmol|µmol|M|mM|μM|µM|N|kN|mN|J|kJ|MJ|cal|kcal|W|kW|MW|mW|Pa|kPa|MPa|GPa|atm|bar|torr|mmHg|Hz|kHz|MHz|GHz|V|mV|kV|MV|A|mA|μA|µA|nA|Ω|kΩ|MΩ|C|mC|μC|µC|nC|pC|F|mF|μF|µF|nF|pF|H|mH|μH|µH|T|mT|Wb|K|°C|°F|L|mL|ml|dL|cc|eV|keV|MeV|GeV|rad|sr|cd|lm|lx|amu|u|Da|kDa|rpm|dB|ppm|ppb)(?=$|[\s),;:.!?\/])/g,
+            function (m) {
+                return pushMaskToken(tokens, m);
+            }
+        );
+
+        // 0f. Chemical formulas, ions, and orbitals with digits or charges (e.g. H2SO4, CO2, Ph3C+, Fe2+, SO4^2-, OH-, Cl-)
+        out = out.replace(
+            /(^|[\s(,;:=+\-])((?:[A-Z][a-z]?[0-9()^]*)+(?:[A-Z][a-z]?[0-9()^]*)*[+\-]?|[A-Z][a-z]?(?:[A-Z][a-z]?)*\d+[A-Za-z0-9()^+\-]*|(?:OH|CN|Cl|Br|Na|Li|Ag|Cu|Fe|Zn|Ca|Mg|Al|NH4|H3O|SO4|NO3|CO3|PO4)[0-9^]*[+\-])(?=$|[\s),;:.!?])/g,
+            function (_, pre, chem) {
+                if (!/[0-9+\-^]/.test(chem)) return pre + chem;
+                return pre + pushMaskToken(tokens, chem);
+            }
+        );
+
+        // 0g. Standalone mixed-case/chemical symbols and SI units (e.g. pH, NaOH, kg, mol, cm, mm, Hz, V, Ω)
+        out = out.replace(
+            /(^|[\s(,;:=+\-])(pH|pOH|pKa|pKb|pKw|NaOH|NaCl|KCl|HCl|HBr|HI|HF|KOH|LiOH|MgO|CaO|ZnO|CuO|FeO|PhOH|MeOH|EtOH|AcOH|mRNA|tRNA|rRNA|cDNA|mmHg|kHz|MHz|GHz|mV|kV|mA|kW|MW|kJ|mL|dL|kPa|MPa|eV|keV|MeV|GeV|mmol|mol|kg|mg|km|cm|mm|nm|pm|Hz|Pa|atm|kcal|cal|amu|rad|rpm|ohm|kΩ|MΩ|Ω|°C|°F|Δ[A-Za-z])(?=$|[\s),;:.!?])/g,
+            function (_, pre, sym) {
+                return pre + pushMaskToken(tokens, sym);
+            }
+        );
+
         return out;
     }
 
@@ -293,30 +418,43 @@
     }
 
     // -------------------------------------------------------------------------
-    // Stage 1: Option Letters, Monogram & Rating Codes
+    // Stage 1: Option Letters & Rating Codes (strictly scoped for A/B/C/D)
     // -------------------------------------------------------------------------
-    function translateStage1(compact, parentEl) {
-        if (parentEl && parentEl.classList && parentEl.classList.contains('monogram') && compact === 'C') {
-            return 'सी';
+    function isExplicitMcqOptionElement(el) {
+        if (!el || el.nodeType !== 1) return false;
+        if (typeof el.closest === 'function' && el.closest(MCQ_OPTION_SELECTOR)) {
+            return true;
         }
-        var optMap = {
+        return false;
+    }
+
+    function translateStage1(compact, parentEl) {
+        var mcqOptionMap = {
             'A': 'अ', 'a': 'अ', 'B': 'ब', 'b': 'ब', 'C': 'स', 'c': 'स', 'D': 'द', 'd': 'द',
             'A.': 'अ.', 'B.': 'ब.', 'C.': 'स.', 'D.': 'द.',
-            '(A)': '(अ)', '(B)': '(ब)', '(C)': '(स)', '(D)': '(द)',
+            '(A)': '(अ)', '(B)': '(ब)', '(C)': '(स)', '(D)': '(द)'
+        };
+        var alwaysCodeMap = {
             'c1': 'अ', 'c2': 'ब', 'c3': 'स', 'c4': 'द',
             'c1.': 'अ.', 'c2.': 'ब.', 'c3.': 'स.', 'c4.': 'द.',
             'N/A': 'लागू नहीं', 'n/a': 'लागू नहीं',
             'A–D': 'अ–द', 'A-D': 'अ–द', 'a-d': 'अ–द',
             'DS': 'डे॰'
         };
-        if (Object.prototype.hasOwnProperty.call(optMap, compact)) {
-            return optMap[compact];
+        if (Object.prototype.hasOwnProperty.call(alwaysCodeMap, compact)) {
+            return alwaysCodeMap[compact];
+        }
+        if (Object.prototype.hasOwnProperty.call(mcqOptionMap, compact)) {
+            if (isExplicitMcqOptionElement(parentEl)) {
+                return mcqOptionMap[compact];
+            }
+            return compact;
         }
         return null;
     }
 
     // -------------------------------------------------------------------------
-    // Stage 5: Multi-Word Phrases + Word Lexicon + Phonetic Transliterator
+    // Stage 5: Multi-Word Phrases + Word Lexicon (STEM-safe, no blind gibberish)
     // -------------------------------------------------------------------------
     function translateStage5(text) {
         var out = text;
@@ -330,10 +468,11 @@
             }
         }
 
-        // 5b. Individual words + phonetic fallback (skipping \uE000...\uE001 tokens)
+        // 5b. Individual words from curated dictionary ONLY (never blind phonetic gibberish on STEM/user text)
         if (/[A-Za-z]/.test(out)) {
             out = out.replace(/\uE000\d+\uE001|[A-Za-z]+(?:'[A-Za-z]+)?/g, function (tok) {
                 if (tok.charAt(0) === '\uE000') return tok;
+                if (isProtectedStemToken(tok)) return tok;
                 var lower = tok.toLowerCase();
                 if (wordLowerMap && Object.prototype.hasOwnProperty.call(wordLowerMap, lower)) {
                     return wordLowerMap[lower];
@@ -345,7 +484,8 @@
                 if (lower.length > 3 && lower.endsWith('s') && wordLowerMap && Object.prototype.hasOwnProperty.call(wordLowerMap, lower.slice(0, -1))) {
                     return wordLowerMap[lower.slice(0, -1)];
                 }
-                return transliterateWordToDevanagari(tok);
+                // Leave unknown academic, scientific, or user-authored words untouched rather than mangling them
+                return tok;
             });
         }
 
@@ -614,6 +754,10 @@
         setCookie(COOKIE_NAME, target);
         safeSetStorage(root.localStorage, STORAGE_KEY, target);
 
+        if (!isLoggedInUser(cfg)) {
+            return;
+        }
+
         if (cfg.restUrl && cfg.nonce && typeof root.fetch === 'function') {
             try {
                 root.fetch(cfg.restUrl, {
@@ -698,6 +842,13 @@
         // Initial apply
         var initial = resolveInitialLang();
         applyLanguage(initial);
+
+        // Re-apply Hindi cleanly whenever Simple <-> Gamified lexicon swaps
+        root.addEventListener('cnm:mode-changed', function () {
+            if (currentLang === 'hi') {
+                scheduleReapply();
+            }
+        });
 
         // Guarded MutationObserver for SPA / AJAX-hydrated views
         if (typeof root.MutationObserver === 'function' && doc.body) {

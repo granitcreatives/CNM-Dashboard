@@ -163,6 +163,7 @@ $renderNavIcon = static function (string $key): string {
         </header>
 
         <main class="cnm-fb-main" id="cnmFbMainContent">
+<?php if (empty($isParentView) && (!empty($is_trial_expired_readonly) || !empty($snapshot['is_trial_expired_readonly']) || !empty($missions_envelope['is_trial_expired_readonly']) || !empty($missions['is_trial_expired_readonly']) || !empty($focus_envelope['is_trial_expired_readonly']) || !empty($focus['is_trial_expired_readonly']) || !empty($pw_envelope['is_trial_expired_readonly']) || !empty($progress['is_trial_expired_readonly']) || !empty($viewModel['is_trial_expired_readonly']) || !empty($payload['is_trial_expired_readonly'])) && function_exists('cnm_render_pro_upgrade_gate_html')) { echo cnm_render_pro_upgrade_gate_html(['program' => 'refocus', 'is_readonly_banner' => true]); } ?>
             <?php if ($status === 'restricted'): ?>
                 <section class="cnm-fb-state-card cnm-fb-restricted-card" role="alert">
                     <span class="cnm-fb-kicker">REFOCUS · Access Required</span>
@@ -195,8 +196,8 @@ $renderNavIcon = static function (string $key): string {
                                    href="<?php echo esc_url($weeklyPlannerUrl); ?>">&larr; Weekly Planner</a>
                             <?php endif; ?>
                         </div>
-                        <h1 class="cnm-fb-page-title">Focus Blocks</h1>
-                        <p class="cnm-fb-page-subtitle">Choose one task. Protect time for it.</p>
+                        <h1 class="cnm-fb-page-title" data-cnm-lex="refocus.nav.focus_blocks"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('refocus.nav.focus_blocks', (int) $studentId, 'Study Timer') : 'Focus Blocks'); ?></h1>
+                        <p class="cnm-fb-page-subtitle">Choose one task. Protect time for it. <span class="cnm-xp-badge-pill cnm-gamified-only">+100 XP · +25 XP Perfect Shield</span></p>
                         <?php if ($isParentView): ?>
                             <div class="cnm-fb-parent-pill" id="cnmFbParentReadOnlyBadge">Read-only parent view · Private notes &amp; reflections hidden</div>
                         <?php endif; ?>
@@ -232,6 +233,97 @@ $renderNavIcon = static function (string $key): string {
                         </button>
                     </div>
                 </section>
+
+                <?php if (!$isParentView):
+                    $fbTodayMins = max(0, (int) ($recToday['minutes'] ?? (isset($recToday['seconds']) ? round(((int) $recToday['seconds']) / 60) : 0)));
+                    $fbDailyGoalMins = 120;
+                    $fbDailyFocusBars = [];
+                    if ($studentId > 0 && class_exists(\CNM\Dashboard\Services\Gamification\UnifiedXPEngine::class)) {
+                        try {
+                            $fbXpEngine = new \CNM\Dashboard\Services\Gamification\UnifiedXPEngine();
+                            if (method_exists($fbXpEngine, 'getVisualTelemetry')) {
+                                $fbTel = $fbXpEngine->getVisualTelemetry($studentId);
+                                if (is_array($fbTel) && !empty($fbTel['daily_focus_7d']) && is_array($fbTel['daily_focus_7d'])) {
+                                    foreach ($fbTel['daily_focus_7d'] as $dRow) {
+                                        if (!is_array($dRow)) {
+                                            continue;
+                                        }
+                                        $fbDailyFocusBars[] = [
+                                            'label' => (string) ($dRow['label'] ?? ''),
+                                            'value' => max(0, (int) ($dRow['value'] ?? 0)),
+                                        ];
+                                    }
+                                }
+                            }
+                        } catch (\Throwable $e) {
+                            $fbDailyFocusBars = [];
+                        }
+                    }
+                    if (empty($fbDailyFocusBars)) {
+                        $fbNowTs = function_exists('current_time') ? (int) current_time('timestamp') : time();
+                        for ($fbDayOffset = 6; $fbDayOffset >= 0; $fbDayOffset--) {
+                            $fbDayTs = $fbNowTs - ($fbDayOffset * 86400);
+                            $fbDailyFocusBars[] = [
+                                'label' => date('D', $fbDayTs),
+                                'value' => ($fbDayOffset === 0) ? $fbTodayMins : 0,
+                            ];
+                        }
+                    }
+                    $fbSevenDayTotalMins = 0;
+                    foreach ($fbDailyFocusBars as $fbBarItem) {
+                        $fbSevenDayTotalMins += max(0, (int) ($fbBarItem['value'] ?? 0));
+                    }
+                    $fbFocusBarsPayload = [
+                        'bars'   => $fbDailyFocusBars,
+                        'target' => $fbDailyGoalMins,
+                        'unit'   => 'm',
+                        'accent' => 'cyan',
+                    ];
+                    $fbFocusBarsJson = wp_json_encode($fbFocusBarsPayload);
+                    if (!is_string($fbFocusBarsJson) || $fbFocusBarsJson === '') {
+                        $fbFocusBarsJson = '{"bars":[],"target":120,"unit":"m","accent":"cyan"}';
+                    }
+                    $fbReactorChargePayload = [
+                        'value'    => min($fbDailyGoalMins, $fbTodayMins),
+                        'max'      => $fbDailyGoalMins,
+                        'segments' => 12,
+                        'label'    => "Today's Deep-Work Reactor",
+                        'unit'     => 'min',
+                        'accent'   => $fbTodayMins >= $fbDailyGoalMins ? 'emerald' : 'gold',
+                    ];
+                    $fbReactorChargeJson = wp_json_encode($fbReactorChargePayload);
+                    if (!is_string($fbReactorChargeJson) || $fbReactorChargeJson === '') {
+                        $fbReactorChargeJson = '{"value":0,"max":120,"segments":12,"label":"Today\u0027s Deep-Work Reactor","unit":"min","accent":"gold"}';
+                    }
+                    $fbReactorPct = min(100, (int) round(($fbTodayMins / $fbDailyGoalMins) * 100));
+                ?>
+                    <!-- Focus Reactor Gamified Visual Deck (Strictly Gamified Mode Only) -->
+                    <section id="cnmFocusReactorCharts" class="cnm-gchart-grid cnm-gamified-only" aria-label="Focus Reactor Visual Telemetry" style="margin: 0 0 18px;">
+                        <div class="cnm-gchart-card">
+                            <div class="cnm-gchart-head">
+                                <span class="cnm-gchart-eyebrow">7-DAY FOCUS OUTPUT</span>
+                                <span class="cnm-gchart-badge"><?php echo esc_html($fbSevenDayTotalMins . ' min / 7d'); ?></span>
+                            </div>
+                            <div class="cnm-gchart-mount"
+                                 data-cnm-chart="vertical-bars"
+                                 data-cnm-chart-data="<?php echo esc_attr($fbFocusBarsJson); ?>">
+                            </div>
+                        </div>
+                        <div class="cnm-gchart-card">
+                            <div class="cnm-gchart-head">
+                                <span class="cnm-gchart-eyebrow">TODAY&rsquo;S REACTOR CHARGE</span>
+                                <span class="cnm-gchart-badge"><?php echo esc_html($fbTodayMins . ' / ' . $fbDailyGoalMins . ' min (' . $fbReactorPct . '%)'); ?></span>
+                            </div>
+                            <div class="cnm-gchart-mount"
+                                 data-cnm-chart="segmented-xp-bar"
+                                 data-cnm-chart-data="<?php echo esc_attr($fbReactorChargeJson); ?>">
+                            </div>
+                            <p class="cnm-gchart-sub" style="margin: 8px 0 0; font-size: 12px; opacity: 0.82;">
+                                <?php echo esc_html($fbTodayMins >= $fbDailyGoalMins ? 'Daily 120 min deep-work target reached · Pauses excluded.' : ('Target: ' . $fbDailyGoalMins . ' min confirmed deep work today · Pauses excluded.')); ?>
+                            </p>
+                        </div>
+                    </section>
+                <?php endif; ?>
 
                 <!-- Deep Focus Lock-In Banner (Visible while a focus session is running) -->
                 <div class="cnm-focus-lockin-banner" id="cnmFocusLockInBanner" role="status" aria-live="polite" hidden>
@@ -389,7 +481,22 @@ $renderNavIcon = static function (string $key): string {
                                     </div>
                                     <div class="cnm-fb-field">
                                         <label for="cnmFbStandaloneChapter">Chapter / topic (optional)</label>
-                                        <input type="text" id="cnmFbStandaloneChapter" class="cnm-fb-input" maxlength="160" placeholder="e.g. Rotational Dynamics">
+                                        <input type="text" id="cnmFbStandaloneChapter" list="cnmFbCanonicalChaptersList" class="cnm-fb-input" maxlength="160" placeholder="e.g. Rotational Dynamics">
+                                        <datalist id="cnmFbCanonicalChaptersList">
+                                            <?php
+                                            $fbCatalog = \CNM\Dashboard\Services\ChapterWeightageData::getEnrichedCatalogForExam('ALL');
+                                            foreach ($fbCatalog as $fbSubj => $fbClasses):
+                                                foreach ($fbClasses as $fbCls => $fbChaps):
+                                                    foreach ($fbChaps as $fbCh):
+                                                        $fbLabel = sprintf('%s · %s (%s%s)', $fbSubj, $fbCls, (string) $fbCh['weightage_label'], !empty($fbCh['yield_short']) ? ' · ' . $fbCh['yield_short'] : '');
+                                            ?>
+                                                <option value="<?php echo esc_attr((string) $fbCh['clean_title']); ?>" label="<?php echo esc_attr($fbLabel); ?>"></option>
+                                            <?php
+                                                    endforeach;
+                                                endforeach;
+                                            endforeach;
+                                            ?>
+                                        </datalist>
                                     </div>
                                 </div>
                                 <p class="cnm-fb-hint">Standalone Focus Blocks record study time without creating a planner task.</p>

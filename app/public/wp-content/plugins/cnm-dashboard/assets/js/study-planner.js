@@ -380,8 +380,16 @@ function initStudyPlannerModule() {
 
     // ─── Delete Task ──────────────────────────────────────────────────
 
-    window.deletePlannerTask = function(taskId) {
-        if (!confirm('Are you sure you want to permanently delete this study task?')) return;
+    window.deletePlannerTask = async function(taskId) {
+        const confirmed = window.CNMUI
+            ? await window.CNMUI.confirm('Are you sure you want to permanently delete this study task?', {
+                title: 'Delete Study Task',
+                confirmText: 'Delete Task',
+                cancelText: 'Cancel',
+                danger: true
+            })
+            : false;
+        if (!confirmed) return;
 
         const restUrl = window.cnmPlannerConfig.restUrl;
         const nonce   = window.cnmPlannerConfig.nonce;

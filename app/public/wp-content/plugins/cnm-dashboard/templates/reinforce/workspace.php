@@ -68,6 +68,10 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
         </div>
     <?php endif; ?>
 
+    <?php if (!$isParentView && (!empty($is_trial_expired_readonly) || !empty($viewModel['is_trial_expired_readonly']) || !empty($payload['is_trial_expired_readonly'])) && function_exists('cnm_render_pro_upgrade_gate_html')): ?>
+        <?php echo cnm_render_pro_upgrade_gate_html(['program' => 'reinforce', 'is_readonly_banner' => true]); ?>
+    <?php endif; ?>
+
     <!-- Return Context Navigation Bar -->
     <?php if (!empty($returnToUrl)): ?>
         <div class="cnm-return-context-bar" id="cnm-return-context-bar">
@@ -82,6 +86,13 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
         <!-- Unentitled State -->
         <div class="cnm-reinforce-unentitled-card" id="cnm-reinforce-unentitled-card">
             <div class="cnm-unentitled-badge">REINFORCE PROGRAMME</div>
+            <div class="cnm-unentitled-actions" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px;">
+                <?php $rfTrial = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTrial['can_start_trial'])): ?>
+                    <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="reinforce_gate">Start 7-Day Free Trial</button>
+                <?php endif; ?>
+                <a href="<?php echo esc_url(home_url('/checkout?offer=reinforce_full')); ?>" class="cnm-upg-btn-primary">Upgrade to REINFORCE Pro &rarr;</a>
+                <a href="<?php echo esc_url(site_url('/dashboard/upgrade')); ?>" class="cnm-upg-btn-secondary">Compare All Plans</a>
+            </div>
             <h1 class="cnm-unentitled-title">Problem Solving Dexterity &amp; Practice</h1>
             <p class="cnm-unentitled-desc">Active REINFORCE entitlement required to access this problem-solving workspace and practice set.</p>
             <a href="<?php echo esc_url(site_url('/dashboard/courses')); ?>" class="cnm-btn cnm-btn-primary">View Available Programmes</a>
@@ -333,7 +344,7 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
                                             <?php echo esc_html(ucwords(str_replace('_', ' ', $q['engagement_mode'] ?? 'unanswered'))); ?>
                                         </span>
                                     </div>
-                                    <p class="cnm-q-text"><?php echo esc_html($q['question_text'] ?? ''); ?></p>
+                                    <p class="cnm-q-text" data-no-i18n="1"><?php echo esc_html($q['question_text'] ?? ''); ?></p>
                                     
                                     <div class="cnm-choices-list">
                                         <?php foreach (($q['choices'] ?? []) as $ch): ?>
@@ -350,7 +361,7 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
                                                        <?php checked($isChecked); ?>
                                                        <?php disabled($isParentView || $isCompleted); ?>>
                                                 <span class="cnm-choice-label"><?php echo esc_html($ch['id']); ?></span>
-                                                <span class="cnm-choice-text"><?php echo esc_html($ch['text']); ?></span>
+                                                <span class="cnm-choice-text" data-no-i18n="1"><?php echo esc_html($ch['text']); ?></span>
                                             </label>
                                         <?php endforeach; ?>
                                     </div>
@@ -381,7 +392,7 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
                                     <!-- Revealed Hint Container -->
                                     <div class="cnm-revealed-hint <?php echo !empty($q['is_hint_revealed']) ? '' : 'cnm-hidden'; ?>" id="hint-<?php echo esc_attr((string) $q['id']); ?>">
                                         <div class="cnm-hint-box">
-                                            <strong>Hint:</strong> <span><?php echo esc_html($q['hint_text'] ?? ''); ?></span>
+                                            <strong>Hint:</strong> <span data-no-i18n="1"><?php echo esc_html($q['hint_text'] ?? ''); ?></span>
                                         </div>
                                     </div>
 
@@ -389,7 +400,7 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
                                     <div class="cnm-revealed-solution <?php echo !empty($q['is_solution_revealed']) ? '' : 'cnm-hidden'; ?>" id="solution-<?php echo esc_attr((string) $q['id']); ?>">
                                         <div class="cnm-solution-box">
                                             <strong>Worked Solution:</strong>
-                                            <p><?php echo esc_html($q['solution_text'] ?? $q['explanation'] ?? ''); ?></p>
+                                            <p data-no-i18n="1"><?php echo esc_html($q['solution_text'] ?? $q['explanation'] ?? ''); ?></p>
                                         </div>
                                     </div>
 
@@ -898,7 +909,7 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
                 } else {
                     submitBtn.disabled = false;
                     submitBtn.textContent = 'Submit DPP Practice Set';
-                    alert(res.data && res.data.message ? res.data.message : 'Error submitting practice set. Please try again.');
+                    if (window.CNMUI) window.CNMUI.toast(res.data && res.data.message ? res.data.message : 'Error submitting practice set. Please try again.', 'error');
                 }
             }).catch(function(err) {
                 submitBtn.disabled = false;

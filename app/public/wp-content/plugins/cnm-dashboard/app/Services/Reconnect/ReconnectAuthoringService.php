@@ -73,16 +73,26 @@ class ReconnectAuthoringService {
      */
     public function getAuthoringTree(): array {
         $courses = $this->wpdb->get_results(
-            "SELECT id, title, slug, description, status, product_code, created_at, updated_at
+            "SELECT id, title, slug, description, status, product_code, is_test_fixture, created_at, updated_at
              FROM {$this->tableCourses}
              WHERE LOWER(product_code) = 'reconnect'
              ORDER BY title ASC",
             ARRAY_A
         ) ?: [];
 
+        usort($courses, static function (array $a, array $b): int {
+            $fixA = CourseRepository::isFixtureLikeCourseRow($a) ? 1 : 0;
+            $fixB = CourseRepository::isFixtureLikeCourseRow($b) ? 1 : 0;
+            if ($fixA !== $fixB) {
+                return $fixA <=> $fixB;
+            }
+            return strcasecmp((string) ($a['title'] ?? ''), (string) ($b['title'] ?? ''));
+        });
+
         $result = [];
         foreach ($courses as $c) {
             $courseId = (int) $c['id'];
+            $isFixture = CourseRepository::isFixtureLikeCourseRow($c);
             $sections = $this->wpdb->get_results($this->wpdb->prepare(
                 "SELECT id, course_id, title, sort_order
                  FROM {$this->tableSections}
@@ -106,15 +116,24 @@ class ReconnectAuthoringService {
                 foreach ($lessons as $l) {
                     $lId = (int) $l['id'];
                     $validation = $this->validateLesson($lId);
+                    $gatesPassed = 0;
+                    foreach ((array) ($validation['gates'] ?? []) as $g) {
+                        if (!empty($g['passed'])) {
+                            $gatesPassed++;
+                        }
+                    }
                     $lessonSummaries[] = [
-                        'id'            => $lId,
-                        'title'         => (string) $l['title'],
-                        'slug'          => (string) $l['slug'],
-                        'status'        => (string) $l['status'],
-                        'sort_order'    => (int) $l['sort_order'],
-                        'can_publish'   => $validation['can_publish'],
-                        'error_count'   => count($validation['errors']),
-                        'warning_count' => count($validation['warnings']),
+                        'id'              => $lId,
+                        'title'           => (string) $l['title'],
+                        'slug'            => (string) $l['slug'],
+                        'status'          => (string) $l['status'],
+                        'sort_order'      => (int) $l['sort_order'],
+                        'can_publish'     => $validation['can_publish'],
+                        'gates_passed'    => $gatesPassed,
+                        'gates_total'     => 6,
+                        'error_count'     => count($validation['errors']),
+                        'warning_count'   => count($validation['warnings']),
+                        'is_fixture_like' => $isFixture,
                     ];
                 }
 
@@ -127,12 +146,13 @@ class ReconnectAuthoringService {
             }
 
             $result[] = [
-                'id'           => $courseId,
-                'title'        => (string) $c['title'],
-                'slug'         => (string) $c['slug'],
-                'status'       => (string) $c['status'],
-                'product_code' => (string) $c['product_code'],
-                'sections'     => $sectionsTree,
+                'id'              => $courseId,
+                'title'           => (string) $c['title'],
+                'slug'            => (string) $c['slug'],
+                'status'          => (string) $c['status'],
+                'product_code'    => (string) $c['product_code'],
+                'is_fixture_like' => $isFixture,
+                'sections'        => $sectionsTree,
             ];
         }
 
