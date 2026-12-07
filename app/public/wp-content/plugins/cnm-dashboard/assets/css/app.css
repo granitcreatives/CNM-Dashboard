@@ -4316,10 +4316,71 @@ html[data-cnm-theme="light"] .cnm-glass-card {
     box-shadow: 0 6px 20px rgba(15, 23, 42, 0.07) !important;
 }
 
-html[data-cnm-theme="light"] .monogram {
-    background: #FEF3C7;
+html[data-cnm-theme="light"] .monogram,
+html[data-cnm-theme="light"] .cnm-sidebar .monogram {
+    background: #FEF3C7 !important;
+    border-color: #B45309 !important;
+    color: #78350F !important;
+}
+
+html[data-cnm-theme="light"] .btn {
+    background: #FFFFFF;
+    border-color: #CBD5E1;
+    color: #0F172A;
+}
+
+html[data-cnm-theme="light"] .btn:hover {
+    background: #F1F5F9;
+    border-color: #94A3B8;
+}
+
+html[data-cnm-theme="light"] .btn.primary,
+html[data-cnm-theme="light"] a.btn.primary {
+    background: #F2B84B;
     border-color: #B45309;
-    color: #8A5200;
+    color: #17120A;
+}
+
+html[data-cnm-theme="light"] .btn.primary:hover,
+html[data-cnm-theme="light"] a.btn.primary:hover {
+    background: #E5A732;
+    border-color: #8A5200;
+    color: #17120A;
+}
+
+html[data-cnm-theme="light"] .tag {
+    background: #ECFDF5;
+    color: #065F46;
+    border-color: #6EE7B7;
+}
+
+html[data-cnm-theme="light"] .tag.gold {
+    background: #FEF3C7;
+    color: #78350F;
+    border-color: #D97706;
+}
+
+html[data-cnm-theme="light"] .tag.blue {
+    background: #E0F2FE;
+    color: #075985;
+    border-color: #0284C7;
+}
+
+html[data-cnm-theme="light"] .tabs button {
+    background: transparent;
+    color: #334155;
+    border-color: transparent;
+}
+
+html[data-cnm-theme="light"] .tabs button:hover {
+    background: #F1F5F9;
+    color: #0F172A;
+}
+
+html[data-cnm-theme="light"] .tabs button.active {
+    background: #FEF3C7;
+    color: #78350F;
+    border-color: #D97706;
 }
 
 html[data-cnm-theme="light"] .cnm-text-gradient {

@@ -208,7 +208,8 @@ $chapterExercisesList = (!empty($lesson['chapter_exercises']) && is_array($lesso
 
 // Media reference classification & Anti-Piracy Dynamic Watermark preparation
 $lessonMediaRefRaw = trim((string) ($lesson['media_reference'] ?? ''));
-$isSamplePlaceholderVideo = ($lessonMediaRefRaw === 'sample_lecture.mp4' || basename($lessonMediaRefRaw) === 'sample_lecture.mp4');
+$isSamplePlaceholderVideo = !empty($lesson['is_sample_placeholder_video'])
+    || ($lessonMediaRefRaw !== '' && (basename($lessonMediaRefRaw) === 'sample_lecture.mp4' || str_contains(strtolower($lessonMediaRefRaw), 'sample_lecture')));
 $isHlsStream = (!empty($stream_url) && stripos((string) $stream_url, '.m3u8') !== false);
 
 $wmStudentId = (int) ($studentId ?? get_current_user_id());

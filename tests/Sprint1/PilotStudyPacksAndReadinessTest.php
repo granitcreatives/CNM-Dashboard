@@ -268,7 +268,22 @@ try {
     assertPilot(!empty($report['success']), 'PilotReadinessService::getReadinessReport() returned success=true');
     assertPilot((int) ($report['total_canonical_chapters'] ?? 0) >= 116, 'Total canonical chapters >= 116 (' . ($report['total_canonical_chapters'] ?? 0) . ')');
     assertPilot((int) ($report['pilot_chapters'] ?? 0) === 35, 'Pilot chapters count === 35');
-    assertPilot((int) ($report['real_hd_videos'] ?? -1) === 0, 'HONESTY CHECK: real_hd_videos === 0 (sample_lecture.mp4 never counted as HD video)');
+    $expectedNonFixtureHdCount = 0;
+    foreach ($beforeChapters as $row) {
+        $ref = trim((string) ($row['media_reference'] ?? ''));
+        $prov = strtolower(trim((string) ($row['media_provider'] ?? '')));
+        if ($ref === '' || str_contains(strtolower($ref), 'sample_lecture') || str_contains(strtolower($ref), 'placeholder') || str_contains(strtolower($ref), 'fixture')) {
+            continue;
+        }
+        if ($prov === 'local_fixture') {
+            continue;
+        }
+        $vidPath = $baseDir . '/videos/' . basename($ref);
+        if (file_exists($vidPath) && filesize($vidPath) > 102400) {
+            $expectedNonFixtureHdCount++;
+        }
+    }
+    assertPilot((int) ($report['real_hd_videos'] ?? -1) === $expectedNonFixtureHdCount, "HONESTY CHECK: real_hd_videos === {$expectedNonFixtureHdCount} (excludes all sample_lecture.mp4 fixtures)");
     assertPilot((int) ($report['study_pdfs_on_disk'] ?? 0) === 35, 'study_pdfs_on_disk === 35/35 verified on disk');
     assertPilot((int) ($report['formula_sheets_ready'] ?? 0) === 35, 'formula_sheets_ready === 35/35');
     assertPilot((int) ($report['handbook_notes_ready'] ?? 0) === 35, 'handbook_notes_ready === 35/35');
@@ -325,13 +340,13 @@ try {
     $okGetReq->set_header('x-wp-nonce', $validNonce);
     $resAdminGet = $controller->pilotReadiness($okGetReq);
     $getData = $resAdminGet->get_data();
-    assertPilot($resAdminGet->get_status() === 200 && !empty($getData['success']) && (int) ($getData['study_pdfs_on_disk'] ?? 0) === 35, 'GET /courses/admin/pilot-readiness returns 200 with 35/35 PDFs & 0/35 honest HD videos');
+    assertPilot($resAdminGet->get_status() === 200 && !empty($getData['success']) && (int) ($getData['study_pdfs_on_disk'] ?? 0) === 35 && (int) ($getData['real_hd_videos'] ?? -1) === $expectedNonFixtureHdCount, "GET /courses/admin/pilot-readiness returns 200 with 35/35 PDFs & {$expectedNonFixtureHdCount}/35 honest HD videos");
 
     $okPostReq = new WP_REST_Request('POST', '/cnm-dashboard/v1/courses/admin/provision-pilot-study-packs');
     $okPostReq->set_header('x-wp-nonce', $validNonce);
     $resAdminPost = $controller->provisionPilotStudyPacks($okPostReq);
     $postData = $resAdminPost->get_data();
-    assertPilot($resAdminPost->get_status() === 200 && !empty($postData['success']) && (int) ($postData['readiness']['real_hd_videos'] ?? -1) === 0, 'POST /courses/admin/provision-pilot-study-packs returns 200 with refreshed honest readiness');
+    assertPilot($resAdminPost->get_status() === 200 && !empty($postData['success']) && (int) ($postData['readiness']['real_hd_videos'] ?? -1) === $expectedNonFixtureHdCount, 'POST /courses/admin/provision-pilot-study-packs returns 200 with refreshed honest readiness');
 
     // -------------------------------------------------------------------------
     // Section 8: Template & Route Static Wiring Audit (Zero Native Dialogs)

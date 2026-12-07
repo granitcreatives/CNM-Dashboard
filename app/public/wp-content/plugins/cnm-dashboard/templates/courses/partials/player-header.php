@@ -7,8 +7,8 @@
         <div class="card" id="cnm-admin-preview-banner" style="background: rgba(242,184,75,0.12); border: 1px solid rgba(242,184,75,0.45); padding: 12px 18px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F2B84B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                <strong style="color: #F2B84B;">Admin Preview Mode (?preview=1)</strong>
-                <span class="mini" style="color: #F4F7FC;">Lesson status: <code><?php echo esc_html($lesson['status'] ?? 'draft'); ?></code> · Previewing exact student presentation before publication.</span>
+                <strong style="color: var(--gold, #F2B84B);">Admin Preview Mode (?preview=1)</strong>
+                <span class="mini" style="color: var(--text, #F4F7FC);">Lesson status: <code><?php echo esc_html($lesson['status'] ?? 'draft'); ?></code> · Previewing exact student presentation before publication.</span>
             </div>
             <a href="<?php echo esc_url(site_url('/admin/curriculum')); ?>" class="btn">Return to Curriculum Studio</a>
         </div>

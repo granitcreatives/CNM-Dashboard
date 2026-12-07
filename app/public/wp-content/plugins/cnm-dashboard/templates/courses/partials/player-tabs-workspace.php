@@ -32,16 +32,16 @@
                         : ($lesson['content_notes'] ?? '');
                     ?>
                     <?php if (!empty($lessonDescriptionHtml)): ?>
-                        <div class="cnm-lesson-description" data-no-i18n="1" style="color: #BBC7D8; line-height: 1.7; margin: 12px 0 20px;">
+                        <div class="cnm-lesson-description" data-no-i18n="1" style="color: var(--cnm-lp-muted, #BBC7D8); line-height: 1.7; margin: 12px 0 20px;">
                             <?php echo wp_kses_post($lessonDescriptionHtml); ?>
                         </div>
                     <?php endif; ?>
 
-                    <div id="cnm-lesson-outline-section" style="background: #070E1B; border: 1px solid #2B3B52; border-radius: 8px; padding: 14px 16px; margin-bottom: 18px;">
+                    <div id="cnm-lesson-outline-section" style="background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 8px; padding: 14px 16px; margin-bottom: 18px;">
                         <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
-                            <div class="eyebrow" style="color: #F2B84B; margin: 0;">Timestamped Lesson Outline</div>
+                            <div class="eyebrow" style="color: var(--gold, #F2B84B); margin: 0;">Timestamped Lesson Outline</div>
                             <?php if (!empty($lessonOutlineItems)): ?>
-                                <span class="mini" style="color: #9FB0C7;">Select a timestamp to jump directly to that concept segment</span>
+                                <span class="mini" style="color: var(--muted, #9FB0C7);">Select a timestamp to jump directly to that concept segment</span>
                             <?php endif; ?>
                         </div>
                         <?php if (!empty($lessonOutlineItems)): ?>
@@ -58,23 +58,23 @@
                                             data-timestamp="<?php echo esc_attr($oSec); ?>">
                                         <span class="tag gold cnm-outline-time-badge" style="font-family: monospace; flex-shrink: 0;"><?php echo esc_html(gmdate('i:s', $oSec)); ?></span>
                                         <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
-                                            <strong style="color: #F4F7FC; font-weight: 600;"><?php echo esc_html($oItem['title'] ?? ''); ?></strong>
+                                            <strong style="color: var(--text, #F4F7FC); font-weight: 600;"><?php echo esc_html($oItem['title'] ?? ''); ?></strong>
                                             <?php if (!empty($oItem['summary'])): ?>
-                                                <span class="mini" style="color: #BBC7D8;"><?php echo esc_html($oItem['summary']); ?></span>
+                                                <span class="mini" style="color: var(--cnm-lp-muted, #BBC7D8);"><?php echo esc_html($oItem['summary']); ?></span>
                                             <?php endif; ?>
                                         </span>
                                     </button>
                                 <?php endforeach; ?>
                             </div>
                         <?php else: ?>
-                            <div id="cnm-outline-empty-state" data-outline-state="no_outline_published" class="mini" style="color: #BBC7D8; padding: 6px 0;">
+                            <div id="cnm-outline-empty-state" data-outline-state="no_outline_published" class="mini" style="color: var(--cnm-lp-muted, #BBC7D8); padding: 6px 0;">
                                 No timestamped outline is published for this lesson yet.
                             </div>
                         <?php endif; ?>
                     </div>
 
                     <?php if (!empty($lesson['resource_url'])): ?>
-                        <div id="cnm-key-idea-pdf-card" style="background: #070E1B; border: 1px solid #2B3B52; border-radius: 8px; padding: 14px 18px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <div id="cnm-key-idea-pdf-card" style="background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 8px; padding: 14px 18px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                             <div>
                                 <small style="letter-spacing: 0.5px; text-transform: uppercase;"><?php echo $isReinforce ? 'Supplementary material (PDF)' : 'Protected Study Material (PDF)'; ?></small>
                                 <div style="font-weight: 600; color: var(--text); margin-top: 2px; display: flex; align-items: center; gap: 6px;">
@@ -92,8 +92,8 @@
                             </div>
                         </div>
                     <?php elseif ($pdfStatus === 'unavailable'): ?>
-                        <div id="cnm-key-idea-pdf-unavailable" data-resource-state="unavailable" style="background: #070E1B; border: 1px solid rgba(242, 184, 75, 0.35); border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; color: #BBC7D8;">
-                            <strong style="color: #F2B84B;">Supplementary PDF unavailable:</strong> The printable PDF file for this lesson is currently unavailable.
+                        <div id="cnm-key-idea-pdf-unavailable" data-resource-state="unavailable" style="background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid rgba(242, 184, 75, 0.35); border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; color: var(--cnm-lp-muted, #BBC7D8);">
+                            <strong style="color: var(--gold, #F2B84B);">Supplementary PDF unavailable:</strong> The printable PDF file for this lesson is currently unavailable.
                         </div>
                     <?php endif; ?>
 
@@ -106,11 +106,11 @@
                     ?>
                         <div id="cnm-lesson-understanding-card"
                              data-understanding-state="<?php echo esc_attr($undState); ?>"
-                             style="background: #070E1B; border: 1px solid #2B3B52; border-radius: 8px; padding: 14px 16px; margin-bottom: 18px;">
+                             style="background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 8px; padding: 14px 16px; margin-bottom: 18px;">
                             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
                                 <div style="min-width: 0; flex: 1 1 240px;">
                                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
-                                        <span class="eyebrow" style="color: #F2B84B; margin: 0;">PERSONAL CONCEPT UNDERSTANDING</span>
+                                        <span class="eyebrow" style="color: var(--gold, #F2B84B); margin: 0;">PERSONAL CONCEPT UNDERSTANDING</span>
                                         <span id="cnm-lesson-understanding-badge"
                                               class="tag <?php echo $undState === 'still_unclear' ? 'gold' : ''; ?>"
                                               data-state="<?php echo esc_attr($undState); ?>"
@@ -126,8 +126,8 @@
                                             ?>
                                         </span>
                                     </div>
-                                    <p class="mini" style="margin: 0; color: #BBC7D8; line-height: 1.45;">
-                                        Mark <strong style="color: #F4F7FC;">Still unclear</strong> to place this concept in <a href="<?php echo esc_url(site_url('/dashboard/courses/revisit?category=unclear')); ?>" style="color: #F2B84B; text-decoration: underline;">My Revisit List</a>, or <strong style="color: #F4F7FC;">Clear to me</strong> once it clicks. Personal self-report only — never alters check results, scores, or topic ratings.
+                                    <p class="mini" style="margin: 0; color: var(--cnm-lp-muted, #BBC7D8); line-height: 1.45;">
+                                        Mark <strong style="color: var(--text, #F4F7FC);">Still unclear</strong> to place this concept in <a href="<?php echo esc_url(site_url('/dashboard/courses/revisit?category=unclear')); ?>" style="color: var(--gold, #F2B84B); text-decoration: underline;">My Revisit List</a>, or <strong style="color: var(--text, #F4F7FC);">Clear to me</strong> once it clicks. Personal self-report only — never alters check results, scores, or topic ratings.
                                     </p>
                                 </div>
                                 <?php if (!$isParentReadOnly): ?>
@@ -153,10 +153,10 @@
                                  role="status"
                                  aria-live="polite"
                                  class="mini"
-                                 style="display: none; margin-top: 10px; color: #BBC7D8;"></div>
+                                 style="display: none; margin-top: 10px; color: var(--cnm-lp-muted, #BBC7D8);"></div>
                             <div id="cnm-lesson-understanding-recovery"
                                  style="display: none; margin-top: 10px; padding: 10px 12px; border-radius: 6px; background: rgba(242,184,75,0.08); border: 1px solid rgba(242,184,75,0.4);">
-                                <div id="cnm-lesson-understanding-error-msg" class="mini" style="color: #F2B84B; margin-bottom: 8px;"></div>
+                                <div id="cnm-lesson-understanding-error-msg" class="mini" style="color: var(--gold, #F2B84B); margin-bottom: 8px;"></div>
                                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                                     <button type="button" id="cnm-btn-retry-understanding" class="btn sm primary" style="min-height: 44px; min-width: 44px;">Retry update</button>
                                     <button type="button" id="cnm-btn-reconcile-understanding" class="btn sm" style="min-height: 44px; min-width: 44px;">Reconcile status</button>
@@ -184,15 +184,15 @@
 
                 <!-- Tab Pane: Concept Visuals / Image Viewer (Section 4) -->
                 <div class="cnm-tab-pane" id="pane-visuals" role="tabpanel" aria-labelledby="tab-visuals" style="display: none;">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; border-bottom: 1px solid #2B3B52; padding-bottom: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; border-bottom: 1px solid var(--cnm-lp-border, #2B3B52); padding-bottom: 12px;">
                         <div style="min-width: 0;">
                             <div class="eyebrow" style="margin-bottom: 4px;">CONCEPT VISUAL VIEWER</div>
-                            <div class="mini" style="color: #BBC7D8;"><?php echo esc_html($lessonContextLine); ?></div>
+                            <div class="mini" style="color: var(--cnm-lp-muted, #BBC7D8);"><?php echo esc_html($lessonContextLine); ?></div>
                         </div>
                         <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
                             <button type="button" id="cnm-btn-save-visual" class="btn" style="display: <?php echo !empty($lessonVisuals) ? 'inline-flex' : 'none'; ?>;">Save visual</button>
                             <button type="button" id="cnm-btn-ask-visual" class="btn" style="display: <?php echo !empty($lessonVisuals) ? 'inline-flex' : 'none'; ?>;">Ask about this visual</button>
-                            <span id="cnm-visual-save-status" class="mini" style="color: #F2B84B;"></span>
+                            <span id="cnm-visual-save-status" class="mini" style="color: var(--gold, #F2B84B);"></span>
                             <button type="button" class="btn cnm-btn-refresh-supplement" data-resource="visuals">Refresh status</button>
                             <button type="button" id="cnm-btn-return-from-visual" class="btn primary">
                                 Return to lesson
@@ -201,20 +201,20 @@
                     </div>
 
                     <!-- Live Resource Status Banner for Visuals -->
-                    <div id="cnm-resource-live-state-visuals" class="cnm-resource-live-banner" data-resource-state="<?php echo empty($lessonVisuals) ? ($visualsStatus === 'unavailable' ? 'unavailable' : 'no_resource_published') : 'ready'; ?>" style="display: <?php echo (empty($lessonVisuals)) ? 'block' : 'none'; ?>; background: #070E1B; border: 1px solid #2B3B52; border-radius: 8px; padding: 18px 16px; margin-bottom: 14px; text-align: center;">
+                    <div id="cnm-resource-live-state-visuals" class="cnm-resource-live-banner" data-resource-state="<?php echo empty($lessonVisuals) ? ($visualsStatus === 'unavailable' ? 'unavailable' : 'no_resource_published') : 'ready'; ?>" style="display: <?php echo (empty($lessonVisuals)) ? 'block' : 'none'; ?>; background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 8px; padding: 18px 16px; margin-bottom: 14px; text-align: center;">
                         <?php if ($visualsStatus === 'unavailable' && empty($lessonVisuals)): ?>
-                            <strong style="display: block; color: #F2B84B; margin-bottom: 6px;">Concept visual is currently unavailable.</strong>
-                            <p class="mini" style="margin: 0 0 10px 0; color: #BBC7D8;">A diagram was registered for this lesson, but its image file could not be loaded or verified.</p>
+                            <strong style="display: block; color: var(--gold, #F2B84B); margin-bottom: 6px;">Concept visual is currently unavailable.</strong>
+                            <p class="mini" style="margin: 0 0 10px 0; color: var(--cnm-lp-muted, #BBC7D8);">A diagram was registered for this lesson, but its image file could not be loaded or verified.</p>
                             <button type="button" class="btn cnm-btn-refresh-supplement" data-resource="visuals">Retry loading visual</button>
                         <?php elseif (empty($lessonVisuals)): ?>
-                            <strong style="display: block; color: #F4F7FC; margin-bottom: 6px;">No concept visual is published for this lesson yet.</strong>
-                            <p class="mini" style="margin: 0; color: #BBC7D8;">Continue with the animated explanation or explore the Formula Chart and Handbook.</p>
+                            <strong style="display: block; color: var(--text, #F4F7FC); margin-bottom: 6px;">No concept visual is published for this lesson yet.</strong>
+                            <p class="mini" style="margin: 0; color: var(--cnm-lp-muted, #BBC7D8);">Continue with the animated explanation or explore the Formula Chart and Handbook.</p>
                         <?php endif; ?>
                     </div>
 
-                    <div id="cnm-visual-partial-unavailable" data-resource-state="<?php echo (!empty($unavailableVisuals) && !empty($lessonVisuals)) ? 'unavailable' : 'ready'; ?>" style="display: <?php echo (!empty($unavailableVisuals) && !empty($lessonVisuals)) ? 'block' : 'none'; ?>; background: rgba(242, 184, 75, 0.08); border: 1px solid rgba(242, 184, 75, 0.35); border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; color: #BBC7D8;">
+                    <div id="cnm-visual-partial-unavailable" data-resource-state="<?php echo (!empty($unavailableVisuals) && !empty($lessonVisuals)) ? 'unavailable' : 'ready'; ?>" style="display: <?php echo (!empty($unavailableVisuals) && !empty($lessonVisuals)) ? 'block' : 'none'; ?>; background: rgba(242, 184, 75, 0.08); border: 1px solid rgba(242, 184, 75, 0.35); border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; color: var(--cnm-lp-muted, #BBC7D8);">
                         <?php if (!empty($unavailableVisuals) && !empty($lessonVisuals)): ?>
-                            <strong style="color: #F2B84B;">Note:</strong> <?php echo count($unavailableVisuals); ?> additional diagram(s) registered for this lesson are currently unavailable.
+                            <strong style="color: var(--gold, #F2B84B);">Note:</strong> <?php echo count($unavailableVisuals); ?> additional diagram(s) registered for this lesson are currently unavailable.
                         <?php endif; ?>
                     </div>
 
@@ -237,7 +237,7 @@
                             </div>
                             <div class="cnm-visual-toolbar" style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;" role="toolbar" aria-label="Diagram zoom and pan controls">
                                 <button type="button" id="cnm-visual-zoom-out" class="btn" aria-label="Zoom out diagram">&minus;</button>
-                                <span id="cnm-visual-zoom-readout" class="mini" style="min-width: 46px; text-align: center; font-weight: 700; color: #F4F7FC;">100%</span>
+                                <span id="cnm-visual-zoom-readout" class="mini" style="min-width: 46px; text-align: center; font-weight: 700; color: var(--text, #F4F7FC);">100%</span>
                                 <button type="button" id="cnm-visual-zoom-in" class="btn" aria-label="Zoom in diagram">+</button>
                                 <button type="button" id="cnm-visual-pan-left" class="btn" aria-label="Pan diagram left" title="Pan left">&larr;</button>
                                 <button type="button" id="cnm-visual-pan-up" class="btn" aria-label="Pan diagram up" title="Pan up">&uarr;</button>
@@ -261,23 +261,23 @@
                             <?php endforeach; ?>
                         </div>
 
-                        <div id="cnm-visual-stage" tabindex="0" role="region" aria-label="Interactive concept diagram stage (use arrow keys or toolbar buttons to pan, + or - to zoom, 0 to reset)" style="background: #070E1B; border: 1px solid #2B3B52; border-radius: 10px; overflow: hidden; min-height: 280px; display: flex; align-items: center; justify-content: center; padding: 14px; position: relative; cursor: grab; touch-action: none;">
+                        <div id="cnm-visual-stage" tabindex="0" role="region" aria-label="Interactive concept diagram stage (use arrow keys or toolbar buttons to pan, + or - to zoom, 0 to reset)" style="background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 10px; overflow: hidden; min-height: 280px; display: flex; align-items: center; justify-content: center; padding: 14px; position: relative; cursor: grab; touch-action: none;">
                             <img id="cnm-visual-stage-img"
                                 src="<?php echo esc_url($firstVisUrl); ?>"
                                 alt="<?php echo esc_attr($firstVis['alt_text'] ?: $firstVis['title'] ?: 'Concept visual diagram'); ?>"
                                 style="max-width: 100%; max-height: 420px; width: auto; height: auto; transform-origin: center center; transition: transform 0.12s ease-out; user-select: none;"
                             >
                             <div id="cnm-visual-error-state" data-resource-state="unavailable" style="display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px;">
-                                <strong style="color: #F2B84B; margin-bottom: 6px;">Diagram could not be loaded.</strong>
-                                <p class="mini" style="margin: 0 0 10px 0; color: #BBC7D8;">This concept visual is currently unavailable or failed validation.</p>
+                                <strong style="color: var(--gold, #F2B84B); margin-bottom: 6px;">Diagram could not be loaded.</strong>
+                                <p class="mini" style="margin: 0 0 10px 0; color: var(--cnm-lp-muted, #BBC7D8);">This concept visual is currently unavailable or failed validation.</p>
                                 <button type="button" id="cnm-btn-retry-visual-img" class="btn">Retry diagram</button>
                             </div>
                         </div>
-                        <div style="background: #070E1B; border: 1px solid #2B3B52; border-radius: 8px; padding: 12px 14px; margin-top: 10px;">
+                        <div style="background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 8px; padding: 12px 14px; margin-top: 10px;">
                             <div id="cnm-visual-viewer-caption" class="cnm-visual-viewer-caption">
                                 <?php echo esc_html($firstVis['caption'] ?: ($firstVis['title'] ?? '')); ?>
                             </div>
-                            <div id="cnm-visual-viewer-alt" class="mini" style="color: #BBC7D8;">
+                            <div id="cnm-visual-viewer-alt" class="mini" style="color: var(--cnm-lp-muted, #BBC7D8);">
                                 <strong>Accessible description:</strong> <span id="cnm-visual-viewer-alt-text"><?php echo esc_html($firstVis['alt_text'] ?: $firstVis['title'] ?: 'Concept diagram'); ?></span>
                             </div>
                         </div>
@@ -286,10 +286,10 @@
 
                 <!-- Tab Pane: Formula Chart (Section 4) -->
                 <div class="cnm-tab-pane" id="pane-formula-chart" role="tabpanel" aria-labelledby="tab-formula-chart" style="display: none;">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; border-bottom: 1px solid #2B3B52; padding-bottom: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; border-bottom: 1px solid var(--cnm-lp-border, #2B3B52); padding-bottom: 12px;">
                         <div style="min-width: 0;">
                             <div class="eyebrow" style="margin-bottom: 4px;">FORMULA RESOURCE VIEWER</div>
-                            <div class="mini" style="color: #BBC7D8;"><?php echo esc_html($lessonContextLine); ?></div>
+                            <div class="mini" style="color: var(--cnm-lp-muted, #BBC7D8);"><?php echo esc_html($lessonContextLine); ?></div>
                         </div>
                         <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
                             <button type="button" class="btn cnm-btn-refresh-supplement" data-resource="formula-chart">Refresh status</button>
@@ -300,9 +300,9 @@
                     </div>
 
                     <!-- Live Resource Status Banner for Formula Chart -->
-                    <div id="cnm-resource-live-state-formula-chart" class="cnm-resource-live-banner" data-resource-state="<?php echo (!$lessonFormulaChart || empty($lessonFormulaChart['entries'])) ? 'no_resource_published' : 'ready'; ?>" style="display: <?php echo (!$lessonFormulaChart || empty($lessonFormulaChart['entries'])) ? 'block' : 'none'; ?>; background: #070E1B; border: 1px solid #2B3B52; border-radius: 8px; padding: 18px 16px; margin-bottom: 14px; text-align: center;">
-                        <strong style="display: block; color: #F4F7FC; margin-bottom: 6px;">No formula chart is published for this lesson yet.</strong>
-                        <p class="mini" style="margin: 0; color: #BBC7D8;">A structured formula reference has not been published for this concept lesson yet.</p>
+                    <div id="cnm-resource-live-state-formula-chart" class="cnm-resource-live-banner" data-resource-state="<?php echo (!$lessonFormulaChart || empty($lessonFormulaChart['entries'])) ? 'no_resource_published' : 'ready'; ?>" style="display: <?php echo (!$lessonFormulaChart || empty($lessonFormulaChart['entries'])) ? 'block' : 'none'; ?>; background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 8px; padding: 18px 16px; margin-bottom: 14px; text-align: center;">
+                        <strong style="display: block; color: var(--text, #F4F7FC); margin-bottom: 6px;">No formula chart is published for this lesson yet.</strong>
+                        <p class="mini" style="margin: 0; color: var(--cnm-lp-muted, #BBC7D8);">A structured formula reference has not been published for this concept lesson yet.</p>
                     </div>
 
                     <div id="cnm-formula-viewer-content" style="display: <?php echo (!$lessonFormulaChart || empty($lessonFormulaChart['entries'])) ? 'none' : 'block'; ?>;">
@@ -310,9 +310,9 @@
                             <h3 id="cnm-formula-chart-title" style="margin: 0 0 6px 0;"><?php echo esc_html($lessonFormulaChart['title'] ?? 'Formula Chart'); ?></h3>
                             <div id="cnm-formula-chart-overview" class="cnm-formula-chart-overview" style="display: <?php echo !empty($lessonFormulaChart['overview']) ? 'block' : 'none'; ?>;">
                                 <?php if (!empty($lessonFormulaChart['overview'])): ?>
-                                    <strong style="color: #F2B84B;">Axis &amp; Reference Conditions:</strong> <span id="cnm-formula-chart-overview-text"><?php echo esc_html($lessonFormulaChart['overview']); ?></span>
+                                    <strong style="color: var(--gold, #F2B84B);">Axis &amp; Reference Conditions:</strong> <span id="cnm-formula-chart-overview-text"><?php echo esc_html($lessonFormulaChart['overview']); ?></span>
                                 <?php else: ?>
-                                    <strong style="color: #F2B84B;">Axis &amp; Reference Conditions:</strong> <span id="cnm-formula-chart-overview-text"></span>
+                                    <strong style="color: var(--gold, #F2B84B);">Axis &amp; Reference Conditions:</strong> <span id="cnm-formula-chart-overview-text"></span>
                                 <?php endif; ?>
                             </div>
                         </div>
@@ -325,7 +325,7 @@
                                 $fId = !empty($fEntry['id']) ? (string) $fEntry['id'] : ('formula_' . $fIdx);
                                 $fAccessible = (string) ($fEntry['accessible_text'] ?? ($fName . ': ' . $fExpr . ($fUnits !== '' ? ' (SI Unit: ' . $fUnits . ')' : '')));
                             ?>
-                                <div class="cnm-formula-entry-card" id="formula-card-<?php echo esc_attr($fId); ?>" data-formula-id="<?php echo esc_attr($fId); ?>" data-formula-name="<?php echo esc_attr($fName); ?>" data-formula-expr="<?php echo esc_attr($fExpr); ?>" style="background: #070E1B; border: 1px solid #2B3B52; border-radius: 8px; padding: 14px 16px; min-width: 0; scroll-margin-top: 90px;">
+                                <div class="cnm-formula-entry-card" id="formula-card-<?php echo esc_attr($fId); ?>" data-formula-id="<?php echo esc_attr($fId); ?>" data-formula-name="<?php echo esc_attr($fName); ?>" data-formula-expr="<?php echo esc_attr($fExpr); ?>" style="background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 8px; padding: 14px 16px; min-width: 0; scroll-margin-top: 90px;">
                                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;">
                                         <strong class="cnm-formula-entry-name"><?php echo esc_html($fName); ?></strong>
                                         <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
@@ -343,7 +343,7 @@
                                         <?php echo esc_html($fExpr); ?>
                                     </div>
                                     <?php if ($fCond !== ''): ?>
-                                        <p class="mini" style="margin: 0 0 10px 0; color: #BBC7D8;"><strong>Validity / Axis Condition:</strong> <?php echo esc_html($fCond); ?></p>
+                                        <p class="mini" style="margin: 0 0 10px 0; color: var(--cnm-lp-muted, #BBC7D8);"><strong>Validity / Axis Condition:</strong> <?php echo esc_html($fCond); ?></p>
                                     <?php endif; ?>
                                     <?php if (!empty($fEntry['symbols']) && is_array($fEntry['symbols'])): ?>
                                         <div class="cnm-formula-symbols-wrap" style="overflow-x: auto; max-width: 100%;">
@@ -375,12 +375,12 @@
 
                 <!-- Tab Pane: Handbook View (Section 4) -->
                 <div class="cnm-tab-pane" id="pane-handbook" role="tabpanel" aria-labelledby="tab-handbook" style="display: none;">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; border-bottom: 1px solid #2B3B52; padding-bottom: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; border-bottom: 1px solid var(--cnm-lp-border, #2B3B52); padding-bottom: 12px;">
                         <div style="min-width: 0; flex: 1 1 220px;">
                             <div class="eyebrow" style="margin-bottom: 4px;">CONCEPT HANDBOOK READER</div>
                             <h3 id="cnm-handbook-reader-title" style="margin: 0 0 4px 0;"><?php echo esc_html($lessonHandbook['title'] ?? ($lesson['title'] . ' Handbook')); ?></h3>
-                            <div class="mini" style="color: #BBC7D8;"><?php echo esc_html($lessonContextLine); ?></div>
-                            <p id="cnm-handbook-reader-summary" class="mini" style="display: <?php echo !empty($lessonHandbook['summary']) ? 'block' : 'none'; ?>; margin: 4px 0 0 0; color: #9FB0C7;"><?php echo esc_html($lessonHandbook['summary'] ?? ''); ?></p>
+                            <div class="mini" style="color: var(--cnm-lp-muted, #BBC7D8);"><?php echo esc_html($lessonContextLine); ?></div>
+                            <p id="cnm-handbook-reader-summary" class="mini" style="display: <?php echo !empty($lessonHandbook['summary']) ? 'block' : 'none'; ?>; margin: 4px 0 0 0; color: var(--muted, #9FB0C7);"><?php echo esc_html($lessonHandbook['summary'] ?? ''); ?></p>
                         </div>
                         <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
                             <div role="group" aria-label="Handbook text size" style="display: inline-flex; gap: 4px;">
@@ -404,12 +404,12 @@
                         </div>
                     </div>
 
-                    <div id="cnm-handbook-pdf-unavailable-notice" data-resource-state="<?php echo (($lessonHandbook['pdf_status'] ?? $pdfStatus) === 'unavailable') ? 'unavailable' : 'ready'; ?>" style="display: <?php echo (($lessonHandbook['pdf_status'] ?? $pdfStatus) === 'unavailable') ? 'block' : 'none'; ?>; background: rgba(242, 184, 75, 0.08); border: 1px solid rgba(242, 184, 75, 0.35); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; color: #BBC7D8;">
-                        <strong style="color: #F2B84B;">Printable PDF unavailable:</strong> The optional PDF file for this Handbook is currently unavailable on disk. The complete flowing Handbook remains available below.
+                    <div id="cnm-handbook-pdf-unavailable-notice" data-resource-state="<?php echo (($lessonHandbook['pdf_status'] ?? $pdfStatus) === 'unavailable') ? 'unavailable' : 'ready'; ?>" style="display: <?php echo (($lessonHandbook['pdf_status'] ?? $pdfStatus) === 'unavailable') ? 'block' : 'none'; ?>; background: rgba(242, 184, 75, 0.08); border: 1px solid rgba(242, 184, 75, 0.35); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; color: var(--cnm-lp-muted, #BBC7D8);">
+                        <strong style="color: var(--gold, #F2B84B);">Printable PDF unavailable:</strong> The optional PDF file for this Handbook is currently unavailable on disk. The complete flowing Handbook remains available below.
                     </div>
 
                     <!-- Section Status Notice (shown when a remembered or linked section was renamed or unpublished/removed) -->
-                    <div id="cnm-handbook-section-notice" role="status" aria-live="polite" style="display: none; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; color: #F4F7FC;"></div>
+                    <div id="cnm-handbook-section-notice" role="status" aria-live="polite" style="display: none; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; color: var(--text, #F4F7FC);"></div>
 
                     <!-- Live Resource Status Banner for Handbook -->
                     <?php
@@ -417,14 +417,14 @@
                     $hbHasPdf = !empty($lessonHandbook['has_pdf']);
                     $hbInitialState = ($hbHasSections || $hbHasPdf) ? 'ready' : ($handbookStatus === 'unavailable' ? 'unavailable' : 'no_resource_published');
                     ?>
-                    <div id="cnm-resource-live-state-handbook" class="cnm-resource-live-banner" data-resource-state="<?php echo esc_attr($hbInitialState); ?>" style="display: <?php echo ($hbInitialState === 'ready') ? 'none' : 'block'; ?>; background: #070E1B; border: 1px solid #2B3B52; border-radius: 8px; padding: 18px 16px; margin-bottom: 14px; text-align: center;">
+                    <div id="cnm-resource-live-state-handbook" class="cnm-resource-live-banner" data-resource-state="<?php echo esc_attr($hbInitialState); ?>" style="display: <?php echo ($hbInitialState === 'ready') ? 'none' : 'block'; ?>; background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 8px; padding: 18px 16px; margin-bottom: 14px; text-align: center;">
                         <?php if ($hbInitialState === 'unavailable'): ?>
-                            <strong style="display: block; color: #F2B84B; margin-bottom: 6px;">Concept Handbook is currently unavailable.</strong>
-                            <p class="mini" style="margin: 0 0 10px 0; color: #BBC7D8;">A supplement was registered for this lesson, but its file could not be loaded.</p>
+                            <strong style="display: block; color: var(--gold, #F2B84B); margin-bottom: 6px;">Concept Handbook is currently unavailable.</strong>
+                            <p class="mini" style="margin: 0 0 10px 0; color: var(--cnm-lp-muted, #BBC7D8);">A supplement was registered for this lesson, but its file could not be loaded.</p>
                             <button type="button" class="btn cnm-btn-refresh-supplement" data-resource="handbook">Retry loading Handbook</button>
                         <?php else: ?>
-                            <strong style="display: block; color: #F4F7FC; margin-bottom: 6px;">No Handbook is published for this lesson yet.</strong>
-                            <p class="mini" style="margin: 0; color: #BBC7D8;">A structured concept handbook has not been published for this lesson yet.</p>
+                            <strong style="display: block; color: var(--text, #F4F7FC); margin-bottom: 6px;">No Handbook is published for this lesson yet.</strong>
+                            <p class="mini" style="margin: 0; color: var(--cnm-lp-muted, #BBC7D8);">A structured concept handbook has not been published for this lesson yet.</p>
                         <?php endif; ?>
                     </div>
 
@@ -436,13 +436,13 @@
                             <!-- In-Handbook Search & Table of Contents -->
                             <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap;">
                                 <input type="search" id="cnm-handbook-search-input" placeholder="Search within handbook..." aria-label="Search within handbook">
-                                <span id="cnm-handbook-search-count" class="mini" style="color: #F2B84B;"></span>
+                                <span id="cnm-handbook-search-count" class="mini" style="color: var(--gold, #F2B84B);"></span>
                             </div>
 
-                            <details id="cnm-handbook-toc-details" style="background: #070E1B; border: 1px solid #2B3B52; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px;" open>
+                            <details id="cnm-handbook-toc-details" style="background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px;" open>
                                 <summary class="cnm-handbook-toc-summary">
                                     <span>Handbook Contents (<span id="cnm-handbook-toc-count"><?php echo count($hbSections); ?></span> sections)</span>
-                                    <span class="mini" style="color: #9FB0C7; font-weight: 500;">Toggle contents ▾</span>
+                                    <span class="mini" style="color: var(--muted, #9FB0C7); font-weight: 500;">Toggle contents ▾</span>
                                 </summary>
                                 <nav id="cnm-handbook-toc-nav" aria-label="Handbook sections" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;">
                                     <?php foreach ($hbSections as $sIdx => $hbSec):
@@ -461,9 +461,9 @@
                                 </nav>
                             </details>
 
-                            <div id="cnm-handbook-no-matches" data-search-state="no_results" style="display: none; text-align: center; padding: 22px 16px; background: #070E1B; border: 1px solid #2B3B52; border-radius: 8px; margin-bottom: 14px;">
-                                <strong style="display: block; color: #F4F7FC; margin-bottom: 4px;">No handbook sections match your search.</strong>
-                                <p class="mini" style="margin: 0 0 12px 0; color: #BBC7D8;">Try a different concept term, symbol, or clear your search filter.</p>
+                            <div id="cnm-handbook-no-matches" data-search-state="no_results" style="display: none; text-align: center; padding: 22px 16px; background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 8px; margin-bottom: 14px;">
+                                <strong style="display: block; color: var(--text, #F4F7FC); margin-bottom: 4px;">No handbook sections match your search.</strong>
+                                <p class="mini" style="margin: 0 0 12px 0; color: var(--cnm-lp-muted, #BBC7D8);">Try a different concept term, symbol, or clear your search filter.</p>
                                 <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
                                     <button type="button" id="cnm-btn-clear-handbook-search" class="btn primary">Clear search</button>
                                     <button type="button" id="cnm-btn-edit-handbook-search" class="btn">Edit search</button>
@@ -487,7 +487,7 @@
                                              data-section-id="<?php echo esc_attr($secId); ?>"
                                              data-section-title="<?php echo esc_attr($secTitle); ?>"
                                              data-search-text="<?php echo esc_attr($plainSearchText); ?>"
-                                             style="background: #070E1B; border: 1px solid #2B3B52; border-radius: 10px; padding: 18px; scroll-margin-top: 90px;">
+                                             style="background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 10px; padding: 18px; scroll-margin-top: 90px;">
                                         <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
                                             <h4 class="cnm-handbook-section-heading">
                                                 <span><?php echo esc_html(($sIdx + 1) . '. ' . $cleanSecTitle); ?></span>
@@ -496,14 +496,14 @@
                                                    data-section-id="<?php echo esc_attr($secId); ?>"
                                                    data-section-title="<?php echo esc_attr($secTitle); ?>"
                                                    aria-label="Direct link to section <?php echo esc_attr($secTitle); ?>"
-                                                   style="color: #F2B84B; text-decoration: none; font-weight: 600;">#</a>
+                                                   style="color: var(--gold, #F2B84B); text-decoration: none; font-weight: 600;">#</a>
                                             </h4>
                                             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                                                 <button type="button" class="btn cnm-btn-save-hb-section" data-section-id="<?php echo esc_attr($secId); ?>" data-section-title="<?php echo esc_attr($secTitle); ?>">Save section</button>
                                                 <button type="button" class="btn cnm-btn-ask-hb-section" data-section-id="<?php echo esc_attr($secId); ?>" data-section-title="<?php echo esc_attr($secTitle); ?>">Ask doubt</button>
                                             </div>
                                         </div>
-                                        <div class="cnm-hb-section-content" style="color: #BBC7D8; margin-bottom: 10px; overflow-x: auto;">
+                                        <div class="cnm-hb-section-content" style="color: var(--cnm-lp-muted, #BBC7D8); margin-bottom: 10px; overflow-x: auto;">
                                             <?php echo $renderedSecHtml; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Sanitized via CourseRepository::renderSafeHandbookHtml ?>
                                         </div>
                                         <?php if (!empty($hbSec['formula_note'])): ?>
@@ -521,13 +521,13 @@
                             </div>
 
                             <!-- Previous / Next Section Navigation -->
-                            <div id="cnm-handbook-prev-next-nav" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 1px solid #2B3B52;">
+                            <div id="cnm-handbook-prev-next-nav" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--cnm-lp-border, #2B3B52);">
                                 <button type="button" id="cnm-hb-prev-section" class="btn" disabled>
                                     &larr; Previous section
                                 </button>
-                                <span id="cnm-hb-active-section-indicator" class="mini" style="color: #BBC7D8;">
+                                <span id="cnm-hb-active-section-indicator" class="mini" style="color: var(--cnm-lp-muted, #BBC7D8);">
                                     <?php if (!empty($hbSections)): ?>
-                                        Section 1 of <?php echo count($hbSections); ?>: <strong style="color: #F4F7FC;"><?php echo esc_html($hbSections[0]['title'] ?? 'Section 1'); ?></strong>
+                                        Section 1 of <?php echo count($hbSections); ?>: <strong style="color: var(--text, #F4F7FC);"><?php echo esc_html($hbSections[0]['title'] ?? 'Section 1'); ?></strong>
                                     <?php endif; ?>
                                 </span>
                                 <button type="button" id="cnm-hb-next-section" class="btn" <?php echo count($hbSections) <= 1 ? 'disabled' : ''; ?>>
@@ -586,9 +586,9 @@
                 <div class="cnm-tab-pane" id="pane-explore" role="tabpanel" aria-labelledby="tab-explore" style="display: none;">
                         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 18px; flex-wrap: wrap; gap: 10px;">
                             <div>
-                                <div class="eyebrow" style="color: #F2B84B; margin: 0 0 4px 0;">Predict &rarr; Explore &rarr; Explain</div>
+                                <div class="eyebrow" style="color: var(--gold, #F2B84B); margin: 0 0 4px 0;">Predict &rarr; Explore &rarr; Explain</div>
                                 <h3 style="margin: 0;"><?php echo esc_html($expSpec['title'] ?? 'Predict & Explore: Moment of Inertia of Point Masses'); ?></h3>
-                                <p class="mini" style="margin: 4px 0 0; color: #BBC7D8;">Active physics modeling &middot; Commit your prediction before running the simulation.</p>
+                                <p class="mini" style="margin: 4px 0 0; color: var(--cnm-lp-muted, #BBC7D8);">Active physics modeling &middot; Commit your prediction before running the simulation.</p>
                             </div>
                             <div style="display: flex; align-items: center; gap: 8px;">
                                 <span class="tag gold" id="cnm-explore-status-badge">
@@ -605,10 +605,10 @@
                         </div>
 
                         <!-- Step 1: Predict -->
-                        <div class="card" id="cnm-card-predict" style="background: #070E1B; border: 1px solid var(--line); margin-bottom: 18px; padding: 18px;">
+                        <div class="card" id="cnm-card-predict" style="background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--line); margin-bottom: 18px; padding: 18px;">
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-                                <div style="font-weight: 700; color: #F4F7FC; font-size: 15px; display: flex; align-items: center; gap: 8px;">
-                                    <span style="background: rgba(242,184,75,0.2); color: #F2B84B; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px;">1</span>
+                                <div style="font-weight: 700; color: var(--text, #F4F7FC); font-size: 15px; display: flex; align-items: center; gap: 8px;">
+                                    <span style="background: rgba(242,184,75,0.2); color: var(--gold, #F2B84B); width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px;">1</span>
                                     Step 1: Predict Physical Behavior
                                 </div>
                                 <span id="cnm-predict-lock-indicator" class="tag <?php echo $isPredictionLocked ? 'gold' : ''; ?>" style="font-size: 11px;">
@@ -616,7 +616,7 @@
                                 </span>
                             </div>
 
-                            <p style="font-size: 14px; color: #F4F7FC; line-height: 1.6; margin-bottom: 14px;">
+                            <p style="font-size: 14px; color: var(--text, #F4F7FC); line-height: 1.6; margin-bottom: 14px;">
                                 <?php echo esc_html($expSpec['prediction_prompt'] ?? 'If the distance r of two 1 kg point masses from the rotation axis is doubled from 0.50 m to 1.00 m, how will the total moment of inertia I change?'); ?>
                             </p>
 
@@ -626,9 +626,9 @@
                                     $isSel = ($expState['prediction_choice'] ?? '') === $optId;
                                 ?>
                                     <label class="answer <?php echo $isSel ? 'selected' : ''; ?>" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 14px; border: 1px solid <?php echo $isSel ? '#F2B84B' : '#2B3B52'; ?>; border-radius: 8px; background: <?php echo $isSel ? 'rgba(242,184,75,0.08)' : '#111A2B'; ?>; cursor: <?php echo $isPredictionLocked ? 'default' : 'pointer'; ?>;">
-                                        <input type="radio" name="cnm_predict_choice" value="<?php echo esc_attr($optId); ?>" <?php echo $isSel ? 'checked' : ''; ?> <?php echo $isPredictionLocked ? 'disabled' : ''; ?> style="accent-color: #F2B84B; cursor: pointer;">
-                                        <strong style="color: #F2B84B; font-size: 14px; min-width: 18px;"><?php echo esc_html($optId); ?>.</strong>
-                                        <span style="color: #F4F7FC; font-size: 13.5px;"><?php echo esc_html($opt['text']); ?></span>
+                                        <input type="radio" name="cnm_predict_choice" value="<?php echo esc_attr($optId); ?>" <?php echo $isSel ? 'checked' : ''; ?> <?php echo $isPredictionLocked ? 'disabled' : ''; ?> style="accent-color: var(--gold, #F2B84B); cursor: pointer;">
+                                        <strong style="color: var(--gold, #F2B84B); font-size: 14px; min-width: 18px;"><?php echo esc_html($optId); ?>.</strong>
+                                        <span style="color: var(--text, #F4F7FC); font-size: 13.5px;"><?php echo esc_html($opt['text']); ?></span>
                                     </label>
                                 <?php endforeach; ?>
                             </div>
@@ -645,29 +645,29 @@
                         </div>
 
                         <!-- Step 2: Explore -->
-                        <div class="card" id="cnm-card-explore" <?php echo $isPredictionLocked ? '' : 'inert aria-disabled="true"'; ?> style="background: #070E1B; border: 1px solid var(--line); margin-bottom: 18px; padding: 18px; <?php echo $isPredictionLocked ? '' : 'opacity: 0.5; pointer-events: none;'; ?>">
+                        <div class="card" id="cnm-card-explore" <?php echo $isPredictionLocked ? '' : 'inert aria-disabled="true"'; ?> style="background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--line); margin-bottom: 18px; padding: 18px; <?php echo $isPredictionLocked ? '' : 'opacity: 0.5; pointer-events: none;'; ?>">
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-                                <div style="font-weight: 700; color: #F4F7FC; font-size: 15px; display: flex; align-items: center; gap: 8px;">
+                                <div style="font-weight: 700; color: var(--text, #F4F7FC); font-size: 15px; display: flex; align-items: center; gap: 8px;">
                                     <span style="background: rgba(56,189,248,0.2); color: #38BDF8; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px;">2</span>
                                     Step 2: Explore the Physical Model
                                 </div>
                                 <div style="display: flex; align-items: center; gap: 8px;">
-                                    <button type="button" id="cnm-btn-reset-explore" class="btn sm" <?php echo $isPredictionLocked ? '' : 'disabled'; ?> style="min-height: 44px; min-width: 44px; background: #111A2B; border: 1px solid #2B3B52; color: #BBC7D8; font-size: 12px; padding: 8px 14px;" title="Reset r to 0.50m (preserves prediction)">
+                                    <button type="button" id="cnm-btn-reset-explore" class="btn sm" <?php echo $isPredictionLocked ? '' : 'disabled'; ?> style="min-height: 44px; min-width: 44px; background: var(--cnm-lp-card-bg, #111A2B); border: 1px solid var(--cnm-lp-border, #2B3B52); color: var(--cnm-lp-muted, #BBC7D8); font-size: 12px; padding: 8px 14px;" title="Reset r to 0.50m (preserves prediction)">
                                         ↺ Reset Model (r = 0.50 m)
                                     </button>
                                 </div>
                             </div>
 
-                            <div style="background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px;">
+                            <div style="background: var(--cnm-lp-card-bg, #111A2B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 8px; padding: 12px 16px; margin-bottom: 16px;">
                                 <div class="eyebrow" style="color: #38BDF8; margin: 0 0 6px 0; font-size: 11px;">Quantities Held Constant</div>
-                                <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: #BBC7D8; line-height: 1.6;">
+                                <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: var(--cnm-lp-muted, #BBC7D8); line-height: 1.6;">
                                     <?php foreach (($expSpec['quantities_held_constant'] ?? []) as $qhc): ?>
                                         <li><?php echo esc_html($qhc); ?></li>
                                     <?php endforeach; ?>
                                 </ul>
                             </div>
 
-                            <div style="background: #0B111D; border: 1px solid #2B3B52; border-radius: 8px; padding: 16px; margin-bottom: 16px; text-align: center;">
+                            <div style="background: #0B111D; border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 8px; padding: 16px; margin-bottom: 16px; text-align: center;">
                                 <svg id="cnm-explore-svg" viewBox="0 0 600 180" style="width: 100%; max-width: 600px; height: auto; display: block; margin: 0 auto;" aria-label="Rotational axis and two symmetrical point masses on a rod">
                                     <line x1="50" y1="90" x2="550" y2="90" stroke="#334155" stroke-width="4" stroke-linecap="round" />
                                     <line x1="300" y1="15" x2="300" y2="165" stroke="#F2B84B" stroke-width="2.5" stroke-dasharray="6,4" />
@@ -684,9 +684,9 @@
                                 </svg>
                             </div>
 
-                            <div style="background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+                            <div style="background: var(--cnm-lp-card-bg, #111A2B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 8px; padding: 16px; margin-bottom: 16px;">
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
-                                    <label for="cnm-explore-r-slider" style="font-weight: 600; color: #F4F7FC; font-size: 13.5px;">
+                                    <label for="cnm-explore-r-slider" style="font-weight: 600; color: var(--text, #F4F7FC); font-size: 13.5px;">
                                         Adjust Distance <span style="color: #38BDF8;">r</span> from rotation axis:
                                     </label>
                                     <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
@@ -704,16 +704,16 @@
                                     </span>
                                 </div>
 
-                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; padding: 12px; background: #070E1B; border-radius: 6px; border: 1px solid #1E293B;">
+                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; padding: 12px; background: var(--cnm-lp-inset-bg, #070E1B); border-radius: 6px; border: 1px solid #1E293B;">
                                     <div>
                                         <div class="mini" style="color: #94A3B8;">Formula</div>
-                                        <div style="font-family: monospace; color: #F4F7FC; font-size: 13.5px; margin-top: 2px;">
+                                        <div style="font-family: monospace; color: var(--text, #F4F7FC); font-size: 13.5px; margin-top: 2px;">
                                             I = &Sigma; mᵢ · rᵢ&sup2;
                                         </div>
                                     </div>
                                     <div>
                                         <div class="mini" style="color: #94A3B8;">Calculation</div>
-                                        <div id="cnm-readout-calc" data-withheld="<?php echo $isOutcomeWithheld ? '1' : '0'; ?>" style="font-family: monospace; color: #F4F7FC; font-size: 13.5px; margin-top: 2px;">
+                                        <div id="cnm-readout-calc" data-withheld="<?php echo $isOutcomeWithheld ? '1' : '0'; ?>" style="font-family: monospace; color: var(--text, #F4F7FC); font-size: 13.5px; margin-top: 2px;">
                                             <?php if ($isOutcomeWithheld): ?>
                                                 Lock in prediction to reveal
                                             <?php else: ?>
@@ -722,8 +722,8 @@
                                         </div>
                                     </div>
                                     <div>
-                                        <div class="mini" style="color: #F2B84B;">Total Moment of Inertia (I)</div>
-                                        <div id="cnm-readout-i" data-withheld="<?php echo $isOutcomeWithheld ? '1' : '0'; ?>" style="font-family: monospace; color: #F2B84B; font-size: 17px; font-weight: 700; margin-top: 2px;">
+                                        <div class="mini" style="color: var(--gold, #F2B84B);">Total Moment of Inertia (I)</div>
+                                        <div id="cnm-readout-i" data-withheld="<?php echo $isOutcomeWithheld ? '1' : '0'; ?>" style="font-family: monospace; color: var(--gold, #F2B84B); font-size: 17px; font-weight: 700; margin-top: 2px;">
                                             <?php if ($isOutcomeWithheld || $currentI === null): ?>
                                                 Lock in prediction to reveal
                                             <?php else: ?>
@@ -740,9 +740,9 @@
                         </div>
 
                         <!-- Step 3: Explain & Reflect -->
-                        <div class="card" id="cnm-card-explain" <?php echo $isExplainUnlocked ? '' : 'inert aria-disabled="true"'; ?> style="background: #070E1B; border: 1px solid var(--line); margin-bottom: 18px; padding: 18px; <?php echo $isExplainUnlocked ? '' : 'opacity: 0.5; pointer-events: none;'; ?>">
+                        <div class="card" id="cnm-card-explain" <?php echo $isExplainUnlocked ? '' : 'inert aria-disabled="true"'; ?> style="background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--line); margin-bottom: 18px; padding: 18px; <?php echo $isExplainUnlocked ? '' : 'opacity: 0.5; pointer-events: none;'; ?>">
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-                                <div style="font-weight: 700; color: #F4F7FC; font-size: 15px; display: flex; align-items: center; gap: 8px;">
+                                <div style="font-weight: 700; color: var(--text, #F4F7FC); font-size: 15px; display: flex; align-items: center; gap: 8px;">
                                     <span style="background: rgba(16,185,129,0.2); color: #10B981; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px;">3</span>
                                     Step 3: Explain &amp; Self-Reflect
                                 </div>
@@ -752,7 +752,7 @@
                             </div>
 
                             <div style="margin-bottom: 16px;">
-                                <label for="cnm-student-explain-text" style="display: block; font-weight: 600; color: #F4F7FC; font-size: 13.5px; margin-bottom: 6px;">
+                                <label for="cnm-student-explain-text" style="display: block; font-weight: 600; color: var(--text, #F4F7FC); font-size: 13.5px; margin-bottom: 6px;">
                                     Explain in your own words why doubling the distance changed the moment of inertia this way:
                                 </label>
                                 <?php if (!$isParentReadOnly): ?>
@@ -762,8 +762,8 @@
                                     <button type="button" class="cnm-starter-chip" data-pee-starter="At the limit, the behavior reverses because...">At the limit, the behavior reverses because...</button>
                                 </div>
                                 <?php endif; ?>
-                                <textarea id="cnm-student-explain-text" rows="4" <?php echo $isExplainUnlocked ? '' : 'disabled'; ?> style="width: 100%; box-sizing: border-box; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; padding: 10px 12px; color: #F4F7FC; font-size: 13.5px; line-height: 1.5; resize: vertical;" placeholder="When distance doubled, each mass contributed..."><?php echo esc_textarea($expState['student_explanation'] ?? ''); ?></textarea>
-                                <div id="cnm-explain-unsaved-draft-indicator" role="status" aria-live="polite" style="display: none; margin-top: 6px; padding: 6px 10px; border-radius: 6px; background: rgba(242,184,75,0.12); border: 1px solid rgba(242,184,75,0.38); color: #F2B84B; font-size: 12px; font-weight: 600; line-height: 1.4;">
+                                <textarea id="cnm-student-explain-text" rows="4" <?php echo $isExplainUnlocked ? '' : 'disabled'; ?> style="width: 100%; box-sizing: border-box; background: var(--cnm-lp-card-bg, #111A2B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 8px; padding: 10px 12px; color: var(--text, #F4F7FC); font-size: 13.5px; line-height: 1.5; resize: vertical;" placeholder="When distance doubled, each mass contributed..."><?php echo esc_textarea($expState['student_explanation'] ?? ''); ?></textarea>
+                                <div id="cnm-explain-unsaved-draft-indicator" role="status" aria-live="polite" style="display: none; margin-top: 6px; padding: 6px 10px; border-radius: 6px; background: rgba(242,184,75,0.12); border: 1px solid rgba(242,184,75,0.38); color: var(--gold, #F2B84B); font-size: 12px; font-weight: 600; line-height: 1.4;">
                                     Unsaved newer draft shown in editor (saved explanation on server is preserved separately until you update).
                                 </div>
                                 <div style="margin-top: 8px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
@@ -773,16 +773,16 @@
                                 </div>
                             </div>
 
-                            <div id="cnm-authored-key-points-box" <?php echo $isKeyPointsRevealed ? '' : 'inert aria-hidden="true"'; ?> style="display: <?php echo $isKeyPointsRevealed ? 'block' : 'none'; ?>; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; padding: 16px; margin-bottom: 16px;">
-                                <div class="eyebrow" style="color: #F2B84B; margin: 0 0 10px 0; font-size: 11px;">Authored Physical Key Points</div>
+                            <div id="cnm-authored-key-points-box" <?php echo $isKeyPointsRevealed ? '' : 'inert aria-hidden="true"'; ?> style="display: <?php echo $isKeyPointsRevealed ? 'block' : 'none'; ?>; background: var(--cnm-lp-card-bg, #111A2B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+                                <div class="eyebrow" style="color: var(--gold, #F2B84B); margin: 0 0 10px 0; font-size: 11px;">Authored Physical Key Points</div>
                                 <div id="cnm-key-points-list" style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;">
                                     <?php if ($isKeyPointsRevealed): ?>
                                         <?php foreach (($expSpec['authored_key_points'] ?? []) as $kp): ?>
-                                            <div class="cnm-key-point-item" style="background: #070E1B; border: 1px solid #1E293B; border-radius: 6px; padding: 12px;">
+                                            <div class="cnm-key-point-item" style="background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid #1E293B; border-radius: 6px; padding: 12px;">
                                                 <div style="font-weight: 600; color: #38BDF8; font-size: 13.5px; margin-bottom: 4px;">
                                                     <?php echo esc_html($kp['title']); ?>
                                                 </div>
-                                                <div style="font-size: 13px; color: #BBC7D8; line-height: 1.5;">
+                                                <div style="font-size: 13px; color: var(--cnm-lp-muted, #BBC7D8); line-height: 1.5;">
                                                     <?php echo esc_html($kp['detail']); ?>
                                                 </div>
                                             </div>
@@ -790,8 +790,8 @@
                                     <?php endif; ?>
                                 </div>
 
-                                <div style="border-top: 1px solid #2B3B52; padding-top: 14px;">
-                                    <div style="font-weight: 600; color: #F4F7FC; font-size: 13.5px; margin-bottom: 10px;">
+                                <div style="border-top: 1px solid var(--cnm-lp-border, #2B3B52); padding-top: 14px;">
+                                    <div style="font-weight: 600; color: var(--text, #F4F7FC); font-size: 13.5px; margin-bottom: 10px;">
                                         How closely did your explanation match these physical key points?
                                     </div>
                                     <div id="cnm-comparison-choices-list" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px;">
@@ -801,8 +801,8 @@
                                                 $isCSel = ($expState['comparison_choice'] ?? '') === $cId;
                                             ?>
                                                 <label class="answer <?php echo $isCSel ? 'selected' : ''; ?>" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 1px solid <?php echo $isCSel ? '#F2B84B' : '#2B3B52'; ?>; border-radius: 6px; background: <?php echo $isCSel ? 'rgba(242,184,75,0.08)' : '#070E1B'; ?>; cursor: pointer;">
-                                                    <input type="radio" name="cnm_reflection_comparison" value="<?php echo esc_attr($cId); ?>" <?php echo $isCSel ? 'checked' : ''; ?> style="accent-color: #F2B84B; cursor: pointer;">
-                                                    <span style="color: #F4F7FC; font-size: 13px;"><?php echo esc_html($cOpt['label']); ?></span>
+                                                    <input type="radio" name="cnm_reflection_comparison" value="<?php echo esc_attr($cId); ?>" <?php echo $isCSel ? 'checked' : ''; ?> style="accent-color: var(--gold, #F2B84B); cursor: pointer;">
+                                                    <span style="color: var(--text, #F4F7FC); font-size: 13px;"><?php echo esc_html($cOpt['label']); ?></span>
                                                 </label>
                                             <?php endforeach; ?>
                                         <?php endif; ?>
@@ -812,7 +812,7 @@
                                         <button type="button" id="cnm-btn-save-reflection" class="btn primary" <?php echo $isKeyPointsRevealed ? '' : 'disabled'; ?> style="min-height: 44px; min-width: 44px; padding: 10px 18px; font-size: 13px;">
                                             Save Reflection
                                         </button>
-                                        <button type="button" id="cnm-btn-skip-reflection" class="btn sm" <?php echo $isKeyPointsRevealed ? '' : 'disabled'; ?> style="min-height: 44px; min-width: 44px; padding: 10px 16px; font-size: 12.5px; background: transparent; border: 1px solid #2B3B52; color: #94A3B8;">
+                                        <button type="button" id="cnm-btn-skip-reflection" class="btn sm" <?php echo $isKeyPointsRevealed ? '' : 'disabled'; ?> style="min-height: 44px; min-width: 44px; padding: 10px 16px; font-size: 12.5px; background: transparent; border: 1px solid var(--cnm-lp-border, #2B3B52); color: #94A3B8;">
                                             Skip reflection for now
                                         </button>
                                     </div>
@@ -820,7 +820,7 @@
                             </div>
 
                             <div id="cnm-explore-return-box" style="margin-top: 14px; padding-top: 14px; border-top: 1px dashed #2B3B52;">
-                                <button type="button" id="cnm-btn-explore-return-playback" class="btn" style="min-height: 44px; min-width: 44px; padding: 10px 18px; font-size: 13.5px; background: #1E293B; border: 1px solid #334155; color: #F4F7FC; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;">
+                                <button type="button" id="cnm-btn-explore-return-playback" class="btn" style="min-height: 44px; min-width: 44px; padding: 10px 18px; font-size: 13.5px; background: #1E293B; border: 1px solid #334155; color: var(--text, #F4F7FC); cursor: pointer; display: inline-flex; align-items: center; gap: 8px;">
                                     <span>▶</span> Return to Lesson Playback (playback paused) &rarr;
                                 </button>
                             </div>
@@ -841,7 +841,7 @@
                                 <h3 id="cnm-checkpoint-title" style="margin: 0;"><?php echo esc_html($chk['title']); ?></h3>
                                 <p class="mini" style="margin: 4px 0 0;"><?php echo $isReinforce ? 'Independent practice &middot; attempt first, then hint, then worked solution' : ((($chk['scope'] ?? 'lesson') === 'chapter') ? 'Chapter Understanding Check &middot; Conceptual &amp; Formula Mastery' : 'Topic Diagnostic &amp; Conceptual Validation Checkpoint'); ?></p>
                                 <?php if ($firstAttemptSum && !empty($firstAttemptSum['attempted'])): ?>
-                                    <div id="cnm-first-attempt-record-banner" class="mini" style="margin-top: 6px; color: #F2B84B; font-weight: 600;">
+                                    <div id="cnm-first-attempt-record-banner" class="mini" style="margin-top: 6px; color: var(--gold, #F2B84B); font-weight: 600;">
                                         First-attempt check: <?php echo (int) $firstAttemptSum['correct_count']; ?> of <?php echo (int) $firstAttemptSum['total_questions']; ?> correct · Practice after feedback is recorded separately<?php if (!empty($firstAttemptSum['practice_attempts_count'])): ?> (<?php echo (int) $firstAttemptSum['practice_attempts_count']; ?> practice retry)<?php endif; ?>.
                                     </div>
                                 <?php endif; ?>
@@ -872,7 +872,7 @@
 
                         <!-- Results Panel (Visible if completed or after submit) -->
                         <div id="cnm-checkpoint-results-panel" style="<?php echo $isChkCompleted ? 'display: block;' : 'display: none;'; ?> margin-bottom: 24px;">
-                            <div class="card" style="background: #070E1B; border: 1px solid var(--line); margin-bottom: 20px;">
+                            <div class="card" style="background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--line); margin-bottom: 20px;">
                                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
                                     <div>
                                         <small>Earned Score</small>
@@ -899,7 +899,7 @@
                                            class="btn sm"
                                            href="<?php echo esc_url($mockAutopsyAttemptUrl); ?>"
                                            data-base-url="<?php echo esc_url(site_url('/dashboard/refocus/mock-autopsy')); ?>"
-                                           style="<?php echo $completedAttemptId > 0 ? 'display: inline-flex;' : 'display: none;'; ?> min-height: 44px; min-width: 44px; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 8px 14px; background: rgba(242, 184, 75, 0.14); border: 1px solid rgba(242, 184, 75, 0.45); color: #F2B84B; text-decoration: none; border-radius: 6px;">
+                                           style="<?php echo $completedAttemptId > 0 ? 'display: inline-flex;' : 'display: none;'; ?> min-height: 44px; min-width: 44px; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 8px 14px; background: rgba(242, 184, 75, 0.14); border: 1px solid rgba(242, 184, 75, 0.45); color: var(--gold, #F2B84B); text-decoration: none; border-radius: 6px;">
                                             Analyse in Mock Autopsy &rarr;
                                         </a>
                                     </div>
@@ -919,10 +919,10 @@
                                      style="<?php echo $passed ? 'display: flex;' : 'display: none;'; ?>">
                                     <span style="width: 38px; height: 38px; border-radius: 50%; background: rgba(52,211,153,0.18); border: 1px solid rgba(52,211,153,0.5); color: #34D399; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; flex-shrink: 0;">✦</span>
                                     <div style="min-width: 0; flex: 1;">
-                                        <strong id="cnm-checkpoint-celebration-heading" style="display: block; font-size: 14.5px; color: #F4F7FC;">
+                                        <strong id="cnm-checkpoint-celebration-heading" style="display: block; font-size: 14.5px; color: var(--text, #F4F7FC);">
                                             Concept Checkpoint Mastered — Ready to Lock It In!
                                         </strong>
-                                        <span id="cnm-checkpoint-celebration-sub" class="mini" style="color: #BBC7D8; font-size: 12.5px;">
+                                        <span id="cnm-checkpoint-celebration-sub" class="mini" style="color: var(--cnm-lp-muted, #BBC7D8); font-size: 12.5px;">
                                             Convert fresh conceptual clarity into exam-speed problem solving while neural recall is hot.
                                         </span>
                                     </div>
@@ -940,14 +940,14 @@
 
                                 <!-- Closed-Loop "⚡ Lock It In: Drill in REINFORCE" Handoff Card -->
                                 <div id="cnm-checkpoint-lock-it-in-card" class="cnm-rcx-lock-in-card">
-                                    <div class="eyebrow" style="font-size: 11px; color: #F2B84B; text-transform: uppercase; letter-spacing: 0.07em; font-weight: 800; margin-bottom: 4px;">
+                                    <div class="eyebrow" style="font-size: 11px; color: var(--gold, #F2B84B); text-transform: uppercase; letter-spacing: 0.07em; font-weight: 800; margin-bottom: 4px;">
                                         ⚡ LOCK IT IN: DRILL IN REINFORCE
                                     </div>
                                     <?php if ($hasLinkedPractice): ?>
-                                        <strong style="display: block; font-size: 15.5px; color: #F4F7FC; margin-bottom: 6px;">
+                                        <strong style="display: block; font-size: 15.5px; color: var(--text, #F4F7FC); margin-bottom: 6px;">
                                             <?php echo esc_html((string) ($lesson['linked_practice_lesson']['title'] ?? 'Canonical REINFORCE Problem Set')); ?>
                                         </strong>
-                                        <p class="mini" style="margin: 0 0 12px 0; color: #BBC7D8; font-size: 12.5px; line-height: 1.5;">
+                                        <p class="mini" style="margin: 0 0 12px 0; color: var(--cnm-lp-muted, #BBC7D8); font-size: 12.5px; line-height: 1.5;">
                                             Bridge RECONNECT theory directly into independent problem-solving. Worked solutions remain separated so your first-attempt accuracy stays truthful.
                                         </p>
                                         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
@@ -959,10 +959,10 @@
                                             </a>
                                         </div>
                                     <?php else: ?>
-                                        <strong style="display: block; font-size: 15px; color: #F4F7FC; margin-bottom: 6px;">
+                                        <strong style="display: block; font-size: 15px; color: var(--text, #F4F7FC); margin-bottom: 6px;">
                                             Keep the closed loop rolling in REINFORCE Speed-Lab
                                         </strong>
-                                        <p class="mini" style="margin: 0 0 12px 0; color: #BBC7D8; font-size: 12.5px; line-height: 1.5;">
+                                        <p class="mini" style="margin: 0 0 12px 0; color: var(--cnm-lp-muted, #BBC7D8); font-size: 12.5px; line-height: 1.5;">
                                             A direct problem set for this specific lecture is not published yet — open REINFORCE Practice Workspace or continue to your next chapter concept.
                                         </p>
                                         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
@@ -979,7 +979,7 @@
 
                             <!-- REINFORCE evidence summary: independent / assisted / solution-viewed are reported separately -->
                             <?php if ($isReinforce): ?>
-                                <div id="cnm-practice-summary" class="card" style="background: #070E1B; border: 1px solid var(--line); margin-bottom: 20px; display: none;" role="status" aria-live="polite"></div>
+                                <div id="cnm-practice-summary" class="card" style="background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--line); margin-bottom: 20px; display: none;" role="status" aria-live="polite"></div>
                                 <div id="cnm-practice-capture-status" class="mini" style="margin-bottom: 14px; display: none;" role="status" aria-live="polite">
                                     <span id="cnm-practice-capture-text"></span>
                                     <button type="button" id="cnm-practice-capture-retry" class="btn sm" style="display: none; margin-left: 8px;">Retry saving mistakes to Revision</button>
@@ -995,7 +995,7 @@
                                         $userAns = $qResult['student_answer'] ?? $qResult['user_choice'] ?? '—';
                                         $correctAns = $qResult['correct_answer'] ?? $qResult['correct_choice'] ?? '';
                                     ?>
-                                        <div class="card" id="checkpoint-q-<?php echo esc_attr($qId); ?>" data-question-id="<?php echo esc_attr($qId); ?>" style="background: #111A2B; border-left: 3px solid <?php echo $isQCorrect ? 'var(--green)' : 'var(--gold)'; ?>;">
+                                        <div class="card" id="checkpoint-q-<?php echo esc_attr($qId); ?>" data-question-id="<?php echo esc_attr($qId); ?>" style="background: var(--cnm-lp-card-bg, #111A2B); border-left: 3px solid <?php echo $isQCorrect ? 'var(--green)' : 'var(--gold)'; ?>;">
                                             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
                                                 <strong>Question #<?php echo esc_html($qResult['order_index'] ?? $qId); ?></strong>
                                                 <span class="tag <?php echo $isQCorrect ? '' : 'gold'; ?>"><?php echo $isQCorrect ? 'Correct' : 'Incorrect'; ?></span>
@@ -1121,7 +1121,7 @@
 
                     <?php if ($isReinforce): ?>
                         <!-- Reassessment of captured mistakes (rendered from server state; answers are checked on the server) -->
-                        <div id="cnm-reassess-card" class="card" style="margin-top: 20px; background: #070E1B; border: 1px solid var(--line); display: none;">
+                        <div id="cnm-reassess-card" class="card" style="margin-top: 20px; background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--line); display: none;">
                             <h4 style="margin: 0 0 6px 0;">Reassess your earlier mistakes</h4>
                             <p class="mini" style="margin: 0 0 12px 0;">Each missed question comes back once for an independent attempt, after your revision. No hints are offered here.</p>
                             <div id="cnm-reassess-list" style="display: flex; flex-direction: column; gap: 14px;"></div>

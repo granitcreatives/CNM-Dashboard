@@ -6,6 +6,7 @@ namespace CNM\Dashboard\App\CLI;
 use CNM\Dashboard\Commerce\AdmissionService;
 use CNM\Dashboard\Database\TableInstaller;
 use CNM\Dashboard\Database\VersionManager;
+use CNM\Dashboard\Services\Media\BulkPilotMediaUploaderService;
 use CNM\Dashboard\Services\Ops\ProductionPreflightService;
 use CNM\Dashboard\Services\OutboxWorkerService;
 use Throwable;
@@ -54,6 +55,7 @@ class CnmCliCommands
         \WP_CLI::add_command('cnm outbox replay-failed', [$instance, 'outbox_replay_failed']);
         \WP_CLI::add_command('cnm commerce reconcile', [$instance, 'commerce_reconcile']);
         \WP_CLI::add_command('cnm preflight', [$instance, 'preflight']);
+        \WP_CLI::add_command('cnm media upload-pilot-folder', [$instance, 'media_upload_pilot_folder']);
     }
 
     /**
@@ -501,6 +503,88 @@ class CnmCliCommands
             'format'          => $format,
             'formatted_table' => $table,
         ]);
+    }
+
+    /**
+     * Batch-match and upload real HD lecture videos from a folder (or single explicit file)
+     * across the 35 canonical High-Yield pilot chapters.
+     *
+     * ## OPTIONS
+     *
+     * [<dir>]
+     * : Folder containing recorded chapter video files (optional if --file & --lesson-id are provided).
+     *
+     * [--mode=<auto|cloud|local>]
+     * : Upload mode: auto (cloud if configured, else local), cloud (direct HLS), or local (protected_resources/videos). Default: auto.
+     *
+     * [--dry-run]
+     * : Preview matching and actions without modifying DB or disk (default unless --execute or --dry-run=false).
+     *
+     * [--execute]
+     * : Actually copy/upload videos and update wp_cnm_course_lessons.
+     *
+     * [--overwrite]
+     * : Replace existing real HD videos on matched chapters.
+     *
+     * [--file=<path>]
+     * : Attach one explicit video file (requires --lesson-id).
+     *
+     * [--lesson-id=<id>]
+     * : Explicit pilot lesson ID to pair with --file.
+     *
+     * [--format=<table|json>]
+     * : Output format. Default: table.
+     *
+     * @param array<int|string, mixed> $args
+     * @param array<string, mixed>     $assocArgs
+     * @return array<string, mixed>
+     */
+    public function media_upload_pilot_folder(array $args = [], array $assocArgs = []): array
+    {
+        $dryRun    = $this->resolveSafeDryRunDefault($assocArgs);
+        $overwrite = $this->parseBoolFlag($assocArgs, 'overwrite', false);
+        $mode      = strtolower(trim((string) ($assocArgs['mode'] ?? 'auto')));
+        $format    = strtolower(trim((string) ($assocArgs['format'] ?? 'table')));
+        $singleFile = trim((string) ($assocArgs['file'] ?? ''));
+        $lessonId   = (int) ($assocArgs['lesson-id'] ?? $assocArgs['lesson_id'] ?? 0);
+        $dir        = trim((string) ($assocArgs['dir'] ?? ($args[0] ?? '')));
+
+        $uploader = new BulkPilotMediaUploaderService($this->wpdb);
+
+        if ($singleFile !== '' || $lessonId > 0) {
+            $result = $uploader->attachSingleFile($singleFile, $lessonId, $mode, $dryRun, $overwrite);
+        } else {
+            if ($dir === '') {
+                $result = [
+                    'success' => false,
+                    'error'   => 'Source directory <dir> (or --file=<path> --lesson-id=<id>) is required.',
+                ];
+            } else {
+                $result = $uploader->processFolder($dir, [
+                    'mode'      => $mode,
+                    'dry_run'   => $dryRun,
+                    'overwrite' => $overwrite,
+                ]);
+            }
+        }
+
+        if (defined('WP_CLI') && constant('WP_CLI') && class_exists('\WP_CLI')) {
+            if ($format === 'json') {
+                $encoded = function_exists('wp_json_encode') ? wp_json_encode($result, JSON_PRETTY_PRINT) : json_encode($result, JSON_PRETTY_PRINT);
+                \WP_CLI::line(is_string($encoded) ? $encoded : '{}');
+            } else {
+                $msg = (string) ($result['message'] ?? $result['error'] ?? $result['reason'] ?? 'Done.');
+                if (!empty($result['success'])) {
+                    \WP_CLI::success($msg);
+                } else {
+                    \WP_CLI::error($msg, true);
+                }
+            }
+        } elseif (!empty($result['message'])) {
+            $this->emitCliMessage(!empty($result['success']) ? 'success' : 'warning', (string) $result['message']);
+        }
+
+        return $result;
     }
 
     /**

@@ -1793,7 +1793,12 @@ class CourseRepository {
 
         $res = (array) $lesson;
         $rawMediaRef = (string) ($lesson->media_reference ?? '');
-        $mediaAvailable = $this->checkMediaFileExists($rawMediaRef);
+        $mediaAvailable = $this->checkMediaFileExists($rawMediaRef)
+            || str_contains($rawMediaRef, '://');
+        $res['is_sample_placeholder_video'] = (
+            $rawMediaRef !== ''
+            && (basename($rawMediaRef) === 'sample_lecture.mp4' || str_contains(strtolower($rawMediaRef), 'sample_lecture'))
+        );
         // Do not expose raw media reference directly in metadata payload
         unset($res['media_reference']);
 

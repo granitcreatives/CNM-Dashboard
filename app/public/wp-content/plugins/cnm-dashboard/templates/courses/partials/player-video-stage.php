@@ -4,12 +4,12 @@
  */
 ?>
             <?php if ($isReinforce && $practiceEntry === 'solution'): ?>
-                <div class="card" id="cnm-reinforce-solution-entry-banner" style="margin-bottom: 16px; padding: 16px; border: 1px solid rgba(242, 184, 75, 0.4); background: #111A2B; border-radius: 14px;">
+                <div class="card" id="cnm-reinforce-solution-entry-banner" style="margin-bottom: 16px; padding: 16px; border: 1px solid rgba(242, 184, 75, 0.4); background: var(--cnm-lp-card-bg, #111A2B); border-radius: 14px;">
                     <div class="eyebrow" style="color: var(--gold); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; font-weight: 700;">WORKED SOLUTION ENTRY</div>
-                    <strong style="display: block; color: #F4F7FC; font-size: 15px; margin-bottom: 6px;">
+                    <strong style="display: block; color: var(--text, #F4F7FC); font-size: 15px; margin-bottom: 6px;">
                         Worked solution entry: You opened this REINFORCE lesson via the worked solution route.
                     </strong>
-                    <p class="mini" style="margin: 0 0 10px 0; color: #BBC7D8; font-size: 13px; line-height: 1.5;">
+                    <p class="mini" style="margin: 0 0 10px 0; color: var(--cnm-lp-muted, #BBC7D8); font-size: 13px; line-height: 1.5;">
                         Viewing the worked solution is recorded separately from independent problem-solving.
                     </p>
                     <?php if (!empty($practice['first_attempt_summary']) && !empty($practice['first_attempt_summary']['attempted'])): ?>
@@ -92,18 +92,18 @@
                          aria-hidden="true"
                          data-no-i18n="1"
                          data-watermark-interval-ms="18000"
-                         style="position: absolute; top: 14px; right: 16px; z-index: 4; pointer-events: none; user-select: none; -webkit-user-select: none; opacity: 0.28; background: rgba(7, 14, 27, 0.55); color: #F4F7FC; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); transition: top 0.6s ease, left 0.6s ease, right 0.6s ease, bottom 0.6s ease;">
+                         style="position: absolute; top: 14px; right: 16px; z-index: 4; pointer-events: none; user-select: none; -webkit-user-select: none; opacity: 0.28; background: rgba(7, 14, 27, 0.55); color: var(--text, #F4F7FC); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); transition: top 0.6s ease, left 0.6s ease, right 0.6s ease, bottom 0.6s ease;">
                         <?php echo esc_html($watermarkBadgeText); ?>
                     </div>
 
                     <div id="cnm-rcx-hud-toast" class="cnm-rcx-hud-toast" role="status" aria-live="polite"></div>
 
                     <!-- Honest Video Unavailable State (Matches Approved Board 4) -->
-                    <div id="cnm-video-unavailable-state" role="alert" data-video-state="<?php echo empty($stream_url) ? 'unavailable' : 'ready'; ?>" style="display: <?php echo empty($stream_url) ? 'flex' : 'none'; ?>; position: absolute; inset: 0; background: #070E1B; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; z-index: 5; overflow-y: auto;">
-                        <div style="width: 38px; height: 38px; border-radius: 50%; border: 2px solid #BBC7D8; color: #F4F7FC; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; margin-bottom: 8px; flex-shrink: 0;">i</div>
-                        <h3 id="cnm-video-unavailable-heading" style="margin: 0 0 4px 0; color: #F4F7FC; font-size: 17px;">Video could not be loaded.</h3>
-                        <p id="cnm-video-unavailable-reason" class="mini" style="display: none; margin: 0 0 6px 0; color: #F2B84B;"></p>
-                        <p id="cnm-video-unavailable-saved-pos" class="mini" style="display: <?php echo $hasKnownPosition ? 'block' : 'none'; ?>; margin: 0 0 12px 0; color: #BBC7D8;">
+                    <div id="cnm-video-unavailable-state" role="alert" data-video-state="<?php echo empty($stream_url) ? 'unavailable' : 'ready'; ?>" style="display: <?php echo empty($stream_url) ? 'flex' : 'none'; ?>; position: absolute; inset: 0; background: var(--cnm-lp-inset-bg, #070E1B); flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; z-index: 5; overflow-y: auto;">
+                        <div style="width: 38px; height: 38px; border-radius: 50%; border: 2px solid #BBC7D8; color: var(--text, #F4F7FC); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; margin-bottom: 8px; flex-shrink: 0;">i</div>
+                        <h3 id="cnm-video-unavailable-heading" style="margin: 0 0 4px 0; color: var(--text, #F4F7FC); font-size: 17px;">Video could not be loaded.</h3>
+                        <p id="cnm-video-unavailable-reason" class="mini" style="display: none; margin: 0 0 6px 0; color: var(--gold, #F2B84B);"></p>
+                        <p id="cnm-video-unavailable-saved-pos" class="mini" style="display: <?php echo $hasKnownPosition ? 'block' : 'none'; ?>; margin: 0 0 12px 0; color: var(--cnm-lp-muted, #BBC7D8);">
                             Your saved position is <span id="cnm-unavailable-saved-pos"><?php echo esc_html(gmdate('i:s', $effectiveStartPos)); ?></span>.
                         </p>
                         <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 8px;">
@@ -130,7 +130,7 @@
                             <button type="button" id="cnm-btn-mute" class="cnm-ctrl-btn" aria-label="Mute or unmute audio" aria-pressed="false" style="min-height: 44px; padding: 6px 10px;">
                                 <span id="cnm-mute-label">Audio</span>
                             </button>
-                            <input type="range" id="cnm-volume-slider" min="0" max="1" step="0.05" value="1" aria-label="Volume" style="width: 68px; min-height: 44px; accent-color: #F2B84B; cursor: pointer;">
+                            <input type="range" id="cnm-volume-slider" min="0" max="1" step="0.05" value="1" aria-label="Volume" style="width: 68px; min-height: 44px; accent-color: var(--gold, #F2B84B); cursor: pointer;">
                             <span id="cnm-time-readout" data-duration-provisional="1" style="color: var(--muted); font-size: 12px; font-family: monospace;">
                                 00:00 / <?php echo esc_html($durationLabel); ?>
                             </span>
@@ -188,8 +188,8 @@
                             </button>
                             <div id="cnm-shortcuts-hud-popover" class="cnm-rcx-shortcuts-popover" role="dialog" aria-label="Keyboard shortcuts" hidden>
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                                    <strong style="font-size: 13px; color: #F2B84B; letter-spacing: 0.04em; text-transform: uppercase;">⚡ Pro Study Shortcuts</strong>
-                                    <button type="button" id="cnm-btn-close-shortcuts-hud" class="btn text" style="min-height: 32px; min-width: 32px; padding: 2px 8px; color: #9FB0C7; font-size: 13px;" aria-label="Close shortcuts guide">&times;</button>
+                                    <strong style="font-size: 13px; color: var(--gold, #F2B84B); letter-spacing: 0.04em; text-transform: uppercase;">⚡ Pro Study Shortcuts</strong>
+                                    <button type="button" id="cnm-btn-close-shortcuts-hud" class="btn text" style="min-height: 32px; min-width: 32px; padding: 2px 8px; color: var(--muted, #9FB0C7); font-size: 13px;" aria-label="Close shortcuts guide">&times;</button>
                                 </div>
                                 <div class="cnm-rcx-shortcut-row">
                                     <span>Play / Pause lecture</span>
@@ -211,7 +211,7 @@
                                     <span>Cinema Focus Dimmer</span>
                                     <kbd class="cnm-rcx-kbd">F</kbd>
                                 </div>
-                                <p class="mini" style="margin: 8px 0 0; font-size: 11px; color: #9FB0C7; line-height: 1.4;">
+                                <p class="mini" style="margin: 8px 0 0; font-size: 11px; color: var(--muted, #9FB0C7); line-height: 1.4;">
                                     Shortcuts auto-pause whenever you type inside notes, doubts, or search fields.
                                 </p>
                             </div>
@@ -222,7 +222,7 @@
                     <div class="cnm-udemy-chapter-bar" id="cnm-udemy-chapter-engagement-bar" role="region" aria-label="Chapter Engagement and Resources Bar" style="background: linear-gradient(155deg, rgba(17, 26, 43, 0.96) 0%, rgba(9, 17, 32, 0.98) 100%); border: 1px solid rgba(242, 184, 75, 0.35); border-radius: 12px; padding: 12px 14px; margin-top: 12px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box;">
                         <div class="cnm-udemy-chapter-bar-top" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
                             <div class="cnm-udemy-weightage-cluster" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                <span style="font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #9FB0C7;">Chapter Engagement &amp; Resources</span>
+                                <span style="font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted, #9FB0C7);">Chapter Engagement &amp; Resources</span>
                                 <?php if (!empty($chapterWeightageInfo['weightage_available'])): ?>
                                     <span class="cnm-rcx-roi-badge" id="cnm-chapter-bar-weightage-badge">
                                         <span>Weightage: ~<?php echo esc_html($chapterWeightageInfo['weightage_label']); ?></span>
@@ -243,7 +243,7 @@
                                 <button type="button"
                                         id="cnm-btn-udemy-bookmark-chapter"
                                         class="btn"
-                                        style="min-height: 44px; min-width: 44px; padding: 8px 14px; border-radius: 8px; background: rgba(242, 184, 75, 0.14); border: 1px solid rgba(242, 184, 75, 0.48); color: #F2B84B; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;"
+                                        style="min-height: 44px; min-width: 44px; padding: 8px 14px; border-radius: 8px; background: rgba(242, 184, 75, 0.14); border: 1px solid rgba(242, 184, 75, 0.48); color: var(--gold, #F2B84B); font-weight: 700; display: inline-flex; align-items: center; gap: 6px;"
                                         aria-label="Bookmark Chapter or Timestamp">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
                                     <span>Bookmark Chapter / Timestamp</span>
@@ -350,7 +350,7 @@
 
                     <!-- Playback Status Alerts -->
                     <div id="cnm-playback-status" role="status" aria-live="polite" class="mini" style="display: none; margin-top: 8px; color: #f0b36b;"></div>
-                    <div id="cnm-duration-discrepancy-note" role="note" data-duration-mismatch="0" class="mini" style="display: none; margin-top: 6px; color: #9FB0C7; font-size: 12px; line-height: 1.45;"></div>
+                    <div id="cnm-duration-discrepancy-note" role="note" data-duration-mismatch="0" class="mini" style="display: none; margin-top: 6px; color: var(--muted, #9FB0C7); font-size: 12px; line-height: 1.45;"></div>
                     <?php if ($isReinforce && !empty($stream_url) && !empty($mediaPlaceholder)): ?>
                         <div id="cnm-reinforce-media-placeholder" role="note" style="margin-top: 8px; padding: 10px 12px; border: 1px dashed #f0b36b; border-radius: 8px; color: #f0b36b; font-size: 12px; line-height: 1.5;">
                             <strong>Placeholder clip:</strong> this site is still serving a local placeholder video, not the real animated problem-solving walkthrough. The real lecture has not been delivered yet.

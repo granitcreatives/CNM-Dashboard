@@ -9,9 +9,9 @@
                     <div class="cnm-rcx-recall-popover-head">
                         <div>
                             <strong style="display: block; font-size: 13px; color: #34D399; letter-spacing: 0.04em; text-transform: uppercase;">🧠 Lock into Spaced Recall</strong>
-                            <span style="font-size: 11.5px; color: #9FB0C7;">Schedules active recall starting tomorrow (1-3-7-14-30d)</span>
+                            <span style="font-size: 11.5px; color: var(--muted, #9FB0C7);">Schedules active recall starting tomorrow (1-3-7-14-30d)</span>
                         </div>
-                        <button type="button" id="cnmRecallCloseBtn" class="btn text" style="min-height: 36px; min-width: 36px; padding: 2px 8px; color: #9FB0C7; font-size: 15px;" aria-label="Close Spaced Recall popover">&times;</button>
+                        <button type="button" id="cnmRecallCloseBtn" class="btn text" style="min-height: 36px; min-width: 36px; padding: 2px 8px; color: var(--muted, #9FB0C7); font-size: 15px;" aria-label="Close Spaced Recall popover">&times;</button>
                     </div>
                     <div id="cnmRecallDeepLinkPreview" class="cnm-rcx-recall-deeplink-pill" title="<?php echo esc_attr($recallBaseLessonUrl); ?>">
                         🔗 Deep link: Lesson Workspace
@@ -46,18 +46,18 @@
             <?php endif; ?>
 
                     <!-- Add to Plan Dialog Modal -->
-                    <dialog id="cnm-dialog-add-plan" style="background: #111A2B; color: var(--text); border: 1px solid #2B3B52; border-radius: 14px; padding: 24px; width: min(480px, calc(100% - 32px)); box-shadow: 0 20px 60px rgba(0,0,0,0.8); z-index: 10000;">
+                    <dialog id="cnm-dialog-add-plan" style="background: var(--cnm-lp-card-bg, #111A2B); color: var(--text); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 14px; padding: 24px; width: min(480px, calc(100% - 32px)); box-shadow: 0 20px 60px rgba(0,0,0,0.8); z-index: 10000;">
                         <h2 style="font-size: 20px; margin: 0 0 10px 0; color: var(--gold);">Add Lesson to Plan</h2>
                         <p class="mini" style="margin: 0 0 16px 0; color: var(--muted);">Schedule a dedicated study block for &ldquo;<?php echo esc_html($lesson['title']); ?>&rdquo; into your Weekly Plan or Today.</p>
                         
                         <label for="cnm-plan-modal-date" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px;">Scheduled Date</label>
-                        <input type="date" id="cnm-plan-modal-date" value="<?php echo esc_attr(wp_date('Y-m-d')); ?>" min="<?php echo esc_attr(wp_date('Y-m-d')); ?>" style="width: 100%; background: #070E1B; color: var(--text); border: 1px solid #2B3B52; border-radius: 6px; padding: 10px; margin-bottom: 14px; box-sizing: border-box;">
+                        <input type="date" id="cnm-plan-modal-date" value="<?php echo esc_attr(wp_date('Y-m-d')); ?>" min="<?php echo esc_attr(wp_date('Y-m-d')); ?>" style="width: 100%; background: var(--cnm-lp-inset-bg, #070E1B); color: var(--text); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 6px; padding: 10px; margin-bottom: 14px; box-sizing: border-box;">
 
                         <label for="cnm-plan-modal-duration" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px;">Estimated Minutes</label>
-                        <input type="number" id="cnm-plan-modal-duration" value="25" min="5" max="240" step="5" style="width: 100%; background: #070E1B; color: var(--text); border: 1px solid #2B3B52; border-radius: 6px; padding: 10px; margin-bottom: 14px; box-sizing: border-box;">
+                        <input type="number" id="cnm-plan-modal-duration" value="25" min="5" max="240" step="5" style="width: 100%; background: var(--cnm-lp-inset-bg, #070E1B); color: var(--text); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 6px; padding: 10px; margin-bottom: 14px; box-sizing: border-box;">
 
                         <label for="cnm-plan-modal-criterion" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px;">Done means... (Explicit Completion Condition)</label>
-                        <textarea id="cnm-plan-modal-criterion" rows="2" style="width: 100%; background: #070E1B; color: var(--text); border: 1px solid #2B3B52; border-radius: 6px; padding: 10px; margin-bottom: 16px; box-sizing: border-box;"><?php echo $isReinforce ? 'Watch the walkthrough, then attempt every practice question yourself before any hint or solution' : 'Complete concept explanation and solve Checkpoint understanding check'; ?></textarea>
+                        <textarea id="cnm-plan-modal-criterion" rows="2" style="width: 100%; background: var(--cnm-lp-inset-bg, #070E1B); color: var(--text); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 6px; padding: 10px; margin-bottom: 16px; box-sizing: border-box;"><?php echo $isReinforce ? 'Watch the walkthrough, then attempt every practice question yourself before any hint or solution' : 'Complete concept explanation and solve Checkpoint understanding check'; ?></textarea>
 
                         <div id="cnm-plan-modal-error" style="display: none; color: #f87171; font-size: 12px; margin-bottom: 12px;"></div>
 
@@ -76,10 +76,10 @@
          aria-hidden="true"
          hidden
          inert>
-        <div class="cnm-drawer-header" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid #2B3B52; padding-bottom: 12px; margin-bottom: 14px;">
+        <div class="cnm-drawer-header" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--cnm-lp-border, #2B3B52); padding-bottom: 12px; margin-bottom: 14px;">
             <div style="min-width: 0;">
                 <div class="eyebrow">RECONNECT WORKSPACE</div>
-                <h3 style="margin: 2px 0 0 0; color: #F4F7FC; font-size: 18px;">Saved Moments &amp; Doubts</h3>
+                <h3 style="margin: 2px 0 0 0; color: var(--text, #F4F7FC); font-size: 18px;">Saved Moments &amp; Doubts</h3>
             </div>
             <button type="button" id="cnm-btn-close-reconnect-drawer" class="btn" aria-label="Close Saved Moments and Doubts drawer">&times; Close</button>
         </div>
@@ -88,9 +88,9 @@
         <div id="cnm-drawer-unsaved-close-guard"
              role="alertdialog"
              aria-label="Unsaved private draft changes"
-             style="display: none; background: #070E1B; border: 1px solid #F2B84B; border-radius: 8px; padding: 14px; margin-bottom: 14px;">
-            <strong style="display: block; color: #F2B84B; margin-bottom: 6px; font-size: 15px;">You have unsaved changes in your private doubt draft.</strong>
-            <p class="mini" style="margin: 0 0 12px 0; color: #BBC7D8; font-size: 14px;">Choose how you would like to proceed before closing the drawer:</p>
+             style="display: none; background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid #F2B84B; border-radius: 8px; padding: 14px; margin-bottom: 14px;">
+            <strong style="display: block; color: var(--gold, #F2B84B); margin-bottom: 6px; font-size: 15px;">You have unsaved changes in your private doubt draft.</strong>
+            <p class="mini" style="margin: 0 0 12px 0; color: var(--cnm-lp-muted, #BBC7D8); font-size: 14px;">Choose how you would like to proceed before closing the drawer:</p>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                 <button type="button" id="cnm-btn-guard-keep-editing" class="btn primary">Keep editing</button>
                 <button type="button" id="cnm-btn-guard-save-and-close" class="btn">Save draft and close</button>
@@ -138,15 +138,15 @@
                 </button>
             </div>
 
-            <div id="cnm-drawer-saved-status-msg" role="status" aria-live="polite" style="display: none; background: #070E1B; border: 1px solid #2B3B52; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 14px; color: #F4F7FC;"></div>
+            <div id="cnm-drawer-saved-status-msg" role="status" aria-live="polite" style="display: none; background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 14px; color: var(--text, #F4F7FC);"></div>
 
-            <p class="mini" style="margin: 0 0 12px 0; color: #BBC7D8; font-size: 14px;">
+            <p class="mini" style="margin: 0 0 12px 0; color: var(--cnm-lp-muted, #BBC7D8); font-size: 14px;">
                 Opening a saved reference takes you directly to that timestamp or resource. Removing a reference never alters your coverage, checkpoints, or doubts.
             </p>
 
             <div id="cnm-drawer-moments-items" style="display: flex; flex-direction: column; gap: 10px;">
                 <?php if (empty($lessonBookmarks)): ?>
-                    <div id="cnm-drawer-moments-empty" class="mini" style="padding: 16px; text-align: center; background: #070E1B; border: 1px solid #2B3B52; border-radius: 8px; font-size: 14px;">
+                    <div id="cnm-drawer-moments-empty" class="mini" style="padding: 16px; text-align: center; background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 8px; font-size: 14px;">
                         No saved moments or resource references in this lesson yet.
                     </div>
                 <?php else: ?>
@@ -189,7 +189,7 @@
                              data-source-status="<?php echo esc_attr($bmSourceStatus); ?>"
                              data-timestamp="<?php echo esc_attr($bmTs); ?>"
                              data-kind="<?php echo $isResRef ? 'resource' : 'moment'; ?>"
-                             style="background: #070E1B; border: 1px solid #2B3B52; border-radius: 8px; padding: 12px;">
+                             style="background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 8px; padding: 12px;">
                             <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px;">
                                 <span class="tag"><?php echo esc_html($typeBadgeLabel); ?></span>
                                 <?php if ($bmSourceStatus === 'revised'): ?>
@@ -197,22 +197,22 @@
                                 <?php elseif ($bmSourceStatus === 'removed'): ?>
                                     <span class="tag cnm-bm-source-status-badge" data-status="removed" style="color: #f87171; border-color: rgba(248,113,113,0.4);">Removed</span>
                                 <?php elseif ($bmSourceStatus === 'unavailable'): ?>
-                                    <span class="tag cnm-bm-source-status-badge" data-status="unavailable" style="color: #F2B84B; border-color: rgba(242,184,75,0.4);">Unavailable</span>
+                                    <span class="tag cnm-bm-source-status-badge" data-status="unavailable" style="color: var(--gold, #F2B84B); border-color: rgba(242,184,75,0.4);">Unavailable</span>
                                 <?php endif; ?>
                             </div>
 
                             <div style="margin-bottom: 6px;">
-                                <strong class="cnm-drawer-bm-label" style="display: block; color: #F4F7FC; font-size: 15px; word-break: break-word;"><?php echo esc_html($bmTitle); ?></strong>
+                                <strong class="cnm-drawer-bm-label" style="display: block; color: var(--text, #F4F7FC); font-size: 15px; word-break: break-word;"><?php echo esc_html($bmTitle); ?></strong>
                                 <?php if ($bmSourceTitle !== '' && $bmSourceTitle !== $bmTitle): ?>
-                                    <div class="mini cnm-drawer-bm-source-title" style="color: #9FB0C7; font-size: 13px;">Source: <?php echo esc_html($bmSourceTitle); ?></div>
+                                    <div class="mini cnm-drawer-bm-source-title" style="color: var(--muted, #9FB0C7); font-size: 13px;">Source: <?php echo esc_html($bmSourceTitle); ?></div>
                                 <?php endif; ?>
                                 <?php if ($bmNote !== ''): ?>
-                                    <div class="mini cnm-drawer-bm-note" style="color: #BBC7D8; margin-top: 2px; font-size: 13px;"><?php echo esc_html($bmNote); ?></div>
+                                    <div class="mini cnm-drawer-bm-note" style="color: var(--cnm-lp-muted, #BBC7D8); margin-top: 2px; font-size: 13px;"><?php echo esc_html($bmNote); ?></div>
                                 <?php endif; ?>
                             </div>
 
                             <?php if ($bmSourceStatus !== 'available' && $bmStatusMsg !== ''): ?>
-                                <div class="cnm-bm-source-status-notice mini" style="background: rgba(242, 184, 75, 0.08); border: 1px solid rgba(242, 184, 75, 0.35); border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; color: #BBC7D8; font-size: 13px;">
+                                <div class="cnm-bm-source-status-notice mini" style="background: rgba(242, 184, 75, 0.08); border: 1px solid rgba(242, 184, 75, 0.35); border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; color: var(--cnm-lp-muted, #BBC7D8); font-size: 13px;">
                                     <?php echo esc_html($bmStatusMsg); ?>
                                 </div>
                             <?php endif; ?>
@@ -225,7 +225,7 @@
                                         data-source-id="<?php echo esc_attr($bmSourceId); ?>"
                                         data-timestamp="<?php echo esc_attr($bmTs); ?>"
                                         <?php echo $canOpenSource ? '' : 'disabled aria-disabled="true"'; ?>
-                                        style="color: #F2B84B;">
+                                        style="color: var(--gold, #F2B84B);">
                                     <?php echo esc_html($openBtnLabel); ?>
                                 </button>
                                 <div style="display: flex; gap: 6px; flex-wrap: wrap;">
@@ -244,8 +244,8 @@
                                 </div>
                             </div>
 
-                            <div class="cnm-drawer-label-editor" style="display: none; flex-direction: column; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #2B3B52;">
-                                <label class="mini" style="color: #BBC7D8; font-size: 13px;">Personal label</label>
+                            <div class="cnm-drawer-label-editor" style="display: none; flex-direction: column; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--cnm-lp-border, #2B3B52);">
+                                <label class="mini" style="color: var(--cnm-lp-muted, #BBC7D8); font-size: 13px;">Personal label</label>
                                 <input type="text" class="cnm-drawer-label-input" value="<?php echo esc_attr($bmTitle); ?>" aria-label="Personal bookmark label">
                                 <div style="display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap;">
                                     <button type="button" class="btn sm cnm-drawer-cancel-label-btn" data-bookmark-id="<?php echo esc_attr($bmId); ?>">Cancel</button>
@@ -254,7 +254,7 @@
                             </div>
 
                             <div class="cnm-drawer-delete-confirm" style="display: none; flex-direction: column; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(248,113,113,0.35);">
-                                <div class="mini" style="color: #F4F7FC; font-size: 13px;">Remove this saved reference? Your lesson coverage, checkpoints, and doubts will not be affected.</div>
+                                <div class="mini" style="color: var(--text, #F4F7FC); font-size: 13px;">Remove this saved reference? Your lesson coverage, checkpoints, and doubts will not be affected.</div>
                                 <div style="display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap;">
                                     <button type="button" class="btn sm cnm-drawer-cancel-delete-bm-btn" data-bookmark-id="<?php echo esc_attr($bmId); ?>">Keep reference</button>
                                     <button type="button" class="btn sm cnm-drawer-confirm-delete-bm-btn" data-bookmark-id="<?php echo esc_attr($bmId); ?>" style="background: rgba(239,68,68,0.2); border-color: rgba(239,68,68,0.5); color: #f87171;">Confirm remove</button>
@@ -272,8 +272,8 @@
             <div id="cnm-drawer-doubt-recovery-banner"
                  role="alert"
                  style="display: none; background: rgba(242, 184, 75, 0.1); border: 1px solid #F2B84B; border-radius: 8px; padding: 12px; margin-bottom: 12px;">
-                <strong id="cnm-drawer-recovery-title" style="display: block; color: #F2B84B; margin-bottom: 4px; font-size: 14px;"></strong>
-                <p id="cnm-drawer-recovery-message" class="mini" style="margin: 0 0 8px 0; color: #F4F7FC; font-size: 14px;"></p>
+                <strong id="cnm-drawer-recovery-title" style="display: block; color: var(--gold, #F2B84B); margin-bottom: 4px; font-size: 14px;"></strong>
+                <p id="cnm-drawer-recovery-message" class="mini" style="margin: 0 0 8px 0; color: var(--text, #F4F7FC); font-size: 14px;"></p>
                 <div id="cnm-drawer-recovery-actions" style="display: flex; gap: 8px; flex-wrap: wrap;">
                     <button type="button" id="cnm-btn-copy-expired-draft" class="btn sm primary" style="display: none;">Copy draft text</button>
                     <button type="button" id="cnm-btn-dismiss-recovery-banner" class="btn sm">Dismiss</button>
@@ -289,18 +289,18 @@
             <div id="cnm-drawer-uncertain-submission-box"
                  role="region"
                  aria-label="Uncertain submission recovery"
-                 style="display: none; background: #070E1B; border: 1px solid #F2B84B; border-radius: 8px; padding: 12px; margin-bottom: 12px;">
+                 style="display: none; background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid #F2B84B; border-radius: 8px; padding: 12px; margin-bottom: 12px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px;">
-                    <strong style="color: #F2B84B; font-size: 14px;">Submission response interrupted</strong>
+                    <strong style="color: var(--gold, #F2B84B); font-size: 14px;">Submission response interrupted</strong>
                     <span id="cnm-uncertain-op-badge" class="tag gold">Checking</span>
                 </div>
-                <p id="cnm-uncertain-status-text" class="mini" style="margin: 0 0 8px 0; color: #BBC7D8; font-size: 14px;">
+                <p id="cnm-uncertain-status-text" class="mini" style="margin: 0 0 8px 0; color: var(--cnm-lp-muted, #BBC7D8); font-size: 14px;">
                     Your submission request was sent, but the connection closed before confirmation arrived. Your original submitted question is preserved below.
                 </p>
-                <div style="background: #111A2B; border: 1px solid #2B3B52; border-radius: 6px; padding: 8px 10px; margin-bottom: 8px;">
-                    <div class="mini" style="color: #9FB0C7; font-size: 12px;">Original submitted question payload:</div>
-                    <strong id="cnm-uncertain-original-title" style="display: block; color: #F4F7FC; font-size: 14px;"></strong>
-                    <div id="cnm-uncertain-original-note" class="mini" style="color: #BBC7D8; font-size: 13px;"></div>
+                <div style="background: var(--cnm-lp-card-bg, #111A2B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 6px; padding: 8px 10px; margin-bottom: 8px;">
+                    <div class="mini" style="color: var(--muted, #9FB0C7); font-size: 12px;">Original submitted question payload:</div>
+                    <strong id="cnm-uncertain-original-title" style="display: block; color: var(--text, #F4F7FC); font-size: 14px;"></strong>
+                    <div id="cnm-uncertain-original-note" class="mini" style="color: var(--cnm-lp-muted, #BBC7D8); font-size: 13px;"></div>
                 </div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                     <button type="button" id="cnm-btn-reconcile-submission" class="btn sm primary">Check submission status</button>
@@ -314,8 +314,8 @@
             <div id="cnm-drawer-uncertain-hidden-pill"
                  role="region"
                  aria-label="Hidden pending submission recovery"
-                 style="display: none; background: #070E1B; border: 1px solid rgba(242,184,75,0.5); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-                <span class="mini" style="color: #F2B84B; font-size: 13px;">1 unresolved submission preserved (<span id="cnm-uncertain-pill-op-id"></span>)</span>
+                 style="display: none; background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid rgba(242,184,75,0.5); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span class="mini" style="color: var(--gold, #F2B84B); font-size: 13px;">1 unresolved submission preserved (<span id="cnm-uncertain-pill-op-id"></span>)</span>
                 <button type="button" id="cnm-btn-restore-uncertain-submission" class="btn sm primary">Show recovery options</button>
             </div>
 
@@ -326,10 +326,10 @@
             </div>
 
             <!-- Private Doubt Composer + Explicit Submission Preview -->
-            <div id="cnm-drawer-doubt-composer" style="display: none; background: #070E1B; border: 1px solid #2B3B52; border-radius: 8px; padding: 14px; margin-bottom: 14px;">
+            <div id="cnm-drawer-doubt-composer" style="display: none; background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 8px; padding: 14px; margin-bottom: 14px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
                     <span id="cnm-drawer-composer-state-badge" class="tag" style="color: #38bdf8; border-color: rgba(56,189,248,0.4);">Private draft</span>
-                    <span id="cnm-drawer-composer-fork-notice" class="mini" style="display: none; color: #F2B84B; font-size: 12px;">New draft (preserving pending submission separately)</span>
+                    <span id="cnm-drawer-composer-fork-notice" class="mini" style="display: none; color: var(--gold, #F2B84B); font-size: 12px;">New draft (preserving pending submission separately)</span>
                 </div>
 
                 <!-- Captured Context Pill (Locked when draft opens) -->
@@ -337,11 +337,11 @@
                      data-ref-type="video_moment"
                      data-source-id="t_0"
                      data-timestamp="0"
-                     style="background: #111A2B; border: 1px solid #2B3B52; border-radius: 6px; padding: 8px 10px; margin-bottom: 10px;">
-                    <div style="font-size: 13px; color: #F2B84B; font-weight: 600;">
+                     style="background: var(--cnm-lp-card-bg, #111A2B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 6px; padding: 8px 10px; margin-bottom: 10px;">
+                    <div style="font-size: 13px; color: var(--gold, #F2B84B); font-weight: 600;">
                         Linked Reference: <span id="cnm-drawer-composer-context-label"><?php echo esc_html($lesson['title']); ?> @ 00:00</span>
                     </div>
-                    <div class="mini" style="color: #9FB0C7; font-size: 12px; margin-top: 2px;">
+                    <div class="mini" style="color: var(--muted, #9FB0C7); font-size: 12px; margin-top: 2px;">
                         Captured when draft opened &middot; Playback or tab changes will not overwrite this reference.
                     </div>
                 </div>
@@ -350,31 +350,31 @@
                 <div id="cnm-drawer-composer-status" role="status" aria-live="polite" style="display: none; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.35); color: #34d399; border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; font-size: 14px;"></div>
 
                 <div id="cnm-drawer-composer-fields">
-                    <label for="cnm-drawer-doubt-title" class="mini" style="display: block; color: #F4F7FC; font-weight: 600; margin-bottom: 4px; font-size: 14px;">Your question *</label>
+                    <label for="cnm-drawer-doubt-title" class="mini" style="display: block; color: var(--text, #F4F7FC); font-weight: 600; margin-bottom: 4px; font-size: 14px;">Your question *</label>
                     <textarea id="cnm-drawer-doubt-title" rows="2" placeholder="State the exact concept, step, or formula question..."></textarea>
 
-                    <label for="cnm-drawer-doubt-context-note" class="mini" style="display: block; color: #BBC7D8; font-weight: 600; margin-bottom: 4px; font-size: 14px;">What you tried / optional context</label>
+                    <label for="cnm-drawer-doubt-context-note" class="mini" style="display: block; color: var(--cnm-lp-muted, #BBC7D8); font-weight: 600; margin-bottom: 4px; font-size: 14px;">What you tried / optional context</label>
                     <textarea id="cnm-drawer-doubt-context-note" rows="3" placeholder="Optional: share your working, assumption, or where the derivation felt unclear..."></textarea>
                 </div>
 
                 <!-- Explicit Submission Preview (Slice 3 Section 4) -->
-                <div id="cnm-drawer-submission-preview" style="display: none; background: #111A2B; border: 1px solid rgba(242,184,75,0.5); border-radius: 8px; padding: 12px; margin-bottom: 12px;">
-                    <div style="color: #F2B84B; font-weight: 700; font-size: 14px; margin-bottom: 8px;">Submission Preview &amp; Privacy Summary</div>
+                <div id="cnm-drawer-submission-preview" style="display: none; background: var(--cnm-lp-card-bg, #111A2B); border: 1px solid rgba(242,184,75,0.5); border-radius: 8px; padding: 12px; margin-bottom: 12px;">
+                    <div style="color: var(--gold, #F2B84B); font-weight: 700; font-size: 14px; margin-bottom: 8px;">Submission Preview &amp; Privacy Summary</div>
                     <div style="margin-bottom: 6px; font-size: 14px;">
-                        <span style="color: #9FB0C7;">Recipient:</span>
-                        <strong id="cnm-preview-recipient-role" style="color: #F4F7FC;">Subject Faculty &amp; Authorized Academic Support</strong>
+                        <span style="color: var(--muted, #9FB0C7);">Recipient:</span>
+                        <strong id="cnm-preview-recipient-role" style="color: var(--text, #F4F7FC);">Subject Faculty &amp; Authorized Academic Support</strong>
                     </div>
                     <div style="margin-bottom: 6px; font-size: 14px;">
-                        <span style="color: #9FB0C7;">Lesson &amp; Source Context:</span>
-                        <strong id="cnm-preview-source-context-text" style="color: #F4F7FC;"></strong>
+                        <span style="color: var(--muted, #9FB0C7);">Lesson &amp; Source Context:</span>
+                        <strong id="cnm-preview-source-context-text" style="color: var(--text, #F4F7FC);"></strong>
                     </div>
-                    <div style="background: #070E1B; border: 1px solid #2B3B52; border-radius: 6px; padding: 8px 10px; margin-bottom: 8px;">
-                        <div style="font-weight: 600; color: #F4F7FC; font-size: 14px;" id="cnm-preview-question-text"></div>
-                        <div style="color: #BBC7D8; font-size: 13px; margin-top: 4px; white-space: pre-wrap;" id="cnm-preview-context-note-text"></div>
+                    <div style="background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 6px; padding: 8px 10px; margin-bottom: 8px;">
+                        <div style="font-weight: 600; color: var(--text, #F4F7FC); font-size: 14px;" id="cnm-preview-question-text"></div>
+                        <div style="color: var(--cnm-lp-muted, #BBC7D8); font-size: 13px; margin-top: 4px; white-space: pre-wrap;" id="cnm-preview-context-note-text"></div>
                     </div>
-                    <div class="mini" style="color: #BBC7D8; font-size: 13px; line-height: 1.45; margin-bottom: 10px;">
+                    <div class="mini" style="color: var(--cnm-lp-muted, #BBC7D8); font-size: 13px; line-height: 1.45; margin-bottom: 10px;">
                         <strong style="color: #34d399;">Included:</strong> Your question, optional context note, and linked lesson/resource reference.<br>
-                        <strong style="color: #F2B84B;">Excluded:</strong> Unsubmitted private drafts, personal saved-moment labels, and private lesson notes. Parent accounts cannot view your doubt text.
+                        <strong style="color: var(--gold, #F2B84B);">Excluded:</strong> Unsubmitted private drafts, personal saved-moment labels, and private lesson notes. Parent accounts cannot view your doubt text.
                     </div>
                     <div style="display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap;">
                         <button type="button" id="cnm-btn-back-from-preview" class="btn">Edit draft</button>
@@ -397,12 +397,12 @@
             <!-- Saved Private Drafts List -->
             <div id="cnm-drawer-drafts-section" style="margin-bottom: 16px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                    <strong style="color: #F4F7FC; font-size: 14px;">Private Drafts (<span id="cnm-drawer-drafts-count"><?php echo count($doubtDrafts); ?></span>)</strong>
-                    <span class="mini" style="color: #9FB0C7; font-size: 12px;">Visible only to you</span>
+                    <strong style="color: var(--text, #F4F7FC); font-size: 14px;">Private Drafts (<span id="cnm-drawer-drafts-count"><?php echo count($doubtDrafts); ?></span>)</strong>
+                    <span class="mini" style="color: var(--muted, #9FB0C7); font-size: 12px;">Visible only to you</span>
                 </div>
                 <div id="cnm-drawer-drafts-list" style="display: flex; flex-direction: column; gap: 8px;">
                     <?php if (empty($doubtDrafts)): ?>
-                        <div id="cnm-drawer-drafts-empty" class="mini" style="padding: 10px 12px; background: #070E1B; border: 1px solid #2B3B52; border-radius: 8px; color: #9FB0C7; font-size: 13px;">
+                        <div id="cnm-drawer-drafts-empty" class="mini" style="padding: 10px 12px; background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 8px; color: var(--muted, #9FB0C7); font-size: 13px;">
                             No saved private drafts for this lesson.
                         </div>
                     <?php else: ?>
@@ -428,14 +428,14 @@
                                  data-timestamp="<?php echo esc_attr($drTs); ?>"
                                  data-title="<?php echo esc_attr($drTitle); ?>"
                                  data-context-note="<?php echo esc_attr($drNote); ?>"
-                                 style="background: #070E1B; border: 1px solid rgba(56,189,248,0.35); border-radius: 8px; padding: 12px;">
+                                 style="background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid rgba(56,189,248,0.35); border-radius: 8px; padding: 12px;">
                                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px;">
                                     <span class="tag" style="color: #38bdf8; border-color: rgba(56,189,248,0.4);">Private draft</span>
-                                    <span class="mini" style="color: #9FB0C7; font-size: 12px;"><?php echo esc_html($drSourceTitle ?: gmdate('i:s', max(0, $drTs))); ?></span>
+                                    <span class="mini" style="color: var(--muted, #9FB0C7); font-size: 12px;"><?php echo esc_html($drSourceTitle ?: gmdate('i:s', max(0, $drTs))); ?></span>
                                 </div>
-                                <strong style="display: block; color: #F4F7FC; font-size: 14px; margin-bottom: 4px;"><?php echo esc_html($drTitle ?: '(Untitled draft)'); ?></strong>
+                                <strong style="display: block; color: var(--text, #F4F7FC); font-size: 14px; margin-bottom: 4px;"><?php echo esc_html($drTitle ?: '(Untitled draft)'); ?></strong>
                                 <?php if ($drNote !== ''): ?>
-                                    <p class="mini" style="margin: 0 0 8px 0; color: #BBC7D8; font-size: 13px;"><?php echo esc_html($drNote); ?></p>
+                                    <p class="mini" style="margin: 0 0 8px 0; color: var(--cnm-lp-muted, #BBC7D8); font-size: 13px;"><?php echo esc_html($drNote); ?></p>
                                 <?php endif; ?>
                                 <div style="display: flex; justify-content: flex-end; gap: 6px; flex-wrap: wrap;">
                                     <button type="button" class="btn sm primary cnm-btn-resume-draft" data-draft-uid="<?php echo esc_attr($drUid); ?>">Resume draft</button>
@@ -450,11 +450,11 @@
             <!-- Submitted Questions & Contextual Reply Threads -->
             <div>
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                    <strong style="color: #F4F7FC; font-size: 14px;">Submitted Questions &amp; Replies</strong>
+                    <strong style="color: var(--text, #F4F7FC); font-size: 14px;">Submitted Questions &amp; Replies</strong>
                 </div>
                 <div id="cnm-drawer-doubts-list" style="display: flex; flex-direction: column; gap: 10px;">
                     <?php if (empty($doubts)): ?>
-                        <div id="cnm-drawer-doubts-empty" class="mini" style="padding: 16px; text-align: center; background: #070E1B; border: 1px solid #2B3B52; border-radius: 8px; font-size: 14px;">
+                        <div id="cnm-drawer-doubts-empty" class="mini" style="padding: 16px; text-align: center; background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 8px; font-size: 14px;">
                             No questions submitted for this lesson yet.
                         </div>
                     <?php else: ?>
@@ -492,7 +492,7 @@
                                  data-reference-type="<?php echo esc_attr($dRefType); ?>"
                                  data-source-id="<?php echo esc_attr($dSourceId); ?>"
                                  data-timestamp="<?php echo esc_attr($dTs); ?>"
-                                 style="background: #070E1B; border: 1px solid #2B3B52; border-radius: 8px; padding: 12px;">
+                                 style="background: var(--cnm-lp-inset-bg, #070E1B); border: 1px solid var(--cnm-lp-border, #2B3B52); border-radius: 8px; padding: 12px;">
                                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px;">
                                     <span class="tag <?php echo $dStatus === 'answered' ? 'gold' : ''; ?> cnm-drawer-doubt-status-tag" data-status="<?php echo esc_attr($dStatus); ?>">
                                         <?php echo esc_html($statusBadgeText); ?>
@@ -502,20 +502,20 @@
                                             data-reference-type="<?php echo esc_attr($dRefType); ?>"
                                             data-source-id="<?php echo esc_attr($dSourceId); ?>"
                                             data-timestamp="<?php echo esc_attr($dTs); ?>"
-                                            style="color: #F2B84B;">
+                                            style="color: var(--gold, #F2B84B);">
                                         <?php echo esc_html($sourceOpenLabel); ?>
                                     </button>
                                 </div>
-                                <strong style="display: block; color: #F4F7FC; font-size: 15px; margin-bottom: 4px;"><?php echo esc_html($d['title']); ?></strong>
+                                <strong style="display: block; color: var(--text, #F4F7FC); font-size: 15px; margin-bottom: 4px;"><?php echo esc_html($d['title']); ?></strong>
                                 <?php if ($dSourceTitle !== ''): ?>
-                                    <div class="mini" style="color: #9FB0C7; font-size: 12px; margin-bottom: 4px;">Context: <?php echo esc_html($dSourceTitle); ?></div>
+                                    <div class="mini" style="color: var(--muted, #9FB0C7); font-size: 12px; margin-bottom: 4px;">Context: <?php echo esc_html($dSourceTitle); ?></div>
                                 <?php endif; ?>
-                                <p class="mini" style="margin: 0 0 8px 0; color: #BBC7D8; font-size: 14px; white-space: pre-wrap;"><?php echo esc_html($d['content']); ?></p>
+                                <p class="mini" style="margin: 0 0 8px 0; color: var(--cnm-lp-muted, #BBC7D8); font-size: 14px; white-space: pre-wrap;"><?php echo esc_html($d['content']); ?></p>
 
                                 <!-- Contextual Reply Thread -->
-                                <div class="cnm-drawer-doubt-thread" data-doubt-id="<?php echo esc_attr($dId); ?>" style="border-top: 1px solid #2B3B52; padding-top: 8px; margin-top: 8px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 8px;">
+                                <div class="cnm-drawer-doubt-thread" data-doubt-id="<?php echo esc_attr($dId); ?>" style="border-top: 1px solid var(--cnm-lp-border, #2B3B52); padding-top: 8px; margin-top: 8px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 8px;">
                                     <?php if (empty($dReplies)): ?>
-                                        <div class="mini cnm-drawer-thread-empty" style="color: #9FB0C7; font-size: 13px;">No replies yet. Your question is in the faculty queue.</div>
+                                        <div class="mini cnm-drawer-thread-empty" style="color: var(--muted, #9FB0C7); font-size: 13px;">No replies yet. Your question is in the faculty queue.</div>
                                     <?php else: ?>
                                         <?php foreach ($dReplies as $rep):
                                             $isInstr = !empty($rep['is_instructor_reply']);
@@ -524,7 +524,7 @@
                                                 <div class="mini" style="font-weight: 700; color: <?php echo $isInstr ? '#F2B84B' : '#BBC7D8'; ?>; font-size: 12px; margin-bottom: 2px;">
                                                     <?php echo $isInstr ? 'Faculty / Academic Support Reply' : 'Your Follow-up'; ?>
                                                 </div>
-                                                <div class="mini" style="color: #F4F7FC; font-size: 14px; white-space: pre-wrap;"><?php echo esc_html($rep['content'] ?? ''); ?></div>
+                                                <div class="mini" style="color: var(--text, #F4F7FC); font-size: 14px; white-space: pre-wrap;"><?php echo esc_html($rep['content'] ?? ''); ?></div>
                                             </div>
                                         <?php endforeach; ?>
                                     <?php endif; ?>
@@ -541,8 +541,8 @@
                                     </div>
                                 </div>
 
-                                <div class="cnm-drawer-followup-box" data-doubt-id="<?php echo esc_attr($dId); ?>" style="display: none; flex-direction: column; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #2B3B52;">
-                                    <label class="mini" style="color: #BBC7D8; font-size: 13px;">Follow-up in this thread</label>
+                                <div class="cnm-drawer-followup-box" data-doubt-id="<?php echo esc_attr($dId); ?>" style="display: none; flex-direction: column; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--cnm-lp-border, #2B3B52);">
+                                    <label class="mini" style="color: var(--cnm-lp-muted, #BBC7D8); font-size: 13px;">Follow-up in this thread</label>
                                     <textarea class="cnm-drawer-followup-input" rows="2" placeholder="Add a follow-up question or clarification..."></textarea>
                                     <div style="display: flex; justify-content: flex-end; gap: 6px; flex-wrap: wrap;">
                                         <button type="button" class="btn sm cnm-drawer-cancel-followup-btn" data-doubt-id="<?php echo esc_attr($dId); ?>">Cancel</button>

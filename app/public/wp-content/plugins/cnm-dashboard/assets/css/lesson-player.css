@@ -741,6 +741,13 @@ body.cnm-reconnect-cinema-active .cnm-rcx-cinema-exit-pill {
  * ========================================================================== */
 
 html[data-cnm-theme="light"] .cnm-lms-player-container {
+    --cnm-lp-inset-bg: #F8FAFC;
+    --cnm-lp-card-bg: #FFFFFF;
+    --cnm-lp-muted: #334155;
+    --cnm-lp-border: #CBD5E1;
+    --cnm-lp-gold: #8A5200;
+    --cnm-lp-info: #0369A1;
+    --cnm-lp-success: #065F46;
     color: #0F172A;
 }
 
@@ -756,21 +763,53 @@ html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-admin-preview-banner
 }
 
 html[data-cnm-theme="light"] .cnm-lms-player-container #cnmLessonFinishBar {
-    background: #FFFFFF;
-    border-color: #CBD5E1;
+    background: #FFFFFF !important;
+    border-color: #CBD5E1 !important;
 }
 
 html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-lesson-finish-step {
-    color: #475569;
+    background: #F1F5F9 !important;
+    border-color: #CBD5E1 !important;
+    color: #334155 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-lesson-finish-step .cnm-finish-dot {
+    background: #FFFFFF !important;
+    border-color: #94A3B8 !important;
+    color: #0F172A !important;
 }
 
 html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-lesson-finish-step.is-done {
-    color: #047857;
+    background: #ECFDF5 !important;
+    border-color: #10B981 !important;
+    color: #065F46 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-lesson-finish-step.is-done .cnm-finish-dot {
+    background: #047857 !important;
+    border-color: #065F46 !important;
+    color: #FFFFFF !important;
 }
 
 html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-rcx-video-player-card {
     border-color: #CBD5E1;
     box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnmVideoWatermark {
+    background: rgba(7, 14, 27, 0.72) !important;
+    border-color: rgba(255, 255, 255, 0.18) !important;
+    color: rgba(244, 247, 252, 0.88) !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-next-step-evidence-summary {
+    background: #F8FAFC !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-next-step-evidence-summary > div:first-child {
+    color: #8A5200 !important;
 }
 
 html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-player-controls-bar {
@@ -988,23 +1027,88 @@ html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-udemy-chapter-engage
     color: #0F172A !important;
 }
 
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-udemy-chapter-engagement-bar .mini,
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-udemy-chapter-engagement-bar .eyebrow,
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-duration-discrepancy-note {
+    color: #334155 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-udemy-chapter-engagement-bar .cnm-rcx-roi-badge,
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-header-chapter-weightage-row .cnm-rcx-roi-badge {
+    color: #78350F !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-rcx-roi-badge.is-cyan {
+    color: #075985 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-rcx-roi-badge.is-emerald {
+    color: #065F46 !important;
+}
+
 html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-udemy-chapter-engagement-bar button,
-html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-udemy-chapter-content-pills button {
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-udemy-chapter-content-pills button,
+html[data-cnm-theme="light"] .cnm-lms-player-container .btn:not(.primary):not(.text):not(.cnm-btn-queue-formula-recall):not(.cnm-rcx-hud-btn) {
     background: #FFFFFF !important;
-    color: #1E293B !important;
+    color: #0F172A !important;
     border-color: #CBD5E1 !important;
 }
 
 html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-udemy-chapter-engagement-bar button:hover,
-html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-udemy-chapter-content-pills button:hover {
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-udemy-chapter-content-pills button:hover,
+html[data-cnm-theme="light"] .cnm-lms-player-container .btn:not(.primary):not(.text):not(.cnm-btn-queue-formula-recall):not(.cnm-rcx-hud-btn):hover {
     background: #F1F5F9 !important;
     border-color: #94A3B8 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-btn-udemy-bookmark-chapter {
+    background: #FEF3C7 !important;
+    border-color: #D97706 !important;
+    color: #78350F !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-btn-udemy-ask-doubt-chapter {
+    background: #E0F2FE !important;
+    border-color: #0284C7 !important;
+    color: #075985 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container .tag {
+    background: #ECFDF5 !important;
+    border-color: #6EE7B7 !important;
+    color: #065F46 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container .tag.gold {
+    background: #FEF3C7 !important;
+    border-color: #D97706 !important;
+    color: #78350F !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container .tabs button {
+    background: transparent !important;
+    color: #334155 !important;
+    border-color: transparent !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container .tabs button.active {
+    background: #FEF3C7 !important;
+    color: #78350F !important;
+    border-color: #D97706 !important;
 }
 
 html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-placeholder-video-notice {
     background: #FFFBEB !important;
     border-color: #D97706 !important;
-    color: #92400E !important;
+    color: #78350F !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-placeholder-video-notice span {
+    color: #78350F !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-placeholder-video-notice span:last-child {
+    color: #334155 !important;
 }
 
 html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-lesson-supplements-card,
@@ -1018,21 +1122,87 @@ html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-desktop-chapter-nav 
 
 html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-lesson-description,
 html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-hb-section-content,
-html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-handbook-article-body {
-    color: #1E293B !important;
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-handbook-article-body,
+html[data-cnm-theme="light"] .cnm-lms-player-container .mini,
+html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-evidence-text,
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-handbook-reader-summary,
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-hb-active-section-indicator {
+    color: #334155 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container .eyebrow,
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-formula-chart-overview strong {
+    color: #8A5200 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container strong,
+html[data-cnm-theme="light"] .cnm-lms-player-container h1,
+html[data-cnm-theme="light"] .cnm-lms-player-container h2,
+html[data-cnm-theme="light"] .cnm-lms-player-container h3,
+html[data-cnm-theme="light"] .cnm-lms-player-container h4 {
+    color: #0F172A !important;
 }
 
 html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-lesson-outline-section,
 html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-lesson-understanding-card,
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-key-idea-pdf-card,
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-key-idea-pdf-unavailable,
 html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-card-predict,
 html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-card-explore,
 html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-card-explain,
 html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-quiz-question-box,
 html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-formula-entry-card,
-html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-hb-section-card {
+html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-handbook-section-card,
+html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-hb-section-card,
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-handbook-toc-details,
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-handbook-no-matches,
+html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-resource-live-banner,
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-practice-not-published-card,
+html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-next-action-card,
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-student-doubt-card,
+html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-student-doubt-card {
     background: #F8FAFC !important;
     border-color: #CBD5E1 !important;
     color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-next-action-card,
+html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-practice-not-published-card {
+    background: #FFFFFF !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-hb-formula-note {
+    background: #FFFBEB !important;
+    border-color: #FCD34D !important;
+    color: #78350F !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-hb-key-takeaway {
+    background: #ECFDF5 !important;
+    border-color: #6EE7B7 !important;
+    color: #065F46 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-formula-expression-box {
+    background: #FFFFFF !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-formula-symbols-table th {
+    background: #F1F5F9 !important;
+    color: #0F172A !important;
+    border-color: #CBD5E1 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container .cnm-formula-symbols-table td {
+    background: #FFFFFF !important;
+    color: #1E293B !important;
+    border-color: #E2E8F0 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-lms-player-container a:not(.btn) {
+    color: #8A5200 !important;
 }
 
 html[data-cnm-theme="light"] .cnm-lms-player-container #cnm-student-note,
