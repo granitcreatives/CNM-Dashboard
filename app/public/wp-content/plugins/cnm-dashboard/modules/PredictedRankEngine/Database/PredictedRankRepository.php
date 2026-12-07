@@ -39,14 +39,62 @@ class PredictedRankRepository extends BaseRepository {
         $studentId = (int) $data['student_id'];
         $exists = $this->getRankState($studentId);
 
+        $validColumns = [
+            'student_id',
+            'predicted_rank',
+            'preparation_tier',
+            'potential_rank',
+            'potential_tier',
+            'potential_rank_unlocked',
+            'progress_percentage',
+            'trajectory',
+            'predicted_rank_unlocked',
+            'last_calculated_at',
+            'strongest_driver',
+            'biggest_rank_risk',
+            'prediction_explanation',
+            'rank_score',
+            'prediction_confidence',
+            'potential_rank_score',
+            'biggest_unlock_factor',
+            'potential_explanation',
+        ];
+
+        $varchar50Cols = [
+            'predicted_rank',
+            'preparation_tier',
+            'potential_rank',
+            'potential_tier',
+            'trajectory',
+            'prediction_confidence',
+        ];
+
+        $dbData = [];
+        foreach ($validColumns as $col) {
+            if (array_key_exists($col, $data)) {
+                $val = $data[$col];
+                if (in_array($col, $varchar50Cols, true) && is_string($val)) {
+                    $val = mb_substr($val, 0, 50);
+                }
+                $dbData[$col] = $val;
+            }
+        }
+
+        // Guarantee NOT NULL columns have safe defaults on initial insert
+        if (!$exists) {
+            $dbData['student_id']            = $studentId;
+            $dbData['potential_rank_score']  = (int) ($dbData['potential_rank_score'] ?? ($dbData['rank_score'] ?? 0));
+            $dbData['biggest_unlock_factor'] = (string) ($dbData['biggest_unlock_factor'] ?? ($dbData['biggest_rank_risk'] ?? 'Verified mock exam consistency'));
+        }
+
         if ($exists) {
-            return (bool) $this->db->update(
+            return $this->db->update(
                 $table,
-                $data,
+                $dbData,
                 ['student_id' => $studentId]
-            );
+            ) !== false;
         } else {
-            return (bool) $this->db->insert($table, $data);
+            return $this->db->insert($table, $dbData) !== false;
         }
     }
 

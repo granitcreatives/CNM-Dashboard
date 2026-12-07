@@ -190,6 +190,26 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
         <?php endif; ?>
     </div>
 
+    <!-- Prominent NTA 3-Hr CBT Mock Series Launcher Card -->
+    <section class="cnm-rise-card" id="cnmNtaCbtLauncherCard" aria-label="NTA 3-Hr CBT Mock Series"
+             style="margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; border: 1px solid rgba(56, 189, 248, 0.42); background: linear-gradient(135deg, rgba(37, 99, 235, 0.16) 0%, rgba(17, 26, 43, 0.92) 100%);">
+        <div style="flex: 1; min-width: 260px;">
+            <span class="cnm-rise-badge" style="background: rgba(56, 189, 248, 0.18); color: #38BDF8; border-color: rgba(56, 189, 248, 0.4);">NEW · OFFICIAL NTA PATTERN SIMULATOR</span>
+            <h2 class="cnm-rise-section-title" style="margin: 8px 0 6px; font-size: 1.2rem;">NTA 3-Hr CBT Mock Series (JEE Main · JEE Advanced · NEET UG)</h2>
+            <p class="cnm-rise-lead" style="margin: 0; font-size: 0.92rem;">
+                Full-pattern subject tabs, 5-state NTA palette, Section B on-screen numeric keypad, JEE Advanced +4/+3/+2/+1/-2 partial marking, and exam-calibrated percentile curves.
+            </p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <a href="<?php echo esc_url(site_url('/dashboard/rise/cbt')); ?>"
+               class="cnm-rise-btn cnm-rise-btn-primary"
+               id="cnmLaunchNtaCbtBtn"
+               style="min-height: 44px; padding: 0 22px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-weight: 800;">
+                Open NTA 3-Hr CBT Mock Series &rarr;
+            </a>
+        </div>
+    </section>
+
     <?php
     // Gamified Mode Only: Boss Arena Telemetry Deck data preparation
     $bossCorrectCount = 0;

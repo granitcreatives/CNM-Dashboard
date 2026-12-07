@@ -328,8 +328,8 @@ class Router {
             return current_user_can('manage_options');
         }
 
-        // Course Admin Authoring Provisioning & Quick-Content Endpoints: Require manage_options
-        if (preg_match('#^/' . $ns . '/courses/admin/(?:provision-canonical-chapters|sections/\d+/quick-content)$#', $request->get_route())) {
+        // Course Admin Authoring Provisioning, Quick-Content, Bulk Importer & Media Presign Endpoints: Require manage_options
+        if (preg_match('#^/' . $ns . '/courses/admin/(?:provision-canonical-chapters|sections/\d+/quick-content|bulk-import/(?:preview|commit|template)|media/presigned-upload)$#', $request->get_route())) {
             return current_user_can('manage_options');
         }
 

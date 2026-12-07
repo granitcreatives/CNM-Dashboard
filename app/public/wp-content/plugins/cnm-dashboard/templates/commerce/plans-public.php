@@ -234,6 +234,77 @@ $programCards = [
                 display: none;
             }
         }
+        .cnm-pub-legal-footer {
+            border-top: 1px solid #23354E;
+            background: #0B1324;
+            color: #CBD5E1;
+            padding: 24px 20px 32px;
+            box-sizing: border-box;
+            width: 100%;
+            max-width: 100%;
+        }
+        .cnm-pub-legal-footer-inner {
+            max-width: 1180px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px 24px;
+        }
+        .cnm-pub-legal-meta {
+            margin: 0;
+            font-size: 13px;
+            line-height: 1.5;
+            color: #CBD5E1;
+        }
+        .cnm-pub-legal-links {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px 10px;
+        }
+        .cnm-pub-legal-links a {
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            color: #F2B84B;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+            box-sizing: border-box;
+        }
+        .cnm-pub-legal-links a:hover,
+        .cnm-pub-legal-links a:focus-visible {
+            background: rgba(242, 184, 75, 0.14);
+            color: #FDE68A;
+        }
+        .cnm-pub-legal-links a:focus-visible {
+            outline: 2px solid #F2B84B;
+            outline-offset: 2px;
+        }
+        html[data-cnm-theme="light"] .cnm-pub-legal-footer {
+            background: #E8EEF7 !important;
+            border-top-color: #CBD5E1 !important;
+            color: #1E293B !important;
+        }
+        html[data-cnm-theme="light"] .cnm-pub-legal-meta {
+            color: #1E293B !important;
+        }
+        html[data-cnm-theme="light"] .cnm-pub-legal-links a {
+            color: #78350F !important;
+        }
+        html[data-cnm-theme="light"] .cnm-pub-legal-links a:hover,
+        html[data-cnm-theme="light"] .cnm-pub-legal-links a:focus-visible {
+            background: rgba(120, 53, 15, 0.10) !important;
+            color: #451A03 !important;
+        }
+        html[data-cnm-theme="light"] .cnm-pub-legal-links a:focus-visible {
+            outline-color: #78350F !important;
+        }
     </style>
 </head>
 <body class="cnm-public-plans-body cnm-refocus-theme">
@@ -489,6 +560,20 @@ $programCards = [
         </section>
         </div>
     </main>
+
+    <footer class="cnm-pub-legal-footer" role="contentinfo" aria-label="Legal and compliance links">
+        <div class="cnm-pub-legal-footer-inner">
+            <p class="cnm-pub-legal-meta">
+                &copy; <?php echo esc_html(gmdate('Y')); ?> CNM Learning Solutions Private Limited &middot; 18% GST Included (SAC 999293) &middot; DPDP Act 2023 Compliant
+            </p>
+            <nav class="cnm-pub-legal-links" aria-label="Statutory policies">
+                <a href="<?php echo esc_url(home_url('/terms')); ?>">Terms of Service</a>
+                <a href="<?php echo esc_url(home_url('/privacy-policy')); ?>">Privacy Policy</a>
+                <a href="<?php echo esc_url(home_url('/refund-policy')); ?>">Refund Policy</a>
+                <a href="<?php echo esc_url(home_url('/contact-us')); ?>">Contact Us</a>
+            </nav>
+        </div>
+    </footer>
 
     <script src="<?php echo esc_url(plugins_url('assets/js/cnm-i18n-dict.js', $pluginMainFile) . '?ver=' . rawurlencode($dictJsVer)); ?>" defer></script>
     <script src="<?php echo esc_url(plugins_url('assets/js/cnm-i18n.js', $pluginMainFile) . '?ver=' . rawurlencode($i18nJsVer)); ?>" defer></script>

@@ -56,23 +56,36 @@ class ReadinessRepository extends BaseRepository {
             'last_calculated_at'
         ];
         
+        $nonNullIntColumns = [
+            'readiness_score',
+            'test_score_component',
+            'mission_component',
+            'weakness_component',
+            'focus_component',
+            'consistency_component',
+        ];
+
         $dbData = [];
         foreach ($validColumns as $col) {
             if (array_key_exists($col, $data)) {
-                $dbData[$col] = $data[$col];
+                $val = $data[$col];
+                if (in_array($col, $nonNullIntColumns, true)) {
+                    $val = ($val === null) ? 0 : (int) $val;
+                }
+                $dbData[$col] = $val;
             }
         }
 
         $exists = $this->getReadinessState($studentId);
 
         if ($exists) {
-            return (bool) $this->db->update(
+            return $this->db->update(
                 $table,
                 $dbData,
                 ['student_id' => $studentId]
-            );
+            ) !== false;
         } else {
-            return (bool) $this->db->insert($table, $dbData);
+            return $this->db->insert($table, $dbData) !== false;
         }
     }
 

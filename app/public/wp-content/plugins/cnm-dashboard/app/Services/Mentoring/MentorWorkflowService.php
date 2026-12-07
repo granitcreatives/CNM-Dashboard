@@ -309,6 +309,24 @@ class MentorWorkflowService {
             );
         }
 
+        // Dispatch live in-app + email notification to the assigned mentor on fresh share
+        if (empty($created['replayed'])) {
+            try {
+                $studentUser = get_userdata($studentId);
+                $studentLabel = $studentUser ? (string) $studentUser->display_name : "Student #{$studentId}";
+                $dispatcher = new \CNM\Dashboard\Services\Notification\LiveNotificationDispatcher();
+                $dispatcher->dispatch($mentorId, 'weekly_review_shared', [
+                    'title'        => sprintf('Weekly Review Shared by %s (%s)', $studentLabel, $weekKey),
+                    'message'      => sprintf('%s shared their REFOCUS weekly review for %s and is ready for your feedback.', $studentLabel, $weekKey),
+                    'type'         => 'weekly_review_shared',
+                    'action_url'   => function_exists('home_url') ? home_url('/admin/mentoring?student_id=' . $studentId) : ('/admin/mentoring?student_id=' . $studentId),
+                    'action_label' => 'Review Submission',
+                ], ['in_app', 'email']);
+            } catch (\Throwable $e) {
+                error_log('CNM MentorWorkflowService shareWeeklyReview notification error: ' . $e->getMessage());
+            }
+        }
+
         return [
             'success'               => true,
             'replayed'              => (bool) $created['replayed'],
@@ -1336,6 +1354,22 @@ class MentorWorkflowService {
             ];
             $this->repo->updateShareDiscussion($sharedReviewId, $nextStatus, $thread);
             $this->syncWeeklyReviewMentorshipStatus($studentId, (string) $share['week_key'], $nextStatus);
+
+            // Dispatch live multi-channel notification (in-app + email + WhatsApp adapter) to student
+            try {
+                $mentorLabel = (string) ($created['feedback']['mentor_name'] ?? 'Your Mentor');
+                $weekLabel = (string) ($share['week_key'] ?? '');
+                $dispatcher = new \CNM\Dashboard\Services\Notification\LiveNotificationDispatcher();
+                $dispatcher->dispatch($studentId, 'mentor_feedback_submitted', [
+                    'title'        => sprintf('Mentor Feedback Ready (%s)', $weekLabel),
+                    'message'      => sprintf('%s reviewed your weekly plan and suggested next step: "%s".', $mentorLabel, $title),
+                    'type'         => 'mentor_feedback_submitted',
+                    'action_url'   => function_exists('home_url') ? home_url('/dashboard/refocus/weekly-review') : '/dashboard/refocus/weekly-review',
+                    'action_label' => 'View Mentor Feedback',
+                ], ['in_app', 'email', 'whatsapp']);
+            } catch (\Throwable $e) {
+                error_log('CNM MentorWorkflowService submitFeedback notification error: ' . $e->getMessage());
+            }
         }
 
         return [

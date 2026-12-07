@@ -169,6 +169,21 @@ class AdmissionService {
                 } catch (\Throwable $te) {
                     // Non-fatal
                 }
+
+                // Non-blocking idempotent GST Tax Invoice issuance (SAC 999293)
+                $gstInvoiceNumber = null;
+                try {
+                    $gstService = new GstInvoiceService($this->orderRepo);
+                    if ($gstService->isTableInstalled()) {
+                        $invoice = $gstService->issueInvoiceForOrder($orderId);
+                        $gstInvoiceNumber = $invoice['invoice_number'] ?? null;
+                        if ($gstInvoiceNumber !== null) {
+                            $metadata['gst_invoice_number'] = $gstInvoiceNumber;
+                        }
+                    }
+                } catch (\Throwable $ge) {
+                    error_log('CNM Admission GST Invoice Notice [Order ' . $orderId . ']: ' . $ge->getMessage());
+                }
             } catch (Throwable $e) {
                 $this->entitlementRepo->rollbackTransaction();
                 $this->orderRepo->updateAdmissionStatus($orderId, 'failed', $e->getMessage());
@@ -196,8 +211,297 @@ class AdmissionService {
                 'starts_at'                 => $nowUtc,
                 'expires_at'                => $expiresAtUtc,
                 'post_processing_status'    => 'pending',
+                'gst_invoice_number'        => $gstInvoiceNumber,
             ];
         });
+    }
+
+    /**
+     * Atomically revoke student entitlements, transition order status, record audit trail,
+     * and issue an Indian GST Credit Note upon refund.processed, payment.dispute.created,
+     * or admin-initiated refund.
+     */
+    public function revokeEntitlementForRefundOrDispute(
+        int $orderId,
+        string $eventType,
+        int $refundPaise = 0,
+        string $reason = '',
+        int $actorId = 0,
+        ?string $refundReference = null
+    ): array {
+        if ($orderId <= 0) {
+            throw new InvalidArgumentException("Order ID must be positive.");
+        }
+
+        $cleanEvent = strtolower(trim($eventType));
+        $isDispute = str_contains($cleanEvent, 'dispute');
+        $targetPaymentStatus = $isDispute ? 'disputed' : 'refunded';
+        $cleanReason = sanitize_textarea_field($reason) ?: ($isDispute ? 'Payment dispute received from gateway' : 'Refund processed');
+
+        return $this->orderRepo->withLock($orderId, function () use (
+            $orderId,
+            $cleanEvent,
+            $isDispute,
+            $targetPaymentStatus,
+            $refundPaise,
+            $cleanReason,
+            $actorId,
+            $refundReference
+        ): array {
+            $order = $this->orderRepo->findById($orderId);
+            if (!$order) {
+                throw new RuntimeException("Order not found: {$orderId}");
+            }
+
+            $studentId = (int) $order['student_id'];
+            $productCode = (string) $order['product_code'];
+            $orderNumber = (string) $order['order_number'];
+            $effectiveRefundPaise = ($refundPaise > 0) ? min($refundPaise, (int) $order['amount']) : (int) $order['amount'];
+
+            $metadata = !empty($order['metadata_json']) ? json_decode((string) $order['metadata_json'], true) : [];
+            if (!is_array($metadata)) {
+                $metadata = [];
+            }
+
+            // Idempotency guard for replayed refund/dispute events
+            $history = is_array($metadata['refund_dispute_history'] ?? null) ? $metadata['refund_dispute_history'] : [];
+            if (
+                $order['admission_status'] === 'revoked'
+                && $order['payment_status'] === $targetPaymentStatus
+                && ($refundReference === null || in_array($refundReference, array_column($history, 'refund_reference'), true))
+            ) {
+                return [
+                    'success'             => true,
+                    'already_processed'   => true,
+                    'order_id'            => $orderId,
+                    'order_number'        => $orderNumber,
+                    'student_id'          => $studentId,
+                    'product_code'        => $productCode,
+                    'payment_status'      => $order['payment_status'],
+                    'admission_status'    => $order['admission_status'],
+                    'entitlement_revoked' => true,
+                    'credit_note_number'  => $metadata['last_credit_note_number'] ?? null,
+                ];
+            }
+
+            $nowUtc = gmdate('Y-m-d H:i:s');
+            $revoked = false;
+
+            $this->entitlementRepo->beginTransaction();
+            try {
+                // Revoke entitlement granted by this order (with audit log entry in wp_cnm_entitlement_audit_log)
+                $revoked = $this->entitlementRepo->revokeEntitlement(
+                    $studentId,
+                    $productCode,
+                    $actorId,
+                    sprintf('[%s] Order %s: %s', strtoupper($cleanEvent ?: $targetPaymentStatus), $orderNumber, $cleanReason),
+                    [
+                        'source'       => 'order_purchase',
+                        'reference_id' => $orderNumber,
+                    ]
+                );
+
+                // Transition order payment & admission states atomically
+                $this->orderRepo->updatePaymentStatus($orderId, $targetPaymentStatus);
+                $this->orderRepo->updateAdmissionStatus($orderId, 'revoked', $cleanReason);
+
+                $history[] = [
+                    'event_type'       => $cleanEvent ?: $targetPaymentStatus,
+                    'refund_paise'     => $effectiveRefundPaise,
+                    'refund_reference' => $refundReference,
+                    'reason'           => $cleanReason,
+                    'actor_id'         => $actorId,
+                    'entitlement_revoked' => $revoked,
+                    'revoked_at_utc'   => $nowUtc,
+                ];
+                $metadata['refund_dispute_history'] = $history;
+                $metadata['revoked_at_utc'] = $nowUtc;
+                $this->orderRepo->updateMetadata($orderId, $metadata);
+
+                $this->entitlementRepo->commitTransaction();
+            } catch (Throwable $e) {
+                $this->entitlementRepo->rollbackTransaction();
+                throw new RuntimeException("Refund/dispute revocation transaction failed: " . $e->getMessage(), (int) $e->getCode(), $e);
+            }
+
+            // Issue Indian GST Credit Note linked to original Tax Invoice
+            $creditNote = null;
+            try {
+                $gstService = new GstInvoiceService($this->orderRepo);
+                if ($gstService->isTableInstalled()) {
+                    $creditNote = $gstService->issueCreditNoteForRefund(
+                        $orderId,
+                        $effectiveRefundPaise,
+                        $cleanReason,
+                        $refundReference ?: ($cleanEvent . '_' . $orderNumber)
+                    );
+                    if (!empty($creditNote['invoice_number'])) {
+                        $metadata['last_credit_note_number'] = $creditNote['invoice_number'];
+                        $this->orderRepo->updateMetadata($orderId, $metadata);
+                    }
+                }
+            } catch (Throwable $ge) {
+                error_log('CNM Credit Note Issuance Notice [Order ' . $orderId . ']: ' . $ge->getMessage());
+            }
+
+            return [
+                'success'             => true,
+                'already_processed'   => false,
+                'order_id'            => $orderId,
+                'order_number'        => $orderNumber,
+                'student_id'          => $studentId,
+                'product_code'        => $productCode,
+                'payment_status'      => $targetPaymentStatus,
+                'admission_status'    => 'revoked',
+                'refund_paise'        => $effectiveRefundPaise,
+                'entitlement_revoked' => $revoked,
+                'credit_note'         => $creditNote,
+                'credit_note_number'  => $creditNote['invoice_number'] ?? null,
+            ];
+        });
+    }
+
+    /**
+     * Record an admin-verified offline admission (UPI / NEFT / IMPS / Cash / Bank Transfer),
+     * atomically grant finite 365-day entitlement, and issue a sequential GST Tax Invoice.
+     */
+    public function recordOfflineAdmission(
+        int $studentId,
+        string $offerCode,
+        string $paymentMode,
+        string $paymentReference,
+        array $billing = [],
+        int $actorId = 0,
+        ?int $payerUserId = null
+    ): array {
+        if ($studentId <= 0 || !get_userdata($studentId)) {
+            throw new InvalidArgumentException("Valid beneficiary student ID is required.");
+        }
+
+        $offer = OfferCatalog::getOffer($offerCode);
+        if (!$offer || empty($offer['is_active'])) {
+            throw new InvalidArgumentException("Invalid or inactive offer code: '{$offerCode}'.");
+        }
+
+        $allowedModes = ['upi', 'neft', 'imps', 'rtgs', 'cash', 'cheque', 'bank_transfer'];
+        $cleanMode = strtolower(trim($paymentMode));
+        if (!in_array($cleanMode, $allowedModes, true)) {
+            throw new InvalidArgumentException("Unsupported offline payment mode: '{$paymentMode}'.");
+        }
+
+        $cleanRef = sanitize_text_field(trim($paymentReference));
+        if ($cleanRef === '' || strlen($cleanRef) < 3) {
+            throw new InvalidArgumentException("A valid payment reference / UTR / receipt number is required.");
+        }
+
+        $resolvedPayerId = ($payerUserId !== null && $payerUserId > 0) ? $payerUserId : $studentId;
+        $buyerState = GstInvoiceService::normalizeState((string) ($billing['buyer_state'] ?? GstInvoiceService::getSupplierState()));
+        $rawGstin = strtoupper(trim((string) ($billing['buyer_gstin'] ?? '')));
+        if ($rawGstin !== '' && !GstInvoiceService::isValidGstin($rawGstin)) {
+            throw new InvalidArgumentException("Invalid 15-character Indian GSTIN format.");
+        }
+
+        $payerUser = get_userdata($resolvedPayerId);
+        $buyerName = sanitize_text_field((string) ($billing['buyer_name'] ?? ($payerUser ? $payerUser->display_name : 'Student #' . $studentId)));
+        $durationDays = (int) ($offer['access_terms']['duration_days'] ?? 365);
+        $nowUtc = gmdate('Y-m-d H:i:s');
+
+        $actionId = 'offline_' . $studentId . '_' . substr(hash('sha256', $cleanMode . '|' . $cleanRef . '|' . $offer['offer_code']), 0, 20);
+        $existing = $this->orderRepo->findByCheckoutActionId($studentId, $actionId);
+        if ($existing && $existing['admission_status'] === 'admitted') {
+            $gstService = new GstInvoiceService($this->orderRepo);
+            $inv = $gstService->isTableInstalled() ? $gstService->findByOrderNumber((string) $existing['order_number'], 'tax_invoice') : null;
+            return [
+                'success'           => true,
+                'already_processed' => true,
+                'order_id'          => (int) $existing['id'],
+                'order_number'      => (string) $existing['order_number'],
+                'student_id'        => $studentId,
+                'payer_user_id'     => $resolvedPayerId,
+                'product_code'      => (string) $existing['product_code'],
+                'admission_status'  => 'admitted',
+                'gst_invoice'       => $inv,
+            ];
+        }
+
+        $offerSnapshot = [
+            'offer_code'         => $offer['offer_code'],
+            'product_code'       => $offer['product_code'],
+            'title'              => $offer['title'],
+            'amount'             => (int) $offer['amount'],
+            'currency'           => $offer['currency'],
+            'billing_type'       => $offer['billing_type'],
+            'sac_code'           => $offer['sac_code'] ?? GstInvoiceService::DEFAULT_SAC_CODE,
+            'gst_rate_bps'       => $offer['gst_rate_bps'] ?? GstInvoiceService::DEFAULT_GST_RATE_BPS,
+            'duration_days'      => $durationDays,
+            'is_unlimited'       => false,
+            'snapshotted_at_utc' => $nowUtc,
+        ];
+
+        $metadata = [
+            'offer_snapshot'         => $offerSnapshot,
+            'checkout_action_id'     => $actionId,
+            'payer_user_id'          => $resolvedPayerId,
+            'beneficiary_student_id' => $studentId,
+            'is_parent_purchase'     => ($resolvedPayerId !== $studentId),
+            'billing'                => [
+                'buyer_name'  => $buyerName,
+                'buyer_state' => $buyerState,
+                'buyer_gstin' => $rawGstin !== '' ? $rawGstin : null,
+            ],
+            'offline_admission'      => [
+                'payment_mode'       => $cleanMode,
+                'payment_reference'  => $cleanRef,
+                'notes'              => sanitize_textarea_field((string) ($billing['notes'] ?? '')),
+                'recorded_by_admin'  => $actorId ?: get_current_user_id(),
+                'recorded_at_utc'    => $nowUtc,
+            ],
+            'post_processing'        => ['status' => 'pending', 'error' => null],
+        ];
+
+        $order = $this->orderRepo->createOrder(
+            $studentId,
+            $offer['offer_code'],
+            $offer['product_code'],
+            (int) $offer['amount'],
+            $offer['currency'],
+            'offline_' . $cleanMode,
+            'OFFLINE-' . strtoupper($cleanMode) . '-' . $cleanRef,
+            $metadata,
+            $actionId
+        );
+
+        $admission = $this->processVerifiedAdmission(
+            (int) $order['id'],
+            'OFFPAY-' . $cleanRef,
+            'offline_admin_verified'
+        );
+
+        $gstInvoice = null;
+        try {
+            $gstService = new GstInvoiceService($this->orderRepo);
+            if ($gstService->isTableInstalled()) {
+                $gstInvoice = $gstService->issueInvoiceForOrder((int) $order['id']);
+            }
+        } catch (Throwable $ge) {
+            error_log('CNM Offline Admission GST Invoice Notice: ' . $ge->getMessage());
+        }
+
+        return [
+            'success'           => true,
+            'already_processed' => false,
+            'order_id'          => (int) $order['id'],
+            'order_number'      => (string) $order['order_number'],
+            'student_id'        => $studentId,
+            'payer_user_id'     => $resolvedPayerId,
+            'product_code'      => (string) $order['product_code'],
+            'amount'            => (int) $order['amount'],
+            'payment_mode'      => $cleanMode,
+            'payment_reference' => $cleanRef,
+            'admission'         => $admission,
+            'gst_invoice'       => $gstInvoice,
+            'invoice_number'    => $gstInvoice['invoice_number'] ?? null,
+        ];
     }
 
     /**

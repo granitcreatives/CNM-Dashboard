@@ -202,15 +202,55 @@ $launchMap = [
                         <span class="detail-label">Status</span>
                         <span class="detail-val" style="color: var(--success);">Admitted &amp; Active</span>
                     </div>
+                    <?php if (!empty($gstInvoice['invoice_number'])): ?>
+                    <div class="detail-row">
+                        <span class="detail-label">GST Tax Invoice (SAC 999293)</span>
+                        <span class="detail-val" data-no-i18n="1"><?php echo esc_html((string) $gstInvoice['invoice_number']); ?></span>
+                    </div>
+                    <?php endif; ?>
                 </div>
 
                 <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 8px;">
                     <a href="<?php echo esc_url(site_url($dest['url'])); ?>" class="btn-action">
                         <?php echo esc_html($dest['label']); ?>
                     </a>
+                    <a href="<?php echo esc_url(home_url('/checkout/invoice/' . rawurlencode((string) $order['order_number']))); ?>" class="btn-secondary" style="margin-left: 0;" id="cnmBtnDownloadTaxInvoice">
+                        Download Tax Invoice
+                    </a>
                     <a href="<?php echo esc_url(site_url('/dashboard/profile?tab=programs')); ?>" class="btn-secondary" style="margin-left: 0;">
                         View My Programs
                     </a>
+                </div>
+
+            <?php elseif ($admissionStatus === 'revoked'): ?>
+                <div class="status-icon status-failed" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                </div>
+                <h1 style="color: var(--danger);">Order Refunded / Access Revoked</h1>
+                <p class="desc">
+                    This order has been refunded or disputed and the associated program entitlement has been revoked. Your GST Tax Invoice and Credit Note remain accessible below.
+                </p>
+
+                <div class="details-box">
+                    <div class="detail-row">
+                        <span class="detail-label">Order Reference</span>
+                        <span class="detail-val" data-no-i18n="1"><?php echo esc_html((string) $order['order_number']); ?></span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Payment Status</span>
+                        <span class="detail-val"><?php echo esc_html(strtoupper($paymentStatus)); ?></span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Reason</span>
+                        <span class="detail-val"><?php echo esc_html((string) ($order['admission_error'] ?: 'Refunded / Revoked')); ?></span>
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 8px;">
+                    <a href="<?php echo esc_url(home_url('/checkout/invoice/' . rawurlencode((string) $order['order_number']))); ?>" class="btn-action" id="cnmBtnDownloadTaxInvoice">
+                        View GST Invoice &amp; Credit Note
+                    </a>
+                    <a href="<?php echo esc_url(home_url('/refund-policy')); ?>" class="btn-secondary" style="margin-left: 0;">Refund Policy</a>
                 </div>
 
             <?php elseif ($admissionStatus === 'failed'): ?>
@@ -238,7 +278,7 @@ $launchMap = [
                 </div>
 
                 <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>" class="btn-action">Back to Workspace</a>
-                <a href="mailto:support@cnm.ac" class="btn-secondary">Contact Support</a>
+                <a href="<?php echo esc_url(home_url('/contact-us')); ?>" class="btn-secondary">Contact Support</a>
 
             <?php else: ?>
                 <div class="status-icon status-pending" aria-hidden="true">

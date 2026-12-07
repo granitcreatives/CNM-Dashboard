@@ -268,6 +268,11 @@ class DatabaseServiceProvider extends ServiceProvider {
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddProgressWinsV1Migration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddProgrammeSpineV1TablesMigration());
             $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLessonBookmarkCanonicalResourceIdentityMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddBetaOperationsTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddGamificationArenaTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddLegalDpdpAndGstInvoiceTablesMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddCbtQuestionBankAndTestsMigration());
+            $migrator->registerMigration(new \CNM\Dashboard\Database\Migrations\AddNotificationLogAndParentTablesMigration());
             return $migrator;
         });
 
@@ -307,9 +312,9 @@ class DatabaseServiceProvider extends ServiceProvider {
             return new \CNM\Dashboard\Services\OutboxWorkerService();
         });
 
-        // Media Provider Interface
+        // Media Provider Interface (Cloudflare Stream / Bunny Stream / S3 HLS with automatic LocalFixture fallback)
         $this->container->singleton(\CNM\Dashboard\Contracts\MediaProviderInterface::class, function() {
-            return new \CNM\Dashboard\Services\Media\LocalFixtureMediaProvider();
+            return \CNM\Dashboard\Services\Media\MediaProviderFactory::create();
         });
 
         // Course Repository
@@ -601,6 +606,73 @@ class DatabaseServiceProvider extends ServiceProvider {
                 $container->make(\CNM\Dashboard\App\Services\Refocus\ProgressWinsService::class),
                 $container->make(\CNM\Dashboard\Services\Auth\AuthorizationService::class),
                 $container->make(\CNM\Dashboard\App\View::class)
+            );
+        });
+
+        // ── Track A: India DPDP Act 2023 Legal/Privacy & Indian GST Tax Invoice Engine ──
+        $this->container->singleton(\CNM\Dashboard\Services\Privacy\DpdpComplianceService::class, function() {
+            return new \CNM\Dashboard\Services\Privacy\DpdpComplianceService();
+        });
+
+        $this->container->singleton(\CNM\Dashboard\Commerce\GstInvoiceService::class, function($container) {
+            return new \CNM\Dashboard\Commerce\GstInvoiceService(
+                $container->make(\CNM\Dashboard\Database\CommerceOrderRepository::class)
+            );
+        });
+
+        $this->container->singleton(\CNM\Dashboard\App\Controllers\LegalPrivacyController::class, function($container) {
+            return new \CNM\Dashboard\App\Controllers\LegalPrivacyController(
+                $container->make(\CNM\Dashboard\Services\Privacy\DpdpComplianceService::class)
+            );
+        });
+
+        // ── Track B: DB-Backed NTA CBT Exam Engine ──
+        $this->container->singleton(\CNM\Dashboard\Database\Rise\CbtExamRepository::class, function() {
+            return new \CNM\Dashboard\Database\Rise\CbtExamRepository();
+        });
+
+        $this->container->singleton(\CNM\Dashboard\Services\Rise\CbtExamEngineService::class, function($container) {
+            return new \CNM\Dashboard\Services\Rise\CbtExamEngineService(
+                $container->make(\CNM\Dashboard\Database\Rise\CbtExamRepository::class),
+                $container->make(\CNM\Dashboard\Services\Auth\AuthorizationService::class),
+                $container->make(\CNM\Dashboard\Database\EntitlementRepository::class)
+            );
+        });
+
+        $this->container->singleton(\CNM\Dashboard\App\Controllers\Rise\CbtExamController::class, function($container) {
+            return new \CNM\Dashboard\App\Controllers\Rise\CbtExamController(
+                $container->make(\CNM\Dashboard\Services\Rise\CbtExamEngineService::class),
+                $container->make(\CNM\Dashboard\Services\Auth\AuthorizationService::class),
+                $container->make(\CNM\Dashboard\App\View::class)
+            );
+        });
+
+        // ── Track C: Bulk Curriculum Importer & Live Multi-Channel Notifications ──
+        $this->container->singleton(\CNM\Dashboard\Services\Curriculum\BulkCurriculumImporterService::class, function($container) {
+            return new \CNM\Dashboard\Services\Curriculum\BulkCurriculumImporterService(
+                $container->make(\CNM\Dashboard\Database\CourseRepository::class),
+                $container->make(\CNM\Dashboard\Database\CheckpointRepository::class)
+            );
+        });
+
+        $this->container->singleton(\CNM\Dashboard\App\Controllers\BulkImportAdminController::class, function($container) {
+            return new \CNM\Dashboard\App\Controllers\BulkImportAdminController(
+                $container->make(\CNM\Dashboard\Services\Curriculum\BulkCurriculumImporterService::class)
+            );
+        });
+
+        $this->container->singleton(\CNM\Dashboard\Services\Notification\LiveNotificationDispatcher::class, function() {
+            return new \CNM\Dashboard\Services\Notification\LiveNotificationDispatcher();
+        });
+
+        $this->container->singleton(\CNM\Dashboard\App\Controllers\NotificationController::class, function($container) {
+            $svc = $container->has(\CNM\Dashboard\Contracts\NotificationServiceInterface::class)
+                ? $container->make(\CNM\Dashboard\Contracts\NotificationServiceInterface::class)
+                : new \CNM\Dashboard\Services\NotificationService();
+            return new \CNM\Dashboard\App\Controllers\NotificationController(
+                $svc instanceof \CNM\Dashboard\Services\NotificationService
+                    ? $svc
+                    : new \CNM\Dashboard\Services\NotificationService()
             );
         });
     }

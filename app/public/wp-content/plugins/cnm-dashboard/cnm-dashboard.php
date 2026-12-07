@@ -157,52 +157,19 @@ add_action( 'wp_login', function( $user_login, $user ) {
     }
 }, 10, 2 );
 
-// 5. Cleanup student telemetry upon user deletion
+// 5. Cleanup ALL student/user PII & telemetry across 84+ wp_cnm_* tables upon user deletion
+//    while anonymizing statutory GST invoices & commercial orders (Section 36 CGST Act retention).
 add_action( 'deleted_user', function( $userId ) {
-    global $wpdb;
-    $tables = [
-        'cnm_brain_dump_aggregates',
-        'cnm_brain_dump_logs',
-        'cnm_daily_missions',
-        'cnm_daily_missions_history',
-        'cnm_focus_session_tracking',
-        'cnm_focus_sessions',
-        'cnm_focus_sessions_active',
-        'cnm_goals',
-        'cnm_mission_completions',
-        'cnm_notifications',
-        'cnm_potential_rank_history',
-        'cnm_rank_history',
-        'cnm_rank_states',
-        'cnm_readiness_history',
-        'cnm_readiness_snapshots',
-        'cnm_readiness_states',
-        'cnm_rewire_logs',
-        'cnm_rise_logs',
-        'cnm_streaks',
-        'cnm_telemetry_logs',
-        'cnm_weakness_history',
-        'cnm_weakness_nodes',
-        'cnm_learning_ledger',
-        'cnm_entitlements',
-        'cnm_entitlement_audit_log',
-        'cnm_live_session_registrations',
-        'cnm_live_session_attendance',
-        'cnm_weekly_reviews',
-        'cnm_strategy_applications',
-        'cnm_progress_wins_state',
-        'cnm_leaderboard_entries',
-        'cnm_student_badges',
-        'cnm_quests',
-    ];
-    foreach ( $tables as $table ) {
-        $col = ( $table === 'cnm_notifications' ) ? 'recipient_id' : 'student_id';
-        $wpdb->delete( $wpdb->prefix . $table, [ $col => $userId ] );
+    try {
+        $dpdp = new \CNM\Dashboard\Services\Privacy\DpdpComplianceService();
+        $dpdp->cleanupUserDataOnDeletion( (int) $userId );
+    } catch ( \Throwable $e ) {
+        error_log( 'CNM User Deletion DPDP Cleanup Error: ' . $e->getMessage() );
     }
-    // Also delete mappings
-    $wpdb->delete( $wpdb->prefix . 'cnm_parent_student_mappings', [ 'student_id' => $userId ] );
-    $wpdb->delete( $wpdb->prefix . 'cnm_parent_student_mappings', [ 'parent_id' => $userId ] );
 });
+
+// 5b. Register WordPress native Privacy Tools (DPDP Act 2023 Exporter & Eraser)
+\CNM\Dashboard\Services\Privacy\DpdpComplianceService::registerWpPrivacyHooks();
 
 // Global email settings and custom sender attributes
 // Universal test notification suppression: covers web requests, REST API, workers, and CLI

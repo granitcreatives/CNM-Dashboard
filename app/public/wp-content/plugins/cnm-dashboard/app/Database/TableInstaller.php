@@ -7,7 +7,7 @@ use CNM\Dashboard\App\Container;
  * Database Table Installer orchestrating plugin activation setup.
  */
 class TableInstaller {
-    public const TARGET_SCHEMA_VERSION = '8.27.0';
+    public const TARGET_SCHEMA_VERSION = '8.30.0';
 
     public static function getTargetVersion(): string {
         return self::TARGET_SCHEMA_VERSION;
@@ -112,6 +112,12 @@ class TableInstaller {
             $migrator->registerMigration($betaOpsMigration);
             $arenaMigration = new \CNM\Dashboard\Database\Migrations\AddGamificationArenaTablesMigration();
             $migrator->registerMigration($arenaMigration);
+            $legalMigration = new \CNM\Dashboard\Database\Migrations\AddLegalDpdpAndGstInvoiceTablesMigration();
+            $migrator->registerMigration($legalMigration);
+            $cbtMigration = new \CNM\Dashboard\Database\Migrations\AddCbtQuestionBankAndTestsMigration();
+            $migrator->registerMigration($cbtMigration);
+            $commsMigration = new \CNM\Dashboard\Database\Migrations\AddNotificationLogAndParentTablesMigration();
+            $migrator->registerMigration($commsMigration);
 
             // Run migrations to target version
             $targetVersion = self::TARGET_SCHEMA_VERSION;
@@ -126,6 +132,15 @@ class TableInstaller {
             }
             if (!$arenaMigration->isInstalled()) {
                 $arenaMigration->up();
+            }
+            if (!$legalMigration->isInstalled()) {
+                $legalMigration->up();
+            }
+            if (!$cbtMigration->isInstalled()) {
+                $cbtMigration->up();
+            }
+            if (!$commsMigration->hasTable('cnm_notification_logs') || !$commsMigration->hasTable('cnm_parent_digests')) {
+                $commsMigration->up();
             }
         } catch (\Throwable $e) {
             error_log('CNM Database Installer Error: ' . $e->getMessage());

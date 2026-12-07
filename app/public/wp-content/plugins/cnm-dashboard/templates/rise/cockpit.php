@@ -204,15 +204,21 @@ $totalQ      = count($questions);
         <aside class="cnm-rise-palette-card" aria-label="Question Navigation Palette">
             <h2 class="cnm-rise-palette-title">Question Palette</h2>
             
-            <div class="cnm-rise-palette-legend">
+            <div class="cnm-rise-palette-legend" aria-label="NTA 5-State Question Palette Legend">
+                <div class="cnm-rise-legend-item">
+                    <span class="cnm-rise-pill-sample cnm-rise-pill-unanswered" style="background: #475569;"></span> Not Visited
+                </div>
+                <div class="cnm-rise-legend-item">
+                    <span class="cnm-rise-pill-sample" style="background: #DC2626; border-radius: 4px;"></span> Not Answered
+                </div>
                 <div class="cnm-rise-legend-item">
                     <span class="cnm-rise-pill-sample cnm-rise-pill-answered"></span> Answered
                 </div>
                 <div class="cnm-rise-legend-item">
-                    <span class="cnm-rise-pill-sample cnm-rise-pill-flagged"></span> Marked for Review
+                    <span class="cnm-rise-pill-sample cnm-rise-pill-flagged" style="background: #7C3AED; border-radius: 999px;"></span> Marked for Review
                 </div>
-                <div class="cnm-rise-legend-item">
-                    <span class="cnm-rise-pill-sample cnm-rise-pill-unanswered"></span> Unvisited
+                <div class="cnm-rise-legend-item" style="grid-column: 1 / -1;">
+                    <span class="cnm-rise-pill-sample" style="background: #7C3AED; border-radius: 999px; box-shadow: inset 0 0 0 2px #10B981;"></span> Answered &amp; Marked for Review (Evaluated per NTA rules)
                 </div>
             </div>
 

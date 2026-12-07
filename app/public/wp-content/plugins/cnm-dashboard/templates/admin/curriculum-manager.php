@@ -417,6 +417,9 @@ $adminCurriculumCssVer = is_file($adminCurriculumCssDisk)
 
 $activeTab = 'curriculum';
 include __DIR__ . '/nav-header.php';
+$cnmMediaStatus = class_exists('\CNM\Dashboard\Services\Media\MediaProviderFactory')
+    ? \CNM\Dashboard\Services\Media\MediaProviderFactory::getProviderStatus()
+    : ['driver' => 'local_fixture', 'label' => 'Local Fixture MP4', 'cloud_ready' => false, 'fallback_active' => true, 'hls_enabled' => false];
 ?>
 <link rel="stylesheet" href="<?php echo esc_url(add_query_arg('ver', $adminCurriculumCssVer, $adminCurriculumCssUrl)); ?>">
 
@@ -426,9 +429,24 @@ include __DIR__ . '/nav-header.php';
         <div class="cnm-cur-header-copy">
             <p class="cnm-cur-eyebrow">5R Academic Studio &middot; Five-Program LMS</p>
             <h1 class="cnm-cur-page-title">Curriculum &amp; Course Management</h1>
-            <p class="cnm-cur-page-sub">Manage courses, chapters, lecture videos (.mp4), captions (.vtt), diagrams, formula charts, handbooks, and concept checks.</p>
+            <p class="cnm-cur-page-sub">Manage courses, chapters, lecture videos (.mp4 / Cloud HLS .m3u8), captions (.vtt), diagrams, formula charts, handbooks, and concept checks.</p>
+            <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                <span id="cnm-media-provider-status-pill"
+                      data-provider="<?php echo esc_attr($cnmMediaStatus['driver']); ?>"
+                      data-hls-enabled="<?php echo !empty($cnmMediaStatus['hls_enabled']) ? '1' : '0'; ?>"
+                      style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; border: 1px solid <?php echo !empty($cnmMediaStatus['hls_enabled']) ? 'rgba(52, 211, 153, 0.45)' : 'rgba(242, 184, 75, 0.45)'; ?>; background: <?php echo !empty($cnmMediaStatus['hls_enabled']) ? 'rgba(52, 211, 153, 0.12)' : 'rgba(242, 184, 75, 0.12)'; ?>; color: <?php echo !empty($cnmMediaStatus['hls_enabled']) ? '#34D399' : '#F2B84B'; ?>;">
+                    <span aria-hidden="true"><?php echo !empty($cnmMediaStatus['hls_enabled']) ? '&#9679;' : '&#9675;'; ?></span>
+                    Media Delivery: <?php echo esc_html($cnmMediaStatus['label']); ?>
+                    <?php if (!empty($cnmMediaStatus['fallback_active']) && $cnmMediaStatus['driver'] !== 'local_fixture'): ?>
+                        (Local Fallback Active)
+                    <?php endif; ?>
+                </span>
+            </div>
         </div>
         <div class="cnm-cur-header-actions">
+            <button type="button" class="cnm-cur-btn-secondary" id="cnm-btn-open-bulk-import" style="min-height: 44px;">
+                Bulk CSV / JSON Importer
+            </button>
             <button type="button" class="cnm-cur-btn-secondary" id="cnm-btn-toggle-inspector">
                 Student Inspector
             </button>
@@ -1967,6 +1985,104 @@ include __DIR__ . '/nav-header.php';
         </div>
     </div>
 
+    <!-- Bulk CSV/JSON MCQ & Multi-Lecture Importer Modal -->
+    <div id="cnm-bulk-import-modal" class="cnm-cur-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cnm-bulk-import-modal-title" style="display: none;">
+        <div class="cnm-cur-modal-card is-wide is-gold" style="max-width: 860px; width: 95%;">
+            <div class="cnm-cur-modal-head">
+                <div>
+                    <h3 id="cnm-bulk-import-modal-title" class="cnm-cur-panel-title">Bulk CSV / JSON Curriculum Importer</h3>
+                    <p style="margin: 4px 0 0; font-size: 12px; color: var(--cnm-text-muted, #9FB0C7);">Validate balanced LaTeX ($...$), preview row-by-row errors, and idempotently commit MCQs or multi-lecture playlists.</p>
+                </div>
+                <button type="button" id="cnm-btn-close-bulk-import" class="cnm-cur-modal-close" aria-label="Close Bulk Importer" style="min-width: 44px; min-height: 44px;">&times;</button>
+            </div>
+
+            <div id="cnm-bulk-import-alert" class="cnm-cur-alert" role="alert" style="display: none;"></div>
+
+            <form id="cnm-bulk-import-form" style="display: flex; flex-direction: column; gap: 14px; margin-top: 12px;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
+                    <div>
+                        <label for="cnm-bulk-import-type" class="cnm-cur-label">Import Mode</label>
+                        <select id="cnm-bulk-import-type" class="cnm-cur-input" style="min-height: 44px;">
+                            <option value="mcq">Bulk MCQs / Numerical / PYQs</option>
+                            <option value="lectures">Bulk Multi-Lecture Chapter Playlist</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="cnm-bulk-import-format" class="cnm-cur-label">Payload Format</label>
+                        <select id="cnm-bulk-import-format" class="cnm-cur-input" style="min-height: 44px;">
+                            <option value="auto">Auto-detect (CSV / JSON)</option>
+                            <option value="csv">CSV (.csv)</option>
+                            <option value="json">JSON (.json)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="cnm-bulk-import-course-id" class="cnm-cur-label">Default Course (Optional)</label>
+                        <select id="cnm-bulk-import-course-id" class="cnm-cur-input" style="min-height: 44px;">
+                            <option value="">Auto-resolve from payload</option>
+                            <?php foreach (($courses ?? []) as $cItem): ?>
+                                <option value="<?php echo (int) ($cItem['id'] ?? 0); ?>">
+                                    <?php echo esc_html('#' . (int) ($cItem['id'] ?? 0) . ' · ' . (string) ($cItem['title'] ?? 'Course')); ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="cnm-bulk-import-lesson-id" class="cnm-cur-label">Target Lesson ID (MCQ Optional)</label>
+                        <input type="number" id="cnm-bulk-import-lesson-id" class="cnm-cur-input" min="0" placeholder="e.g. 1204" style="min-height: 44px;">
+                    </div>
+                </div>
+
+                <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;">
+                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <label for="cnm-bulk-import-file" class="cnm-cur-label" style="margin: 0;">Load File (.csv / .json)</label>
+                        <input type="file" id="cnm-bulk-import-file" accept=".csv,.json,text/csv,application/json" style="font-size: 12px;">
+                    </div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button type="button" id="cnm-btn-dl-template-csv" class="cnm-cur-btn-secondary" style="min-height: 44px; font-size: 12px;">Download CSV Template</button>
+                        <button type="button" id="cnm-btn-dl-template-json" class="cnm-cur-btn-secondary" style="min-height: 44px; font-size: 12px;">Download JSON Template</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="cnm-bulk-import-payload" class="cnm-cur-label">CSV or JSON Payload</label>
+                    <textarea id="cnm-bulk-import-payload" class="cnm-cur-input" rows="7" placeholder="Paste CSV rows or JSON array here, or load a file / sample template..." style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px;"></textarea>
+                </div>
+
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                    <label for="cnm-bulk-import-skip-invalid" style="display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer;">
+                        <input type="checkbox" id="cnm-bulk-import-skip-invalid" value="1">
+                        <span>Skip invalid rows on commit (commit valid rows only)</span>
+                    </label>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <button type="button" id="cnm-btn-bulk-preview" class="cnm-cur-btn-secondary" style="min-height: 44px;">Run Dry-Run Preview</button>
+                        <button type="submit" id="cnm-btn-bulk-commit" class="cnm-cur-btn-primary" disabled style="min-height: 44px;">Commit Validated Import</button>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Dry-Run Preview Table -->
+            <div id="cnm-bulk-preview-panel" style="display: none; margin-top: 16px; border-top: 1px solid var(--cnm-border-subtle, rgba(255,255,255,0.12)); padding-top: 14px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+                    <strong style="font-size: 13px;">Dry-Run Validation Report</strong>
+                    <span id="cnm-bulk-preview-summary" style="font-size: 12px; font-weight: 700;"></span>
+                </div>
+                <div style="max-height: 240px; overflow-y: auto; border: 1px solid var(--cnm-border-subtle, rgba(255,255,255,0.12)); border-radius: 8px;">
+                    <table style="width: 100%; border-collapse: collapse; font-size: 12px; text-align: left;">
+                        <thead>
+                            <tr style="border-bottom: 1px solid var(--cnm-border-subtle, rgba(255,255,255,0.12));">
+                                <th style="padding: 8px 10px;">Row</th>
+                                <th style="padding: 8px 10px;">Status</th>
+                                <th style="padding: 8px 10px;">Summary</th>
+                                <th style="padding: 8px 10px;">Validation / LaTeX Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cnm-bulk-preview-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Non-Blocking Status Toast -->
     <div id="cnm-adm-toast" class="cnm-adm-toast" role="status" aria-live="polite"></div>
 </div>
@@ -2052,7 +2168,8 @@ document.addEventListener('DOMContentLoaded', function() {
             ['cnm-section-modal', 'cnm-btn-close-section-modal'],
             ['cnm-lesson-modal', 'cnm-btn-close-lesson-modal'],
             ['cnm-checkpoint-modal', 'cnm-btn-close-checkpoint-modal'],
-            ['cnm-chapter-content-uploader-modal', 'cnm-btn-close-chapter-uploader']
+            ['cnm-chapter-content-uploader-modal', 'cnm-btn-close-chapter-uploader'],
+            ['cnm-bulk-import-modal', 'cnm-btn-close-bulk-import']
         ];
         for (var i = 0; i < modalPairs.length; i++) {
             var mEl = document.getElementById(modalPairs[i][0]);
@@ -4945,8 +5062,260 @@ document.addEventListener('DOMContentLoaded', function() {
                     saveBtn.disabled = false;
                     saveBtn.textContent = 'Save & Upload to Chapter';
                 }
-                ucAlertError.textContent = 'Network error: ' + err.message;
-                ucAlertError.style.display = 'block';
+                if (ucAlertError) {
+                    ucAlertError.textContent = 'Network error: ' + err.message;
+                    ucAlertError.style.display = 'block';
+                }
+            });
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // Bulk CSV/JSON MCQ & Multi-Lecture Importer Modal
+    // ------------------------------------------------------------------
+    var bulkModal       = document.getElementById('cnm-bulk-import-modal');
+    var bulkOpenBtn     = document.getElementById('cnm-btn-open-bulk-import');
+    var bulkCloseBtn    = document.getElementById('cnm-btn-close-bulk-import');
+    var bulkForm        = document.getElementById('cnm-bulk-import-form');
+    var bulkTypeEl      = document.getElementById('cnm-bulk-import-type');
+    var bulkFormatEl    = document.getElementById('cnm-bulk-import-format');
+    var bulkCourseEl    = document.getElementById('cnm-bulk-import-course-id');
+    var bulkLessonEl    = document.getElementById('cnm-bulk-import-lesson-id');
+    var bulkFileEl      = document.getElementById('cnm-bulk-import-file');
+    var bulkPayloadEl   = document.getElementById('cnm-bulk-import-payload');
+    var bulkSkipEl      = document.getElementById('cnm-bulk-import-skip-invalid');
+    var bulkPreviewBtn  = document.getElementById('cnm-btn-bulk-preview');
+    var bulkCommitBtn   = document.getElementById('cnm-btn-bulk-commit');
+    var bulkAlertEl     = document.getElementById('cnm-bulk-import-alert');
+    var bulkPanelEl     = document.getElementById('cnm-bulk-preview-panel');
+    var bulkSummaryEl   = document.getElementById('cnm-bulk-preview-summary');
+    var bulkTbodyEl     = document.getElementById('cnm-bulk-preview-tbody');
+    var bulkDlCsvBtn    = document.getElementById('cnm-btn-dl-template-csv');
+    var bulkDlJsonBtn   = document.getElementById('cnm-btn-dl-template-json');
+    var bulkReleaseTrap = null;
+
+    function notifyBulk(msg, type) {
+        if (window.CNMUI && typeof window.CNMUI.toast === 'function') {
+            window.CNMUI.toast(msg, type === 'error' ? 'error' : 'success');
+        } else {
+            showAdminToast(msg, type === 'error');
+        }
+    }
+
+    function openBulkModal() {
+        if (!bulkModal) return;
+        bulkModal.style.display = 'flex';
+        if (window.CNMUI && typeof window.CNMUI.trapFocus === 'function') {
+            bulkReleaseTrap = window.CNMUI.trapFocus(bulkModal);
+        } else if (bulkCloseBtn) {
+            bulkCloseBtn.focus();
+        }
+    }
+
+    function closeBulkModal() {
+        if (!bulkModal) return;
+        bulkModal.style.display = 'none';
+        if (typeof bulkReleaseTrap === 'function') {
+            bulkReleaseTrap();
+            bulkReleaseTrap = null;
+        }
+        if (bulkOpenBtn) bulkOpenBtn.focus();
+    }
+
+    if (bulkOpenBtn) bulkOpenBtn.addEventListener('click', openBulkModal);
+    if (bulkCloseBtn) bulkCloseBtn.addEventListener('click', closeBulkModal);
+    if (bulkModal) {
+        bulkModal.addEventListener('click', function(e) {
+            if (e.target === bulkModal) closeBulkModal();
+        });
+    }
+
+    if (bulkFileEl) {
+        bulkFileEl.addEventListener('change', function() {
+            var file = bulkFileEl.files && bulkFileEl.files[0];
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function(ev) {
+                if (bulkPayloadEl) bulkPayloadEl.value = String(ev.target.result || '');
+                if (bulkFormatEl) {
+                    if (/\.json$/i.test(file.name)) bulkFormatEl.value = 'json';
+                    else if (/\.csv$/i.test(file.name)) bulkFormatEl.value = 'csv';
+                }
+                if (bulkCommitBtn) bulkCommitBtn.disabled = true;
+            };
+            reader.readAsText(file);
+        });
+    }
+
+    function fetchSampleTemplate(fmt) {
+        var importType = bulkTypeEl ? bulkTypeEl.value : 'mcq';
+        fetch('/wp-json/cnm-dashboard/v1/courses/admin/bulk-import/template?import_type=' + encodeURIComponent(importType) + '&format=' + encodeURIComponent(fmt), {
+            method: 'GET',
+            headers: restHeaders
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+            if (!d || !d.success || !d.content) {
+                notifyBulk((d && d.message) || 'Failed to fetch sample template.', 'error');
+                return;
+            }
+            if (bulkPayloadEl) bulkPayloadEl.value = d.content;
+            if (bulkFormatEl) bulkFormatEl.value = fmt;
+            var blob = new Blob([d.content], { type: d.mime_type || 'text/plain' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = d.filename || ('cnm-bulk-' + importType + '.' + fmt);
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            notifyBulk('Sample ' + fmt.toUpperCase() + ' template loaded & downloaded.', 'success');
+        })
+        .catch(function(err) {
+            notifyBulk('Template error: ' + err.message, 'error');
+        });
+    }
+
+    if (bulkDlCsvBtn) bulkDlCsvBtn.addEventListener('click', function() { fetchSampleTemplate('csv'); });
+    if (bulkDlJsonBtn) bulkDlJsonBtn.addEventListener('click', function() { fetchSampleTemplate('json'); });
+
+    function buildBulkRequestBody() {
+        return {
+            import_type: bulkTypeEl ? bulkTypeEl.value : 'mcq',
+            format: bulkFormatEl ? bulkFormatEl.value : 'auto',
+            course_id: bulkCourseEl && bulkCourseEl.value ? parseInt(bulkCourseEl.value, 10) : 0,
+            lesson_id: bulkLessonEl && bulkLessonEl.value ? parseInt(bulkLessonEl.value, 10) : 0,
+            skip_invalid: !!(bulkSkipEl && bulkSkipEl.checked),
+            payload: bulkPayloadEl ? bulkPayloadEl.value : ''
+        };
+    }
+
+    function renderBulkPreviewRows(report) {
+        if (!bulkPanelEl || !bulkTbodyEl || !bulkSummaryEl) return;
+        bulkPanelEl.style.display = 'block';
+        bulkSummaryEl.textContent = (report.valid_rows || 0) + ' valid · ' + (report.invalid_rows || 0) + ' invalid · ' + (report.total_rows || 0) + ' total';
+        bulkSummaryEl.style.color = (report.invalid_rows || 0) > 0 ? '#F2B84B' : '#34D399';
+        while (bulkTbodyEl.firstChild) bulkTbodyEl.removeChild(bulkTbodyEl.firstChild);
+
+        var rows = Array.isArray(report.rows) ? report.rows : [];
+        rows.forEach(function(item) {
+            var tr = document.createElement('tr');
+            tr.style.borderBottom = '1px solid rgba(255,255,255,0.08)';
+
+            var tdRow = document.createElement('td');
+            tdRow.style.padding = '8px 10px';
+            tdRow.textContent = '#' + String(item.row || '');
+
+            var tdStatus = document.createElement('td');
+            tdStatus.style.padding = '8px 10px';
+            tdStatus.style.fontWeight = '700';
+            tdStatus.style.color = item.valid ? '#34D399' : '#F87171';
+            tdStatus.textContent = item.valid ? 'VALID' : 'ERROR';
+
+            var tdSummary = document.createElement('td');
+            tdSummary.style.padding = '8px 10px';
+            var norm = item.normalized || {};
+            var summaryTxt = norm.stem_en || norm.title || '(empty)';
+            if (summaryTxt.length > 72) summaryTxt = summaryTxt.slice(0, 72) + '...';
+            tdSummary.textContent = summaryTxt;
+
+            var tdNotes = document.createElement('td');
+            tdNotes.style.padding = '8px 10px';
+            tdNotes.style.color = item.valid ? '#9FB0C7' : '#FCA5A5';
+            tdNotes.textContent = (Array.isArray(item.errors) && item.errors.length > 0)
+                ? item.errors.join(' | ')
+                : 'Balanced LaTeX & schema OK';
+
+            tr.appendChild(tdRow);
+            tr.appendChild(tdStatus);
+            tr.appendChild(tdSummary);
+            tr.appendChild(tdNotes);
+            bulkTbodyEl.appendChild(tr);
+        });
+    }
+
+    if (bulkPreviewBtn) {
+        bulkPreviewBtn.addEventListener('click', function() {
+            if (bulkAlertEl) bulkAlertEl.style.display = 'none';
+            bulkPreviewBtn.disabled = true;
+            bulkPreviewBtn.textContent = 'Validating...';
+            fetch('/wp-json/cnm-dashboard/v1/courses/admin/bulk-import/preview', {
+                method: 'POST',
+                headers: restHeaders,
+                body: JSON.stringify(buildBulkRequestBody())
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                bulkPreviewBtn.disabled = false;
+                bulkPreviewBtn.textContent = 'Run Dry-Run Preview';
+                renderBulkPreviewRows(d || {});
+                var canCommit = !!(d && d.valid_rows > 0 && (d.invalid_rows === 0 || (bulkSkipEl && bulkSkipEl.checked)));
+                if (bulkCommitBtn) bulkCommitBtn.disabled = !canCommit;
+                if (bulkAlertEl && d && d.errors && d.errors.length > 0 && d.total_rows === 0) {
+                    bulkAlertEl.className = 'cnm-cur-alert is-error';
+                    bulkAlertEl.textContent = d.errors[0].message || 'Unable to parse payload.';
+                    bulkAlertEl.style.display = 'block';
+                }
+            })
+            .catch(function(err) {
+                bulkPreviewBtn.disabled = false;
+                bulkPreviewBtn.textContent = 'Run Dry-Run Preview';
+                notifyBulk('Preview failed: ' + err.message, 'error');
+            });
+        });
+    }
+
+    if (bulkSkipEl) {
+        bulkSkipEl.addEventListener('change', function() {
+            if (bulkPanelEl && bulkPanelEl.style.display === 'block' && bulkCommitBtn) {
+                if (bulkSkipEl.checked) bulkCommitBtn.disabled = false;
+            }
+        });
+    }
+
+    if (bulkForm) {
+        bulkForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (bulkAlertEl) bulkAlertEl.style.display = 'none';
+            if (bulkCommitBtn) {
+                bulkCommitBtn.disabled = true;
+                bulkCommitBtn.textContent = 'Committing...';
+            }
+            fetch('/wp-json/cnm-dashboard/v1/courses/admin/bulk-import/commit', {
+                method: 'POST',
+                headers: restHeaders,
+                body: JSON.stringify(buildBulkRequestBody())
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+                if (bulkCommitBtn) {
+                    bulkCommitBtn.disabled = false;
+                    bulkCommitBtn.textContent = 'Commit Validated Import';
+                }
+                if (d && d.committed) {
+                    notifyBulk(d.message || 'Bulk curriculum import committed.', 'success');
+                    if (bulkAlertEl) {
+                        bulkAlertEl.className = 'cnm-cur-alert is-success';
+                        bulkAlertEl.textContent = d.message || 'Import committed successfully.';
+                        bulkAlertEl.style.display = 'block';
+                    }
+                } else {
+                    var errMsg = (d && (d.message || d.error)) || 'Import blocked by validation errors.';
+                    notifyBulk(errMsg, 'error');
+                    if (bulkAlertEl) {
+                        bulkAlertEl.className = 'cnm-cur-alert is-error';
+                        bulkAlertEl.textContent = errMsg;
+                        bulkAlertEl.style.display = 'block';
+                    }
+                }
+            })
+            .catch(function(err) {
+                if (bulkCommitBtn) {
+                    bulkCommitBtn.disabled = false;
+                    bulkCommitBtn.textContent = 'Commit Validated Import';
+                }
+                notifyBulk('Commit error: ' + err.message, 'error');
             });
         });
     }

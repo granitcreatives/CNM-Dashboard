@@ -68,14 +68,11 @@ class ChapterPriorityEngine {
         string $exam,
         string $classKey = 'all',
         array $savedGrades = [],
-        array $chapterProfiles = []
+        array $chapterProfiles = [],
+        ?array $objectiveAccuracyMap = null
     ): array {
-        $examNorm = strtoupper(trim($exam));
-        if (str_contains($examNorm, 'NEET')) {
-            $examNorm = 'NEET';
-        } elseif (str_contains($examNorm, 'JEE')) {
-            $examNorm = 'JEE';
-        }
+        $examNorm = ChapterWeightageData::normalizeExamKey($exam);
+        $examDisplay = ($examNorm === 'NEET') ? 'NEET' : ($examNorm === 'JEE_ADVANCED' ? 'JEE_ADVANCED' : 'JEE');
 
         $classesToEvaluate = [];
         if ($classKey === '11' || $classKey === 'Class 11') {
@@ -91,6 +88,16 @@ class ChapterPriorityEngine {
         $activeSubjects = $showBio
             ? ['Physics', 'Chemistry', 'Biology']
             : ['Physics', 'Chemistry', 'Mathematics'];
+
+        // Optional objective REINFORCE/CBT chapter accuracy telemetry
+        $objectiveByNormKey = [];
+        $rawObjMap = $objectiveAccuracyMap ?? self::fetchObjectiveChapterAccuracy($studentId);
+        foreach ($rawObjMap as $ck => $stats) {
+            $normCk = ChapterWeightageData::normalizeChapterName((string) $ck);
+            if ($normCk !== '' && is_array($stats)) {
+                $objectiveByNormKey[$normCk] = $stats;
+            }
+        }
 
         // Get Master Chapters List from Rank Snapshot definition
         $chaptersMaster = self::getMasterChaptersList();
@@ -127,14 +134,35 @@ class ChapterPriorityEngine {
 
                     $normWeightage = $wInfo['normalized_weightage'];
                     $weaknessMultiplier = self::getWeaknessMultiplier($grade);
-                    $priorityScore = self::calculateScore($normWeightage, $grade);
+
+                    // Blend objective REINFORCE/CBT accuracy signal when >= 2 questions attempted
+                    $normChapLookup = ChapterWeightageData::normalizeChapterName($chapName);
+                    $objStat = $objectiveByNormKey[$normChapLookup] ?? null;
+                    $objAccuracyPct = null;
+                    $objAttempts = 0;
+                    $objectiveBlendDelta = 0.0;
+                    if (is_array($objStat) && (int) ($objStat['attempted'] ?? 0) >= 2 && isset($objStat['accuracy_pct'])) {
+                        $objAttempts = (int) $objStat['attempted'];
+                        $objAccuracyPct = round((float) $objStat['accuracy_pct'], 1);
+                        $objWeakness = max(0.0, min(0.50, (1.0 - ($objAccuracyPct / 100.0)) * 0.50));
+                        if ($isRated) {
+                            $blendedMult = round(($weaknessMultiplier * 0.70) + ($objWeakness * 0.30), 4);
+                            $objectiveBlendDelta = round($blendedMult - $weaknessMultiplier, 4);
+                            $weaknessMultiplier = $blendedMult;
+                        }
+                    }
+
+                    $priorityScore = ($normWeightage !== null && $normWeightage > 0)
+                        ? round($normWeightage * $weaknessMultiplier, 3)
+                        : 0.0;
 
                     $processedList[] = [
                         'chap_id'                     => $chapId,
                         'chapter'                     => $chapName,
                         'subject'                     => $subject,
                         'class_level'                 => $classNorm,
-                        'exam'                        => $examNorm,
+                        'exam'                        => $examDisplay,
+                        'exam_stream'                 => $examNorm,
                         'grade'                       => $grade,
                         'is_rated'                    => $isRated,
                         'coverage_state'              => $coverageState,
@@ -150,6 +178,9 @@ class ChapterPriorityEngine {
                         'a_subtopics'                 => $profile['a_subtopics'] ?? [],
                         'unrated_subtopics'           => $profile['unrated_subtopics'] ?? [],
                         'weakness_multiplier'         => $weaknessMultiplier,
+                        'objective_accuracy_pct'      => $objAccuracyPct,
+                        'objective_attempts'          => $objAttempts,
+                        'objective_blend_delta'       => $objectiveBlendDelta,
                         'weightage_available'         => $wInfo['weightage_available'],
                         'normalized_weightage'        => $normWeightage,
                         'raw_question_count'          => $wInfo['raw_question_count'],
@@ -750,7 +781,44 @@ class ChapterPriorityEngine {
     }
 
     /**
-     * Master Chapter Definition Map matching Rank Snapshot
+     * Fetch objective chapter accuracy map from CBT attempts (read-only).
+     *
+     * @return array<string, array{attempted:int, correct:int, accuracy_pct:float}>
+     */
+    public static function fetchObjectiveChapterAccuracy(int $studentId): array {
+        if ($studentId <= 0) {
+            return [];
+        }
+        $merged = [];
+        try {
+            if (class_exists(\CNM\Dashboard\Database\Rise\CbtExamRepository::class)) {
+                $cbtRepo = new \CNM\Dashboard\Database\Rise\CbtExamRepository();
+                foreach ($cbtRepo->getChapterAccuracyForStudent($studentId) as $chap => $row) {
+                    $merged[$chap] = [
+                        'attempted' => (int) ($row['attempted'] ?? 0),
+                        'correct'   => (int) ($row['correct'] ?? 0),
+                    ];
+                }
+            }
+        } catch (\Throwable $e) {
+            // Non-fatal read-only telemetry lookup
+        }
+
+        $out = [];
+        foreach ($merged as $chap => $counts) {
+            if ($counts['attempted'] > 0) {
+                $out[$chap] = [
+                    'attempted'    => $counts['attempted'],
+                    'correct'      => $counts['correct'],
+                    'accuracy_pct' => round(($counts['correct'] / $counts['attempted']) * 100.0, 1),
+                ];
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Master Chapter Definition Map matching 2025/2026 NTA/NMC reduced syllabus (15 deleted chapters purged).
      */
     public static function getMasterChaptersList(): array {
         return [
@@ -777,29 +845,26 @@ class ChapterPriorityEngine {
                     '02 Structure of Atom',
                     '03 Classification of Elements and Periodicity in Properties',
                     '04 Chemical Bonding and Molecular Structure',
-                    '05 Chemical Equillibrium',
-                    '06 Ionic Equillibrium',
-                    '07 Redox Reactions',
-                    '08 Organic Chemistry -Some Basic Principles and Techniques',
-                    '09 Hydrocarbons'
+                    '05 Chemical Thermodynamics',
+                    '06 Chemical Equilibrium',
+                    '07 Ionic Equilibrium',
+                    '08 Redox Reactions',
+                    '09 Organic Chemistry: Some Basic Principles and Techniques',
+                    '10 Hydrocarbons'
                 ],
                 'Mathematics' => [
                     '01 Sets, Relations and Functions',
                     '02 Trigonometric Functions',
                     '03 Complex Numbers and Quadratic Equations',
-                    '04 Linear Inequalities',
-                    '05 Permutations and Combinations',
-                    '06 Binomial Theorem',
-                    '07 Sequences and Series',
-                    '08 Straight Lines',
-                    '09 Conic Sections',
-                    '10 Introduction to Three Dimensional Geometry',
-                    '11 Limit and Derivatives',
-                    '12 Statistics',
-                    '13 Probability',
-                    '14 Principle of Mathematical Induction',
-                    '15 Mathematical Reasoning',
-                    '16 Properties of Triangles'
+                    '04 Permutations and Combinations',
+                    '05 Binomial Theorem',
+                    '06 Sequences and Series',
+                    '07 Straight Lines',
+                    '08 Conic Sections',
+                    '09 Introduction to Three Dimensional Geometry',
+                    '10 Limit and Derivatives',
+                    '11 Statistics',
+                    '12 Probability'
                 ],
                 'Biology' => [
                     '01 The Living World',
@@ -812,18 +877,15 @@ class ChapterPriorityEngine {
                     '08 Cell: The Unit of Life',
                     '09 Biomolecules',
                     '10 Cell Cycle and Cell Division',
-                    '11 Transport in Plants',
-                    '12 Mineral Nutrition',
-                    '13 Photosynthesis in Higher Plants',
-                    '14 Respiration in Plants',
-                    '15 Plant Growth and Development',
-                    '16 Digestion and Absorption',
-                    '17 Breathing and Exchange of Gases',
-                    '18 Body Fluids and Circulation',
-                    '19 Excretory Products and Their Elimination',
-                    '20 Locomotion and Movement',
-                    '21 Neural Control and Coordination',
-                    '22 Chemical Coordination and Integration'
+                    '11 Photosynthesis in Higher Plants',
+                    '12 Respiration in Plants',
+                    '13 Plant Growth and Development',
+                    '14 Breathing and Exchange of Gases',
+                    '15 Body Fluids and Circulation',
+                    '16 Excretory Products and Their Elimination',
+                    '17 Locomotion and Movement',
+                    '18 Neural Control and Coordination',
+                    '19 Chemical Coordination and Integration'
                 ]
             ],
             'Class 12' => [
@@ -838,24 +900,20 @@ class ChapterPriorityEngine {
                     '08 Ray Optics and Optical Instruments',
                     '09 Wave Optics',
                     '10 Modern Physics',
-                    '11 Semiconductor and Communication Systems'
+                    '11 Semiconductor Electronics'
                 ],
                 'Chemistry' => [
                     '01 Solutions',
                     '02 Electrochemistry',
                     '03 Chemical Kinetics',
-                    '04 The s-Block Elements',
-                    '05 The p-Block Elements',
-                    '06 The d and f-Block Elements',
-                    '07 Coordination Compounds',
-                    '08 Haloalkanes and Haloarenes',
-                    '09 Alcohols, Phenols and Ethers',
-                    '10 Aldehydes, Ketones and Carboxylic Acids',
-                    '11 Amines',
-                    '12 Biomolecules',
-                    '13 Surface Chemistry',
-                    '14 Polymers',
-                    '15 Chemistry in Everyday Life'
+                    '04 The p-Block Elements',
+                    '05 The d and f-Block Elements',
+                    '06 Coordination Compounds',
+                    '07 Haloalkanes and Haloarenes',
+                    '08 Alcohols, Phenols and Ethers',
+                    '09 Aldehydes, Ketones and Carboxylic Acids',
+                    '10 Amines',
+                    '11 Biomolecules'
                 ],
                 'Mathematics' => [
                     '01 Relations and Functions',
@@ -868,26 +926,22 @@ class ChapterPriorityEngine {
                     '08 Differential Equations',
                     '09 Vector Algebra',
                     '10 Three Dimensional Geometry',
-                    '11 Linear Programming',
-                    '12 Probability'
+                    '11 Probability'
                 ],
                 'Biology' => [
-                    '01 Reproduction in Organisms',
-                    '02 Sexual Reproduction in Flowering Plants',
-                    '03 Human Reproduction',
-                    '04 Reproductive Health',
-                    '05 Principles of Inheritance and Variation',
-                    '06 Molecular Basis of Inheritance',
-                    '07 Evolution',
-                    '08 Human Health and Disease',
-                    '09 Strategies for Enhancement in Food Production',
-                    '10 Microbes in Human Welfare',
-                    '11 Biotechnology: Principles and Processes',
-                    '12 Biotechnology and Its Applications',
-                    '13 Organisms and Populations',
-                    '14 Ecosystem',
-                    '15 Biodiversity and Conservation',
-                    '16 Environmental Issues'
+                    '01 Sexual Reproduction in Flowering Plants',
+                    '02 Human Reproduction',
+                    '03 Reproductive Health',
+                    '04 Principles of Inheritance and Variation',
+                    '05 Molecular Basis of Inheritance',
+                    '06 Evolution',
+                    '07 Human Health and Disease',
+                    '08 Microbes in Human Welfare',
+                    '09 Biotechnology: Principles and Processes',
+                    '10 Biotechnology and Its Applications',
+                    '11 Organisms and Populations',
+                    '12 Ecosystem',
+                    '13 Biodiversity and Conservation'
                 ]
             ]
         ];

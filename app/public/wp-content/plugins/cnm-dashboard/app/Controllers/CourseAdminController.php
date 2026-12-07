@@ -1661,13 +1661,24 @@ class CourseAdminController {
                 ? (string) $params['status']
                 : ($primaryLessonRow ? (string) $primaryLessonRow->status : 'published');
 
-            $videoRef = array_key_exists('video_reference', $params)
+            $existingMediaRef = $primaryLessonRow ? trim((string) $primaryLessonRow->media_reference) : '';
+            $hasExistingRealVideo = ($existingMediaRef !== '' && basename($existingMediaRef) !== 'sample_lecture.mp4');
+            $incomingVideoRef = array_key_exists('video_reference', $params)
                 ? sanitize_text_field(trim((string) $params['video_reference']))
-                : ($primaryLessonRow ? (string) $primaryLessonRow->media_reference : 'sample_lecture.mp4');
-            if ($videoRef === '' && $targetStatus === 'published') {
-                $videoRef = ($primaryLessonRow && trim((string) $primaryLessonRow->media_reference) !== '')
-                    ? (string) $primaryLessonRow->media_reference
-                    : 'sample_lecture.mp4';
+                : '';
+
+            if ($incomingVideoRef !== '') {
+                if ($hasExistingRealVideo && basename($incomingVideoRef) === 'sample_lecture.mp4') {
+                    // Never downgrade an existing real uploaded lecture video back to placeholder
+                    $videoRef = $existingMediaRef;
+                } else {
+                    $videoRef = $incomingVideoRef;
+                }
+            } elseif ($existingMediaRef !== '') {
+                // Preserve existing video reference whenever quick-content omits or leaves video_reference empty
+                $videoRef = $existingMediaRef;
+            } else {
+                $videoRef = (!$primaryLessonRow && $targetStatus === 'published') ? 'sample_lecture.mp4' : '';
             }
 
             $durationSeconds = isset($params['duration_seconds']) && (int) $params['duration_seconds'] > 0
@@ -1688,7 +1699,7 @@ class CourseAdminController {
                         ? wp_kses_post((string) $params['handbook_summary'])
                         : sprintf('Core concept lecture and study materials for %s.', $cleanTitle),
                     'media_provider'           => 'local_fixture',
-                    'media_reference'          => $videoRef !== '' ? $videoRef : 'sample_lecture.mp4',
+                    'media_reference'          => $videoRef,
                     'duration_seconds'         => $durationSeconds,
                     'sort_order'               => 1,
                     'status'                   => $targetStatus,
@@ -1705,7 +1716,7 @@ class CourseAdminController {
                     'updated_at'       => $now,
                 ];
                 $updateLessonFmts = ['%d', '%s', '%s'];
-                if ($videoRef !== '') {
+                if ($videoRef !== '' && !($hasExistingRealVideo && basename($videoRef) === 'sample_lecture.mp4')) {
                     $updateLessonCols['media_reference'] = $videoRef;
                     $updateLessonFmts[] = '%s';
                 }
@@ -1809,22 +1820,72 @@ class CourseAdminController {
                 $resolvedCond = $formulaCond !== '' ? $formulaCond : 'Valid under standard SI frame and equilibrium boundary conditions.';
                 $secMeta['formula_expression'] = $formulaExpr;
                 $secMeta['formula_conditions'] = $resolvedCond;
-                $formulaEntry = [
-                    'id'         => 'formula_1',
-                    'label'      => $section->title . ' Key Relation',
-                    'name'       => $section->title . ' Key Relation',
-                    'expression' => $formulaExpr,
-                    'units'      => 'SI Units',
-                    'conditions' => $resolvedCond,
-                    'symbols'    => [],
-                ];
-                $lesMeta['formula_cards'] = [$formulaEntry];
+
+                // Preserve existing formula_cards & merge cleanly instead of overwriting with a 1-item array
+                $existingFormulaCards = [];
+                if (isset($lesMeta['formula_cards']) && is_array($lesMeta['formula_cards'])) {
+                    $existingFormulaCards = array_values(array_filter($lesMeta['formula_cards'], 'is_array'));
+                } elseif (isset($lesMeta['formula_chart']['entries']) && is_array($lesMeta['formula_chart']['entries'])) {
+                    $existingFormulaCards = array_values(array_filter($lesMeta['formula_chart']['entries'], 'is_array'));
+                } elseif (isset($lesMeta['formula_chart']['formulas']) && is_array($lesMeta['formula_chart']['formulas'])) {
+                    $existingFormulaCards = array_values(array_filter($lesMeta['formula_chart']['formulas'], 'is_array'));
+                }
+
+                $requestedFormulaId = isset($params['formula_id']) ? sanitize_key((string) $params['formula_id']) : '';
+                $formulaLabel = isset($params['formula_label']) && trim((string) $params['formula_label']) !== ''
+                    ? sanitize_text_field(trim((string) $params['formula_label']))
+                    : ($section->title . ' Key Relation');
+
+                $matchedIdx = null;
+                $usedIds = [];
+                foreach ($existingFormulaCards as $fIdx => $fCard) {
+                    $cid = (string) ($fCard['id'] ?? '');
+                    if ($cid !== '') {
+                        $usedIds[$cid] = true;
+                    }
+                    if ($requestedFormulaId !== '' && $cid === $requestedFormulaId) {
+                        $matchedIdx = $fIdx;
+                    } elseif ($matchedIdx === null && strcasecmp(trim((string) ($fCard['expression'] ?? '')), $formulaExpr) === 0) {
+                        $matchedIdx = $fIdx;
+                    }
+                }
+
+                if ($matchedIdx !== null) {
+                    $existingFormulaCards[$matchedIdx]['expression'] = $formulaExpr;
+                    $existingFormulaCards[$matchedIdx]['conditions'] = $resolvedCond;
+                    if (empty($existingFormulaCards[$matchedIdx]['label'])) {
+                        $existingFormulaCards[$matchedIdx]['label'] = $formulaLabel;
+                    }
+                    if (empty($existingFormulaCards[$matchedIdx]['name'])) {
+                        $existingFormulaCards[$matchedIdx]['name'] = $existingFormulaCards[$matchedIdx]['label'];
+                    }
+                } else {
+                    $nextNum = count($existingFormulaCards) + 1;
+                    $newId = $requestedFormulaId !== '' ? $requestedFormulaId : ('formula_' . $nextNum);
+                    while (isset($usedIds[$newId])) {
+                        $nextNum++;
+                        $newId = 'formula_' . $nextNum;
+                    }
+                    $existingFormulaCards[] = [
+                        'id'         => $newId,
+                        'label'      => $formulaLabel,
+                        'name'       => $formulaLabel,
+                        'expression' => $formulaExpr,
+                        'units'      => 'SI Units',
+                        'conditions' => $resolvedCond,
+                        'symbols'    => [],
+                    ];
+                }
+
+                $mergedCards = array_values($existingFormulaCards);
+                $existingChart = (isset($lesMeta['formula_chart']) && is_array($lesMeta['formula_chart'])) ? $lesMeta['formula_chart'] : [];
+                $lesMeta['formula_cards'] = $mergedCards;
                 $lesMeta['formula_chart'] = [
-                    'title'      => $section->title . ' — Formula Chart',
-                    'summary'    => $resolvedCond,
-                    'overview'   => $resolvedCond,
-                    'formulas'   => [$formulaEntry],
-                    'entries'    => [$formulaEntry],
+                    'title'      => !empty($existingChart['title']) ? $existingChart['title'] : ($section->title . ' — Formula Chart'),
+                    'summary'    => !empty($existingChart['summary']) ? $existingChart['summary'] : $resolvedCond,
+                    'overview'   => !empty($existingChart['overview']) ? $existingChart['overview'] : $resolvedCond,
+                    'formulas'   => $mergedCards,
+                    'entries'    => $mergedCards,
                     'updated_at' => $now,
                 ];
             }

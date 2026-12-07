@@ -147,6 +147,13 @@ class AuthController {
             $mobile = isset($_POST['mobile']) ? sanitize_text_field($_POST['mobile']) : '';
             $mobile = preg_replace('/\s+/', '', $mobile); // Strip spaces
             $password = isset($_POST['password']) ? $_POST['password'] : '';
+            $dobRaw = isset($_POST['dob']) ? sanitize_text_field((string) $_POST['dob']) : '';
+            $dobNormalized = $dobRaw !== '' ? \CNM\Dashboard\Services\Privacy\DpdpComplianceService::normalizeDob($dobRaw) : null;
+            $isMinorApplicant = $dobNormalized !== null && \CNM\Dashboard\Services\Privacy\DpdpComplianceService::isMinor($dobNormalized);
+            $guardianName = isset($_POST['guardian_name']) ? sanitize_text_field((string) $_POST['guardian_name']) : '';
+            $guardianEmail = isset($_POST['guardian_email']) ? sanitize_email((string) $_POST['guardian_email']) : '';
+            $isLegalForm = !empty($_POST['_cnm_legal_form_present']);
+            $acceptedLegal = !empty($_POST['accept_legal']) && (string) $_POST['accept_legal'] === '1';
 
             if (empty($name) || empty($email) || empty($mobile) || empty($password)) {
                 $error = 'Full Name, Email, Mobile Number and Password are required fields.';
@@ -162,6 +169,14 @@ class AuthController {
                 $error = 'Please enter a valid 10-digit Indian mobile number (must start with 6-9, and cannot be a test/placeholder number).';
             } elseif (strlen($password) < 8) {
                 $error = 'Password must be at least 8 characters long.';
+            } elseif ($dobRaw !== '' && $dobNormalized === null) {
+                $error = 'Please enter a valid Date of Birth.';
+            } elseif ($isMinorApplicant && $isLegalForm && (mb_strlen($guardianName) < 2 || !is_email($guardianEmail))) {
+                $error = 'For learners under 18 (India DPDP Act 2023), a Parent or Guardian Name and valid Email Address are required for verifiable parental consent.';
+            } elseif ($isMinorApplicant && $guardianEmail !== '' && !is_email($guardianEmail)) {
+                $error = 'Please enter a valid Parent or Guardian email address.';
+            } elseif ($isLegalForm && !$acceptedLegal) {
+                $error = 'Please accept the Terms of Service and Privacy Policy to create your account.';
             } else {
                 // Check duplicate mobile number
                 $existing_mobile = get_users([
@@ -203,6 +218,37 @@ class AuthController {
                             update_user_meta($userId, 'cnm_target_exam', $target_exam);
                             update_user_meta($userId, 'cnm_target_year', $target_year);
                             update_user_meta($userId, 'cnm_onboarding_completed', 0); // onboarding required
+
+                            // DPDP Act 2023 DOB, Consent Ledger & Verifiable Parental Consent
+                            try {
+                                $dpdp = new \CNM\Dashboard\Services\Privacy\DpdpComplianceService();
+                                if ($dobNormalized !== null) {
+                                    update_user_meta($userId, 'cnm_student_dob', $dobNormalized);
+                                    update_user_meta($userId, 'cnm_is_minor', $isMinorApplicant ? 1 : 0);
+                                }
+                                $dpdp->recordConsent(
+                                    (int) $userId,
+                                    'terms_and_privacy',
+                                    \CNM\Dashboard\Services\Privacy\DpdpComplianceService::POLICY_VERSION_PRIVACY,
+                                    $isLegalForm ? $acceptedLegal : true,
+                                    [
+                                        'source'   => $isLegalForm ? 'web_register_form' : 'programmatic_register',
+                                        'is_minor' => $isMinorApplicant,
+                                    ]
+                                );
+                                if ($isMinorApplicant && mb_strlen($guardianName) >= 2 && is_email($guardianEmail)) {
+                                    $dpdp->createParentalConsentRequest(
+                                        (int) $userId,
+                                        $dobNormalized,
+                                        $guardianName,
+                                        $guardianEmail,
+                                        null,
+                                        true
+                                    );
+                                }
+                            } catch (\Throwable $dpdpErr) {
+                                error_log('CNM Auth - DPDP consent recording notice: ' . $dpdpErr->getMessage());
+                            }
 
                             // Safely link/create wp_cnm_identities
                             if (class_exists('\\CNM\\Dashboard\\Database\\IdentityRepository')) {

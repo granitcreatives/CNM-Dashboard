@@ -28,11 +28,20 @@ class RouteServiceProvider extends ServiceProvider {
     public function boot(): void {
         $router = $this->container->make(Router::class);
         $app = $this->container->make(Application::class);
-        
-        $webRoutesFile = $app->basePath('routes' . DIRECTORY_SEPARATOR . 'web.php');
-        if (file_exists($webRoutesFile)) {
-            // Expose $router variable for clean web.php mapping declarations
-            include $webRoutesFile;
+
+        $routeFiles = [
+            'web.php',
+            'legal-commerce.php',
+            'cbt-engine.php',
+            'media-parent-ops.php',
+        ];
+
+        foreach ($routeFiles as $routeFile) {
+            $path = $app->basePath('routes' . DIRECTORY_SEPARATOR . $routeFile);
+            if (file_exists($path)) {
+                // Expose $router variable for route mapping declarations
+                include $path;
+            }
         }
     }
 }

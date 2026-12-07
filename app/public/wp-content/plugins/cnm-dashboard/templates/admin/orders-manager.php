@@ -12,8 +12,14 @@
  */
 
 $orders = is_array($orders ?? null) ? $orders : [];
+$activeOffers = is_array($activeOffers ?? null) ? $activeOffers : \CNM\Dashboard\Commerce\OfferCatalog::getActiveOffers();
+$indianStates = is_array($indianStates ?? null) ? $indianStates : array_keys(\CNM\Dashboard\Commerce\GstInvoiceService::INDIAN_STATES);
+$supplierState = (string) ($supplierState ?? \CNM\Dashboard\Commerce\GstInvoiceService::getSupplierState());
 $restNonce = $restNonce ?? wp_create_nonce('wp_rest');
 $adminOrderUrl = $adminOrderUrl ?? rest_url('cnm-dashboard/v1/commerce/admin/orders');
+$cnmAdminPluginFile = dirname(__DIR__, 2) . '/cnm-dashboard.php';
+$cnmAdminTokensVer = is_file(dirname(__DIR__, 2) . '/assets/css/cnm-design-tokens.css') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/css/cnm-design-tokens.css') : '1.0.0';
+$cnmAdminUiVer = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-ui-primitives.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-ui-primitives.js') : '1.0.0';
 
 $formatOrderStatus = static function (string $raw): string {
     $norm = strtolower(trim($raw));
@@ -110,6 +116,7 @@ $defaultHideTest = ($realOrdersCount > 0 && $testOrdersCount > 0);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CNM Admin — Order &amp; Admission Management</title>
+    <link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/cnm-design-tokens.css', $cnmAdminPluginFile) . '?ver=' . rawurlencode($cnmAdminTokensVer)); ?>">
     <style>
         :root {
             --bg-dark: #070E1B;
@@ -510,8 +517,9 @@ include __DIR__ . '/nav-header.php';
                 <p class="header-sub">Audit verified payments, inspect student admissions, and retry failed entitlement workers.</p>
             </div>
             <div class="header-actions">
+                <button type="button" id="cnmBtnOpenOfflineAdmit" class="btn btn-gold" onclick="openOfflineAdmitModal()">+ Record Offline Admission</button>
                 <button type="button" class="btn" onclick="window.location.reload()">↻ Refresh</button>
-                <button type="button" id="cnmBtnExportOrdersCsv" class="btn btn-gold" onclick="exportFilteredOrdersCsv()">Export CSV</button>
+                <button type="button" id="cnmBtnExportOrdersCsv" class="btn" onclick="exportFilteredOrdersCsv()">Export CSV</button>
             </div>
         </div>
 
@@ -560,12 +568,15 @@ include __DIR__ . '/nav-header.php';
                     <option value="all">All Payments</option>
                     <option value="captured">Captured</option>
                     <option value="pending">Pending</option>
+                    <option value="refunded">Refunded</option>
+                    <option value="disputed">Disputed</option>
                     <option value="failed">Failed</option>
                 </select>
                 <select id="ordersAdmissionFilter" class="orders-select" aria-label="Filter by admission status">
                     <option value="all">All Admissions</option>
                     <option value="admitted">Admitted</option>
                     <option value="pending">Pending / Awaiting Checkout</option>
+                    <option value="revoked">Revoked</option>
                     <option value="failed">Failed</option>
                 </select>
                 <label class="toggle-pill" title="Hide disposable/smoke-test orders">
@@ -675,6 +686,16 @@ include __DIR__ . '/nav-header.php';
                                         <button type="button" class="btn-sm btn-view" aria-label="<?php echo esc_attr('Inspect order #' . ($order['order_number'] ?? $oid)); ?>" onclick="viewOrderDetailById(<?php echo $oid; ?>)">
                                             Details
                                         </button>
+                                        <?php if (in_array($payStatus, ['captured', 'refunded', 'disputed'], true)): ?>
+                                            <a href="<?php echo esc_url(home_url('/checkout/invoice/' . rawurlencode((string) ($order['order_number'] ?? '')))); ?>" target="_blank" rel="noopener noreferrer" class="btn-sm btn-view" style="text-decoration: none;">
+                                                GST Invoice
+                                            </a>
+                                        <?php endif; ?>
+                                        <?php if ($payStatus === 'captured' && $admStatus === 'admitted'): ?>
+                                            <button type="button" class="btn-sm btn-retry" style="border-color: rgba(248,113,113,0.45); color: #FCA5A5;" onclick="refundAndRevokeOrder(<?php echo $oid; ?>)">
+                                                Refund &amp; Revoke
+                                            </button>
+                                        <?php endif; ?>
                                         <?php if ($admStatus === 'failed' || ($payStatus === 'captured' && $admStatus !== 'admitted')): ?>
                                             <button type="button" class="btn-sm btn-retry" onclick="retryOrder(<?php echo $oid; ?>)">
                                                 Retry Admission
@@ -734,9 +755,69 @@ include __DIR__ . '/nav-header.php';
         </div>
     </div>
 
+    <!-- Record Offline Admission Modal (Verified UPI / NEFT / Cash + GST Tax Invoice) -->
+    <div id="cnmOfflineAdmitModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="cnmOfflineModalTitle">
+        <div class="modal-card" style="max-width: 520px;">
+            <button type="button" class="modal-close" aria-label="Close offline admission modal" onclick="closeOfflineAdmitModal()">&times;</button>
+            <h3 id="cnmOfflineModalTitle" style="margin: 0 0 6px; font-size: 18px; color: #F4F7FC;">Record Verified Offline Admission</h3>
+            <p style="margin: 0 0 16px; font-size: 13px; color: #94A3B8;">Grant finite 365-day access and generate a sequential GST Tax Invoice (SAC 999293) for verified manual UPI, NEFT, or cash settlement.</p>
+            <form id="cnmOfflineAdmitForm" onsubmit="return submitOfflineAdmission(event);" style="display: flex; flex-direction: column; gap: 12px;">
+                <div>
+                    <label for="off-student-email" style="display: block; font-size: 12px; font-weight: 700; color: #CBD5E1; margin-bottom: 4px;">Student Email (or Numeric User ID)</label>
+                    <input type="text" id="off-student-email" required placeholder="student@domain.com or 123" style="width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-card-alt); color: #F4F7FC;">
+                </div>
+                <div>
+                    <label for="off-offer-code" style="display: block; font-size: 12px; font-weight: 700; color: #CBD5E1; margin-bottom: 4px;">Program Offer</label>
+                    <select id="off-offer-code" required style="width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-card-alt); color: #F4F7FC;">
+                        <?php foreach ($activeOffers as $ao): ?>
+                            <option value="<?php echo esc_attr((string) $ao['offer_code']); ?>">
+                                <?php echo esc_html((string) $ao['title'] . ' — ₹' . number_format(((int) $ao['amount']) / 100, 2)); ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div>
+                        <label for="off-payment-mode" style="display: block; font-size: 12px; font-weight: 700; color: #CBD5E1; margin-bottom: 4px;">Payment Mode</label>
+                        <select id="off-payment-mode" style="width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-card-alt); color: #F4F7FC;">
+                            <option value="upi">UPI</option>
+                            <option value="neft">NEFT / RTGS</option>
+                            <option value="imps">IMPS</option>
+                            <option value="bank_transfer">Bank Transfer</option>
+                            <option value="cash">Cash Receipt</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="off-payment-ref" style="display: block; font-size: 12px; font-weight: 700; color: #CBD5E1; margin-bottom: 4px;">UTR / Receipt Reference</label>
+                        <input type="text" id="off-payment-ref" required placeholder="e.g. UTR429918273" style="width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-card-alt); color: #F4F7FC;">
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div>
+                        <label for="off-buyer-state" style="display: block; font-size: 12px; font-weight: 700; color: #CBD5E1; margin-bottom: 4px;">Buyer State (GST)</label>
+                        <select id="off-buyer-state" style="width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-card-alt); color: #F4F7FC;">
+                            <?php foreach ($indianStates as $st): ?>
+                                <option value="<?php echo esc_attr($st); ?>" <?php echo strcasecmp($st, $supplierState) === 0 ? 'selected' : ''; ?>><?php echo esc_html($st); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="off-buyer-gstin" style="display: block; font-size: 12px; font-weight: 700; color: #CBD5E1; margin-bottom: 4px;">Buyer GSTIN (Optional)</label>
+                        <input type="text" id="off-buyer-gstin" maxlength="15" placeholder="27AABCU9603R1ZM" style="width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-card-alt); color: #F4F7FC; text-transform: uppercase;">
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                    <button type="button" class="btn btn-sm btn-view" onclick="closeOfflineAdmitModal()">Cancel</button>
+                    <button type="submit" id="cnmBtnSubmitOfflineAdmit" class="btn btn-sm btn-gold">Verify &amp; Issue GST Invoice</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Non-Blocking Status Toast -->
     <div id="cnmOrderToast" class="order-toast" role="status" aria-live="polite"></div>
 
+    <script src="<?php echo esc_url(plugins_url('assets/js/cnm-ui-primitives.js', $cnmAdminPluginFile) . '?ver=' . rawurlencode($cnmAdminUiVer)); ?>"></script>
     <script>
         const adminOrderUrl = <?php echo wp_json_encode($adminOrderUrl, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
         const restNonce = <?php echo wp_json_encode($restNonce, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
@@ -758,6 +839,10 @@ include __DIR__ . '/nav-header.php';
         }
 
         function showOrderToast(msg, isError) {
+            if (window.CNMUI && typeof window.CNMUI.toast === 'function') {
+                window.CNMUI.toast(msg, isError ? 'error' : 'success');
+                return;
+            }
             const el = document.getElementById('cnmOrderToast');
             if (!el) return;
             el.textContent = msg;
@@ -765,6 +850,101 @@ include __DIR__ . '/nav-header.php';
             el.style.display = 'block';
             if (orderToastTimer) clearTimeout(orderToastTimer);
             orderToastTimer = setTimeout(() => { el.style.display = 'none'; }, 3800);
+        }
+
+        function openOfflineAdmitModal() {
+            const modal = document.getElementById('cnmOfflineAdmitModal');
+            if (modal) {
+                modal.style.display = 'flex';
+                const inp = document.getElementById('off-student-email');
+                if (inp) inp.focus();
+            }
+        }
+
+        function closeOfflineAdmitModal() {
+            const modal = document.getElementById('cnmOfflineAdmitModal');
+            if (modal) modal.style.display = 'none';
+        }
+
+        async function submitOfflineAdmission(ev) {
+            ev.preventDefault();
+            const rawStudent = (document.getElementById('off-student-email')?.value || '').trim();
+            const offerCode = document.getElementById('off-offer-code')?.value || '';
+            const paymentMode = document.getElementById('off-payment-mode')?.value || 'upi';
+            const paymentRef = (document.getElementById('off-payment-ref')?.value || '').trim();
+            const buyerState = document.getElementById('off-buyer-state')?.value || '';
+            const buyerGstin = (document.getElementById('off-buyer-gstin')?.value || '').trim().toUpperCase();
+            const btn = document.getElementById('cnmBtnSubmitOfflineAdmit');
+
+            const payload = {
+                offer_code: offerCode,
+                payment_mode: paymentMode,
+                payment_reference: paymentRef,
+                buyer_state: buyerState,
+                buyer_gstin: buyerGstin
+            };
+            if (/^\d+$/.test(rawStudent)) {
+                payload.student_id = parseInt(rawStudent, 10);
+            } else {
+                payload.student_email = rawStudent;
+            }
+
+            if (btn) btn.disabled = true;
+            try {
+                const res = await fetch(`${adminOrderUrl}/offline-admit`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    closeOfflineAdmitModal();
+                    showOrderToast(`Offline admission verified (${data.order_number}${data.invoice_number ? ' · Invoice ' + data.invoice_number : ''}). Reloading...`, false);
+                    setTimeout(() => window.location.reload(), 800);
+                } else {
+                    showOrderToast(data.error || 'Could not record offline admission.', true);
+                }
+            } catch (err) {
+                showOrderToast('Network error: ' + err.message, true);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+            return false;
+        }
+
+        async function refundAndRevokeOrder(orderId) {
+            let reason = 'Admin-initiated refund';
+            if (!window.__auto_confirm && window.CNMUI && typeof window.CNMUI.prompt === 'function') {
+                const entered = await window.CNMUI.prompt(
+                    `Enter audit reason for refunding Order #${orderId}, revoking student entitlement, and issuing a GST Credit Note:`,
+                    { title: 'Refund & Revoke Entitlement', placeholder: 'e.g. Student requested 7-day refund', defaultValue: 'Requested within 7-day refund policy', confirmText: 'Refund & Revoke', cancelText: 'Cancel' }
+                );
+                if (entered === null) return;
+                if (entered.trim()) reason = entered.trim();
+            } else if (!window.__auto_confirm && window.CNMUI && typeof window.CNMUI.confirm === 'function') {
+                const ok = await window.CNMUI.confirm(
+                    `Refund Order #${orderId}, revoke entitlements immediately, and issue a GST Credit Note?`,
+                    { title: 'Confirm Refund & Revoke', tone: 'danger', confirmText: 'Refund & Revoke', cancelText: 'Cancel' }
+                );
+                if (!ok) return;
+            }
+
+            try {
+                const res = await fetch(`${adminOrderUrl}/${encodeURIComponent(orderId)}/refund`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
+                    body: JSON.stringify({ reason: reason })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    showOrderToast(`Order refunded & access revoked${data.credit_note_number ? ' (Credit Note ' + data.credit_note_number + ')' : ''}. Reloading...`, false);
+                    setTimeout(() => window.location.reload(), 800);
+                } else {
+                    showOrderToast('Refund failed: ' + (data.error || 'Unknown error'), true);
+                }
+            } catch (err) {
+                showOrderToast('Refund request failed: ' + err.message, true);
+            }
         }
 
         function openOrderConfirm(title, message, okLabel, onConfirm) {

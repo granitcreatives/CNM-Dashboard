@@ -25,12 +25,21 @@ $cnmChkHtmlAttrs = function_exists('cnm_get_student_html_attrs') ? cnm_get_stude
 $cnmChkPluginFile = dirname(__DIR__, 2) . '/cnm-dashboard.php';
 $cnmChkDictVer = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js') : '1.0.0';
 $cnmChkI18nVer = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') : '1.0.0';
+$cnmChkTokensVer = is_file(dirname(__DIR__, 2) . '/assets/css/cnm-design-tokens.css') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/css/cnm-design-tokens.css') : '1.0.0';
+$cnmChkUiVer = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-ui-primitives.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-ui-primitives.js') : '1.0.0';
+$isParent = !empty($isParent);
+$linkedStudents = is_array($linkedStudents ?? null) ? $linkedStudents : [];
+$selectedStudentId = (int) ($selectedStudentId ?? 0);
+$supplierState = (string) ($supplierState ?? \CNM\Dashboard\Commerce\GstInvoiceService::getSupplierState());
+$indianStates = is_array($indianStates ?? null) ? $indianStates : array_keys(\CNM\Dashboard\Commerce\GstInvoiceService::INDIAN_STATES);
+$gstBreakdown = is_array($gstBreakdown ?? null) ? $gstBreakdown : \CNM\Dashboard\Commerce\GstInvoiceService::calculateGstBreakdown((int) ($offer['amount'] ?? 0), $supplierState, true);
 ?>
 <html <?php echo $cnmChkHtmlAttrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CNM LMS — Enrolment & Checkout</title>
+    <link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/cnm-design-tokens.css', $cnmChkPluginFile) . '?ver=' . rawurlencode($cnmChkTokensVer)); ?>">
     <style>
         :root {
             --bg-main: #0b1120;
@@ -157,9 +166,18 @@ $cnmChkI18nVer = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') ? (stri
         html[data-cnm-theme="light"] .alert-danger { background: #FEF2F2 !important; border-color: #FCA5A5 !important; color: #991B1B !important; }
         html[data-cnm-theme="light"] .cnm-switch-pill { background: #FFFFFF !important; border-color: #CBD5E1 !important; color: #334155 !important; }
         html[data-cnm-theme="light"] .cnm-switch-pill.is-active { background: #FFFBEB !important; border-color: #C88409 !important; color: #92400E !important; }
+        .cnm-chk-field { margin-top: 12px; }
+        .cnm-chk-field label { display: block; font-size: 12.5px; font-weight: 700; color: var(--text-muted); margin-bottom: 5px; }
+        .cnm-chk-field select, .cnm-chk-field input { width: 100%; min-height: 44px; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: rgba(15, 23, 42, 0.72); color: var(--text-main); font-size: 13.5px; }
+        html[data-cnm-theme="light"] .cnm-chk-field select, html[data-cnm-theme="light"] .cnm-chk-field input { background: #F8FAFC !important; border-color: #CBD5E1 !important; color: #0F172A !important; }
+        .cnm-gst-box { margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.08); font-size: 12.5px; }
+        .cnm-gst-row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; color: #cbd5e1; }
+        html[data-cnm-theme="light"] .cnm-gst-box { background: #F8FAFC !important; border-color: #E2E8F0 !important; }
+        html[data-cnm-theme="light"] .cnm-gst-row { color: #334155 !important; }
     </style>
 </head>
 <body>
+    <a href="#main-content" class="cnm-skip-link">Skip to main content</a>
     <div style="max-width: 920px; width: 100%; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
         <a href="<?php echo esc_url(site_url('/dashboard/upgrade')); ?>" class="nav-back" style="margin-bottom: 0;">&larr; Back to Plans &amp; Workspace</a>
         <?php if (function_exists('cnm_render_lang_toggle_html')) { echo cnm_render_lang_toggle_html($cnmChkLang, 'checkout'); } ?>
@@ -181,7 +199,7 @@ $cnmChkI18nVer = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') ? (stri
         <?php endforeach; ?>
     </nav>
 
-    <div class="cnm-checkout-container">
+    <main id="main-content" class="cnm-checkout-container" tabindex="-1">
         <!-- Left: Offer Showcase -->
         <div class="cnm-card">
             <span class="cnm-badge"><?php echo esc_html(strtoupper($offer['product_code'])); ?> ENROLMENT</span>
@@ -222,7 +240,7 @@ $cnmChkI18nVer = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') ? (stri
             <div>
                 <h2 style="font-size: 18px; margin-bottom: 16px;">Student Enrolment</h2>
 
-                <div id="checkout-alert" class="alert alert-danger"></div>
+                <div id="checkout-alert" class="alert alert-danger" role="alert" aria-live="assertive"></div>
 
                 <?php if (!$isConfigured): ?>
                     <div class="alert alert-warning" style="display: block;">
@@ -232,14 +250,55 @@ $cnmChkI18nVer = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') ? (stri
                 <?php endif; ?>
 
                 <?php if ($isLoggedIn): ?>
-                    <div class="alert alert-info" style="display: block;">
-                        <strong>Enrolling Active Student:</strong><br>
-                        <span data-no-i18n="1"><?php echo esc_html($currentUser->display_name); ?> (<?php echo esc_html($currentUser->user_email); ?>)</span><br>
-                        <span class="cnm-chk-subnote" style="font-size: 12px; color: #cbd5e1;">Your account identity and existing course history will be preserved.</span>
+                    <?php if ($isParent): ?>
+                        <div class="alert alert-info" style="display: block;">
+                            <strong>Parent-Pays Enrolment:</strong><br>
+                            <span data-no-i18n="1">Payer: <?php echo esc_html($currentUser->display_name); ?> (<?php echo esc_html($currentUser->user_email); ?>)</span><br>
+                            <span class="cnm-chk-subnote" style="font-size: 12px; color: #cbd5e1;">Entitlements will be activated directly on your selected linked student&rsquo;s account, with GST invoice issued to you.</span>
+                        </div>
+                        <?php if (!empty($linkedStudents)): ?>
+                            <div class="cnm-chk-field">
+                                <label for="chk-beneficiary-student">Enroll Linked Student</label>
+                                <select id="chk-beneficiary-student" name="beneficiary_student_id">
+                                    <?php foreach ($linkedStudents as $ls): ?>
+                                        <option value="<?php echo (int) $ls['id']; ?>" <?php echo ((int) $ls['id'] === $selectedStudentId) ? 'selected' : ''; ?>>
+                                            <?php echo esc_html($ls['display_name'] . ' (#' . $ls['id'] . ($ls['target_exam'] ? ' · ' . $ls['target_exam'] : '') . ')'); ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                        <?php else: ?>
+                            <div class="alert alert-warning" style="display: block;">
+                                <strong>No Linked Student Found:</strong> Please link your student account from the Parent Portal before purchasing.
+                            </div>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <div class="alert alert-info" style="display: block;">
+                            <strong>Enrolling Active Student:</strong><br>
+                            <span data-no-i18n="1"><?php echo esc_html($currentUser->display_name); ?> (<?php echo esc_html($currentUser->user_email); ?>)</span><br>
+                            <span class="cnm-chk-subnote" style="font-size: 12px; color: #cbd5e1;">Your account identity and existing course history will be preserved.</span>
+                        </div>
+                    <?php endif; ?>
+
+                    <div class="cnm-chk-field">
+                        <label for="chk-buyer-state">Billing State / Place of Supply (India GST)</label>
+                        <select id="chk-buyer-state" name="buyer_state">
+                            <?php foreach ($indianStates as $stName): ?>
+                                <option value="<?php echo esc_attr($stName); ?>" <?php echo strcasecmp($stName, $supplierState) === 0 ? 'selected' : ''; ?>>
+                                    <?php echo esc_html($stName); ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
                     </div>
-                    <div class="cnm-chk-assurance-box" style="padding: 12px 14px; border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.08); font-size: 12.5px; line-height: 1.5; margin-top: 10px;">
+
+                    <div class="cnm-chk-field">
+                        <label for="chk-buyer-gstin">Buyer GSTIN <span style="font-weight: 400;">(Optional — for business tax credit)</span></label>
+                        <input type="text" id="chk-buyer-gstin" name="buyer_gstin" maxlength="15" placeholder="e.g. 27AABCU9603R1ZM" autocomplete="off" style="text-transform: uppercase;">
+                    </div>
+
+                    <div class="cnm-chk-assurance-box" style="padding: 12px 14px; border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.08); font-size: 12.5px; line-height: 1.5; margin-top: 12px;">
                         <strong style="display: block; color: #10b981; margin-bottom: 3px;">100% Progress Continuity</strong>
-                        <span class="cnm-chk-subnote">All your saved Rank Snapshot ratings, Focus Block minutes, and study notes transfer automatically the second payment verifies.</span>
+                        <span class="cnm-chk-subnote">All saved Rank Snapshot ratings, Focus Block minutes, and study notes transfer automatically the second payment verifies.</span>
                     </div>
                 <?php else: ?>
                     <div class="alert alert-warning" style="display: block;">
@@ -258,13 +317,35 @@ $cnmChkI18nVer = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') ? (stri
             </div>
 
             <div>
-                <div style="border-top: 1px solid rgba(255,255,255,0.08); padding-top: 16px; margin-top: 16px;">
-                    <div style="display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px;">
-                        <span style="color: var(--text-muted);">Total Payable:</span>
-                        <strong style="color: var(--gold); font-size: 16px;">₹<?php echo esc_html(number_format($offer['amount'] / 100, 2)); ?></strong>
+                <div style="border-top: 1px solid rgba(255,255,255,0.08); padding-top: 14px; margin-top: 16px;">
+                    <div class="cnm-gst-box" id="cnmGstBreakdownBox" aria-live="polite">
+                        <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--gold); margin-bottom: 6px;">
+                            Indian GST Breakdown (18% Inclusive &middot; SAC 999293)
+                        </div>
+                        <div class="cnm-gst-row">
+                            <span>Base Taxable Value</span>
+                            <strong id="gstTaxableVal">₹<?php echo esc_html(number_format(((int) $gstBreakdown['taxable_paise']) / 100, 2)); ?></strong>
+                        </div>
+                        <div class="cnm-gst-row" id="gstCgstRow">
+                            <span>CGST (9%)</span>
+                            <strong id="gstCgstVal">₹<?php echo esc_html(number_format(((int) $gstBreakdown['cgst_paise']) / 100, 2)); ?></strong>
+                        </div>
+                        <div class="cnm-gst-row" id="gstSgstRow">
+                            <span>SGST (9%)</span>
+                            <strong id="gstSgstVal">₹<?php echo esc_html(number_format(((int) $gstBreakdown['sgst_paise']) / 100, 2)); ?></strong>
+                        </div>
+                        <div class="cnm-gst-row" id="gstIgstRow" style="display: none;">
+                            <span>IGST (18%)</span>
+                            <strong id="gstIgstVal">₹<?php echo esc_html(number_format(((int) $gstBreakdown['igst_paise']) / 100, 2)); ?></strong>
+                        </div>
                     </div>
 
-                    <?php if ($isLoggedIn && $isConfigured): ?>
+                    <div style="display: flex; justify-content: space-between; font-size: 14px; margin: 12px 0 8px;">
+                        <span style="color: var(--text-muted);">Total Payable (Incl. 18% GST):</span>
+                        <strong style="color: var(--gold); font-size: 17px;">₹<?php echo esc_html(number_format($offer['amount'] / 100, 2)); ?></strong>
+                    </div>
+
+                    <?php if ($isLoggedIn && $isConfigured && (!$isParent || !empty($linkedStudents))): ?>
                         <button type="button" id="btn-pay" class="btn-checkout">
                             Proceed to Secure Payment &rarr;
                         </button>
@@ -272,30 +353,86 @@ $cnmChkI18nVer = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') ? (stri
                         <a href="<?php echo esc_url($loginUrl); ?>" class="btn-checkout">
                             Sign In to Complete Purchase &rarr;
                         </a>
+                    <?php elseif ($isParent && empty($linkedStudents)): ?>
+                        <a href="<?php echo esc_url(home_url('/parent')); ?>" class="btn-checkout">
+                            Link Student in Parent Portal &rarr;
+                        </a>
                     <?php else: ?>
                         <button type="button" class="btn-checkout" disabled>
                             Checkout Disabled (No Gateway)
                         </button>
                     <?php endif; ?>
 
-                    <p style="display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center; font-size: 11px; color: #64748b; margin-top: 10px;">
+                    <p style="text-align: center; font-size: 11.5px; color: var(--text-muted); margin-top: 10px; line-height: 1.5;">
+                        By proceeding, you agree to our
+                        <a href="<?php echo esc_url(home_url('/terms')); ?>" target="_blank" rel="noopener noreferrer" style="color: var(--gold);">Terms of Service</a>,
+                        <a href="<?php echo esc_url(home_url('/privacy-policy')); ?>" target="_blank" rel="noopener noreferrer" style="color: var(--gold);">Privacy Policy</a>, and
+                        <a href="<?php echo esc_url(home_url('/refund-policy')); ?>" target="_blank" rel="noopener noreferrer" style="color: var(--gold);">Refund Policy</a>.
+                    </p>
+
+                    <p style="display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center; font-size: 11px; color: #64748b; margin-top: 8px;">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                        <span>256-bit Encrypted &bull; Server-Verified &bull; Immediate Activation</span>
+                        <span>256-bit Encrypted &bull; Server-Verified &bull; Instant GST Tax Invoice</span>
                     </p>
                 </div>
             </div>
         </div>
-    </div>
+    </main>
 
-    <!-- Razorpay Checkout Integration -->
+    <!-- Razorpay Checkout & CNMUI Integration -->
+    <script src="<?php echo esc_url(plugins_url('assets/js/cnm-ui-primitives.js', $cnmChkPluginFile) . '?ver=' . rawurlencode($cnmChkUiVer)); ?>"></script>
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <script>
-        const offerCode = <?php echo json_encode($offer['offer_code']); ?>;
-        const gatewayKey = <?php echo json_encode($gatewayKeyId); ?>;
-        const ordersRestUrl = <?php echo json_encode($ordersRestUrl); ?>;
-        const restNonce = <?php echo json_encode($restNonce); ?>;
-        const isLoggedIn = <?php echo json_encode($isLoggedIn); ?>;
-        const studentScope = <?php echo json_encode(get_current_user_id() ?: 'guest'); ?>;
+        const offerCode = <?php echo wp_json_encode($offer['offer_code'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+        const offerAmountPaise = <?php echo (int) $offer['amount']; ?>;
+        const supplierState = <?php echo wp_json_encode($supplierState, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+        const gatewayKey = <?php echo wp_json_encode($gatewayKeyId, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+        const ordersRestUrl = <?php echo wp_json_encode($ordersRestUrl, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+        const restNonce = <?php echo wp_json_encode($restNonce, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+        const isLoggedIn = <?php echo wp_json_encode($isLoggedIn, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+        const studentScope = <?php echo wp_json_encode(get_current_user_id() ?: 'guest', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+
+        function fmtInr(paise) {
+            return '₹' + (paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function updateLiveGstBreakdown() {
+            const stateEl = document.getElementById('chk-buyer-state');
+            const selectedState = stateEl ? stateEl.value : supplierState;
+            const isIntra = selectedState.toLowerCase().trim() === supplierState.toLowerCase().trim();
+            const taxable = Math.round((offerAmountPaise * 10000) / 11800);
+            const gstTotal = offerAmountPaise - taxable;
+            const cgst = Math.floor(gstTotal / 2);
+            const sgst = gstTotal - cgst;
+
+            const elTax = document.getElementById('gstTaxableVal');
+            const elCgst = document.getElementById('gstCgstVal');
+            const elSgst = document.getElementById('gstSgstVal');
+            const elIgst = document.getElementById('gstIgstVal');
+            const rowCgst = document.getElementById('gstCgstRow');
+            const rowSgst = document.getElementById('gstSgstRow');
+            const rowIgst = document.getElementById('gstIgstRow');
+
+            if (elTax) elTax.textContent = fmtInr(taxable);
+            if (isIntra) {
+                if (rowCgst) rowCgst.style.display = 'flex';
+                if (rowSgst) rowSgst.style.display = 'flex';
+                if (rowIgst) rowIgst.style.display = 'none';
+                if (elCgst) elCgst.textContent = fmtInr(cgst);
+                if (elSgst) elSgst.textContent = fmtInr(sgst);
+            } else {
+                if (rowCgst) rowCgst.style.display = 'none';
+                if (rowSgst) rowSgst.style.display = 'none';
+                if (rowIgst) rowIgst.style.display = 'flex';
+                if (elIgst) elIgst.textContent = fmtInr(gstTotal);
+            }
+        }
+
+        const buyerStateSel = document.getElementById('chk-buyer-state');
+        if (buyerStateSel) {
+            buyerStateSel.addEventListener('change', updateLiveGstBreakdown);
+            updateLiveGstBreakdown();
+        }
 
         // Stable checkout action ID scoped to student and offer
         const actionStorageKey = 'cnm_chk_' + studentScope + '_' + offerCode;
@@ -324,6 +461,19 @@ $cnmChkI18nVer = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') ? (stri
                 btnPay.textContent = 'Initiating Secure Order...';
 
                 try {
+                    const beneficiaryEl = document.getElementById('chk-beneficiary-student');
+                    const stateEl = document.getElementById('chk-buyer-state');
+                    const gstinEl = document.getElementById('chk-buyer-gstin');
+                    const reqPayload = {
+                        offer_code: offerCode,
+                        action_id: checkoutActionId,
+                        buyer_state: stateEl ? stateEl.value : supplierState,
+                        buyer_gstin: gstinEl ? gstinEl.value.trim().toUpperCase() : ''
+                    };
+                    if (beneficiaryEl && beneficiaryEl.value) {
+                        reqPayload.beneficiary_student_id = parseInt(beneficiaryEl.value, 10);
+                    }
+
                     // 1. Initiate or resume server-authoritative order using stable action ID
                     const res = await fetch(ordersRestUrl, {
                         method: 'POST',
@@ -331,7 +481,7 @@ $cnmChkI18nVer = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') ? (stri
                             'Content-Type': 'application/json',
                             'X-WP-Nonce': restNonce
                         },
-                        body: JSON.stringify({ offer_code: offerCode, action_id: checkoutActionId })
+                        body: JSON.stringify(reqPayload)
                     });
 
                     const order = await res.json();

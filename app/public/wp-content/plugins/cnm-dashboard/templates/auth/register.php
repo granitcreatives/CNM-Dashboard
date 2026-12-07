@@ -96,6 +96,7 @@ html[data-cnm-theme="light"] .cnm-auth-trial-badge {
                 <?php wp_nonce_field('cnm_register_action', 'cnm_register_nonce'); ?>
                 <input type="hidden" name="role" id="role-field" value="student">
                 <input type="hidden" name="intent" id="reg-intent" value="<?php echo esc_attr($cnmRegIntent); ?>">
+                <input type="hidden" name="_cnm_legal_form_present" value="1">
 
                 <div>
                     <label for="reg-name" class="cnm-label-small" style="display: block; margin-bottom: 8px;">Full Name</label>
@@ -166,6 +167,42 @@ html[data-cnm-theme="light"] .cnm-auth-trial-badge {
                         <label for="reg-target-year" class="cnm-label-small" style="display: block; margin-bottom: 8px;">Target Exam Year</label>
                         <input type="number" name="target_year" id="reg-target-year" class="cnm-input" value="<?php echo (int) date('Y') + 1; ?>" style="width: 100%;">
                     </div>
+
+                    <div>
+                        <label for="reg-dob" class="cnm-label-small" style="display: block; margin-bottom: 8px;">Date of Birth <span style="font-weight: 400; color: var(--text-secondary);">(India DPDP Act 2023 age check)</span></label>
+                        <input type="date" name="dob" id="reg-dob" autocomplete="bday" class="cnm-input" max="<?php echo esc_attr(gmdate('Y-m-d')); ?>" style="width: 100%;">
+                        <div class="cnm-inline-error" id="error-reg-dob" role="alert" aria-live="assertive" style="color: var(--color-danger); font-size: 12px; margin-top: 4px; display: none;"></div>
+                    </div>
+
+                    <div id="cnm-guardian-fields" style="display: none; padding: 14px 16px; border-radius: 10px; border: 1px solid rgba(242, 184, 75, 0.45); background: rgba(242, 184, 75, 0.08); flex-direction: column; gap: 14px;">
+                        <div style="font-size: 12.5px; line-height: 1.5; color: var(--text-primary);">
+                            <strong style="color: var(--primary-gold);">Under-18 Parental Consent Notice (DPDP Act 2023):</strong>
+                            Because you are under 18, we will email a 72-hour verifiable consent link to your Parent or Lawful Guardian.
+                        </div>
+                        <div>
+                            <label for="reg-guardian-name" class="cnm-label-small" style="display: block; margin-bottom: 6px;">Parent / Guardian Full Name</label>
+                            <input type="text" name="guardian_name" id="reg-guardian-name" class="cnm-input" placeholder="e.g. Rajesh Sharma" style="width: 100%;">
+                            <div class="cnm-inline-error" id="error-reg-guardian-name" role="alert" aria-live="assertive" style="color: var(--color-danger); font-size: 12px; margin-top: 4px; display: none;"></div>
+                        </div>
+                        <div>
+                            <label for="reg-guardian-email" class="cnm-label-small" style="display: block; margin-bottom: 6px;">Parent / Guardian Email Address</label>
+                            <input type="email" name="guardian_email" id="reg-guardian-email" class="cnm-input" placeholder="e.g. parent@domain.com" style="width: 100%;">
+                            <div class="cnm-inline-error" id="error-reg-guardian-email" role="alert" aria-live="assertive" style="color: var(--color-danger); font-size: 12px; margin-top: 4px; display: none;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="reg-accept-legal" style="display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.5; color: var(--text-secondary); cursor: pointer;">
+                        <input type="checkbox" name="accept_legal" id="reg-accept-legal" value="1" required style="margin-top: 3px; width: 18px; height: 18px; flex-shrink: 0;">
+                        <span>
+                            I agree to the
+                            <a href="<?php echo esc_url(home_url('/terms')); ?>" target="_blank" rel="noopener noreferrer" style="color: var(--primary-gold); font-weight: 600;">Terms of Service</a>,
+                            <a href="<?php echo esc_url(home_url('/privacy-policy')); ?>" target="_blank" rel="noopener noreferrer" style="color: var(--primary-gold); font-weight: 600;">Privacy Policy (DPDP Act 2023)</a>, and
+                            <a href="<?php echo esc_url(home_url('/refund-policy')); ?>" target="_blank" rel="noopener noreferrer" style="color: var(--primary-gold); font-weight: 600;">Refund Policy</a>.
+                        </span>
+                    </label>
+                    <div class="cnm-inline-error" id="error-reg-legal" role="alert" aria-live="assertive" style="color: var(--color-danger); font-size: 12px; margin-top: 4px; display: none;"></div>
                 </div>
 
                 <button type="submit" class="cnm-btn cnm-btn-primary" style="width: 100%; height: 46px; font-size: 15px; margin-top: 8px;">Create Account</button>
@@ -373,12 +410,85 @@ function validateRegisterForm(form) {
         isValid = false;
     }
 
+    const dobField = document.getElementById('reg-dob');
+    const errorDob = document.getElementById('error-reg-dob');
+    const guardianNameField = document.getElementById('reg-guardian-name');
+    const guardianEmailField = document.getElementById('reg-guardian-email');
+    const errorGuardianName = document.getElementById('error-reg-guardian-name');
+    const errorGuardianEmail = document.getElementById('error-reg-guardian-email');
+    const legalCheckbox = document.getElementById('reg-accept-legal');
+    const errorLegal = document.getElementById('error-reg-legal');
+
+    if (errorDob) { errorDob.style.display = 'none'; errorDob.textContent = ''; }
+    if (errorGuardianName) { errorGuardianName.style.display = 'none'; errorGuardianName.textContent = ''; }
+    if (errorGuardianEmail) { errorGuardianEmail.style.display = 'none'; errorGuardianEmail.textContent = ''; }
+    if (errorLegal) { errorLegal.style.display = 'none'; errorLegal.textContent = ''; }
+
+    if (dobField && dobField.value) {
+        const minorCheck = isMinorDob(dobField.value);
+        if (minorCheck === null) {
+            if (errorDob) { errorDob.textContent = 'Please enter a valid Date of Birth.'; errorDob.style.display = 'block'; }
+            if (!firstInvalid) firstInvalid = dobField;
+            isValid = false;
+        } else if (minorCheck === true) {
+            const gName = guardianNameField ? guardianNameField.value.trim() : '';
+            const gEmail = guardianEmailField ? guardianEmailField.value.trim() : '';
+            if (gName.length < 2) {
+                if (errorGuardianName) { errorGuardianName.textContent = 'Parent/Guardian name is required for learners under 18.'; errorGuardianName.style.display = 'block'; }
+                if (!firstInvalid && guardianNameField) firstInvalid = guardianNameField;
+                isValid = false;
+            }
+            if (!emailRegex.test(gEmail)) {
+                if (errorGuardianEmail) { errorGuardianEmail.textContent = 'Valid Parent/Guardian email is required for parental consent.'; errorGuardianEmail.style.display = 'block'; }
+                if (!firstInvalid && guardianEmailField) firstInvalid = guardianEmailField;
+                isValid = false;
+            }
+        }
+    }
+
+    if (legalCheckbox && !legalCheckbox.checked) {
+        if (errorLegal) {
+            errorLegal.textContent = 'Please accept the Terms of Service and Privacy Policy to continue.';
+            errorLegal.style.display = 'block';
+        }
+        legalCheckbox.setAttribute('aria-invalid', 'true');
+        if (!firstInvalid) firstInvalid = legalCheckbox;
+        isValid = false;
+    }
+
     if (!isValid && firstInvalid && typeof firstInvalid.focus === 'function') {
         firstInvalid.focus();
     }
 
     return isValid;
 }
+
+function isMinorDob(dobStr) {
+    if (!dobStr || !/^\d{4}-\d{2}-\d{2}$/.test(dobStr)) return null;
+    const parts = dobStr.split('-').map(Number);
+    const dob = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+    const now = new Date();
+    if (isNaN(dob.getTime()) || dob > now) return null;
+    let age = now.getUTCFullYear() - dob.getUTCFullYear();
+    const mDiff = now.getUTCMonth() - dob.getUTCMonth();
+    if (mDiff < 0 || (mDiff === 0 && now.getUTCDate() < dob.getUTCDate())) {
+        age--;
+    }
+    return age < 18;
+}
+
+(function() {
+    const dobEl = document.getElementById('reg-dob');
+    const guardianWrap = document.getElementById('cnm-guardian-fields');
+    if (dobEl && guardianWrap) {
+        const syncMinorFields = function() {
+            const minor = isMinorDob(dobEl.value);
+            guardianWrap.style.display = minor === true ? 'flex' : 'none';
+        };
+        dobEl.addEventListener('change', syncMinorFields);
+        dobEl.addEventListener('input', syncMinorFields);
+    }
+})();
 
 (function() {
     const pwdInput = document.getElementById('reg-pwd');

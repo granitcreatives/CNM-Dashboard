@@ -151,6 +151,11 @@ $debriefCardPayload = [
         </div>
 
         <!-- Overall Score Hero Banner -->
+        <?php
+        $calibratedBand = class_exists(\CNM\Dashboard\Services\Rise\CbtExamEngineService::class)
+            ? \CNM\Dashboard\Services\Rise\CbtExamEngineService::estimateEmpiricalPercentile($examType, $scoreObtained, $maxScore)
+            : null;
+        ?>
         <div class="cnm-rise-score-hero">
             <div class="cnm-rise-score-primary">
                 <span class="cnm-rise-score-label">FINAL SCORE</span>
@@ -160,6 +165,15 @@ $debriefCardPayload = [
                     <span class="cnm-rise-score-max"><?php echo sprintf('%.2f', $maxScore); ?></span>
                 </div>
                 <div class="cnm-rise-score-pct"><?php echo sprintf('%.1f%% of total possible points', $scorePct); ?></div>
+                <?php if ($calibratedBand !== null): ?>
+                    <div class="cnm-rise-calibrated-band" id="cnmRiseCalibratedPercentile" style="margin-top: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.35); font-size: 0.84rem;">
+                        <strong style="color: #38BDF8;" data-no-i18n="1"><?php echo esc_html(sprintf('%.2f %%ile', (float) $calibratedBand['estimated_percentile'])); ?></strong>
+                        <span>&middot; <?php echo esc_html((string) $calibratedBand['estimated_air_band']); ?></span>
+                        <div style="font-size: 0.76rem; opacity: 0.85; margin-top: 2px;">
+                            <?php echo esc_html((string) $calibratedBand['tier_label']); ?> (Calibrated <?php echo esc_html(str_replace('_', ' ', (string) $calibratedBand['exam_stream'])); ?> curve, scaled to <?php echo (int) $calibratedBand['canonical_max_marks']; ?>)
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
 
             <!-- Performance Metrics Grid -->

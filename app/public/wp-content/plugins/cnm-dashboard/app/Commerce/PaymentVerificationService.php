@@ -16,13 +16,47 @@ class PaymentVerificationService {
     public const SUPPORTED_WEBHOOK_EVENTS = [
         'payment.captured',
         'order.paid',
+        'refund.processed',
+        'payment.failed',
+        'payment.dispute.created',
+    ];
+
+    public const ADMISSION_WEBHOOK_EVENTS = [
+        'payment.captured',
+        'order.paid',
+    ];
+
+    public const REVOCATION_WEBHOOK_EVENTS = [
+        'refund.processed',
+        'payment.dispute.created',
     ];
 
     /**
-     * Check if a gateway webhook event is supported for admission processing.
+     * Check if a gateway webhook event is supported.
      */
     public static function isSupportedWebhookEvent(string $event): bool {
         return in_array(trim($event), self::SUPPORTED_WEBHOOK_EVENTS, true);
+    }
+
+    /**
+     * Check if event triggers verified admission.
+     */
+    public static function isAdmissionWebhookEvent(string $event): bool {
+        return in_array(trim($event), self::ADMISSION_WEBHOOK_EVENTS, true);
+    }
+
+    /**
+     * Check if event triggers entitlement revocation and GST credit note issuance.
+     */
+    public static function isRevocationWebhookEvent(string $event): bool {
+        return in_array(trim($event), self::REVOCATION_WEBHOOK_EVENTS, true);
+    }
+
+    /**
+     * Check if event represents a failed payment notification.
+     */
+    public static function isFailureWebhookEvent(string $event): bool {
+        return trim($event) === 'payment.failed';
     }
 
     /**

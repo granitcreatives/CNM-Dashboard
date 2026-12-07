@@ -3,239 +3,338 @@ namespace CNM\Dashboard\Services;
 
 /**
  * ChapterWeightageData
- * SINGLE AUTHORITATIVE SOURCE OF TRUTH for chapter weightage data across CNM Student OS.
- * Supported Datasets:
- * - JEE Main: Class 11 & Class 12 Physics, Chemistry, Mathematics (% Weightage)
- * - NEET: Class 11 & Class 12 Biology (Question counts normalized to %)
+ * SINGLE AUTHORITATIVE SOURCE OF TRUTH for 2025/2026 NTA/NMC chapter weightage data across CNM Student OS.
+ *
+ * Supported Distinct Datasets (each normalized to EXACTLY 100.0% per subject across Class 11 + Class 12):
+ *  - JEE_MAIN     : Class 11 & Class 12 Physics, Chemistry, Mathematics (NTA 2025/2026 reduced syllabus)
+ *  - JEE_ADVANCED : Class 11 & Class 12 Physics, Chemistry, Mathematics (IIT JEE Advanced distinct weights)
+ *  - NEET         : Class 11 & Class 12 Physics, Chemistry (distinct NEET weights), Biology (90 Qs exact)
+ *
+ * Permanently purged 15 NTA/NMC deleted chapters + Communication Systems (renamed to Semiconductor Electronics).
  */
 class ChapterWeightageData {
 
     /**
-     * Total questions reference for NEET Biology normalization
+     * Official NTA/NMC NEET Biology question counts (44 Class 11 + 46 Class 12 = 90 Qs total).
      */
-    const NEET_BIO_CLASS11_TOTAL_QUESTIONS = 58;
-    const NEET_BIO_CLASS12_TOTAL_QUESTIONS = 56;
-    const NEET_BIO_COMBINED_TOTAL_QUESTIONS = 114;
+    const NEET_BIO_CLASS11_TOTAL_QUESTIONS = 44;
+    const NEET_BIO_CLASS12_TOTAL_QUESTIONS = 46;
+    const NEET_BIO_COMBINED_TOTAL_QUESTIONS = 90;
 
     /**
-     * Weightage Model Metadata
+     * Weightage Model Metadata.
      * Clearly labels configured weightages as planning assumptions based on past trends,
-     * not verified / guaranteed official exam facts.
+     * not guaranteed official future exam facts.
      */
-    const DATASET_VERSION = 'v2025.1';
-    const DATASET_CITATION = 'Curated syllabus model v2025.1 (Planning assumption based on past question distribution trends, not official NTA fact)';
+    const DATASET_VERSION = 'v2026.1';
+    const DATASET_CITATION = 'Curated 2025/2026 NTA/NMC syllabus model v2026.1 (Planning model assumption based on past question distribution trends, not official NTA fact)';
     const IS_VERIFIED_EXAM_FACT = false;
 
     /**
-     * Master Authoritative Weightage Dataset
+     * Authoritative list of permanently deleted NTA/NMC syllabus chapters (for audit guards).
+     */
+    public const DELETED_CHAPTERS = [
+        'The s-Block Elements',
+        's-Block Elements',
+        'Surface Chemistry',
+        'Polymers',
+        'Chemistry in Everyday Life',
+        'Principle of Mathematical Induction',
+        'Mathematical Reasoning',
+        'Linear Inequalities',
+        'Linear Programming',
+        'Properties of Triangles',
+        'Communication Systems',
+        'Transport in Plants',
+        'Mineral Nutrition',
+        'Digestion and Absorption',
+        'Reproduction in Organisms',
+        'Strategies for Enhancement in Food Production',
+        'Environmental Issues',
+    ];
+
+    /**
+     * Master Authoritative Weightage Dataset (exact 100.0% sum per subject per exam stream).
      */
     private static array $dataset = [
-        'JEE' => [
+        'JEE_MAIN' => [
             'Class 11' => [
                 'Physics' => [
-                    'Units and Measurements, Basic Mathematics and Vectors' => 5.0,
-                    'Motion in a Straight Line' => 2.5,
-                    'Motion in a Plane and Relative Motion' => 3.0,
-                    'Laws of Motion and Friction' => 4.0,
-                    'Work, Energy and Power' => 4.5,
-                    'Circular Motion' => 2.5,
-                    'Centre of Mass, Collisions and Momentum' => 4.0,
-                    'Rotational Motion' => 6.0,
-                    'Gravitation' => 4.0,
-                    'Mechanical Properties of Solids' => 2.0,
-                    'Fluid Mechanics' => 3.5,
-                    'Simple Harmonic Motion' => 3.5,
-                    'Waves' => 4.0,
-                    'Thermal Physics' => 3.0,
-                    'Kinetic Theory of Gases and Thermodynamics' => 7.0
+                    'Units and Measurements, Basic Mathematics and Vectors' => 4.0,
+                    'Motion in a Straight Line'                             => 2.0,
+                    'Motion in a Plane and Relative Motion'                 => 2.5,
+                    'Laws of Motion and Friction'                           => 3.5,
+                    'Work, Energy and Power'                                => 3.5,
+                    'Circular Motion'                                       => 2.0,
+                    'Centre of Mass, Collisions and Momentum'               => 3.0,
+                    'Rotational Motion'                                     => 5.0,
+                    'Gravitation'                                           => 3.5,
+                    'Mechanical Properties of Solids'                       => 1.5,
+                    'Fluid Mechanics'                                       => 3.0,
+                    'Simple Harmonic Motion'                                => 3.0,
+                    'Waves'                                                 => 2.5,
+                    'Thermal Physics'                                       => 2.0,
+                    'Kinetic Theory of Gases and Thermodynamics'            => 5.5,
                 ],
                 'Chemistry' => [
-                    'Some Basic Concepts of Chemistry' => 3.5,
-                    'Structure of Atom' => 4.5,
-                    'Classification of Elements and Periodicity in Properties' => 3.5,
-                    'Chemical Bonding and Molecular Structure' => 7.0,
-                    'Chemical Equillibrium' => 3.5,
-                    'Ionic Equillibrium' => 4.0,
-                    'Redox Reactions' => 2.5,
-                    'Organic Chemistry -Some Basic Principles and Techniques' => 7.0,
-                    'Hydrocarbons' => 5.5
+                    'Some Basic Concepts of Chemistry'                             => 3.5,
+                    'Structure of Atom'                                            => 4.5,
+                    'Classification of Elements and Periodicity in Properties'     => 3.5,
+                    'Chemical Bonding and Molecular Structure'                     => 7.0,
+                    'Chemical Thermodynamics'                                      => 5.0,
+                    'Chemical Equilibrium'                                         => 3.0,
+                    'Ionic Equilibrium'                                            => 3.5,
+                    'Redox Reactions'                                              => 2.5,
+                    'Organic Chemistry: Some Basic Principles and Techniques'      => 8.0,
+                    'Hydrocarbons'                                                 => 5.5,
                 ],
                 'Mathematics' => [
-                    'Sets, Relations and Functions' => 4.0,
-                    'Trigonometric Functions' => 3.5,
-                    'Complex Numbers and Quadratic Equations' => 6.0,
-                    'Linear Inequalities' => 1.5,
-                    'Permutations and Combinations' => 4.5,
-                    'Binomial Theorem' => 4.5,
-                    'Sequences and Series' => 5.0,
-                    'Straight Lines' => 4.0,
-                    'Conic Sections' => 7.0,
-                    'Introduction to Three Dimensional Geometry' => 2.5,
-                    'Limit and Derivatives' => 4.5,
-                    'Statistics' => 3.0,
-                    'Probability' => 4.0,
-                    'Principle of Mathematical Induction' => 1.0,
-                    'Mathematical Reasoning' => 2.0,
-                    'Properties of Triangles' => 1.5
-                ]
+                    'Sets, Relations and Functions'                => 3.5,
+                    'Trigonometric Functions'                      => 2.5,
+                    'Complex Numbers and Quadratic Equations'      => 5.5,
+                    'Permutations and Combinations'                => 4.0,
+                    'Binomial Theorem'                             => 4.5,
+                    'Sequences and Series'                         => 5.0,
+                    'Straight Lines'                               => 3.5,
+                    'Conic Sections'                               => 6.0,
+                    'Introduction to Three Dimensional Geometry'   => 1.5,
+                    'Limit and Derivatives'                        => 3.5,
+                    'Statistics'                                   => 2.5,
+                    'Probability'                                  => 2.0,
+                ],
             ],
             'Class 12' => [
                 'Physics' => [
-                    'Electrostatics' => 6.5,
-                    'Capacitance' => 3.5,
-                    'Current Electricity' => 8.0,
-                    'Magnetic Effect of Current' => 6.0,
-                    'Magnetism and Matter' => 2.5,
-                    'Electromagnetic Induction' => 4.0,
-                    'Alternating Current and Electromagnetic Waves' => 5.0,
-                    'Ray Optics and Optical Instruments' => 7.0,
-                    'Wave Optics' => 4.0,
-                    'Modern Physics' => 10.0,
-                    'Semiconductor and Communication Systems' => 6.0
+                    'Electrostatics'                                 => 5.5,
+                    'Capacitance'                                    => 3.0,
+                    'Current Electricity'                            => 7.5,
+                    'Magnetic Effect of Current'                     => 5.5,
+                    'Magnetism and Matter'                           => 2.0,
+                    'Electromagnetic Induction'                      => 3.5,
+                    'Alternating Current and Electromagnetic Waves'  => 4.5,
+                    'Ray Optics and Optical Instruments'             => 6.0,
+                    'Wave Optics'                                    => 3.5,
+                    'Modern Physics'                                 => 8.5,
+                    'Semiconductor Electronics'                      => 4.0,
                 ],
                 'Chemistry' => [
-                    'Solutions' => 4.5,
-                    'Electrochemistry' => 5.5,
-                    'Chemical Kinetics' => 4.5,
-                    'The s-Block Elements' => 2.5,
-                    'The p-Block Elements' => 6.0,
-                    'The d and f-Block Elements' => 4.5,
-                    'Coordination Compounds' => 6.5,
-                    'Haloalkanes and Haloarenes' => 4.0,
-                    'Alcohols, Phenols and Ethers' => 4.5,
-                    'Aldehydes, Ketones and Carboxylic Acids' => 6.5,
-                    'Amines' => 4.0,
-                    'Biomolecules' => 3.5,
-                    'Surface Chemistry' => 2.5,
-                    'Polymers' => 2.0,
-                    'Chemistry in Everyday Life' => 2.0
+                    'Solutions'                               => 4.5,
+                    'Electrochemistry'                        => 5.5,
+                    'Chemical Kinetics'                       => 4.5,
+                    'The p-Block Elements'                    => 4.5,
+                    'The d and f-Block Elements'              => 5.5,
+                    'Coordination Compounds'                  => 8.0,
+                    'Haloalkanes and Haloarenes'              => 4.0,
+                    'Alcohols, Phenols and Ethers'            => 4.5,
+                    'Aldehydes, Ketones and Carboxylic Acids' => 6.0,
+                    'Amines'                                  => 4.0,
+                    'Biomolecules'                            => 3.0,
                 ],
                 'Mathematics' => [
-                    'Relations and Functions' => 3.0,
-                    'Inverse Trigonometric Functions' => 2.5,
-                    'Determinants and Matrices' => 8.0,
-                    'Continuity and Differentiability' => 4.5,
-                    'Application of Derivatives' => 6.0,
-                    'Integrals' => 8.5,
-                    'Application of Integrals' => 3.5,
-                    'Differential Equations' => 4.5,
-                    'Vector Algebra' => 5.5,
-                    'Three Dimensional Geometry' => 8.0,
-                    'Linear Programming' => 1.5,
-                    'Probability' => 5.5
-                ]
-            ]
+                    'Relations and Functions'         => 3.0,
+                    'Inverse Trigonometric Functions' => 2.0,
+                    'Determinants and Matrices'       => 8.5,
+                    'Continuity and Differentiability'=> 4.5,
+                    'Application of Derivatives'      => 5.5,
+                    'Integrals'                       => 8.0,
+                    'Application of Integrals'        => 3.5,
+                    'Differential Equations'          => 4.5,
+                    'Vector Algebra'                  => 6.0,
+                    'Three Dimensional Geometry'      => 7.5,
+                    'Probability'                     => 3.0,
+                ],
+            ],
+        ],
+        'JEE_ADVANCED' => [
+            'Class 11' => [
+                'Physics' => [
+                    'Units and Measurements, Basic Mathematics and Vectors' => 2.5,
+                    'Motion in a Straight Line'                             => 2.0,
+                    'Motion in a Plane and Relative Motion'                 => 2.5,
+                    'Laws of Motion and Friction'                           => 3.5,
+                    'Work, Energy and Power'                                => 4.0,
+                    'Circular Motion'                                       => 2.5,
+                    'Centre of Mass, Collisions and Momentum'               => 4.5,
+                    'Rotational Motion'                                     => 8.0,
+                    'Gravitation'                                           => 3.0,
+                    'Mechanical Properties of Solids'                       => 1.5,
+                    'Fluid Mechanics'                                       => 4.5,
+                    'Simple Harmonic Motion'                                => 3.5,
+                    'Waves'                                                 => 3.0,
+                    'Thermal Physics'                                       => 2.0,
+                    'Kinetic Theory of Gases and Thermodynamics'            => 4.0,
+                ],
+                'Chemistry' => [
+                    'Some Basic Concepts of Chemistry'                             => 3.0,
+                    'Structure of Atom'                                            => 4.5,
+                    'Classification of Elements and Periodicity in Properties'     => 2.5,
+                    'Chemical Bonding and Molecular Structure'                     => 6.5,
+                    'Chemical Thermodynamics'                                      => 6.5,
+                    'Chemical Equilibrium'                                         => 3.0,
+                    'Ionic Equilibrium'                                            => 5.5,
+                    'Redox Reactions'                                              => 2.5,
+                    'Organic Chemistry: Some Basic Principles and Techniques'      => 8.5,
+                    'Hydrocarbons'                                                 => 5.0,
+                ],
+                'Mathematics' => [
+                    'Sets, Relations and Functions'                => 2.5,
+                    'Trigonometric Functions'                      => 3.0,
+                    'Complex Numbers and Quadratic Equations'      => 6.5,
+                    'Permutations and Combinations'                => 4.5,
+                    'Binomial Theorem'                             => 3.5,
+                    'Sequences and Series'                         => 4.5,
+                    'Straight Lines'                               => 3.5,
+                    'Conic Sections'                               => 7.5,
+                    'Introduction to Three Dimensional Geometry'   => 1.0,
+                    'Limit and Derivatives'                        => 3.0,
+                    'Statistics'                                   => 0.5,
+                    'Probability'                                  => 3.0,
+                ],
+            ],
+            'Class 12' => [
+                'Physics' => [
+                    'Electrostatics'                                 => 7.0,
+                    'Capacitance'                                    => 4.0,
+                    'Current Electricity'                            => 5.5,
+                    'Magnetic Effect of Current'                     => 6.0,
+                    'Magnetism and Matter'                           => 1.0,
+                    'Electromagnetic Induction'                      => 5.5,
+                    'Alternating Current and Electromagnetic Waves'  => 2.5,
+                    'Ray Optics and Optical Instruments'             => 6.5,
+                    'Wave Optics'                                    => 3.5,
+                    'Modern Physics'                                 => 7.0,
+                    'Semiconductor Electronics'                      => 0.5,
+                ],
+                'Chemistry' => [
+                    'Solutions'                               => 4.0,
+                    'Electrochemistry'                        => 6.5,
+                    'Chemical Kinetics'                       => 4.5,
+                    'The p-Block Elements'                    => 5.0,
+                    'The d and f-Block Elements'              => 4.0,
+                    'Coordination Compounds'                  => 7.5,
+                    'Haloalkanes and Haloarenes'              => 4.0,
+                    'Alcohols, Phenols and Ethers'            => 5.0,
+                    'Aldehydes, Ketones and Carboxylic Acids' => 6.5,
+                    'Amines'                                  => 3.5,
+                    'Biomolecules'                            => 2.0,
+                ],
+                'Mathematics' => [
+                    'Relations and Functions'         => 3.5,
+                    'Inverse Trigonometric Functions' => 2.0,
+                    'Determinants and Matrices'       => 7.5,
+                    'Continuity and Differentiability'=> 5.5,
+                    'Application of Derivatives'      => 7.5,
+                    'Integrals'                       => 9.5,
+                    'Application of Integrals'        => 4.0,
+                    'Differential Equations'          => 4.0,
+                    'Vector Algebra'                  => 5.0,
+                    'Three Dimensional Geometry'      => 5.0,
+                    'Probability'                     => 3.5,
+                ],
+            ],
         ],
         'NEET' => [
             'Class 11' => [
                 'Physics' => [
-                    'Units and Measurements, Basic Mathematics and Vectors' => 5.0,
-                    'Motion in a Straight Line' => 2.5,
-                    'Motion in a Plane and Relative Motion' => 3.0,
-                    'Laws of Motion and Friction' => 4.0,
-                    'Work, Energy and Power' => 4.5,
-                    'Circular Motion' => 2.5,
-                    'Centre of Mass, Collisions and Momentum' => 4.0,
-                    'Rotational Motion' => 6.0,
-                    'Gravitation' => 4.0,
-                    'Mechanical Properties of Solids' => 2.0,
-                    'Fluid Mechanics' => 3.5,
-                    'Simple Harmonic Motion' => 3.5,
-                    'Waves' => 4.0,
-                    'Thermal Physics' => 3.0,
-                    'Kinetic Theory of Gases and Thermodynamics' => 7.0
+                    'Units and Measurements, Basic Mathematics and Vectors' => 4.5,
+                    'Motion in a Straight Line'                             => 3.0,
+                    'Motion in a Plane and Relative Motion'                 => 2.5,
+                    'Laws of Motion and Friction'                           => 4.0,
+                    'Work, Energy and Power'                                => 3.5,
+                    'Circular Motion'                                       => 2.0,
+                    'Centre of Mass, Collisions and Momentum'               => 2.5,
+                    'Rotational Motion'                                     => 4.0,
+                    'Gravitation'                                           => 4.0,
+                    'Mechanical Properties of Solids'                       => 2.0,
+                    'Fluid Mechanics'                                       => 2.5,
+                    'Simple Harmonic Motion'                                => 2.5,
+                    'Waves'                                                 => 2.0,
+                    'Thermal Physics'                                       => 1.5,
+                    'Kinetic Theory of Gases and Thermodynamics'            => 3.5,
                 ],
                 'Chemistry' => [
-                    'Some Basic Concepts of Chemistry' => 3.5,
-                    'Structure of Atom' => 4.5,
-                    'Classification of Elements and Periodicity in Properties' => 3.5,
-                    'Chemical Bonding and Molecular Structure' => 7.0,
-                    'Chemical Equillibrium' => 3.5,
-                    'Ionic Equillibrium' => 4.0,
-                    'Redox Reactions' => 2.5,
-                    'Organic Chemistry -Some Basic Principles and Techniques' => 7.0,
-                    'Hydrocarbons' => 5.5
+                    'Some Basic Concepts of Chemistry'                             => 4.0,
+                    'Structure of Atom'                                            => 4.0,
+                    'Classification of Elements and Periodicity in Properties'     => 4.0,
+                    'Chemical Bonding and Molecular Structure'                     => 7.5,
+                    'Chemical Thermodynamics'                                      => 4.0,
+                    'Chemical Equilibrium'                                         => 3.0,
+                    'Ionic Equilibrium'                                            => 3.0,
+                    'Redox Reactions'                                              => 2.5,
+                    'Organic Chemistry: Some Basic Principles and Techniques'      => 7.0,
+                    'Hydrocarbons'                                                 => 5.5,
                 ],
                 'Biology' => [
-                    'The Living World' => ['questions' => 1],
-                    'Biological Classification' => ['questions' => 3],
-                    'Plant Kingdom' => ['questions' => 3],
-                    'Animal Kingdom' => ['questions' => 4],
-                    'Morphology of Flowering Plants' => ['questions' => 4],
-                    'Anatomy of Flowering Plants' => ['questions' => 3],
-                    'Structural Organisation in Animals' => ['questions' => 3],
-                    'Cell: The Unit of Life' => ['questions' => 4],
-                    'Biomolecules' => ['questions' => 3],
-                    'Cell Cycle and Cell Division' => ['questions' => 4],
-                    'Transport in Plants' => ['questions' => 2],
-                    'Mineral Nutrition' => ['questions' => 2],
-                    'Photosynthesis in Higher Plants' => ['questions' => 3],
-                    'Respiration in Plants' => ['questions' => 2],
-                    'Plant Growth and Development' => ['questions' => 3],
-                    'Digestion and Absorption' => ['questions' => 2],
-                    'Breathing and Exchange of Gases' => ['questions' => 2],
-                    'Body Fluids and Circulation' => ['questions' => 3],
+                    'The Living World'                         => ['questions' => 1],
+                    'Biological Classification'                => ['questions' => 2],
+                    'Plant Kingdom'                            => ['questions' => 3],
+                    'Animal Kingdom'                           => ['questions' => 3],
+                    'Morphology of Flowering Plants'           => ['questions' => 3],
+                    'Anatomy of Flowering Plants'              => ['questions' => 2],
+                    'Structural Organisation in Animals'       => ['questions' => 2],
+                    'Cell: The Unit of Life'                   => ['questions' => 3],
+                    'Biomolecules'                             => ['questions' => 3],
+                    'Cell Cycle and Cell Division'             => ['questions' => 4],
+                    'Photosynthesis in Higher Plants'          => ['questions' => 3],
+                    'Respiration in Plants'                    => ['questions' => 2],
+                    'Plant Growth and Development'             => ['questions' => 2],
+                    'Breathing and Exchange of Gases'          => ['questions' => 2],
+                    'Body Fluids and Circulation'              => ['questions' => 2],
                     'Excretory Products and Their Elimination' => ['questions' => 2],
-                    'Locomotion and Movement' => ['questions' => 2],
-                    'Neural Control and Coordination' => ['questions' => 2],
-                    'Chemical Coordination and Integration' => ['questions' => 3]
-                ]
+                    'Locomotion and Movement'                  => ['questions' => 2],
+                    'Neural Control and Coordination'          => ['questions' => 1],
+                    'Chemical Coordination and Integration'    => ['questions' => 2],
+                ],
             ],
             'Class 12' => [
                 'Physics' => [
-                    'Electrostatics' => 6.5,
-                    'Capacitance' => 3.5,
-                    'Current Electricity' => 8.0,
-                    'Magnetic Effect of Current' => 6.0,
-                    'Magnetism and Matter' => 2.5,
-                    'Electromagnetic Induction' => 4.0,
-                    'Alternating Current and Electromagnetic Waves' => 5.0,
-                    'Ray Optics and Optical Instruments' => 7.0,
-                    'Wave Optics' => 4.0,
-                    'Modern Physics' => 10.0,
-                    'Semiconductor and Communication Systems' => 6.0
+                    'Electrostatics'                                 => 5.0,
+                    'Capacitance'                                    => 2.5,
+                    'Current Electricity'                            => 7.0,
+                    'Magnetic Effect of Current'                     => 5.5,
+                    'Magnetism and Matter'                           => 2.5,
+                    'Electromagnetic Induction'                      => 3.5,
+                    'Alternating Current and Electromagnetic Waves'  => 5.0,
+                    'Ray Optics and Optical Instruments'             => 6.5,
+                    'Wave Optics'                                    => 3.5,
+                    'Modern Physics'                                 => 9.0,
+                    'Semiconductor Electronics'                      => 6.0,
                 ],
                 'Chemistry' => [
-                    'Solutions' => 4.5,
-                    'Electrochemistry' => 5.5,
-                    'Chemical Kinetics' => 4.5,
-                    'The s-Block Elements' => 2.5,
-                    'The p-Block Elements' => 6.0,
-                    'The d and f-Block Elements' => 4.5,
-                    'Coordination Compounds' => 6.5,
-                    'Haloalkanes and Haloarenes' => 4.0,
-                    'Alcohols, Phenols and Ethers' => 4.5,
-                    'Aldehydes, Ketones and Carboxylic Acids' => 6.5,
-                    'Amines' => 4.0,
-                    'Biomolecules' => 3.5,
-                    'Surface Chemistry' => 2.5,
-                    'Polymers' => 2.0,
-                    'Chemistry in Everyday Life' => 2.0
+                    'Solutions'                               => 4.5,
+                    'Electrochemistry'                        => 5.0,
+                    'Chemical Kinetics'                       => 4.5,
+                    'The p-Block Elements'                    => 5.0,
+                    'The d and f-Block Elements'              => 5.5,
+                    'Coordination Compounds'                  => 7.0,
+                    'Haloalkanes and Haloarenes'              => 4.5,
+                    'Alcohols, Phenols and Ethers'            => 5.0,
+                    'Aldehydes, Ketones and Carboxylic Acids' => 6.0,
+                    'Amines'                                  => 4.5,
+                    'Biomolecules'                            => 4.0,
                 ],
                 'Biology' => [
-                    'Reproduction in Organisms' => ['questions' => 1],
-                    'Sexual Reproduction in Flowering Plants' => ['questions' => 4],
-                    'Human Reproduction' => ['questions' => 3],
-                    'Reproductive Health' => ['questions' => 3],
-                    'Principles of Inheritance and Variation' => ['questions' => 6],
-                    'Molecular Basis of Inheritance' => ['questions' => 7],
-                    'Evolution' => ['questions' => 3],
-                    'Human Health and Disease' => ['questions' => 3],
-                    'Strategies for Enhancement in Food Production' => ['questions' => 2],
-                    'Microbes in Human Welfare' => ['questions' => 2],
-                    'Biotechnology: Principles and Processes' => ['questions' => 5],
-                    'Biotechnology and Its Applications' => ['questions' => 4],
-                    'Organisms and Populations' => ['questions' => 3],
-                    'Ecosystem' => ['questions' => 3],
-                    'Biodiversity and Conservation' => ['questions' => 3],
-                    'Environmental Issues' => ['questions' => 3]
-                ]
-            ]
-        ]
+                    'Sexual Reproduction in Flowering Plants'  => ['questions' => 4],
+                    'Human Reproduction'                       => ['questions' => 3],
+                    'Reproductive Health'                      => ['questions' => 3],
+                    'Principles of Inheritance and Variation'  => ['questions' => 6],
+                    'Molecular Basis of Inheritance'           => ['questions' => 7],
+                    'Evolution'                                => ['questions' => 3],
+                    'Human Health and Disease'                 => ['questions' => 3],
+                    'Microbes in Human Welfare'                => ['questions' => 2],
+                    'Biotechnology: Principles and Processes'  => ['questions' => 5],
+                    'Biotechnology and Its Applications'       => ['questions' => 3],
+                    'Organisms and Populations'                => ['questions' => 2],
+                    'Ecosystem'                                => ['questions' => 2],
+                    'Biodiversity and Conservation'            => ['questions' => 3],
+                ],
+            ],
+        ],
     ];
 
     /**
-     * Normalized alias map bridging legacy/abbreviated chapter names to canonical dataset keys.
+     * Normalized alias map bridging legacy/typo/abbreviated chapter names to canonical 2025/2026 keys.
+     * Deliberately excludes all permanently deleted NTA/NMC chapters.
      *
      * @var array<string, string>
      */
@@ -273,22 +372,28 @@ class ChapterWeightageData {
         'dual nature of matter'                        => 'Modern Physics',
         'atoms'                                        => 'Modern Physics',
         'nuclei'                                       => 'Modern Physics',
-        'semiconductors'                               => 'Semiconductor and Communication Systems',
-        // Chemistry Class 11
+        'semiconductors'                               => 'Semiconductor Electronics',
+        'semiconductor and communication systems'      => 'Semiconductor Electronics',
+        'electronic devices'                           => 'Semiconductor Electronics',
+        // Chemistry Class 11 (including legacy typo mappings)
         'basic concepts'                               => 'Some Basic Concepts of Chemistry',
         'some basic concepts'                          => 'Some Basic Concepts of Chemistry',
         'mole concept'                                 => 'Some Basic Concepts of Chemistry',
         'periodic classification'                      => 'Classification of Elements and Periodicity in Properties',
         'classification of elements'                   => 'Classification of Elements and Periodicity in Properties',
         'chemical bonding'                             => 'Chemical Bonding and Molecular Structure',
-        'chemical equilibrium'                         => 'Chemical Equillibrium',
-        'equilibrium'                                  => 'Chemical Equillibrium',
-        'ionic equilibrium'                            => 'Ionic Equillibrium',
-        'organic chemistry basics'                     => 'Organic Chemistry -Some Basic Principles and Techniques',
-        'general organic chemistry'                    => 'Organic Chemistry -Some Basic Principles and Techniques',
-        'goc'                                          => 'Organic Chemistry -Some Basic Principles and Techniques',
+        'thermodynamics chemistry'                     => 'Chemical Thermodynamics',
+        'chemical equillibrium'                        => 'Chemical Equilibrium',
+        'chemical equilibrium'                         => 'Chemical Equilibrium',
+        'equilibrium'                                  => 'Chemical Equilibrium',
+        'ionic equillibrium'                           => 'Ionic Equilibrium',
+        'ionic equilibrium'                            => 'Ionic Equilibrium',
+        'organic chemistry basics'                     => 'Organic Chemistry: Some Basic Principles and Techniques',
+        'organic chemistry some basic principles'      => 'Organic Chemistry: Some Basic Principles and Techniques',
+        'organic chemistry some basic principles and techniques' => 'Organic Chemistry: Some Basic Principles and Techniques',
+        'general organic chemistry'                    => 'Organic Chemistry: Some Basic Principles and Techniques',
+        'goc'                                          => 'Organic Chemistry: Some Basic Principles and Techniques',
         // Chemistry Class 12
-        's block elements'                             => 'The s-Block Elements',
         'p block elements'                             => 'The p-Block Elements',
         'd f block elements'                           => 'The d and f-Block Elements',
         'd and f block elements'                       => 'The d and f-Block Elements',
@@ -324,7 +429,6 @@ class ChapterWeightageData {
         'photosynthesis'                               => 'Photosynthesis in Higher Plants',
         'plant physiology'                             => 'Photosynthesis in Higher Plants',
         'plant growth development'                     => 'Plant Growth and Development',
-        'digestion absorption'                         => 'Digestion and Absorption',
         'breathing exchange of gases'                  => 'Breathing and Exchange of Gases',
         'body fluids circulation'                      => 'Body Fluids and Circulation',
         'human physiology'                             => 'Body Fluids and Circulation',
@@ -347,21 +451,25 @@ class ChapterWeightageData {
     ];
 
     /**
-     * Normalize exam identifier to 'JEE' or 'NEET'.
+     * Normalize exam identifier to 'JEE_MAIN', 'JEE_ADVANCED', or 'NEET'.
+     * Maps generic 'JEE' to 'JEE_MAIN' by default while keeping 'JEE_ADVANCED' distinct.
      */
     public static function normalizeExamKey(string $exam, string $subject = ''): string {
         $u = strtoupper(trim($exam));
         if (str_contains($u, 'NEET')) {
             return 'NEET';
         }
+        if (str_contains($u, 'ADV')) {
+            return 'JEE_ADVANCED';
+        }
         if (str_contains($u, 'JEE')) {
-            return 'JEE';
+            return 'JEE_MAIN';
         }
         $sNorm = self::normalizeSubjectKey($subject);
         if ($sNorm === 'Biology') {
             return 'NEET';
         }
-        return 'JEE';
+        return 'JEE_MAIN';
     }
 
     /**
@@ -428,10 +536,8 @@ class ChapterWeightageData {
      * Normalize chapter string for robust matching.
      */
     public static function normalizeChapterName(string $name): string {
-        // Strip leading digits and punctuation (e.g., "01 ", "01. ", "1 - ")
         $cleaned = preg_replace('/^\s*\d+[\s\.\-\:]*/', '', $name);
-        // Replace non-alphanumeric chars with single space, lowercase
-        $cleaned = strtolower(trim(preg_replace('/[^a-zA-Z0-9]+/', ' ', $cleaned)));
+        $cleaned = strtolower(trim((string) preg_replace('/[^a-zA-Z0-9]+/', ' ', (string) $cleaned)));
         return $cleaned;
     }
 
@@ -443,7 +549,6 @@ class ChapterWeightageData {
         $examNorm = self::normalizeExamKey($exam, $subjNorm);
         $classNorm = (strpos($classKey, '11') !== false) ? 'Class 11' : ((strpos($classKey, '12') !== false) ? 'Class 12' : $classKey);
 
-        // Default Response when weightage is unavailable
         $fallback = [
             'weightage_available'    => false,
             'normalized_weightage'   => null,
@@ -460,7 +565,6 @@ class ChapterWeightageData {
             'is_planning_assumption' => true,
         ];
 
-        // If caller explicitly queries Mathematics under NEET or Biology under JEE, return unavailable for that exam stream
         $rawExamUpper = strtoupper(trim($exam));
         if (str_contains($rawExamUpper, 'NEET') && !str_contains($rawExamUpper, 'JEE') && $subjNorm === 'Mathematics') {
             return $fallback;
@@ -479,12 +583,12 @@ class ChapterWeightageData {
         $matchedKey = null;
         $matchedValue = null;
 
-        // 1. Try exact match
+        // 1. Exact match
         if (isset($subjectMap[$chapterName])) {
             $matchedKey = $chapterName;
             $matchedValue = $subjectMap[$chapterName];
         } else {
-            // 2. Try normalized string match
+            // 2. Normalized string match
             foreach ($subjectMap as $key => $val) {
                 if (self::normalizeChapterName($key) === $targetNormalized) {
                     $matchedKey = $key;
@@ -492,7 +596,7 @@ class ChapterWeightageData {
                     break;
                 }
             }
-            // 3. Try canonical alias map for legacy/abbreviated chapter names
+            // 3. Canonical alias map (handles legacy typos & abbreviations)
             if ($matchedValue === null && $targetNormalized !== '' && isset(self::$normalizedAliases[$targetNormalized])) {
                 $aliasTarget = self::$normalizedAliases[$targetNormalized];
                 if (isset($subjectMap[$aliasTarget])) {
@@ -506,7 +610,7 @@ class ChapterWeightageData {
             return $fallback;
         }
 
-        // Handle Percentage Weightage (Physics, Chemistry, Mathematics)
+        // Percentage Weightage (Physics, Chemistry, Mathematics)
         if (is_numeric($matchedValue)) {
             $pct = (float) $matchedValue;
             $yield = self::classifyYieldTier($pct, null);
@@ -527,14 +631,10 @@ class ChapterWeightageData {
             ];
         }
 
-        // Handle Question Count (NEET Biology)
+        // Question Count (NEET Biology normalized across the exact 90-question NEET Biology paper)
         if (is_array($matchedValue) && isset($matchedValue['questions'])) {
             $qCount = (int) $matchedValue['questions'];
-            $totalQs = ($classNorm === 'Class 11') 
-                ? self::NEET_BIO_CLASS11_TOTAL_QUESTIONS 
-                : self::NEET_BIO_CLASS12_TOTAL_QUESTIONS;
-
-            $normalizedPct = round(($qCount / $totalQs) * 100, 2);
+            $normalizedPct = round(($qCount / self::NEET_BIO_COMBINED_TOTAL_QUESTIONS) * 100, 3);
             $yield = self::classifyYieldTier($normalizedPct, $qCount);
 
             return [
@@ -587,7 +687,43 @@ class ChapterWeightageData {
     }
 
     /**
-     * Build full enriched chapter & weightage catalog for an exam stream ('JEE', 'NEET', or 'ALL').
+     * Compute subject-level percentage sum (and Biology question count) across Class 11 + Class 12.
+     *
+     * @return array{exam:string, subject:string, chapter_count:int, total_weightage_pct:float, total_questions:?int}
+     */
+    public static function getSubjectTotals(string $exam, string $subject): array {
+        $subjNorm = self::normalizeSubjectKey($subject);
+        $examNorm = self::normalizeExamKey($exam, $subjNorm);
+
+        $pctSum   = 0.0;
+        $qSum     = 0;
+        $hasQs    = false;
+        $count    = 0;
+
+        foreach (['Class 11', 'Class 12'] as $cls) {
+            $rows = self::$dataset[$examNorm][$cls][$subjNorm] ?? [];
+            foreach ($rows as $chap => $val) {
+                $count++;
+                $w = self::getWeightage($examNorm, $cls, $subjNorm, $chap);
+                $pctSum += (float) ($w['normalized_weightage'] ?? 0.0);
+                if ($w['raw_question_count'] !== null) {
+                    $hasQs = true;
+                    $qSum += (int) $w['raw_question_count'];
+                }
+            }
+        }
+
+        return [
+            'exam'                => $examNorm,
+            'subject'             => $subjNorm,
+            'chapter_count'       => $count,
+            'total_weightage_pct' => round($pctSum, 3),
+            'total_questions'     => $hasQs ? $qSum : null,
+        ];
+    }
+
+    /**
+     * Build full enriched chapter & weightage catalog for an exam stream ('JEE_MAIN', 'JEE_ADVANCED', 'JEE', 'NEET', or 'ALL').
      *
      * @return array<string, array<string, array<int, array<string, mixed>>>>
      */
@@ -596,9 +732,12 @@ class ChapterWeightageData {
         if (str_contains($u, 'NEET') && !str_contains($u, 'JEE')) {
             $subjects = ['Physics', 'Chemistry', 'Biology'];
             $defaultExam = 'NEET';
+        } elseif (str_contains($u, 'ADV')) {
+            $subjects = ['Physics', 'Chemistry', 'Mathematics'];
+            $defaultExam = 'JEE_ADVANCED';
         } elseif (str_contains($u, 'JEE') && !str_contains($u, 'NEET')) {
             $subjects = ['Physics', 'Chemistry', 'Mathematics'];
-            $defaultExam = 'JEE';
+            $defaultExam = 'JEE_MAIN';
         } else {
             $subjects = ['Physics', 'Chemistry', 'Mathematics', 'Biology'];
             $defaultExam = 'ALL';
@@ -608,7 +747,7 @@ class ChapterWeightageData {
         $out = [];
         foreach ($subjects as $subj) {
             $out[$subj] = ['Class 11' => [], 'Class 12' => []];
-            $lookupExam = ($defaultExam === 'ALL') ? ($subj === 'Biology' ? 'NEET' : 'JEE') : $defaultExam;
+            $lookupExam = ($defaultExam === 'ALL') ? ($subj === 'Biology' ? 'NEET' : 'JEE_MAIN') : $defaultExam;
             foreach (['Class 11', 'Class 12'] as $cls) {
                 $chList = $master[$cls][$subj] ?? [];
                 foreach ($chList as $idx => $numberedChap) {

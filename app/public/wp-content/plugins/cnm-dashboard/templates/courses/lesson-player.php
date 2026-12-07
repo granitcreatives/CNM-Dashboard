@@ -196,6 +196,22 @@ $handbookSectionsCount = ($lessonHandbook && !empty($lessonHandbook['sections'])
 $hasPdfOrHandbook = ($handbookSectionsCount > 0 || !empty($lessonHandbook['has_pdf']) || !empty($lesson['resource_url']));
 $checkpointQuestionsCount = (!empty($checkpoint['questions']) && is_array($checkpoint['questions'])) ? count($checkpoint['questions']) : 0;
 $chapterExercisesList = (!empty($lesson['chapter_exercises']) && is_array($lesson['chapter_exercises'])) ? $lesson['chapter_exercises'] : [];
+
+// Media reference classification & Anti-Piracy Dynamic Watermark preparation
+$lessonMediaRefRaw = trim((string) ($lesson['media_reference'] ?? ''));
+$isSamplePlaceholderVideo = ($lessonMediaRefRaw === 'sample_lecture.mp4' || basename($lessonMediaRefRaw) === 'sample_lecture.mp4');
+$isHlsStream = (!empty($stream_url) && stripos((string) $stream_url, '.m3u8') !== false);
+
+$wmStudentId = (int) ($studentId ?? get_current_user_id());
+$wmUserObj = $wmStudentId > 0 ? get_userdata($wmStudentId) : wp_get_current_user();
+$wmRawEmail = ($wmUserObj && !empty($wmUserObj->user_email)) ? (string) $wmUserObj->user_email : '';
+$wmMaskedEmail = '';
+if ($wmRawEmail !== '' && str_contains($wmRawEmail, '@')) {
+    [$wmLocal, $wmDomain] = explode('@', $wmRawEmail, 2);
+    $wmPrefix = strlen($wmLocal) <= 2 ? substr($wmLocal, 0, 1) : substr($wmLocal, 0, 2);
+    $wmMaskedEmail = $wmPrefix . '***@' . $wmDomain;
+}
+$watermarkBadgeText = 'CNM · ID #' . $wmStudentId . ($wmMaskedEmail !== '' ? (' · ' . $wmMaskedEmail) : '');
 ?>
 <div class="cnm-lms-player-container"
      data-lesson-id="<?php echo esc_attr($lesson['id']); ?>"
@@ -477,20 +493,41 @@ $chapterExercisesList = (!empty($lesson['chapter_exercises']) && is_array($lesso
                 </div>
             </div>
 
+            <?php if ($isSamplePlaceholderVideo && !empty($stream_url)): ?>
+            <div id="cnm-placeholder-video-notice" role="note" style="margin-bottom: 10px; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(242, 184, 75, 0.45); background: rgba(242, 184, 75, 0.1); color: var(--cnm-text-primary, #F4F7FC); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13px; line-height: 1.45;">
+                <span style="font-weight: 700; color: var(--cnm-accent-gold, #F2B84B);">Preview Placeholder &middot; Full HD Chapter Lecture Coming Soon</span>
+                <span style="color: var(--cnm-text-muted, #9FB0C7); font-size: 12px;">A sample clip is loaded for player preview. Chapter notes, formulas, and checkpoints below are ready now.</span>
+            </div>
+            <?php endif; ?>
+
             <!-- Video Player Card -->
             <div class="card" id="cnm-rcx-video-player-card" style="padding: 0; overflow: hidden; background: #000; border: 1px solid var(--line);">
                 <!-- Dominant 16:9 Viewport -->
                 <div id="cnm-video-container" class="cnm-video-container" tabindex="0" role="region" aria-label="Video Player Viewport" style="position: relative;">
                     <video id="cnm-lms-video-element"
-                        src="<?php echo esc_url($stream_url ?? ''); ?>"
+                        <?php if (!$isHlsStream): ?>src="<?php echo esc_url($stream_url ?? ''); ?>"<?php endif; ?>
+                        data-stream-url="<?php echo esc_attr($stream_url ?? ''); ?>"
+                        data-is-hls="<?php echo $isHlsStream ? '1' : '0'; ?>"
                         playsinline
                         preload="metadata"
                         aria-label="<?php echo esc_attr($lesson['title']); ?>"
                     >
+                        <?php if ($isHlsStream): ?>
+                            <source src="<?php echo esc_url($stream_url ?? ''); ?>" type="application/vnd.apple.mpegurl">
+                        <?php endif; ?>
                         <?php if ($captionsUrl): ?>
                             <track kind="captions" src="<?php echo esc_url($captionsUrl); ?>" srclang="<?php echo esc_attr($lesson['captions']['srclang'] ?? 'en'); ?>" label="<?php echo esc_attr($lesson['captions']['label'] ?? 'English'); ?>" default>
                         <?php endif; ?>
                     </video>
+
+                    <!-- Dynamic Anti-Piracy Moving Watermark Overlay -->
+                    <div id="cnmVideoWatermark"
+                         aria-hidden="true"
+                         data-no-i18n="1"
+                         data-watermark-interval-ms="18000"
+                         style="position: absolute; top: 14px; right: 16px; z-index: 4; pointer-events: none; user-select: none; -webkit-user-select: none; opacity: 0.28; background: rgba(7, 14, 27, 0.55); color: #F4F7FC; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); transition: top 0.6s ease, left 0.6s ease, right 0.6s ease, bottom 0.6s ease;">
+                        <?php echo esc_html($watermarkBadgeText); ?>
+                    </div>
 
                     <div id="cnm-rcx-hud-toast" class="cnm-rcx-hud-toast" role="status" aria-live="polite"></div>
 
@@ -2654,6 +2691,112 @@ document.addEventListener('DOMContentLoaded', function() {
 
     var video = document.getElementById('cnm-lms-video-element');
     var videoContainer = document.getElementById('cnm-video-container');
+    var watermarkEl = document.getElementById('cnmVideoWatermark');
+    var activeHlsInstance = null;
+
+    function attachCnmVideoSource(videoEl, streamUrl) {
+        if (!videoEl || !streamUrl) return;
+        var isHls = /\.m3u8(\?|$)/i.test(streamUrl);
+
+        if (activeHlsInstance && typeof activeHlsInstance.destroy === 'function') {
+            try { activeHlsInstance.destroy(); } catch (e) {}
+            activeHlsInstance = null;
+        }
+
+        if (!isHls) {
+            videoEl.src = streamUrl;
+            return;
+        }
+
+        // 1. Native HLS support (Safari / iOS / Edge native)
+        if (typeof videoEl.canPlayType === 'function' && videoEl.canPlayType('application/vnd.apple.mpegurl') !== '') {
+            videoEl.src = streamUrl;
+            return;
+        }
+
+        // 2. MSE HLS via window.Hls if already loaded
+        function bindHlsJs() {
+            if (window.Hls && typeof window.Hls.isSupported === 'function' && window.Hls.isSupported()) {
+                activeHlsInstance = new window.Hls({ enableWorker: true, lowLatencyMode: false });
+                activeHlsInstance.loadSource(streamUrl);
+                activeHlsInstance.attachMedia(videoEl);
+                return true;
+            }
+            return false;
+        }
+
+        if (bindHlsJs()) {
+            return;
+        }
+
+        // 3. Optional dynamically configured local HLS.js bundle fallback, else native source fallback
+        if (window.CNM_HLS_JS_URL && !document.querySelector('script[data-cnm-hls-loader="1"]')) {
+            var hs = document.createElement('script');
+            hs.src = window.CNM_HLS_JS_URL;
+            hs.setAttribute('data-cnm-hls-loader', '1');
+            hs.onload = function() {
+                if (!bindHlsJs()) {
+                    videoEl.src = streamUrl;
+                }
+            };
+            hs.onerror = function() {
+                videoEl.src = streamUrl;
+            };
+            document.head.appendChild(hs);
+        } else {
+            videoEl.src = streamUrl;
+        }
+    }
+
+    if (video && video.getAttribute('data-is-hls') === '1') {
+        var initialHlsUrl = video.getAttribute('data-stream-url') || '';
+        if (initialHlsUrl) {
+            attachCnmVideoSource(video, initialHlsUrl);
+        }
+    }
+
+    // Dynamic Anti-Piracy Moving Watermark — repositions across corners every 18s during playback
+    if (watermarkEl && video) {
+        var wmPositions = [
+            { top: '14px', right: '16px', bottom: 'auto', left: 'auto' },
+            { top: 'auto', right: '16px', bottom: '20px', left: 'auto' },
+            { top: 'auto', right: 'auto', bottom: '20px', left: '16px' },
+            { top: '14px', right: 'auto', bottom: 'auto', left: '16px' },
+            { top: '18%',  right: '18px', bottom: 'auto', left: 'auto' },
+            { top: 'auto', right: 'auto', bottom: '22%',  left: '18px' }
+        ];
+        var wmIdx = 0;
+        var wmTimer = null;
+
+        function moveWatermarkPosition() {
+            wmIdx = (wmIdx + 1) % wmPositions.length;
+            var pos = wmPositions[wmIdx];
+            watermarkEl.style.top = pos.top;
+            watermarkEl.style.right = pos.right;
+            watermarkEl.style.bottom = pos.bottom;
+            watermarkEl.style.left = pos.left;
+        }
+
+        function startWatermarkRotation() {
+            if (wmTimer) return;
+            wmTimer = window.setInterval(function() {
+                if (!video.paused && !video.ended) {
+                    moveWatermarkPosition();
+                }
+            }, 18000);
+        }
+
+        function stopWatermarkRotation() {
+            if (wmTimer) {
+                window.clearInterval(wmTimer);
+                wmTimer = null;
+            }
+        }
+
+        video.addEventListener('play', startWatermarkRotation);
+        video.addEventListener('pause', stopWatermarkRotation);
+        video.addEventListener('ended', stopWatermarkRotation);
+    }
     var playBtn = document.getElementById('cnm-btn-toggle-play');
     var completeBtn = document.getElementById('cnm-btn-complete-lesson');
     var scrubberFill = document.getElementById('cnm-scrubber-fill');
@@ -6216,7 +6359,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 mediaFailed = false;
                 if (playBtn) playBtn.disabled = false;
                 if (r.data && r.data.stream_url) {
-                    video.src = r.data.stream_url;
+                    attachCnmVideoSource(video, r.data.stream_url);
                 }
                 video.load();
             })

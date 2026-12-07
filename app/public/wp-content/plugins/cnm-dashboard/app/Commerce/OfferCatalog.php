@@ -39,6 +39,9 @@ class OfferCatalog {
             'description'   => 'Comprehensive conceptual learning through curated video lectures, PDFs, notes, and topic checkpoints.',
             'amount'        => 499900, // Provisional ₹4,999.00 INR represented in smallest currency unit (paise)
             'currency'      => 'INR',
+            'sac_code'      => GstInvoiceService::DEFAULT_SAC_CODE,
+            'gst_rate_bps'  => GstInvoiceService::DEFAULT_GST_RATE_BPS,
+            'tax_inclusive' => true,
             'billing_type'  => 'full', // 'full' payment; 'instalment' and 'bundle' planned as future extensions
             'access_terms'  => [
                 'is_unlimited'  => false, // Strictly finite access; finite UTC expiry enforced on orders
@@ -61,6 +64,9 @@ class OfferCatalog {
             'description'   => 'Scientific habit formation, morning RISE routines, and focus tracking.',
             'amount'        => 499900,
             'currency'      => 'INR',
+            'sac_code'      => GstInvoiceService::DEFAULT_SAC_CODE,
+            'gst_rate_bps'  => GstInvoiceService::DEFAULT_GST_RATE_BPS,
+            'tax_inclusive' => true,
             'billing_type'  => 'full',
             'access_terms'  => [
                 'is_unlimited'  => false,
@@ -83,6 +89,9 @@ class OfferCatalog {
             'description'   => 'Structured problem sets, solution walkthroughs, timed speed drills, and mistake analysis.',
             'amount'        => 499900,
             'currency'      => 'INR',
+            'sac_code'      => GstInvoiceService::DEFAULT_SAC_CODE,
+            'gst_rate_bps'  => GstInvoiceService::DEFAULT_GST_RATE_BPS,
+            'tax_inclusive' => true,
             'billing_type'  => 'full',
             'access_terms'  => [
                 'is_unlimited'  => false,
@@ -105,6 +114,9 @@ class OfferCatalog {
             'description'   => '90-Day Blueprint, Weekly Planner, Mock Autopsy, Strategy Sessions, and Mentorship reviews.',
             'amount'        => 499900,
             'currency'      => 'INR',
+            'sac_code'      => GstInvoiceService::DEFAULT_SAC_CODE,
+            'gst_rate_bps'  => GstInvoiceService::DEFAULT_GST_RATE_BPS,
+            'tax_inclusive' => true,
             'billing_type'  => 'full',
             'access_terms'  => [
                 'is_unlimited'  => false,
@@ -127,6 +139,9 @@ class OfferCatalog {
             'description'   => 'Full-length 3-hour NTA/CBT exam simulations, quadrant analytics, panic management, and post-mock autopsy.',
             'amount'        => 499900,
             'currency'      => 'INR',
+            'sac_code'      => GstInvoiceService::DEFAULT_SAC_CODE,
+            'gst_rate_bps'  => GstInvoiceService::DEFAULT_GST_RATE_BPS,
+            'tax_inclusive' => true,
             'billing_type'  => 'full',
             'access_terms'  => [
                 'is_unlimited'  => false,
@@ -149,6 +164,9 @@ class OfferCatalog {
             'description'   => 'Universal umbrella access across all 5 programs: RECONNECT, REINFORCE, REFOCUS, REWIRE, and RISE plus Live Sessions.',
             'amount'        => 1499900, // ₹14,999.00 INR (40% bundle savings vs ₹24,995 separate)
             'currency'      => 'INR',
+            'sac_code'      => GstInvoiceService::DEFAULT_SAC_CODE,
+            'gst_rate_bps'  => GstInvoiceService::DEFAULT_GST_RATE_BPS,
+            'tax_inclusive' => true,
             'billing_type'  => 'bundle',
             'badge'         => 'Best Value · Save 40%',
             'access_terms'  => [
@@ -188,5 +206,21 @@ class OfferCatalog {
      */
     public static function getActiveOffers(): array {
         return array_values(array_filter(self::$offers, fn($o) => !empty($o['is_active'])));
+    }
+
+    /**
+     * Compute authoritative 18% GST breakdown (SAC 999293) for an offer and buyer state.
+     */
+    public static function getGstBreakdownForOffer(string $offerCode, string $buyerState = GstInvoiceService::DEFAULT_SUPPLIER_STATE): ?array {
+        $offer = self::getOffer($offerCode);
+        if ($offer === null) {
+            return null;
+        }
+        return GstInvoiceService::calculateGstBreakdown(
+            (int) $offer['amount'],
+            $buyerState,
+            (bool) ($offer['tax_inclusive'] ?? true),
+            (int) ($offer['gst_rate_bps'] ?? GstInvoiceService::DEFAULT_GST_RATE_BPS)
+        );
     }
 }

@@ -251,15 +251,15 @@ class RazorpayGateway implements PaymentGatewayInterface {
 
     /**
      * Find order on the gateway by receipt / order number for provider-supported order reconciliation.
-     * Note: Queries up to 20 recent orders from Razorpay API. If the receipt is not resolved
-     * within this window or if gateway lookup is unavailable, automated reconciliation fails and
-     * the order transitions to reconciliation_required, blocking further gateway creation until
-     * manually reconciled by an administrator.
+     * Paginates Razorpay `/orders` with `skip` across bounded pages (up to 10 pages × 50 orders = 500)
+     * so busy days do not hit a count=20 cliff.
      *
      * @param string $orderNumber
+     * @param int    $maxPages    Maximum pages to scan (default 10, bounded 1..20).
+     * @param int    $pageSize    Orders per page (default 50, bounded 1..100).
      * @return array|null Gateway order entity array if found, null if not found
      */
-    public function findOrderByReceipt(string $orderNumber): ?array {
+    public function findOrderByReceipt(string $orderNumber, int $maxPages = 10, int $pageSize = 50): ?array {
         $cleanReceipt = trim($orderNumber);
         if (empty($cleanReceipt)) {
             return null;
@@ -287,41 +287,55 @@ class RazorpayGateway implements PaymentGatewayInterface {
             throw new CommerceConfigurationException("Cannot find order by receipt: Gateway credentials unconfigured.");
         }
 
-        // Actual API Mode: Query Razorpay /orders endpoint by receipt
-        $url = add_query_arg(['count' => 20], self::API_BASE . '/orders');
+        // Actual API Mode: Paginate Razorpay /orders endpoint with bounded skip window
+        $boundedPages = max(1, min(20, $maxPages));
+        $boundedCount = max(1, min(100, $pageSize));
         $authHeader = 'Basic ' . base64_encode($this->getKeyId() . ':' . $this->getKeySecret());
 
-        $response = wp_remote_get($url, [
-            'timeout' => 15,
-            'headers' => [
-                'Authorization' => $authHeader,
-            ],
-        ]);
+        for ($page = 0; $page < $boundedPages; $page++) {
+            $skip = $page * $boundedCount;
+            $url = add_query_arg([
+                'count' => $boundedCount,
+                'skip'  => $skip,
+            ], self::API_BASE . '/orders');
 
-        if (is_wp_error($response)) {
-            throw new RuntimeException("Failed fetching orders from Razorpay: " . $response->get_error_message());
-        }
+            $response = wp_remote_get($url, [
+                'timeout' => 15,
+                'headers' => [
+                    'Authorization' => $authHeader,
+                ],
+            ]);
 
-        $statusCode = wp_remote_retrieve_response_code($response);
-        $resBody = json_decode(wp_remote_retrieve_body($response), true);
+            if (is_wp_error($response)) {
+                throw new RuntimeException("Failed fetching orders from Razorpay: " . $response->get_error_message());
+            }
 
-        if ($statusCode !== 200 || !is_array($resBody) || !isset($resBody['items'])) {
-            $err = $resBody['error']['description'] ?? 'Orders fetch error';
-            throw new RuntimeException("Razorpay order search failed [HTTP {$statusCode}]: {$err}");
-        }
+            $statusCode = wp_remote_retrieve_response_code($response);
+            $resBody = json_decode(wp_remote_retrieve_body($response), true);
 
-        foreach ($resBody['items'] as $item) {
-            if (($item['receipt'] ?? '') === $cleanReceipt) {
-                return [
-                    'id'               => $item['id'],
-                    'gateway_order_id' => $item['id'],
-                    'amount'           => (int) $item['amount'],
-                    'currency'         => $item['currency'],
-                    'receipt'          => $item['receipt'],
-                    'status'           => $item['status'],
-                    'key_id'           => $this->getKeyId(),
-                    'mode'             => 'actual_api',
-                ];
+            if ($statusCode !== 200 || !is_array($resBody) || !isset($resBody['items']) || !is_array($resBody['items'])) {
+                $err = $resBody['error']['description'] ?? 'Orders fetch error';
+                throw new RuntimeException("Razorpay order search failed [HTTP {$statusCode}]: {$err}");
+            }
+
+            foreach ($resBody['items'] as $item) {
+                if (($item['receipt'] ?? '') === $cleanReceipt) {
+                    return [
+                        'id'               => $item['id'],
+                        'gateway_order_id' => $item['id'],
+                        'amount'           => (int) $item['amount'],
+                        'currency'         => $item['currency'],
+                        'receipt'          => $item['receipt'],
+                        'status'           => $item['status'],
+                        'key_id'           => $this->getKeyId(),
+                        'mode'             => 'actual_api',
+                    ];
+                }
+            }
+
+            // Reached end of Razorpay order collection
+            if (count($resBody['items']) < $boundedCount) {
+                break;
             }
         }
 
@@ -406,5 +420,83 @@ class RazorpayGateway implements PaymentGatewayInterface {
         }
 
         return $resBody;
+    }
+
+    /**
+     * Create a full or partial refund for a captured Razorpay payment.
+     * Fails closed with CommerceConfigurationException when unconfigured in actual API mode.
+     *
+     * @param string $paymentId   Razorpay payment ID (e.g., pay_xxx).
+     * @param int    $amountPaise Refund amount in paise (> 0).
+     * @param array  $notes       Optional associative audit notes.
+     * @return array Refund entity response.
+     */
+    public function createRefund(string $paymentId, int $amountPaise, array $notes = []): array {
+        $cleanPaymentId = trim($paymentId);
+        if ($cleanPaymentId === '') {
+            throw new InvalidArgumentException("Payment ID is required to issue a refund.");
+        }
+        if ($amountPaise <= 0) {
+            throw new InvalidArgumentException("Refund amount in paise must be positive.");
+        }
+
+        if ($this->isSimulated) {
+            $refundDigest = substr(hash('sha256', $cleanPaymentId . '_' . $amountPaise), 0, 14);
+            return [
+                'id'         => 'rfnd_test_' . $refundDigest,
+                'entity'     => 'refund',
+                'payment_id' => $cleanPaymentId,
+                'amount'     => $amountPaise,
+                'currency'   => 'INR',
+                'status'     => 'processed',
+                'notes'      => $notes,
+                'mode'       => 'local_simulated_harness',
+            ];
+        }
+
+        if (!$this->isConfigured()) {
+            throw new CommerceConfigurationException(
+                "Cannot initiate refund: Razorpay gateway credentials are not configured."
+            );
+        }
+
+        $url = self::API_BASE . '/payments/' . rawurlencode($cleanPaymentId) . '/refund';
+        $authHeader = 'Basic ' . base64_encode($this->getKeyId() . ':' . $this->getKeySecret());
+        $body = [
+            'amount' => $amountPaise,
+            'notes'  => $notes,
+        ];
+
+        $response = wp_remote_post($url, [
+            'timeout' => 15,
+            'headers' => [
+                'Authorization' => $authHeader,
+                'Content-Type'  => 'application/json',
+            ],
+            'body'    => wp_json_encode($body),
+        ]);
+
+        if (is_wp_error($response)) {
+            throw new RuntimeException("Failed connecting to Razorpay Refund API: " . $response->get_error_message());
+        }
+
+        $statusCode = wp_remote_retrieve_response_code($response);
+        $resBody = json_decode(wp_remote_retrieve_body($response), true);
+
+        if (($statusCode !== 200 && $statusCode !== 201) || !is_array($resBody) || empty($resBody['id'])) {
+            $err = $resBody['error']['description'] ?? 'Unknown Razorpay refund error';
+            throw new RuntimeException("Razorpay refund creation failed [HTTP {$statusCode}]: {$err}");
+        }
+
+        return [
+            'id'         => (string) $resBody['id'],
+            'entity'     => 'refund',
+            'payment_id' => (string) ($resBody['payment_id'] ?? $cleanPaymentId),
+            'amount'     => (int) ($resBody['amount'] ?? $amountPaise),
+            'currency'   => (string) ($resBody['currency'] ?? 'INR'),
+            'status'     => (string) ($resBody['status'] ?? 'processed'),
+            'notes'      => $resBody['notes'] ?? $notes,
+            'mode'       => 'actual_api',
+        ];
     }
 }

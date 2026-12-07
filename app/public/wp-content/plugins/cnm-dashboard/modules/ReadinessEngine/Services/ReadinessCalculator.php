@@ -33,7 +33,7 @@ class ReadinessCalculator {
                 'driving_factors'       => json_encode(['consistency' => 0]),
                 'test_score_component'  => 0,
                 'mission_component'     => 0,
-                'weakness_component'    => 100,
+                'weakness_component'    => null,
                 'focus_component'       => 0,
                 'consistency_component' => 0,
                 'rise_habits_component' => 0,
@@ -48,10 +48,10 @@ class ReadinessCalculator {
             ];
         }
 
-        // 1. Fetch raw data from repository
-        $recentTests = $this->repository->getRecentTestScores($studentId, 7);
+        // 1. Fetch raw data from repository + canonical CBT / Rehearsal / power_planner stores
+        $recentTests = $this->mergeCanonicalExamScores($studentId, $this->repository->getRecentTestScores($studentId, 7));
         $focusSessions = $this->repository->getRecentFocusSessions($studentId, 7);
-        $recentMissions = $this->repository->getRecentMissions($studentId, 7);
+        $recentMissions = $this->mergeCanonicalPowerPlannerMissions($studentId, $this->repository->getRecentMissions($studentId, 7));
         $activeWeaknesses = $this->repository->getActiveWeaknesses($studentId);
         $stressLevel = $this->repository->getLatestStressLevel($studentId);
 
@@ -70,8 +70,22 @@ class ReadinessCalculator {
             $studentId
         )) ?: [];
 
-        // Raw counts for Data Confidence Engine
+        // Raw counts for Data Confidence Engine (include CBT + RISE rehearsals)
         $testsCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_tests} WHERE student_id = %d", $studentId));
+        $cbtTable = $wpdb->prefix . 'cnm_cbt_attempts';
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $cbtTable)) === $cbtTable) {
+            $testsCount += (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT COUNT(*) FROM {$cbtTable} WHERE student_id = %d AND status = 'submitted' AND max_marks > 0",
+                $studentId
+            ));
+        }
+        $rehTable = $wpdb->prefix . 'cnm_rise_rehearsal_attempts';
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $rehTable)) === $rehTable) {
+            $testsCount += (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT COUNT(*) FROM {$rehTable} WHERE student_id = %d AND status IN ('submitted', 'expired') AND max_score > 0",
+                $studentId
+            ));
+        }
         $focusCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_focus} WHERE student_id = %d", $studentId));
         $riseCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_rise} WHERE student_id = %d", $studentId));
         $weaknessCount = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_weakness} WHERE student_id = %d", $studentId));
@@ -123,8 +137,8 @@ class ReadinessCalculator {
         $riseHabitsScore = $this->calculateRiseHabitsComponent($riseLogs);
         $consistencyScore = $this->calculateConsistencyComponent($recentTests, $focusSessions, $recentMissions);
 
-        // Verified Bug Squash & Balanced XP recovery boost (bounded, strictly read-only)
-        if (class_exists(\CNM\Dashboard\Services\Gamification\UnifiedXPEngine::class)) {
+        // Verified Bug Squash & Balanced XP recovery boost (only when active weakness evidence exists)
+        if ($weaknessScore !== null && class_exists(\CNM\Dashboard\Services\Gamification\UnifiedXPEngine::class)) {
             try {
                 $xpEngine = new \CNM\Dashboard\Services\Gamification\UnifiedXPEngine();
                 $bugStats = $xpEngine->getBugSquashStats($studentId);
@@ -173,11 +187,11 @@ class ReadinessCalculator {
             // 4. Determine state
             $state = ($activeCount === 0) ? 'Getting Started' : $this->determineReadinessState($overallScore);
 
-            // 5. Compile driving factors
-            $factors = $this->determineDrivingFactors($testScore ?? 0, $missionScore ?? 0, $weaknessScore ?? 100, $focusScore ?? 0, $consistencyScore ?? 0);
+            // 5. Compile driving factors (pass null for unassessed weakness rather than inflating to 100)
+            $factors = $this->determineDrivingFactors($testScore ?? 0, $missionScore ?? 0, $weaknessScore, $focusScore ?? 0, $consistencyScore ?? 0);
 
             // 6. Generate explanation metrics
-            $explanationMetrics = $this->generateExplanationMetrics($testScore ?? 0, $missionScore ?? 100, $weaknessScore ?? 100, $focusScore ?? 0, $consistencyScore ?? 0, $activeWeaknesses);
+            $explanationMetrics = $this->generateExplanationMetrics($testScore ?? 0, $missionScore ?? 0, $weaknessScore, $focusScore ?? 0, $consistencyScore ?? 0, $activeWeaknesses);
             $biggestStrength = $explanationMetrics['biggest_strength'] ?? '';
             $biggestRisk = $explanationMetrics['biggest_risk'] ?? 'No activity data recorded yet';
             $readinessExplanation = $explanationMetrics['readiness_explanation'] ?? 'Complete your first test, focus session, or daily mission to generate your RISE Score.';
@@ -245,11 +259,15 @@ class ReadinessCalculator {
 
     /**
      * Calculate weakness component.
+     * Honest rule: 0 logged weaknesses returns NULL (neutral/unassessed), NOT 100/100 inflation!
      *
      * @param array $weaknesses
-     * @return int
+     * @return int|null
      */
-    public function calculateWeaknessComponent(array $weaknesses): int {
+    public function calculateWeaknessComponent(array $weaknesses): ?int {
+        if (empty($weaknesses)) {
+            return null;
+        }
         $score = 100;
         foreach ($weaknesses as $w) {
             $severity = $w->severity ?? 'Low';
@@ -356,7 +374,7 @@ class ReadinessCalculator {
      * @param int $consistency
      * @return array
      */
-    public function determineDrivingFactors(int $test, int $mission, int $weakness, int $focus, int $consistency): array {
+    public function determineDrivingFactors(int $test, int $mission, ?int $weakness, int $focus, int $consistency): array {
         $factors = [];
 
         // Test Performance
@@ -373,11 +391,13 @@ class ReadinessCalculator {
             $factors[] = "-Unfinished daily missions";
         }
 
-        // Weakness nodes
-        if ($weakness >= 90) {
-            $factors[] = "+Minimal academic performance gaps";
-        } elseif ($weakness < 60) {
-            $factors[] = "-Multiple active weakness areas";
+        // Weakness nodes (only evaluated when weakness evidence is present)
+        if ($weakness !== null) {
+            if ($weakness >= 90) {
+                $factors[] = "+Minimal academic performance gaps";
+            } elseif ($weakness < 60) {
+                $factors[] = "-Multiple active weakness areas";
+            }
         }
 
         // Focus Ratio
@@ -400,15 +420,15 @@ class ReadinessCalculator {
     /**
      * Generate biggest strength, risk, and custom explanation paragraph.
      *
-     * @param int   $test
-     * @param int   $mission
-     * @param int   $weakness
-     * @param int   $focus
-     * @param int   $consistency
-     * @param array $activeWeaknesses
+     * @param int      $test
+     * @param int      $mission
+     * @param int|null $weakness
+     * @param int      $focus
+     * @param int      $consistency
+     * @param array    $activeWeaknesses
      * @return array
      */
-    public function generateExplanationMetrics(int $test, int $mission, int $weakness, int $focus, int $consistency, array $activeWeaknesses): array {
+    public function generateExplanationMetrics(int $test, int $mission, ?int $weakness, int $focus, int $consistency, array $activeWeaknesses): array {
         $components = [
             'test' => [
                 'score' => $test,
@@ -423,13 +443,6 @@ class ReadinessCalculator {
                 'risk' => 'Unfinished daily missions',
                 'narrative_strength' => 'consistent mission completion',
                 'narrative_risk' => 'incomplete daily tasks'
-            ],
-            'weakness' => [
-                'score' => $weakness,
-                'strength' => 'Minimal academic performance gaps',
-                'risk' => 'Multiple active weakness areas',
-                'narrative_strength' => 'having minimal academic gaps',
-                'narrative_risk' => 'active academic weaknesses'
             ],
             'focus' => [
                 'score' => $focus,
@@ -446,6 +459,15 @@ class ReadinessCalculator {
                 'narrative_risk' => 'irregular study consistency'
             ]
         ];
+        if ($weakness !== null) {
+            $components['weakness'] = [
+                'score' => $weakness,
+                'strength' => 'Minimal academic performance gaps',
+                'risk' => 'Multiple active weakness areas',
+                'narrative_strength' => 'having minimal academic gaps',
+                'narrative_risk' => 'active academic weaknesses'
+            ];
+        }
 
         // 1. Identify biggest strength (highest score)
         $bestKey = 'test';
@@ -512,5 +534,97 @@ class ReadinessCalculator {
             $totalCompleted += (int) ($log->evening_routine_completed ?? 0);
         }
         return (int) round(($totalCompleted / $totalPossible) * 100);
+    }
+
+    /**
+     * Merge submitted `wp_cnm_cbt_attempts` and `wp_cnm_rise_rehearsal_attempts` into recent exam scores.
+     */
+    protected function mergeCanonicalExamScores(int $studentId, array $legacyTests): array {
+        global $wpdb;
+        $merged = $legacyTests;
+        $cutoff = date('Y-m-d H:i:s', strtotime('-7 days'));
+
+        $cbtTable = $wpdb->prefix . 'cnm_cbt_attempts';
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $cbtTable)) === $cbtTable) {
+            $rows = $wpdb->get_results($wpdb->prepare(
+                "SELECT total_marks, max_marks, submitted_at
+                 FROM {$cbtTable}
+                 WHERE student_id = %d AND status = 'submitted' AND max_marks > 0 AND submitted_at >= %s
+                 ORDER BY submitted_at DESC LIMIT 10",
+                $studentId,
+                $cutoff
+            )) ?: [];
+            foreach ($rows as $r) {
+                $merged[] = (object) [
+                    'score_percentage' => round((((float) $r->total_marks) / ((float) $r->max_marks)) * 100.0, 2),
+                    'submitted_at'     => (string) $r->submitted_at,
+                ];
+            }
+        }
+
+        $rehTable = $wpdb->prefix . 'cnm_rise_rehearsal_attempts';
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $rehTable)) === $rehTable) {
+            $rows = $wpdb->get_results($wpdb->prepare(
+                "SELECT score_obtained, max_score, submitted_at
+                 FROM {$rehTable}
+                 WHERE student_id = %d AND status IN ('submitted', 'expired') AND max_score > 0 AND submitted_at >= %s
+                 ORDER BY submitted_at DESC LIMIT 10",
+                $studentId,
+                $cutoff
+            )) ?: [];
+            foreach ($rows as $r) {
+                $merged[] = (object) [
+                    'score_percentage' => round((((float) $r->score_obtained) / ((float) $r->max_score)) * 100.0, 2),
+                    'submitted_at'     => (string) $r->submitted_at,
+                ];
+            }
+        }
+
+        return $merged;
+    }
+
+    /**
+     * Merge canonical `power_planner` tasks from `wp_cnm_universal_tool_states` into recent missions.
+     */
+    protected function mergeCanonicalPowerPlannerMissions(int $studentId, array $legacyMissions): array {
+        global $wpdb;
+        $merged = $legacyMissions;
+        $utsTable = $wpdb->prefix . 'cnm_universal_tool_states';
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $utsTable)) !== $utsTable) {
+            return $merged;
+        }
+
+        $rawJson = $wpdb->get_var($wpdb->prepare(
+            "SELECT data FROM {$utsTable} WHERE student_id = %d AND tool_type = 'power_planner' ORDER BY updated_at DESC, id DESC LIMIT 1",
+            $studentId
+        ));
+        if (!is_string($rawJson) || $rawJson === '') {
+            return $merged;
+        }
+
+        $decoded = json_decode($rawJson, true);
+        $planner = is_array($decoded['planner'] ?? null) ? $decoded['planner'] : [];
+        $sevenDaysAgo = date('Y-m-d', strtotime('-6 days'));
+        $today = date('Y-m-d');
+
+        foreach ($planner as $dateKey => $dayData) {
+            $d = (string) $dateKey;
+            if ($d < $sevenDaysAgo || $d > $today) {
+                continue;
+            }
+            $blocks = is_array($dayData['blocks'] ?? null) ? $dayData['blocks'] : (is_array($dayData) ? $dayData : []);
+            foreach ($blocks as $b) {
+                if (!is_array($b)) continue;
+                $st = strtolower((string) ($b['status'] ?? ''));
+                $isDone = (!empty($b['completed']) || $st === 'completed' || $st === 'done');
+                $merged[] = (object) [
+                    'is_completed'   => $isDone ? 1 : 0,
+                    'mission_status' => $isDone ? 'Completed' : 'Pending',
+                    'assigned_date'  => $d,
+                ];
+            }
+        }
+
+        return $merged;
     }
 }

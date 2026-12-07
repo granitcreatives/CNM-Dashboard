@@ -21,6 +21,152 @@ class ReviewQueueRepository extends BaseRepository {
 
     public const INTERVALS = [1, 3, 7, 14, 30];
 
+    public const DEFAULT_EASE_FACTOR = 2.50;
+    public const MIN_EASE_FACTOR     = 1.30;
+    public const MAX_EASE_FACTOR     = 3.00;
+    public const MAX_INTERVAL_DAYS   = 60;
+    public const EXAM_COMPRESSION_WINDOW_DAYS = 90;
+
+    /**
+     * SM-2 / FSRS-inspired deterministic adaptive spaced repetition scheduler.
+     *
+     * Replays an item's chronological recall history (`could_not_recall`, `partly_recalled`,
+     * `recalled_independently`) plus the incoming outcome to compute adaptive `ease_factor`,
+     * `stability_days`, `lapse_count`, `consecutive_recalls`, and `interval_days` —
+     * with automatic exam-countdown interval compression when target exam is < 90 days away.
+     *
+     * @param array<int, string> $priorOutcomes  Chronological list of previous recall_result strings.
+     * @param string             $incomingOutcome Current recall_result being recorded.
+     * @param int|null           $daysToExam      Optional positive days remaining until target exam.
+     * @return array{
+     *   scheduler:string,
+     *   ease_factor:float,
+     *   stability_days:float,
+     *   lapse_count:int,
+     *   consecutive_recalls:int,
+     *   raw_interval_days:int,
+     *   interval_days:int,
+     *   interval_index:int,
+     *   exam_compressed:bool,
+     *   days_to_exam:?int
+     * }
+     */
+    public static function computeAdaptiveSchedule(
+        array $priorOutcomes,
+        string $incomingOutcome,
+        ?int $daysToExam = null
+    ): array {
+        $ease      = self::DEFAULT_EASE_FACTOR;
+        $stability = 1.0;
+        $reps      = 0;
+        $lapses    = 0;
+        $interval  = 1;
+
+        $sequence = array_merge($priorOutcomes, [$incomingOutcome]);
+        foreach ($sequence as $outcome) {
+            if ($outcome === 'could_not_recall') {
+                // Quality = 1 (Lapse / Again): drop ease, reset streak, compress stability
+                $lapses++;
+                $reps      = 0;
+                $ease      = max(self::MIN_EASE_FACTOR, round($ease - 0.30, 2));
+                $stability = max(1.0, round($stability * 0.25, 2));
+                $interval  = 1;
+            } elseif ($outcome === 'partly_recalled') {
+                // Quality = 3 (Hard): gently reduce ease, keep streak, modest stability growth (1.15x)
+                $ease      = max(self::MIN_EASE_FACTOR, round($ease - 0.15, 2));
+                $stability = ($reps === 0)
+                    ? max(1.0, round($stability, 2))
+                    : max(1.0, round($stability * 1.15, 2));
+                $interval  = max(1, min(self::MAX_INTERVAL_DAYS, (int) round($stability)));
+            } else {
+                // 'recalled_independently' — Quality = 5 (Good/Easy): boost ease & grow by ease factor
+                $reps++;
+                $ease = min(self::MAX_EASE_FACTOR, round($ease + 0.10, 2));
+                if ($reps === 1) {
+                    // First successful recall graduates to 3d cleanly, or damped (2.5d / 2.0d) after prior lapses
+                    $stability = max(2.0, round(3.0 - (0.5 * min(2, $lapses)), 2));
+                } elseif ($reps === 2) {
+                    $stability = round(max(2.0, $stability) * $ease, 2);
+                } else {
+                    // Slight FSRS-style damping on high reps while scaling by personal ease
+                    $stability = round($stability * ($ease * 0.95), 2);
+                }
+                $interval = max(1, min(self::MAX_INTERVAL_DAYS, (int) round($stability)));
+            }
+        }
+
+        $rawInterval    = $interval;
+        $examCompressed = false;
+
+        // Exam-countdown compression when student's target exam is within 90 days
+        if ($daysToExam !== null && $daysToExam > 0 && $daysToExam < self::EXAM_COMPRESSION_WINDOW_DAYS) {
+            $compressionScale = max(0.25, $daysToExam / (float) self::EXAM_COMPRESSION_WINDOW_DAYS);
+            $maxPreExamGap    = max(1, (int) floor($daysToExam * 0.35));
+            $compressed       = max(1, min($maxPreExamGap, (int) round($rawInterval * $compressionScale)));
+            if ($compressed < $rawInterval) {
+                $examCompressed = true;
+            }
+            $interval = $compressed;
+        }
+
+        // Map adaptive interval days back to 0..4 bracket for backwards-compatible interval_index column
+        if ($interval <= 1) {
+            $bracketIndex = 0;
+        } elseif ($interval <= 4) {
+            $bracketIndex = 1;
+        } elseif ($interval <= 10) {
+            $bracketIndex = 2;
+        } elseif ($interval <= 21) {
+            $bracketIndex = 3;
+        } else {
+            $bracketIndex = 4;
+        }
+
+        return [
+            'scheduler'           => 'sm2_fsrs_v1',
+            'ease_factor'         => $ease,
+            'stability_days'      => round($stability, 2),
+            'lapse_count'         => $lapses,
+            'consecutive_recalls' => $reps,
+            'raw_interval_days'   => $rawInterval,
+            'interval_days'       => $interval,
+            'interval_index'      => $bracketIndex,
+            'exam_compressed'     => $examCompressed,
+            'days_to_exam'        => $daysToExam,
+        ];
+    }
+
+    /**
+     * Resolve days remaining until student's target exam date (null if unset or in the past).
+     */
+    public function getDaysUntilTargetExam(int $studentId, ?DateTimeImmutable $referenceDate = null): ?int {
+        if ($studentId <= 0) {
+            return null;
+        }
+        $rawDate = '';
+        if (function_exists('get_user_meta')) {
+            foreach (['cnm_target_exam_date', 'cnm_exam_date', 'target_exam_date'] as $metaKey) {
+                $val = trim((string) get_user_meta($studentId, $metaKey, true));
+                if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $val)) {
+                    $rawDate = $val;
+                    break;
+                }
+            }
+        }
+        if ($rawDate === '') {
+            return null;
+        }
+        try {
+            $tz   = $this->getTimezone();
+            $ref  = $referenceDate ?? new DateTimeImmutable('now', $tz);
+            $exam = new DateTimeImmutable($rawDate, $tz);
+            $diff = (int) $ref->diff($exam)->format('%r%a');
+            return $diff > 0 ? $diff : null;
+        } catch (Throwable $e) {
+            return null;
+        }
+    }
+
     protected function getPrimaryKey(): string {
         return 'id';
     }
@@ -458,24 +604,21 @@ class ReviewQueueRepository extends BaseRepository {
                 throw new Exception("Review item not found or unauthorized.", 403);
             }
 
-            $currentIndex = (int) ($item['interval_index'] ?? 0);
-            $maxIndex = count(self::INTERVALS) - 1; // 4 (30 days)
+            // Fetch prior review outcomes chronologically for deterministic SM-2/FSRS adaptive state
+            $priorOutcomes = $this->db->get_col($this->db->prepare(
+                "SELECT recall_result FROM {$historyTable} WHERE item_uid = %s AND student_id = %d ORDER BY id ASC",
+                $itemUid,
+                $studentId
+            ));
+            $priorOutcomes = is_array($priorOutcomes) ? array_map('strval', $priorOutcomes) : [];
 
-            // Transparent Scheduling Default Rules:
-            // - could_not_recall: reset to index 0 (1 day)
-            // - partly_recalled: retain current index
-            // - recalled_independently: advance one index, capped at 30 days (index 4)
-            if ($recallResult === 'could_not_recall') {
-                $newIndex = 0;
-            } elseif ($recallResult === 'partly_recalled') {
-                $newIndex = $currentIndex;
-            } else { // 'recalled_independently'
-                $newIndex = min($maxIndex, $currentIndex + 1);
-            }
+            $daysToExam = $this->getDaysUntilTargetExam($studentId, $nowKolkata);
+            $adaptive   = self::computeAdaptiveSchedule($priorOutcomes, $recallResult, $daysToExam);
 
-            $intervalDays = self::INTERVALS[$newIndex];
+            $newIndex     = (int) $adaptive['interval_index'];
+            $intervalDays = (int) $adaptive['interval_days'];
 
-            // Proposed next date = actual local review date + selected interval
+            // Proposed next date = actual local review date + adaptive interval
             $proposedNextDate = $nowKolkata->modify("+{$intervalDays} days")->format('Y-m-d');
 
             // Allow the student to override the proposed next date before saving
@@ -597,6 +740,7 @@ class ReviewQueueRepository extends BaseRepository {
                 'next_review_date'     => $scheduledNextDate,
                 'proposed_date'        => $proposedNextDate,
                 'is_date_overridden'   => ($scheduledNextDate !== $proposedNextDate),
+                'srs_metrics'          => $adaptive,
             ];
         } catch (Throwable $e) {
             $this->db->query('ROLLBACK');
