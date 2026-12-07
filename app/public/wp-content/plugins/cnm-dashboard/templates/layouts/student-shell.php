@@ -204,12 +204,17 @@ $cnmAccountJsUrl          = plugins_url('assets/js/cnm-student-account.js', $plu
 $cnmTrialJsDisk           = dirname(__DIR__, 2) . '/assets/js/cnm-student-trial.js';
 $cnmTrialJsVer            = is_file($cnmTrialJsDisk) ? (string) filemtime($cnmTrialJsDisk) : (string) $version;
 $cnmTrialJsUrl            = plugins_url('assets/js/cnm-student-trial.js', $pluginMainFile);
+$cnmOfflinePwaJsDisk      = dirname(__DIR__, 2) . '/assets/js/cnm-offline-pwa.js';
+$cnmOfflinePwaJsVer       = is_file($cnmOfflinePwaJsDisk) ? (string) filemtime($cnmOfflinePwaJsDisk) : (string) $version;
+$cnmOfflinePwaJsUrl       = plugins_url('assets/js/cnm-offline-pwa.js', $pluginMainFile);
 ?>
 <!DOCTYPE html>
 <html <?php echo $cnmHtmlAttrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#070E1B">
+    <link rel="manifest" href="/manifest.webmanifest">
     <title><?php echo esc_html(isset($title) ? $title : 'CNM Exam Prep'); ?></title>
     <!-- Preload Local Variable Font -->
     <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
@@ -484,5 +489,8 @@ $cnmTrialJsUrl            = plugins_url('assets/js/cnm-student-trial.js', $plugi
     <script src="<?php echo esc_url($katexAutoRenderJsUrl); ?>?ver=<?php echo esc_attr($version); ?>"></script>
     <script src="<?php echo esc_url($katexHelperJsUrl); ?>?ver=<?php echo esc_attr($version); ?>"></script>
     <script src="<?php echo esc_url($app_js_url); ?>?ver=<?php echo esc_attr($version); ?>"></script>
+    <?php if (!defined('CNM_OFFLINE_PWA_RENDERED')) { define('CNM_OFFLINE_PWA_RENDERED', true); ?>
+    <script src="<?php echo esc_url($cnmOfflinePwaJsUrl); ?>?ver=<?php echo esc_attr($cnmOfflinePwaJsVer); ?>" defer></script>
+    <?php } ?>
 </body>
 </html>

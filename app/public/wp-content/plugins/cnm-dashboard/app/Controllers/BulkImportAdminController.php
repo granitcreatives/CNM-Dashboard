@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace CNM\Dashboard\App\Controllers;
 
 use CNM\Dashboard\Services\Curriculum\BulkCurriculumImporterService;
+use CNM\Dashboard\Services\Curriculum\StarterPyqSeederService;
 use CNM\Dashboard\Services\Media\CloudHlsMediaProvider;
 use CNM\Dashboard\Services\Media\MediaProviderFactory;
 use Throwable;
@@ -14,19 +15,24 @@ use WP_REST_Response;
  * Bulk Curriculum Import & Direct Cloud Upload Admin REST Controller
  *
  * Strictly restricted to administrators (`manage_options`).
- * Endpoints (wired in routes/media-parent-ops.php):
+ * Endpoints (wired in routes/media-parent-ops.php & routes/starter-pyq.php):
  * - POST /courses/admin/bulk-import/preview
  * - POST /courses/admin/bulk-import/commit
  * - GET  /courses/admin/bulk-import/template
+ * - POST /courses/admin/bulk-import/seed-starter-pyq-pack
  * - POST /courses/admin/media/presigned-upload
  */
 class BulkImportAdminController
 {
     protected BulkCurriculumImporterService $importer;
+    protected StarterPyqSeederService $starterPyqSeeder;
 
-    public function __construct(?BulkCurriculumImporterService $importer = null)
-    {
-        $this->importer = $importer ?? new BulkCurriculumImporterService();
+    public function __construct(
+        ?BulkCurriculumImporterService $importer = null,
+        ?StarterPyqSeederService $starterPyqSeeder = null
+    ) {
+        $this->importer         = $importer ?? new BulkCurriculumImporterService();
+        $this->starterPyqSeeder = $starterPyqSeeder ?? new StarterPyqSeederService();
     }
 
     /**
@@ -222,6 +228,40 @@ class BulkImportAdminController
                 'error'   => 'presigned_upload_failed',
                 'message' => $e->getMessage(),
             ], 400);
+        }
+    }
+
+    /**
+     * POST /courses/admin/bulk-import/seed-starter-pyq-pack
+     *
+     * Idempotently seeds the vetted 64-question High-Yield JEE/NEET PYQ Starter Pack into
+     * `wp_cnm_cbt_questions` (+ 2 NTA mock blueprints) and `wp_cnm_checkpoint_questions`
+     * across canonical RECONNECT courses (#1907-#1910).
+     */
+    public function seedStarterPyqPack(WP_REST_Request $request): WP_REST_Response
+    {
+        if (!$this->authorizeAdmin()) {
+            return new WP_REST_Response([
+                'success' => false,
+                'error'   => 'forbidden',
+                'message' => 'Forbidden: Administrator privileges required.',
+            ], 403);
+        }
+        $csrfErr = $this->verifyRestCsrfIfPresent($request);
+        if ($csrfErr !== null) {
+            return $csrfErr;
+        }
+
+        try {
+            $result = $this->starterPyqSeeder->seedStarterPack((int) get_current_user_id());
+            return new WP_REST_Response($result, 200);
+        } catch (Throwable $e) {
+            error_log('CNM Starter PYQ Pack Seeder Error: ' . $e->getMessage());
+            return new WP_REST_Response([
+                'success' => false,
+                'error'   => 'starter_pyq_seed_failed',
+                'message' => 'Unable to seed the starter PYQ pack. Please check server logs.',
+            ], 500);
         }
     }
 }

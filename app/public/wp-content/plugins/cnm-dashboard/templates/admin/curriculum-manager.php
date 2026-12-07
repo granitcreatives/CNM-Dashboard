@@ -1998,6 +1998,26 @@ $cnmMediaStatus = class_exists('\CNM\Dashboard\Services\Media\MediaProviderFacto
 
             <div id="cnm-bulk-import-alert" class="cnm-cur-alert" role="alert" style="display: none;"></div>
 
+            <?php
+            $cnmStarterPackCsvUrl  = function_exists('plugins_url')
+                ? plugins_url('assets/templates/cnm-bulk-mcq-starter-pack.csv', CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
+                : '/wp-content/plugins/cnm-dashboard/assets/templates/cnm-bulk-mcq-starter-pack.csv';
+            $cnmStarterPackJsonUrl = function_exists('plugins_url')
+                ? plugins_url('assets/templates/cnm-bulk-mcq-starter-pack.json', CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
+                : '/wp-content/plugins/cnm-dashboard/assets/templates/cnm-bulk-mcq-starter-pack.json';
+            ?>
+            <div id="cnm-starter-pyq-pack-card" style="margin-top: 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--cnm-border-subtle, rgba(255,255,255,0.14)); background: var(--cnm-surface-elevated, rgba(255,255,255,0.04)); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
+                <div style="flex: 1 1 280px;">
+                    <strong style="font-size: 13px; display: block;">Vetted 64-Question High-Yield PYQ Starter Pack (2025/2026 Syllabus)</strong>
+                    <span style="font-size: 12px; color: var(--cnm-text-muted, #9FB0C7);">Idempotently populates CBT Mocks (JEE Main &amp; NEET UG, 36 Qs each) + 34 canonical High-Yield chapter checkpoints across Physics, Chemistry, Maths &amp; Biology.</span>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                    <button type="button" id="cnm-btn-seed-starter-pyq-pack" class="cnm-cur-btn-primary" style="min-height: 44px; font-size: 12.5px;">Load 64-Question High-Yield PYQ Starter Pack</button>
+                    <a href="<?php echo esc_url($cnmStarterPackCsvUrl); ?>" download="cnm-bulk-mcq-starter-pack.csv" class="cnm-cur-btn-secondary" style="min-height: 44px; font-size: 12px; display: inline-flex; align-items: center; text-decoration: none;">Download 64-Q CSV</a>
+                    <a href="<?php echo esc_url($cnmStarterPackJsonUrl); ?>" download="cnm-bulk-mcq-starter-pack.json" class="cnm-cur-btn-secondary" style="min-height: 44px; font-size: 12px; display: inline-flex; align-items: center; text-decoration: none;">Download 64-Q JSON</a>
+                </div>
+            </div>
+
             <form id="cnm-bulk-import-form" style="display: flex; flex-direction: column; gap: 14px; margin-top: 12px;">
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
                     <div>
@@ -5092,6 +5112,7 @@ document.addEventListener('DOMContentLoaded', function() {
     var bulkTbodyEl     = document.getElementById('cnm-bulk-preview-tbody');
     var bulkDlCsvBtn    = document.getElementById('cnm-btn-dl-template-csv');
     var bulkDlJsonBtn   = document.getElementById('cnm-btn-dl-template-json');
+    var seedStarterBtn  = document.getElementById('cnm-btn-seed-starter-pyq-pack');
     var bulkReleaseTrap = null;
 
     function notifyBulk(msg, type) {
@@ -5179,6 +5200,61 @@ document.addEventListener('DOMContentLoaded', function() {
 
     if (bulkDlCsvBtn) bulkDlCsvBtn.addEventListener('click', function() { fetchSampleTemplate('csv'); });
     if (bulkDlJsonBtn) bulkDlJsonBtn.addEventListener('click', function() { fetchSampleTemplate('json'); });
+
+    if (seedStarterBtn) {
+        seedStarterBtn.addEventListener('click', function() {
+            var confirmPrompt = 'Load the vetted 64-Question High-Yield PYQ Starter Pack into the CBT question bank, JEE/NEET mock blueprints, and canonical RECONNECT chapter checkpoints? This action is idempotent and will not create duplicates.';
+            var runSeed = function() {
+                if (bulkAlertEl) bulkAlertEl.style.display = 'none';
+                seedStarterBtn.disabled = true;
+                seedStarterBtn.textContent = 'Seeding 64 PYQs...';
+                fetch('/wp-json/cnm-dashboard/v1/courses/admin/bulk-import/seed-starter-pyq-pack', {
+                    method: 'POST',
+                    headers: restHeaders,
+                    body: JSON.stringify({})
+                })
+                .then(function(r) { return r.json(); })
+                .then(function(d) {
+                    seedStarterBtn.disabled = false;
+                    seedStarterBtn.textContent = 'Load 64-Question High-Yield PYQ Starter Pack';
+                    if (d && d.success) {
+                        var okMsg = d.message || '64-Question High-Yield PYQ Starter Pack loaded.';
+                        notifyBulk(okMsg, 'success');
+                        if (bulkAlertEl) {
+                            bulkAlertEl.className = 'cnm-cur-alert is-success';
+                            bulkAlertEl.textContent = okMsg;
+                            bulkAlertEl.style.display = 'block';
+                        }
+                    } else {
+                        var errMsg = (d && (d.message || d.error)) || 'Failed to seed starter PYQ pack.';
+                        notifyBulk(errMsg, 'error');
+                        if (bulkAlertEl) {
+                            bulkAlertEl.className = 'cnm-cur-alert is-error';
+                            bulkAlertEl.textContent = errMsg;
+                            bulkAlertEl.style.display = 'block';
+                        }
+                    }
+                })
+                .catch(function(err) {
+                    seedStarterBtn.disabled = false;
+                    seedStarterBtn.textContent = 'Load 64-Question High-Yield PYQ Starter Pack';
+                    notifyBulk('Starter pack seed error: ' + err.message, 'error');
+                });
+            };
+
+            if (window.CNMUI && typeof window.CNMUI.confirm === 'function') {
+                window.CNMUI.confirm(confirmPrompt, {
+                    title: 'Load 64-Question High-Yield PYQ Starter Pack',
+                    confirmText: 'Load Starter Pack',
+                    cancelText: 'Cancel'
+                }).then(function(confirmed) {
+                    if (confirmed) runSeed();
+                });
+            } else {
+                runSeed();
+            }
+        });
+    }
 
     function buildBulkRequestBody() {
         return {

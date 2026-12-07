@@ -323,13 +323,23 @@ class Router {
             return true;
         }
 
+        // Public Mobile OTP Sign-In Endpoints (Controller enforces CSRF nonce + Sec-Fetch-Site + AuthRateLimiter)
+        if (preg_match('#^/' . $ns . '/auth/otp/(?:send|verify)$#', $request->get_route())) {
+            return true;
+        }
+
+        // Operational Readiness & Admin Preflight Endpoints: Require manage_options
+        if (preg_match('#^/' . $ns . '/ops/#', $request->get_route())) {
+            return current_user_can('manage_options');
+        }
+
         // Commerce Admin Endpoints: Require manage_options
         if (preg_match('#^/' . $ns . '/commerce/admin/#', $request->get_route())) {
             return current_user_can('manage_options');
         }
 
         // Course Admin Authoring Provisioning, Quick-Content, Bulk Importer & Media Presign Endpoints: Require manage_options
-        if (preg_match('#^/' . $ns . '/courses/admin/(?:provision-canonical-chapters|sections/\d+/quick-content|bulk-import/(?:preview|commit|template)|media/presigned-upload)$#', $request->get_route())) {
+        if (preg_match('#^/' . $ns . '/courses/admin/(?:provision-canonical-chapters|sections/\d+/quick-content|bulk-import/(?:preview|commit|template|seed-starter-pyq-pack)|media/presigned-upload)$#', $request->get_route())) {
             return current_user_can('manage_options');
         }
 

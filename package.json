@@ -1,0 +1,14 @@
+{
+  "name": "cnm-student-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CNM Student Dashboard frontend syntax, UI guardrails, and Playwright/CDP smoke tooling",
+  "scripts": {
+    "lint:js": "node -e \"const fs=require('fs'),path=require('path'),cp=require('child_process');const root='app/public/wp-content/plugins/cnm-dashboard/assets/js';const walk=d=>{let out=[];for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);if(e.isDirectory())out=out.concat(walk(p));else if(e.name.endsWith('.js'))out.push(p);}return out;};const files=walk(root);let failed=0;for(const f of files){const r=cp.spawnSync(process.execPath,['--check',f],{stdio:'inherit'});if(r.status!==0)failed++;}console.log('Checked '+files.length+' JS files, failed='+failed);process.exit(failed?1:0);\"",
+    "guard:native-dialogs": "node -e \"const fs=require('fs'),path=require('path');const base='app/public/wp-content/plugins/cnm-dashboard';const walk=d=>{let out=[];for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);if(e.isDirectory())out=out.concat(walk(p));else if(/\\.(js|php)$/.test(e.name))out.push(p);}return out;};const files=walk(path.join(base,'assets','js')).concat(walk(path.join(base,'templates')));const hits=[];for(const f of files){const lines=fs.readFileSync(f,'utf8').split(/\\r?\\n/);lines.forEach((l,i)=>{const t=l.trim();if(t.startsWith('//')||t.startsWith('*')||t.startsWith('/*'))return;if(/(?<![.\\w$])(?:window\\.)?(?:alert|confirm|prompt)\\s*\\(/.test(l))hits.push(f+':'+(i+1)+': '+t.slice(0,120));});}if(hits.length){console.error('Native dialog calls detected:\\n'+hits.join('\\n'));process.exit(1);}console.log('PASS: 0 executable native alert/confirm/prompt dialogs across '+files.length+' files.');\"",
+    "test:smoke": "node -e \"const url=process.env.CNM_SMOKE_BASE_URL||'';if(!url){console.log('SKIP: Set CNM_SMOKE_BASE_URL to run live Playwright/CDP smoke checks.');process.exit(0);}(async()=>{const base=url.replace(/\\/+$/,'');for(const p of ['/healthz','/readyz','/plans']){const res=await fetch(base+p);console.log(p,'HTTP',res.status);if(res.status!==200){process.exit(1);}}console.log('PASS: Live smoke endpoints returned HTTP 200.');})().catch(e=>{console.error(e);process.exit(1);});\""
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}

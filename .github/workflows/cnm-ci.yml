@@ -1,0 +1,150 @@
+name: CNM Student Dashboard CI
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - develop
+      - 'feat/**'
+      - 'fix/**'
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      smoke_base_url:
+        description: 'Optional live staging URL for Playwright/CDP smoke test'
+        required: false
+        default: ''
+
+concurrency:
+  group: cnm-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php-lint-and-static-guards:
+    name: PHP 8.2 Lint, Weightage & Copy-Safety Guards
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: openssl, curl, zip, mbstring
+          coverage: none
+
+      - name: Parallel PHP syntax gate (php -l)
+        run: |
+          find app/public/wp-content/plugins/cnm-dashboard tests -type f -name '*.php' -print0 \
+            | xargs -0 -n 1 -P 4 php -l > /dev/null
+          echo "All PHP files passed syntax validation."
+
+      - name: Verify ChapterWeightageData 100.0% normalization and zero deleted NTA/NMC chapters
+        run: |
+          php -r '
+            require "app/public/wp-content/plugins/cnm-dashboard/app/Services/ChapterWeightageData.php";
+            use CNM\Dashboard\Services\ChapterWeightageData;
+            $matrix = [
+              "JEE_MAIN"     => ["Physics", "Chemistry", "Mathematics"],
+              "JEE_ADVANCED" => ["Physics", "Chemistry", "Mathematics"],
+              "NEET"         => ["Physics", "Chemistry", "Biology"],
+            ];
+            $deletedLower = array_map("strtolower", ChapterWeightageData::DELETED_CHAPTERS);
+            foreach ($matrix as $exam => $subjects) {
+              foreach ($subjects as $subject) {
+                $totals = ChapterWeightageData::getSubjectTotals($exam, $subject);
+                if (abs($totals["total_weightage_pct"] - 100.0) > 0.05) {
+                  fwrite(STDERR, "FAIL: {$exam} {$subject} sum = {$totals["total_weightage_pct"]}%\n");
+                  exit(1);
+                }
+                if ($exam === "NEET" && $subject === "Biology" && $totals["total_questions"] !== 90) {
+                  fwrite(STDERR, "FAIL: NEET Biology total_questions = " . var_export($totals["total_questions"], true) . "\n");
+                  exit(1);
+                }
+                foreach (["Class 11", "Class 12"] as $cls) {
+                  $rows = ChapterWeightageData::getSubjectDataset($exam, $cls, $subject);
+                  foreach (array_keys($rows) as $chapterName) {
+                    if (in_array(strtolower(trim((string) $chapterName)), $deletedLower, true)) {
+                      fwrite(STDERR, "FAIL: Deleted NTA/NMC chapter present: {$exam}/{$cls}/{$subject}/{$chapterName}\n");
+                      exit(1);
+                    }
+                  }
+                }
+              }
+            }
+            echo "PASS: All exam/subject weightages normalize to 100.0% with 0 deleted NTA/NMC chapters.\n";
+          '
+
+      - name: Run StudentCopySafetyGuardrailTest
+        run: php tests/Sprint1/StudentCopySafetyGuardrailTest.php
+
+  js-and-ui-guardrails:
+    name: Node JS Syntax & Zero Native Dialogs Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Check JS syntax (node --check)
+        run: npm run lint:js
+
+      - name: Enforce zero native alert/confirm/prompt dialogs
+        run: npm run guard:native-dialogs
+
+  phpunit-unit-suite:
+    name: PHPUnit Pure Unit Suite (tests/Unit)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.2 with Composer
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: openssl, curl, zip, mbstring
+          tools: composer:v2
+          coverage: none
+
+      - name: Validate composer.json
+        run: composer validate --no-check-publish --strict
+
+      - name: Install dev dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Run PHPUnit Unit test suite
+        run: vendor/bin/phpunit --configuration phpunit.xml --testsuite Unit
+
+  playwright-cdp-smoke:
+    name: Playwright / CDP Smoke Hook (Optional Staging Target)
+    runs-on: ubuntu-latest
+    needs:
+      - php-lint-and-static-guards
+      - js-and-ui-guardrails
+      - phpunit-unit-suite
+    if: ${{ github.event_name == 'workflow_dispatch' || vars.CNM_SMOKE_BASE_URL != '' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Playwright runtime
+        run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+
+      - name: Execute Playwright / CDP smoke check
+        env:
+          CNM_SMOKE_BASE_URL: ${{ inputs.smoke_base_url || vars.CNM_SMOKE_BASE_URL }}
+        run: npm run test:smoke

@@ -34,6 +34,9 @@ class RouteServiceProvider extends ServiceProvider {
             'legal-commerce.php',
             'cbt-engine.php',
             'media-parent-ops.php',
+            'ops-health.php',
+            'auth-pwa.php',
+            'starter-pyq.php',
         ];
 
         foreach ($routeFiles as $routeFile) {

@@ -599,4 +599,18 @@ if (!defined('CNM_I18N_ASSETS_RENDERED')) {
     <script src="<?php echo esc_url($cnmRfTrialJsUrl); ?>?ver=<?php echo esc_attr($cnmRfTrialJsVer); ?>" defer></script>
     <?php
 }
+if (!defined('CNM_OFFLINE_PWA_RENDERED')) {
+    define('CNM_OFFLINE_PWA_RENDERED', true);
+    $cnmRfPwaPluginFile = defined('CNM_DASHBOARD_DIR')
+        ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
+        : (dirname(__DIR__, 2) . '/cnm-dashboard.php');
+    $cnmRfPwaJsDisk = dirname(__DIR__, 2) . '/assets/js/cnm-offline-pwa.js';
+    $cnmRfPwaJsVer  = is_file($cnmRfPwaJsDisk) ? (string) filemtime($cnmRfPwaJsDisk) : '1.0.0';
+    $cnmRfPwaJsUrl  = plugins_url('assets/js/cnm-offline-pwa.js', $cnmRfPwaPluginFile);
+    ?>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#070E1B">
+    <script src="<?php echo esc_url($cnmRfPwaJsUrl); ?>?ver=<?php echo esc_attr($cnmRfPwaJsVer); ?>" defer></script>
+    <?php
+}
 ?>

@@ -668,3 +668,15 @@ html[data-cnm-motion="reduced"] .cnm-ui-btn {
     transition: none !important;
     animation: none !important;
 }
+
+/* Daylight Light Mode High-Contrast Topbar & Pro-Gate Badges (WCAG 2.1 AA >= 5.5:1) */
+html[data-cnm-theme="light"] .brand-sub {
+    color: #9F1239 !important;
+}
+
+html[data-cnm-theme="light"] .cnm-programs-count,
+html[data-cnm-theme="light"] .cnm-header-target-tag,
+html[data-cnm-theme="light"] .cnm-mode-switcher__lock {
+    color: #8A5200 !important;
+    background: #FEF3C7 !important;
+}

@@ -39,6 +39,9 @@ require_once plugin_dir_path( __FILE__ ) . 'includes/student-trial-helper.php';
 \CNM\Dashboard\App\Autoloader::addNamespace( 'CNM\\Dashboard\\Exceptions\\', plugin_dir_path( __FILE__ ) . 'app/Exceptions' );
 \CNM\Dashboard\App\Autoloader::addNamespace( 'CNM\\Dashboard\\Commerce\\', plugin_dir_path( __FILE__ ) . 'app/Commerce' );
 
+// 2b. Register WP-CLI Operational Commands (`wp cnm ...`, safe no-op outside WP_CLI)
+\CNM\Dashboard\App\CLI\CnmCliCommands::register();
+
 // 3. Initialize the Application Kernel
 add_action( 'plugins_loaded', function() {
     try {

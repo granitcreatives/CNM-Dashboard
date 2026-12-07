@@ -1,0 +1,49 @@
+{
+  "name": "cnm/student-dashboard",
+  "description": "CNM Student Dashboard — 5R Unified JEE/NEET Learning Operating System (WordPress Plugin & Quality Tooling)",
+  "type": "project",
+  "license": "proprietary",
+  "require": {
+    "php": ">=8.1",
+    "ext-curl": "*",
+    "ext-json": "*",
+    "ext-mbstring": "*",
+    "ext-openssl": "*",
+    "ext-zip": "*"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^10.5"
+  },
+  "autoload": {
+    "psr-4": {
+      "CNM\\Dashboard\\App\\": "app/public/wp-content/plugins/cnm-dashboard/app/",
+      "CNM\\Dashboard\\Includes\\": "app/public/wp-content/plugins/cnm-dashboard/includes/",
+      "CNM\\Dashboard\\Modules\\": "app/public/wp-content/plugins/cnm-dashboard/modules/",
+      "CNM\\Dashboard\\Routing\\": "app/public/wp-content/plugins/cnm-dashboard/app/Routing/",
+      "CNM\\Dashboard\\Database\\": [
+        "app/public/wp-content/plugins/cnm-dashboard/app/Database/",
+        "app/public/wp-content/plugins/cnm-dashboard/database/"
+      ],
+      "CNM\\Dashboard\\Services\\": "app/public/wp-content/plugins/cnm-dashboard/app/Services/",
+      "CNM\\Dashboard\\Contracts\\": "app/public/wp-content/plugins/cnm-dashboard/app/Contracts/",
+      "CNM\\Dashboard\\DTOs\\": "app/public/wp-content/plugins/cnm-dashboard/app/DTOs/",
+      "CNM\\Dashboard\\Journey\\": "app/public/wp-content/plugins/cnm-dashboard/app/Journey/",
+      "CNM\\Dashboard\\Exceptions\\": "app/public/wp-content/plugins/cnm-dashboard/app/Exceptions/",
+      "CNM\\Dashboard\\Commerce\\": "app/public/wp-content/plugins/cnm-dashboard/app/Commerce/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "CNM\\Dashboard\\Tests\\": "tests/"
+    }
+  },
+  "scripts": {
+    "test:unit": "phpunit --configuration phpunit.xml --testsuite Unit",
+    "test:copy-safety": "php tests/Sprint1/StudentCopySafetyGuardrailTest.php",
+    "test:ops": "php tests/Sprint1/OpsPreflightAndCliTest.php"
+  },
+  "config": {
+    "sort-packages": true,
+    "optimize-autoloader": true
+  }
+}
