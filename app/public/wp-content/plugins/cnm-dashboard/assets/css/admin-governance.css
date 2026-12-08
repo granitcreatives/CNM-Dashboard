@@ -282,7 +282,19 @@
 .cnm-gov-pill--crit {
     background: var(--cnm-status-error-bg);
     border-color: var(--cnm-status-error-border);
-    color: var(--cnm-status-error);
+    color: var(--cnm-error-text);
+}
+
+.cnm-gov-alert-item.is-critical .cnm-gov-pill--crit {
+    background: var(--cnm-danger-cta);
+    border-color: var(--cnm-danger-cta);
+    color: var(--cnm-danger-ink);
+}
+
+.cnm-gov-alert-item .cnm-gov-pill--warn {
+    background: var(--cnm-os-surface);
+    border-color: var(--cnm-status-warning-border);
+    color: var(--cnm-gold-text-strong);
 }
 
 .cnm-gov-pill--info {
