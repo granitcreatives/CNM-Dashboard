@@ -124,7 +124,7 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
     <!-- 1. Hero Header -->
     <div class="cnm-xp-header-bar">
         <div class="cnm-xp-title-block">
-            <div class="cnm-u-flex cnm-u-items-center cnm-s-g-14px">
+            <div class="cnm-u-flex cnm-u-items-center cnm-gap-3">
                 <div class="cnm-xp-icon-badge">⚡</div>
                 <div>
                     <h2 class="cnm-xp-main-title">Rank XP System</h2>
@@ -136,15 +136,15 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
         <div class="cnm-xp-header-telemetry">
             <div class="cnm-xp-chip">
                 <span class="cnm-xp-chip-label">Study Streak</span>
-                <span class="cnm-xp-chip-val cnm-s-c-primary-gold">🔥 <?php echo (int) $streak; ?> Days</span>
+                <span class="cnm-xp-chip-val cnm-text-gold">🔥 <?php echo (int) $streak; ?> Days</span>
             </div>
             <div class="cnm-xp-chip">
                 <span class="cnm-xp-chip-label">Rank Score Tier</span>
-                <span class="cnm-xp-chip-val cnm-s-c-primary-emerald"><?php echo esc_html((string) $tier); ?></span>
+                <span class="cnm-xp-chip-val cnm-text-success"><?php echo esc_html((string) $tier); ?></span>
             </div>
             <div class="cnm-xp-chip">
                 <span class="cnm-xp-chip-label">Student Profile</span>
-                <span class="cnm-xp-chip-val cnm-s-c-text-primary"><?php echo esc_html($dto->userName); ?></span>
+                <span class="cnm-xp-chip-val cnm-text-primary"><?php echo esc_html($dto->userName); ?></span>
             </div>
         </div>
     </div>
@@ -159,56 +159,56 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
                     <div class="cnm-rank-emblem">👑</div>
                     <div>
                         <span class="cnm-label-small cnm-badge-gold">Current Tier</span>
-                        <h3 class="cnm-s-fs-24px cnm-s-fw-800 cnm-s-c-text-primary cnm-s-m-2px-0-0-0"><?php echo esc_html((string) $tier); ?></h3>
+                        <h3 class="cnm-fs-3xl cnm-fw-extrabold cnm-text-primary cnm-mt-1"><?php echo esc_html((string) $tier); ?></h3>
                     </div>
                 </div>
 
                 <div class="cnm-u-text-right">
                     <span class="cnm-label-small">Total Secured XP</span>
-                    <div class="cnm-s-fs-26px cnm-s-fw-800 cnm-s-c-primary-gold">⚡ <?php echo number_format($totalXp); ?> XP</div>
+                    <div class="cnm-fs-3xl cnm-fw-extrabold cnm-text-gold">⚡ <?php echo number_format($totalXp); ?> XP</div>
                 </div>
             </div>
 
             <!-- XP Progress Bar -->
             <div class="cnm-u-mt-5 cnm-u-w-full">
-                <div class="cnm-u-flex cnm-u-justify-between cnm-s-fs-12p5px cnm-u-font-bold cnm-s-mb-6px">
+                <div class="cnm-u-flex cnm-u-justify-between cnm-fs-sm cnm-u-font-bold cnm-mb-2">
                     <span>Progress to Next Rank</span>
-                    <span class="cnm-s-c-primary-emerald"><?php echo number_format($totalXp); ?> / <?php echo number_format($nextRankTarget); ?> XP (<?php echo (int) $xpPercent; ?>%)</span>
+                    <span class="cnm-text-success"><?php echo number_format($totalXp); ?> / <?php echo number_format($nextRankTarget); ?> XP (<?php echo (int) $xpPercent; ?>%)</span>
                 </div>
-                <div class="cnm-s-h-12px cnm-s-bg-rgba-255-255-255-0p06 cnm-s-rad-6px cnm-s-ov-hidden cnm-s-pos-relative">
+                <div class="cnm-h-bar-lg cnm-bg-subtle cnm-radius-sm cnm-overflow-hidden cnm-relative">
                     <div style="width: <?php echo (int) $xpPercent; ?>%; height: 100%; background: linear-gradient(90deg, var(--primary-gold) 0%, var(--primary-emerald) 100%); border-radius: 6px; transition: width 0.4s ease;"></div>
                 </div>
             </div>
 
-            <div class="cnm-u-flex cnm-u-justify-between cnm-s-mt-14px cnm-u-w-full cnm-s-fs-12px">
-                <span>XP Earned This Week: <strong class="cnm-s-c-primary-gold"><?php echo $weeklyXp > 0 ? number_format($weeklyXp) . ' XP' : 'No Data Yet'; ?></strong></span>
-                <span>XP to Unlock Next Rank: <strong class="cnm-s-c-primary-emerald"><?php echo number_format($nextRankTarget - $totalXp); ?> XP</strong></span>
+            <div class="cnm-u-flex cnm-u-justify-between cnm-mt-3 cnm-u-w-full cnm-fs-sm">
+                <span>XP Earned This Week: <strong class="cnm-text-gold"><?php echo $weeklyXp > 0 ? number_format($weeklyXp) . ' XP' : 'No Data Yet'; ?></strong></span>
+                <span>XP to Unlock Next Rank: <strong class="cnm-text-success"><?php echo number_format($nextRankTarget - $totalXp); ?> XP</strong></span>
             </div>
         </div>
 
         <!-- 3. Next Rank Rewards Card -->
-        <div class="cnm-card cnm-glass-card cnm-s-p-22px cnm-s-bl-4px-solid-primary-purple">
-            <div class="cnm-card-header cnm-s-bb-1px-solid-border-color cnm-s-pb-10px">
-                <h3 class="cnm-title-section cnm-s-c-violet">🎁 Next Rank Unlocks & Rewards</h3>
+        <div class="cnm-card cnm-glass-card cnm-p-5 cnm-border-l-purple">
+            <div class="cnm-card-header cnm-border-b cnm-pb-2">
+                <h3 class="cnm-title-section cnm-text-purple">🎁 Next Rank Unlocks & Rewards</h3>
                 <span class="cnm-label-small cnm-badge-purple">Gold Tier</span>
             </div>
 
-            <div class="cnm-u-flex cnm-u-flex-col cnm-s-g-10px cnm-s-mt-14px">
-                <div class="cnm-s-fs-13p5px cnm-u-font-bold cnm-s-c-text-primary">
-                    Target Rank: <span class="cnm-s-c-primary-gold">Gold Master Tier</span>
+            <div class="cnm-u-flex cnm-u-flex-col cnm-gap-2 cnm-mt-3">
+                <div class="cnm-fs-md cnm-u-font-bold cnm-text-primary">
+                    Target Rank: <span class="cnm-text-gold">Gold Master Tier</span>
                 </div>
-                <div class="cnm-s-fs-12px cnm-s-c-text-secondary cnm-u-leading-14">
+                <div class="cnm-fs-sm cnm-text-secondary cnm-u-leading-14">
                     Reach <strong><?php echo number_format($nextRankTarget); ?> XP</strong> to unlock:
                 </div>
 
-                <div class="cnm-u-flex cnm-u-flex-col cnm-s-g-6px cnm-s-fs-12px">
-                    <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2"><span class="cnm-s-c-primary-emerald">✓</span> Priority AI Coach deep strategy insights</div>
-                    <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2"><span class="cnm-s-c-primary-emerald">✓</span> Advanced Mock Autopsy diagnostic maps</div>
-                    <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2"><span class="cnm-s-c-primary-emerald">✓</span> Gold Master Badge on public profile</div>
+                <div class="cnm-u-flex cnm-u-flex-col cnm-gap-2 cnm-fs-sm">
+                    <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2"><span class="cnm-text-success">✓</span> Priority AI Coach deep strategy insights</div>
+                    <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2"><span class="cnm-text-success">✓</span> Advanced Mock Autopsy diagnostic maps</div>
+                    <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2"><span class="cnm-text-success">✓</span> Gold Master Badge on public profile</div>
                 </div>
 
-                <div class="cnm-s-mt-6px">
-                    <div class="cnm-s-h-6px cnm-s-bg-rgba-255-255-255-0p06 cnm-s-rad-3px cnm-s-ov-hidden">
+                <div class="cnm-mt-2">
+                    <div class="cnm-h-bar-sm cnm-bg-subtle cnm-radius-xs cnm-overflow-hidden">
                         <div style="width: <?php echo (int) $xpPercent; ?>%; height: 100%; background: #A78BFA;"></div>
                     </div>
                 </div>
@@ -218,13 +218,13 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
     </div>
 
     <!-- 4. XP Breakdown Table -->
-    <div class="cnm-card cnm-glass-card cnm-u-mt-5 cnm-s-p-22px">
-        <div class="cnm-card-header cnm-s-bb-1px-solid-border-color cnm-s-pb-10px">
+    <div class="cnm-card cnm-glass-card cnm-u-mt-5 cnm-p-5">
+        <div class="cnm-card-header cnm-border-b cnm-pb-2">
             <h3 class="cnm-title-section">📊 XP Category Breakdown</h3>
             <span class="cnm-label-small cnm-badge-gold">Earnings Matrix</span>
         </div>
 
-        <div class="cnm-s-ovx-auto cnm-s-mt-14px">
+        <div class="cnm-overflow-x-auto cnm-mt-3">
             <table class="cnm-xp-table">
                 <thead>
                     <tr>
@@ -250,8 +250,8 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
                         <td><strong><?php echo esc_html($cat['label']); ?></strong></td>
                         <td><strong style="color: <?php echo esc_attr($cat['color']); ?>;"><?php echo $cat['xp'] > 0 ? number_format($cat['xp']) . ' XP' : '0 XP'; ?></strong></td>
                         <td><?php echo number_format($cat['max']); ?> XP</td>
-                        <td class="cnm-s-w-200px">
-                            <div class="cnm-s-h-6px cnm-s-bg-rgba-255-255-255-0p06 cnm-s-rad-3px cnm-s-ov-hidden">
+                        <td class="cnm-w-md">
+                            <div class="cnm-h-bar-sm cnm-bg-subtle cnm-radius-xs cnm-overflow-hidden">
                                 <div style="width: <?php echo (int) $catPct; ?>%; height: 100%; background: <?php echo esc_attr($cat['color']); ?>;"></div>
                             </div>
                         </td>
@@ -266,17 +266,17 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
     <div class="cnm-xp-grid-2col cnm-u-mt-5">
         
         <!-- 5. Recent XP Activities Timeline List -->
-        <div class="cnm-card cnm-glass-card cnm-s-p-22px">
-            <div class="cnm-card-header cnm-s-bb-1px-solid-border-color cnm-s-pb-10px">
+        <div class="cnm-card cnm-glass-card cnm-p-5">
+            <div class="cnm-card-header cnm-border-b cnm-pb-2">
                 <h3 class="cnm-title-section">⚡ Recent XP Activities</h3>
                 <span class="cnm-label-small cnm-badge-emerald">Live Stream</span>
             </div>
 
-            <div class="cnm-u-flex cnm-u-flex-col cnm-s-g-10px cnm-s-mt-14px">
+            <div class="cnm-u-flex cnm-u-flex-col cnm-gap-2 cnm-mt-3">
                 <?php if (empty($recentXpRows)): ?>
-                <div class="cnm-s-p-28px cnm-u-text-center cnm-s-c-text-muted cnm-s-fs-13px">
-                    <p class="cnm-u-m-0 cnm-u-font-semi cnm-s-c-text-secondary">No XP Activity Recorded Yet</p>
-                    <p class="cnm-s-m-4px-0-0-0 cnm-s-fs-11p5px">Complete daily missions, focus blocks, or practice sets to build your verified XP ledger.</p>
+                <div class="cnm-p-6 cnm-u-text-center cnm-text-muted cnm-fs-md">
+                    <p class="cnm-u-m-0 cnm-u-font-semi cnm-text-secondary">No XP Activity Recorded Yet</p>
+                    <p class="cnm-mt-1 cnm-fs-xs">Complete daily missions, focus blocks, or practice sets to build your verified XP ledger.</p>
                 </div>
                 <?php else: ?>
                     <?php foreach ($recentXpRows as $xRow):
@@ -289,13 +289,13 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
                     ?>
                     <div class="cnm-activity-item">
                         <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-3">
-                            <span class="cnm-s-fs-16px">⚡</span>
+                            <span class="cnm-fs-lg">⚡</span>
                             <div>
-                                <div class="cnm-s-fs-13px cnm-u-font-bold cnm-s-c-text-primary"><?php echo esc_html($xDesc); ?></div>
-                                <div class="cnm-s-fs-10p5px cnm-s-c-text-secondary"><?php echo esc_html($xWhen); ?></div>
+                                <div class="cnm-fs-md cnm-u-font-bold cnm-text-primary"><?php echo esc_html($xDesc); ?></div>
+                                <div class="cnm-fs-2xs cnm-text-secondary"><?php echo esc_html($xWhen); ?></div>
                             </div>
                         </div>
-                        <span class="cnm-s-fs-13px cnm-s-fw-800 cnm-s-c-primary-gold">+<?php echo number_format($xAmt); ?> XP</span>
+                        <span class="cnm-fs-md cnm-fw-extrabold cnm-text-gold">+<?php echo number_format($xAmt); ?> XP</span>
                     </div>
                     <?php endforeach; ?>
                 <?php endif; ?>
@@ -303,36 +303,36 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
         </div>
 
         <!-- 6. Weekly XP Progress Bar Chart -->
-        <div class="cnm-card cnm-glass-card cnm-s-p-22px">
-            <div class="cnm-card-header cnm-s-bb-1px-solid-border-color cnm-s-pb-10px">
+        <div class="cnm-card cnm-glass-card cnm-p-5">
+            <div class="cnm-card-header cnm-border-b cnm-pb-2">
                 <h3 class="cnm-title-section">📈 Weekly XP Progress</h3>
                 <span class="cnm-label-small cnm-badge-purple">Mon–Sun</span>
             </div>
 
             <div class="cnm-u-mt-4">
                 <?php if ($weeklyXp <= 0): ?>
-                <div class="cnm-s-p-32px cnm-u-text-center cnm-s-c-text-muted cnm-s-fs-13px">
-                    <div class="cnm-s-fs-32px cnm-u-mb-2">📉</div>
-                    <p class="cnm-u-m-0 cnm-u-font-semi cnm-s-c-text-secondary">No Weekly XP Recorded Yet</p>
-                    <p class="cnm-s-m-4px-0-0-0 cnm-s-fs-11p5px">Complete focus sessions and missions this week to build your weekly XP chart.</p>
+                <div class="cnm-p-8 cnm-u-text-center cnm-text-muted cnm-fs-md">
+                    <div class="cnm-fs-4xl cnm-u-mb-2">📉</div>
+                    <p class="cnm-u-m-0 cnm-u-font-semi cnm-text-secondary">No Weekly XP Recorded Yet</p>
+                    <p class="cnm-mt-1 cnm-fs-xs">Complete focus sessions and missions this week to build your weekly XP chart.</p>
                 </div>
                 <?php else: ?>
-                <div class="cnm-u-flex cnm-u-justify-between cnm-s-ai-flex-end cnm-s-h-100px cnm-s-p-0-10px">
+                <div class="cnm-u-flex cnm-u-justify-between cnm-items-end cnm-h-chart-sm cnm-px-2">
                     <?php
                     $barMax = max(1, $peakDayXp);
                     foreach ($weeklyXpByDay as $d => $val):
                         $height = $val > 0 ? min(90, max(12, (int) round(($val / $barMax) * 90))) : 8;
                         $barColor = $val > 0 ? 'linear-gradient(180deg, var(--primary-gold) 0%, rgba(245,158,11,0.3) 100%)' : 'rgba(255,255,255,0.04)';
                     ?>
-                    <div class="cnm-u-flex cnm-u-flex-col cnm-u-items-center cnm-s-g-6px">
+                    <div class="cnm-u-flex cnm-u-flex-col cnm-u-items-center cnm-gap-2">
                         <div style="height: <?php echo (int) $height; ?>px; width: 22px; background: <?php echo esc_attr($barColor); ?>; border-radius: 4px;" title="<?php echo esc_attr($d . ': ' . $val . ' XP'); ?>"></div>
-                        <span class="cnm-u-text-10 cnm-s-c-text-muted"><?php echo esc_html($d); ?></span>
+                        <span class="cnm-u-text-10 cnm-text-muted"><?php echo esc_html($d); ?></span>
                     </div>
                     <?php endforeach; ?>
                 </div>
-                <div class="cnm-u-flex cnm-u-justify-between cnm-u-mt-3 cnm-s-fs-12px cnm-u-font-semi">
-                    <span>Weekly Total: <strong class="cnm-s-c-primary-gold"><?php echo number_format($weeklyXp); ?> XP</strong></span>
-                    <span>Peak Day: <strong class="cnm-s-c-primary-emerald"><?php echo $peakDayXp > 0 ? esc_html($peakDayLabel . ' (+' . number_format($peakDayXp) . ' XP)') : 'None yet'; ?></strong></span>
+                <div class="cnm-u-flex cnm-u-justify-between cnm-u-mt-3 cnm-fs-sm cnm-u-font-semi">
+                    <span>Weekly Total: <strong class="cnm-text-gold"><?php echo number_format($weeklyXp); ?> XP</strong></span>
+                    <span>Peak Day: <strong class="cnm-text-success"><?php echo $peakDayXp > 0 ? esc_html($peakDayLabel . ' (+' . number_format($peakDayXp) . ' XP)') : 'None yet'; ?></strong></span>
                 </div>
                 <?php endif; ?>
             </div>
@@ -341,29 +341,29 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
     </div>
 
     <!-- 7. XP Multipliers Grid -->
-    <div class="cnm-card cnm-glass-card cnm-u-mt-5 cnm-s-p-22px">
-        <div class="cnm-card-header cnm-s-bb-1px-solid-border-color cnm-s-pb-10px">
+    <div class="cnm-card cnm-glass-card cnm-u-mt-5 cnm-p-5">
+        <div class="cnm-card-header cnm-border-b cnm-pb-2">
             <h3 class="cnm-title-section">🔥 Active XP Multipliers</h3>
             <span class="cnm-label-small cnm-badge-gold">Current Streak Multiplier: <?php echo esc_html((string) $streakMult['label']); ?></span>
         </div>
 
-        <div class="cnm-u-grid cnm-s-gtc-rep-auto-fit-mm-180px-1fr cnm-s-g-14px cnm-s-mt-14px">
+        <div class="cnm-u-grid cnm-grid-auto-sm cnm-gap-3 cnm-mt-3">
             <div class="cnm-multiplier-card">
                 <span class="cnm-label-small">Active Streak Bonus</span>
-                <div class="cnm-s-fs-22px cnm-s-fw-800 cnm-s-c-primary-gold cnm-s-mt-2px"><?php echo esc_html((string) $streakMult['label']); ?> XP</div>
-                <span class="cnm-s-fs-10p5px cnm-s-c-text-muted"><?php echo $streak > 0 ? ($streak . '-Day Active Streak') : 'Build a 3+ day streak to unlock'; ?></span>
+                <div class="cnm-fs-2xl cnm-fw-extrabold cnm-text-gold cnm-mt-1"><?php echo esc_html((string) $streakMult['label']); ?> XP</div>
+                <span class="cnm-fs-2xs cnm-text-muted"><?php echo $streak > 0 ? ($streak . '-Day Active Streak') : 'Build a 3+ day streak to unlock'; ?></span>
             </div>
 
             <div class="cnm-multiplier-card">
                 <span class="cnm-label-small">Daily Mission Reward</span>
-                <div class="cnm-s-fs-22px cnm-s-fw-800 cnm-s-c-primary-emerald cnm-s-mt-2px"><?php echo $xpByCategory['missions'] > 0 ? 'Active' : 'Ready'; ?></div>
-                <span class="cnm-s-fs-10p5px cnm-s-c-text-muted">Earned on verified mission completion</span>
+                <div class="cnm-fs-2xl cnm-fw-extrabold cnm-text-success cnm-mt-1"><?php echo $xpByCategory['missions'] > 0 ? 'Active' : 'Ready'; ?></div>
+                <span class="cnm-fs-2xs cnm-text-muted">Earned on verified mission completion</span>
             </div>
 
             <div class="cnm-multiplier-card">
                 <span class="cnm-label-small">Focus Block Reward</span>
-                <div class="cnm-s-fs-22px cnm-s-fw-800 cnm-s-c-blue-bright cnm-s-mt-2px"><?php echo $xpByCategory['focus'] > 0 ? 'Active' : 'Ready'; ?></div>
-                <span class="cnm-s-fs-10p5px cnm-s-c-text-muted">Earned on completed focus sessions</span>
+                <div class="cnm-fs-2xl cnm-fw-extrabold cnm-text-blue cnm-mt-1"><?php echo $xpByCategory['focus'] > 0 ? 'Active' : 'Ready'; ?></div>
+                <span class="cnm-fs-2xs cnm-text-muted">Earned on completed focus sessions</span>
             </div>
         </div>
     </div>
@@ -372,8 +372,8 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
     <div class="cnm-xp-grid-2col cnm-u-mt-5">
         
         <!-- 8. Leaderboard Table -->
-        <div class="cnm-card cnm-glass-card cnm-s-p-22px">
-            <div class="cnm-card-header cnm-s-bb-1px-solid-border-color cnm-s-pb-10px">
+        <div class="cnm-card cnm-glass-card cnm-p-5">
+            <div class="cnm-card-header cnm-border-b cnm-pb-2">
                 <h3 class="cnm-title-section">🏆 Aspirant Rank Leaderboard</h3>
                 <span class="cnm-label-small cnm-badge-gold"><?php echo !empty($lbPayload['cohort_unlocked']) ? 'Live Cohort' : 'Threshold Guard'; ?></span>
             </div>
@@ -384,15 +384,15 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
             $cohortUnlocked = !empty($lbPayload['cohort_unlocked']) && $cohortActiveCount >= $cohortMinRequired;
             ?>
             <?php if (!$cohortUnlocked || empty($lbPayload['entries'])): ?>
-            <div class="cnm-s-p-28px-18px cnm-u-text-center cnm-s-c-text-muted cnm-s-fs-13px">
-                <p class="cnm-u-m-0 cnm-u-font-bold cnm-s-c-text-secondary">Cohort Leaderboard Unlocks at <?php echo (int) $cohortMinRequired; ?> Active Students</p>
-                <p class="cnm-s-m-6px-0-0-0 cnm-s-fs-12px">
+            <div class="cnm-pad-card-lg cnm-u-text-center cnm-text-muted cnm-fs-md">
+                <p class="cnm-u-m-0 cnm-u-font-bold cnm-text-secondary">Cohort Leaderboard Unlocks at <?php echo (int) $cohortMinRequired; ?> Active Students</p>
+                <p class="cnm-mt-2 cnm-fs-sm">
                     Currently <?php echo (int) $cohortActiveCount; ?> of <?php echo (int) $cohortMinRequired; ?> active students in this cohort track.
                     Your XP (<?php echo number_format($totalXp); ?> XP) is tracked privately until the cohort threshold is met.
                 </p>
             </div>
             <?php else: ?>
-            <div class="cnm-s-ovx-auto cnm-s-mt-14px">
+            <div class="cnm-overflow-x-auto cnm-mt-3">
                 <table class="cnm-xp-table">
                     <thead>
                         <tr>
@@ -404,8 +404,8 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
                     </thead>
                     <tbody>
                         <?php foreach ($lbPayload['entries'] as $lbRow): ?>
-                        <tr<?php echo !empty($lbRow['is_me']) ? '' : ''; ?> class="cnm-s-bg-rgba-245-158-11-0p08 cnm-s-bl-3px-solid-primary-gold">
-                            <td><strong class="cnm-s-c-primary-gold">#<?php echo (int) ($lbRow['rank'] ?? 0); ?></strong></td>
+                        <tr<?php echo !empty($lbRow['is_me']) ? '' : ''; ?> class="cnm-bg-gold-tint cnm-border-l-gold">
+                            <td><strong class="cnm-text-gold">#<?php echo (int) ($lbRow['rank'] ?? 0); ?></strong></td>
                             <td><?php echo esc_html((string) ($lbRow['callsign'] ?? 'Scholar')); ?><?php echo !empty($lbRow['is_me']) ? ' (You)' : ''; ?></td>
                             <td>LVL <?php echo (int) ($lbRow['level'] ?? 1); ?></td>
                             <td><strong><?php echo number_format((int) ($lbRow['weekly_xp'] ?? 0)); ?> XP</strong></td>
@@ -418,56 +418,56 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
         </div>
 
         <!-- 9. XP Achievements Grid (6 Badges) -->
-        <div class="cnm-card cnm-glass-card cnm-s-p-22px">
-            <div class="cnm-card-header cnm-s-bb-1px-solid-border-color cnm-s-pb-10px">
+        <div class="cnm-card cnm-glass-card cnm-p-5">
+            <div class="cnm-card-header cnm-border-b cnm-pb-2">
                 <h3 class="cnm-title-section">🏅 XP Milestone Achievements</h3>
                 <span class="cnm-label-small cnm-badge-purple">Badges</span>
             </div>
 
-            <div class="cnm-u-grid cnm-s-gtc-rep-auto-fit-mm-130px-1fr cnm-s-g-10px cnm-s-mt-14px">
+            <div class="cnm-u-grid cnm-grid-auto-xs cnm-gap-2 cnm-mt-3">
                 <div class="cnm-achievement-card <?php echo $totalXp > 0 ? 'unlocked' : 'locked'; ?>">
-                    <div class="cnm-s-fs-20px">🔰</div>
-                    <div class="cnm-s-fs-12px cnm-u-font-bold cnm-u-mt-1">First XP</div>
+                    <div class="cnm-fs-2xl">🔰</div>
+                    <div class="cnm-fs-sm cnm-u-font-bold cnm-u-mt-1">First XP</div>
                     <span class="cnm-u-text-95 <?php echo $totalXp > 0 ? 'cnm-u-color-emerald' : 'cnm-u-color-muted'; ?>">
                         <?php echo $totalXp > 0 ? 'Unlocked' : 'Locked'; ?>
                     </span>
                 </div>
 
                 <div class="cnm-achievement-card <?php echo $totalXp >= 1000 ? 'unlocked' : 'locked'; ?>">
-                    <div class="cnm-s-fs-20px">⚡</div>
-                    <div class="cnm-s-fs-12px cnm-u-font-bold cnm-u-mt-1">1,000 XP</div>
+                    <div class="cnm-fs-2xl">⚡</div>
+                    <div class="cnm-fs-sm cnm-u-font-bold cnm-u-mt-1">1,000 XP</div>
                     <span class="cnm-u-text-95 <?php echo $totalXp >= 1000 ? 'cnm-u-color-emerald' : 'cnm-u-color-muted'; ?>">
                         <?php echo $totalXp >= 1000 ? 'Unlocked' : 'Locked'; ?>
                     </span>
                 </div>
 
                 <div class="cnm-achievement-card <?php echo $totalXp >= 5000 ? 'unlocked' : 'locked'; ?>">
-                    <div class="cnm-s-fs-20px">🔒</div>
-                    <div class="cnm-s-fs-12px cnm-u-font-bold cnm-u-mt-1">5,000 XP</div>
+                    <div class="cnm-fs-2xl">🔒</div>
+                    <div class="cnm-fs-sm cnm-u-font-bold cnm-u-mt-1">5,000 XP</div>
                     <span class="cnm-u-text-95 <?php echo $totalXp >= 5000 ? 'cnm-u-color-emerald' : 'cnm-u-color-muted'; ?>">
                         <?php echo $totalXp >= 5000 ? 'Unlocked' : 'Locked'; ?>
                     </span>
                 </div>
 
                 <div class="cnm-achievement-card <?php echo $totalXp >= 10000 ? 'unlocked' : 'locked'; ?>">
-                    <div class="cnm-s-fs-20px">👑</div>
-                    <div class="cnm-s-fs-12px cnm-u-font-bold cnm-u-mt-1">10,000 XP</div>
+                    <div class="cnm-fs-2xl">👑</div>
+                    <div class="cnm-fs-sm cnm-u-font-bold cnm-u-mt-1">10,000 XP</div>
                     <span class="cnm-u-text-95 <?php echo $totalXp >= 10000 ? 'cnm-u-color-emerald' : 'cnm-u-color-muted'; ?>">
                         <?php echo $totalXp >= 10000 ? 'Unlocked' : 'Locked'; ?>
                     </span>
                 </div>
 
                 <div class="cnm-achievement-card <?php echo $streak >= 7 ? 'unlocked' : 'locked'; ?>">
-                    <div class="cnm-s-fs-20px">🔥</div>
-                    <div class="cnm-s-fs-12px cnm-u-font-bold cnm-u-mt-1">Consistency Master</div>
+                    <div class="cnm-fs-2xl">🔥</div>
+                    <div class="cnm-fs-sm cnm-u-font-bold cnm-u-mt-1">Consistency Master</div>
                     <span class="cnm-u-text-95 <?php echo $streak >= 7 ? 'cnm-u-color-emerald' : 'cnm-u-color-muted'; ?>">
                         <?php echo $streak >= 7 ? 'Unlocked' : 'Locked'; ?>
                     </span>
                 </div>
 
                 <div class="cnm-achievement-card <?php echo $dto->testsCount > 0 ? 'unlocked' : 'locked'; ?>">
-                    <div class="cnm-s-fs-20px">⚔️</div>
-                    <div class="cnm-s-fs-12px cnm-u-font-bold cnm-u-mt-1">Mock Warrior</div>
+                    <div class="cnm-fs-2xl">⚔️</div>
+                    <div class="cnm-fs-sm cnm-u-font-bold cnm-u-mt-1">Mock Warrior</div>
                     <span class="cnm-u-text-95 <?php echo $dto->testsCount > 0 ? 'cnm-u-color-emerald' : 'cnm-u-color-muted'; ?>">
                         <?php echo $dto->testsCount > 0 ? 'Unlocked' : 'Locked'; ?>
                     </span>
@@ -478,24 +478,24 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
     </div>
 
     <!-- 10. Bottom Information Strip (3 Cards) -->
-    <div class="cnm-u-grid cnm-s-gtc-rep-auto-fit-mm-240px-1fr cnm-u-gap-4 cnm-u-mt-5">
-        <div class="cnm-card cnm-glass-card cnm-s-p-20px">
-            <h4 class="cnm-s-m-0-0-6px-0 cnm-s-fs-14px cnm-s-fw-800 cnm-s-c-primary-gold">⚡ What is Rank XP?</h4>
-            <p class="cnm-u-m-0 cnm-s-fs-12px cnm-s-c-text-secondary cnm-u-leading-14">
+    <div class="cnm-u-grid cnm-grid-auto-md cnm-u-gap-4 cnm-u-mt-5">
+        <div class="cnm-card cnm-glass-card cnm-p-5">
+            <h4 class="cnm-mb-2 cnm-fs-base cnm-fw-extrabold cnm-text-gold">⚡ What is Rank XP?</h4>
+            <p class="cnm-u-m-0 cnm-fs-sm cnm-text-secondary cnm-u-leading-14">
                 Rank XP measures your daily cognitive effort, consistency, and diagnostic test execution. Higher XP elevates your Rank Score Tier.
             </p>
         </div>
 
-        <div class="cnm-card cnm-glass-card cnm-s-p-20px">
-            <h4 class="cnm-s-m-0-0-6px-0 cnm-s-fs-14px cnm-s-fw-800 cnm-s-c-primary-emerald">🎯 Use XP Wisely</h4>
-            <p class="cnm-u-m-0 cnm-s-fs-12px cnm-s-c-text-secondary cnm-u-leading-14">
+        <div class="cnm-card cnm-glass-card cnm-p-5">
+            <h4 class="cnm-mb-2 cnm-fs-base cnm-fw-extrabold cnm-text-success">🎯 Use XP Wisely</h4>
+            <p class="cnm-u-m-0 cnm-fs-sm cnm-text-secondary cnm-u-leading-14">
                 Consistently completing daily missions and focus blocks awards compound XP multipliers to accelerate your rank progression.
             </p>
         </div>
 
-        <div class="cnm-card cnm-glass-card cnm-s-p-20px">
-            <h4 class="cnm-s-m-0-0-6px-0 cnm-s-fs-14px cnm-s-fw-800 cnm-s-c-violet">🚀 Keep Climbing</h4>
-            <p class="cnm-u-m-0 cnm-s-fs-12px cnm-s-c-text-secondary cnm-u-leading-14">
+        <div class="cnm-card cnm-glass-card cnm-p-5">
+            <h4 class="cnm-mb-2 cnm-fs-base cnm-fw-extrabold cnm-text-purple">🚀 Keep Climbing</h4>
+            <p class="cnm-u-m-0 cnm-fs-sm cnm-text-secondary cnm-u-leading-14">
                 Every study session logged brings you closer to Gold Master Tier. Maintain your study streak to maximize daily XP yields.
             </p>
         </div>

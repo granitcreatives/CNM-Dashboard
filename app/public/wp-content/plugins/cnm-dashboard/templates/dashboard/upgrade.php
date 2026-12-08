@@ -85,7 +85,7 @@ $programMeta = [
 <section class="cnm-upg-shell" id="cnmUpgradeHub">
     <!-- 1. State-Aware Personalized Trial & Pro Hero -->
     <div class="cnm-upg-hero">
-        <div class="cnm-s-fx-1-1-380px cnm-s-minw-0">
+        <div class="cnm-flex-auto cnm-min-w-0">
             <div class="cnm-upg-eyebrow">PLANS &amp; 7-DAY FREE TRIAL</div>
             <?php if ($trialState === 'pro_full'): ?>
                 <h1 class="cnm-upg-title">You Have Full All-5R Pro Access</h1>
@@ -142,7 +142,7 @@ $programMeta = [
             <?php endif; ?>
         </div>
 
-        <div class="cnm-u-flex cnm-s-g-10px cnm-u-flex-wrap cnm-u-items-center">
+        <div class="cnm-u-flex cnm-gap-2 cnm-u-flex-wrap cnm-u-items-center">
             <?php if ($canStart): ?>
                 <button type="button" class="cnm-upg-btn-primary" id="cnmBtnStartFreeTrial" data-cnm-start-trial="upgrade_hub" data-cnm-trial-redirect="<?php echo esc_url(site_url('/dashboard#today')); ?>">
                     Start Your 7-Day Free Trial
@@ -205,14 +205,14 @@ $programMeta = [
                         <ul class="cnm-upg-feat-list cnm-u-mb-0">
                             <?php foreach (($bn['proof_bullets'] ?? []) as $pb): ?>
                                 <li>
-                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2.4" aria-hidden="true" class="cnm-s-mt-2px cnm-u-shrink-0"><polyline points="20 6 9 17 4 12"/></svg>
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2.4" aria-hidden="true" class="cnm-mt-1 cnm-u-shrink-0"><polyline points="20 6 9 17 4 12"/></svg>
                                     <span><?php echo esc_html((string) $pb); ?></span>
                                 </li>
                             <?php endforeach; ?>
                         </ul>
                     </div>
                     <div class="cnm-upg-bn-panel-cta">
-                        <div class="cnm-upg-price cnm-s-fs-24px cnm-u-mb-2"><?php echo esc_html((string) ($bn['price_display'] ?? '')); ?></div>
+                        <div class="cnm-upg-price cnm-fs-3xl cnm-u-mb-2"><?php echo esc_html((string) ($bn['price_display'] ?? '')); ?></div>
                         <?php if ($canStart): ?>
                             <button type="button" class="cnm-upg-btn-primary cnm-u-w-full cnm-u-mb-2" data-cnm-start-trial="matcher_<?php echo esc_attr($bnKey); ?>">
                                 Start 7-Day Free Trial
@@ -251,7 +251,7 @@ $programMeta = [
 
     <!-- 4. Featured All-5R Pro Pass Card -->
     <div class="cnm-upg-bundle-card" id="cnmUpgBundleSpotlight" data-cnm-plan-card="all-5r">
-        <div class="cnm-s-fx-1-1-380px cnm-s-minw-0">
+        <div class="cnm-flex-auto cnm-min-w-0">
             <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap cnm-u-mb-2">
                 <span class="cnm-upg-pill">Best Value</span>
                 <span class="cnm-upg-pill">Save 40%</span>
@@ -260,16 +260,16 @@ $programMeta = [
                     <span class="cnm-upg-pill cnm-upg-pill--active">Active Pro</span>
                 <?php endif; ?>
             </div>
-            <h2 class="cnm-s-m-0-0-6px cnm-s-fs-21px cnm-s-fw-800">CNM All-5R Pro Pass</h2>
+            <h2 class="cnm-mb-2 cnm-fs-2xl cnm-fw-extrabold">CNM All-5R Pro Pass</h2>
             <p class="cnm-upg-sub cnm-u-mb-3">
                 Complete 1-year access to RECONNECT, REINFORCE, REFOCUS, REWIRE, and RISE — all tools, unlimited doubts, mock tests, and strategy planners.
             </p>
-            <div class="cnm-u-flex cnm-s-ai-baseline cnm-s-g-10px cnm-u-flex-wrap">
+            <div class="cnm-u-flex cnm-items-baseline cnm-gap-2 cnm-u-flex-wrap">
                 <div class="cnm-upg-price">&#8377;14,999 <span class="cnm-upg-price-unit">/ Year</span></div>
                 <span class="cnm-upg-strike-note">Instead of &#8377;24,995 separate + Live Masterclasses Included</span>
             </div>
         </div>
-        <div class="cnm-u-flex cnm-s-g-10px cnm-u-flex-wrap cnm-u-items-center">
+        <div class="cnm-u-flex cnm-gap-2 cnm-u-flex-wrap cnm-u-items-center">
             <?php if ($trialState === 'pro_full'): ?>
                 <a href="<?php echo esc_url(site_url('/dashboard/profile?tab=programs')); ?>" class="cnm-upg-btn-secondary">View My Programs</a>
             <?php else: ?>
@@ -290,7 +290,7 @@ $programMeta = [
         ?>
             <article class="cnm-upg-card" data-cnm-plan-card="<?php echo esc_attr($pm['code']); ?>">
                 <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-2">
-                    <strong class="cnm-s-fs-16px"><?php echo esc_html($pm['name']); ?></strong>
+                    <strong class="cnm-fs-lg"><?php echo esc_html($pm['name']); ?></strong>
                     <?php if ($isOwned): ?>
                         <span class="cnm-upg-pill cnm-upg-pill--active">Active Pro</span>
                     <?php elseif ($trialState === 'active'): ?>
@@ -299,21 +299,21 @@ $programMeta = [
                         <span class="cnm-upg-pill">PRO</span>
                     <?php endif; ?>
                 </div>
-                <div class="cnm-s-fs-13px cnm-u-font-bold cnm-s-c-refocus-text-primary-ink-primary"><?php echo esc_html($pm['subtitle']); ?></div>
+                <div class="cnm-fs-md cnm-u-font-bold cnm-text-gold"><?php echo esc_html($pm['subtitle']); ?></div>
                 <p class="cnm-upg-card-relief"><?php echo esc_html($pm['relief']); ?></p>
-                <div class="cnm-u-flex cnm-s-ai-baseline cnm-u-justify-between cnm-u-gap-2 cnm-u-flex-wrap">
-                    <div class="cnm-s-fs-22px cnm-s-fw-800">&#8377;4,999 <span class="cnm-upg-price-unit">/ Year</span></div>
+                <div class="cnm-u-flex cnm-items-baseline cnm-u-justify-between cnm-u-gap-2 cnm-u-flex-wrap">
+                    <div class="cnm-fs-2xl cnm-fw-extrabold">&#8377;4,999 <span class="cnm-upg-price-unit">/ Year</span></div>
                     <span class="cnm-upg-daily-tag">~&#8377;14 / day</span>
                 </div>
                 <ul class="cnm-upg-feat-list">
                     <?php foreach ($pm['features'] as $feat): ?>
                         <li>
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2.4" aria-hidden="true" class="cnm-s-mt-2px cnm-u-shrink-0"><polyline points="20 6 9 17 4 12"/></svg>
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2.4" aria-hidden="true" class="cnm-mt-1 cnm-u-shrink-0"><polyline points="20 6 9 17 4 12"/></svg>
                             <span><?php echo esc_html($feat); ?></span>
                         </li>
                     <?php endforeach; ?>
                 </ul>
-                <div class="cnm-s-mt-auto cnm-s-pt-8px cnm-u-flex cnm-u-flex-col cnm-u-gap-2">
+                <div class="cnm-mt-auto cnm-pt-2 cnm-u-flex cnm-u-flex-col cnm-u-gap-2">
                     <?php if ($isOwned): ?>
                         <a href="<?php echo esc_url(site_url($pm['url'])); ?>" class="cnm-upg-btn-secondary cnm-u-w-full">Open Program &rarr;</a>
                     <?php else: ?>
@@ -329,7 +329,7 @@ $programMeta = [
 
     <!-- 6. Parent-Shareable Academic Summary Card -->
     <section class="cnm-upg-parent-card" id="cnmUpgParentShareCard" aria-labelledby="cnmUpgParentHeading">
-        <div class="cnm-s-fx-1-1-380px cnm-s-minw-0">
+        <div class="cnm-flex-auto cnm-min-w-0">
             <div class="cnm-upg-eyebrow">DISCUSSING WITH PARENTS?</div>
             <h2 class="cnm-upg-sec-title" id="cnmUpgParentHeading">Share a Clear, Transparent Academic Summary With Your Parents</h2>
             <p class="cnm-upg-sub">Copy a concise summary covering syllabus coverage, read-only Parent Portal visibility, single-payment 1-year validity (zero auto-debit), and the 40% All-5R bundle savings.</p>
@@ -348,8 +348,8 @@ $programMeta = [
     </section>
 
     <!-- 7. Free Essentials vs 7-Day Free Trial vs Pro Comparison Matrix -->
-    <div class="cnm-s-mb-10px">
-        <h2 class="cnm-s-m-0-0-6px cnm-s-fs-18px cnm-s-fw-800">Free Essentials vs. 7-Day Trial vs. Pro</h2>
+    <div class="cnm-mb-2">
+        <h2 class="cnm-mb-2 cnm-fs-xl cnm-fw-extrabold">Free Essentials vs. 7-Day Trial vs. Pro</h2>
         <p class="cnm-upg-sub">Compare what is included at every stage — your logged study progress is never deleted.</p>
     </div>
     <div class="cnm-upg-matrix-wrap">

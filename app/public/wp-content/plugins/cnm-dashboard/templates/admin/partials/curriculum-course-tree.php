@@ -4,7 +4,7 @@
         <?php if (empty($courses)): ?>
             <div class="cnm-courses-empty-state">
                 <p class="cnm-courses-empty-title">No courses created yet.</p>
-                <p class="cnm-u-m-0 cnm-s-fs-13p5px">Click "+ Create Course" above to build the curriculum hierarchy.</p>
+                <p class="cnm-u-m-0 cnm-fs-md">Click "+ Create Course" above to build the curriculum hierarchy.</p>
             </div>
         <?php else: ?>
             <?php
@@ -221,7 +221,7 @@
                                 </button>
                             </div>
                         <?php else: ?>
-                            <div class="cnm-u-flex cnm-u-flex-col cnm-s-g-14px">
+                            <div class="cnm-u-flex cnm-u-flex-col cnm-gap-3">
                                 <?php foreach ($sections as $secIdx => $sec):
                                     $lessons = $sec['lessons'] ?? [];
                                     $secLesCount = count($lessons);
@@ -336,12 +336,12 @@
                                 <?php if (!empty($unsectioned)): ?>
                                     <!-- Unassigned Lessons Recovery Bucket -->
                                     <div class="cnm-unsectioned-card">
-                                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-mb-10px cnm-u-flex-wrap cnm-u-gap-2">
+                                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-mb-2 cnm-u-flex-wrap cnm-u-gap-2">
                                             <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2">
-                                                <span class="cnm-adm-inline-badge cnm-s-c-cur-amber-fg cnm-s-fw-800 cnm-s-fs-13p5px"><?php echo $adminSvgIcon('alert-triangle', 14); ?><span>Unassigned Lessons &mdash; Assign to a Chapter</span></span>
+                                                <span class="cnm-adm-inline-badge cnm-text-gold cnm-fw-extrabold cnm-fs-md"><?php echo $adminSvgIcon('alert-triangle', 14); ?><span>Unassigned Lessons &mdash; Assign to a Chapter</span></span>
                                                 <span class="cnm-badge-pending"><?php echo count($unsectioned); ?> lesson<?php echo count($unsectioned) === 1 ? '' : 's'; ?></span>
                                             </div>
-                                            <span class="cnm-s-fs-11p5px cnm-s-c-cur-muted">Click "Quick Edit &amp; PDF" on any lesson below to assign it to a chapter.</span>
+                                            <span class="cnm-fs-xs cnm-text-muted">Click "Quick Edit &amp; PDF" on any lesson below to assign it to a chapter.</span>
                                         </div>
                                         <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-2">
                                             <?php $unsecTotal = count($unsectioned); foreach ($unsectioned as $uIdx => $uLes) { $renderAdminLessonRow($uLes, $c, (int) $uIdx, $unsecTotal, false); } ?>

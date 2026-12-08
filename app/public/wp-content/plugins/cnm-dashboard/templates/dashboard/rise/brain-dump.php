@@ -408,11 +408,11 @@ $chaptersMaster = function_exists('cnm_get_canonical_chapter_taxonomy')
 
                 <div class="cnm-rise-chart-wrap" id="chartWrapContainer">
                     <?php if ($totalChrono === 0): ?>
-                    <div class="cnm-s-p-32px cnm-u-text-center cnm-s-c-text-muted cnm-s-fs-13px">
+                    <div class="cnm-p-8 cnm-u-text-center cnm-text-muted cnm-fs-md">
                         No Brain Dumps Logged Yet
                     </div>
                     <?php else: ?>
-                    <svg viewBox="0 0 500 140" class="cnm-svg-chart cnm-u-w-full cnm-s-h-140px cnm-s-ov-visible">
+                    <svg viewBox="0 0 500 140" class="cnm-svg-chart cnm-u-w-full cnm-h-chart-sm cnm-overflow-visible">
                         <g stroke="rgba(255,255,255,0.04)" stroke-width="1">
                             <line x1="0" y1="20" x2="500" y2="20" />
                             <line x1="0" y1="60" x2="500" y2="60" />
@@ -443,7 +443,7 @@ $chaptersMaster = function_exists('cnm_get_canonical_chapter_taxonomy')
                     </div>
                 </div>
 
-                <div class="cnm-form-grid cnm-u-grid cnm-s-gtc-1fr-1fr-1fr cnm-u-gap-3 cnm-u-mt-3">
+                <div class="cnm-form-grid cnm-u-grid cnm-grid-3 cnm-u-gap-3 cnm-u-mt-3">
                     <div class="cnm-form-group">
                         <label class="cnm-form-label">Subject</label>
                         <select id="brainDumpSubject" class="cnm-input" onchange="updateBdFormChapters();">
@@ -471,13 +471,13 @@ $chaptersMaster = function_exists('cnm_get_canonical_chapter_taxonomy')
 
                 <div class="cnm-form-group cnm-u-mt-4">
                     <label class="cnm-form-label">Offload Reflection & Key Takeaways</label>
-                    <textarea id="brainDumpText" class="cnm-input cnm-s-h-110px cnm-s-resize-none" placeholder="Write out everything you remember or what is creating cognitive load..."></textarea>
+                    <textarea id="brainDumpText" class="cnm-input cnm-h-chart-sm cnm-resize-none" placeholder="Write out everything you remember or what is creating cognitive load..."></textarea>
                 </div>
 
                 <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mt-4">
                     <div class="cnm-u-flex cnm-u-gap-4 cnm-u-items-center">
                         <label class="cnm-form-label cnm-u-m-0">Stress Level:</label>
-                        <select id="brainDumpStress" class="cnm-input cnm-s-w-190px" onchange="updateAIStressCoach();">
+                        <select id="brainDumpStress" class="cnm-input cnm-w-md" onchange="updateAIStressCoach();">
                             <option value="Very Low">🟢 Very Low Stress</option>
                             <option value="Low">🟢 Low Stress</option>
                             <option value="Medium" selected>🟡 Moderate Stress</option>
@@ -491,7 +491,7 @@ $chaptersMaster = function_exists('cnm_get_canonical_chapter_taxonomy')
                 </div>
 
                 <!-- REAL-TIME AI STRESS COACH CARD -->
-                <div id="aiStressCoachCard" class="cnm-s-mt-14px cnm-s-p-12px-16px cnm-s-bg-rgba-15-23-42-0p85 cnm-s-b-1px-solid-rgba-245-158-11-0p3 cnm-s-rad-10px cnm-s-tr-opacity-0p3s-ease">
+                <div id="aiStressCoachCard" class="cnm-mt-3 cnm-pad-card-sm cnm-bg-backdrop cnm-border-warning cnm-radius-md cnm-transition-opacity">
                     <!-- Populated dynamically via JS on load and change -->
                 </div>
             </div>
@@ -509,11 +509,11 @@ $chaptersMaster = function_exists('cnm_get_canonical_chapter_taxonomy')
                     <table class="cnm-rise-table cnm-u-w-full">
                         <thead>
                             <tr>
-                                <th class="cnm-s-w-15pct">DATE</th>
-                                <th class="cnm-s-w-15pct">SUBJECT</th>
-                                <th class="cnm-s-w-18pct">CHAPTER</th>
-                                <th class="cnm-s-w-42pct">REFLECTION PREVIEW</th>
-                                <th class="cnm-s-w-10pct">ACTIONS</th>
+                                <th class="cnm-w-1-2">DATE</th>
+                                <th class="cnm-w-1-2">SUBJECT</th>
+                                <th class="cnm-w-1-2">CHAPTER</th>
+                                <th class="cnm-w-1-2">REFLECTION PREVIEW</th>
+                                <th class="cnm-w-1-2">ACTIONS</th>
                             </tr>
                         </thead>
                     </table>
@@ -522,7 +522,7 @@ $chaptersMaster = function_exists('cnm_get_canonical_chapter_taxonomy')
                             <tbody id="tableBodyBrainDumps">
                                 <?php if ($dumpsCount === 0): ?>
                                 <tr>
-                                    <td colspan="5" class="cnm-u-text-center cnm-s-p-24px cnm-s-c-text-muted">
+                                    <td colspan="5" class="cnm-u-text-center cnm-p-6 cnm-text-muted">
                                         No Brain Dumps Logged Yet
                                     </td>
                                 </tr>
@@ -540,15 +540,15 @@ $chaptersMaster = function_exists('cnm_get_canonical_chapter_taxonomy')
                                     $dumpId   = (int)$dump['id'];
                                 ?>
                                 <tr id="dump-row-<?php echo (int) $dumpId; ?>">
-                                    <td class="cnm-s-w-15pct cnm-s-ws-nowrap"><?php echo esc_html($dateFmt); ?></td>
-                                    <td class="cnm-s-w-15pct"><span class="cnm-pill purple"><?php echo esc_html($subjRaw); ?></span></td>
-                                    <td class="cnm-s-w-18pct cnm-u-font-semi cnm-s-c-text-primary"><?php echo esc_html($chapRaw); ?></td>
-                                    <td class="cnm-s-w-42pct cnm-s-c-text-secondary cnm-s-fs-12px cnm-u-leading-14">
-                                        <div class="cnm-u-font-bold cnm-s-c-primary-gold cnm-s-mb-2px"><?php echo esc_html($formattedHeader); ?></div>
+                                    <td class="cnm-w-1-2 cnm-nowrap"><?php echo esc_html($dateFmt); ?></td>
+                                    <td class="cnm-w-1-2"><span class="cnm-pill purple"><?php echo esc_html($subjRaw); ?></span></td>
+                                    <td class="cnm-w-1-2 cnm-u-font-semi cnm-text-primary"><?php echo esc_html($chapRaw); ?></td>
+                                    <td class="cnm-w-1-2 cnm-text-secondary cnm-fs-sm cnm-u-leading-14">
+                                        <div class="cnm-u-font-bold cnm-text-gold cnm-mb-1"><?php echo esc_html($formattedHeader); ?></div>
                                         <div><?php echo esc_html($snippetRaw); ?></div>
                                     </td>
-                                    <td class="cnm-s-w-10pct">
-                                        <div class="cnm-u-flex cnm-s-g-6px">
+                                    <td class="cnm-w-1-2">
+                                        <div class="cnm-u-flex cnm-gap-2">
                                             <button type="button" class="cnm-btn-delete-gold" title="Delete Dump" onclick="deleteBrainDumpRow(<?php echo (int) $dumpId; ?>);">
                                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
                                             </button>
@@ -573,28 +573,28 @@ $chaptersMaster = function_exists('cnm_get_canonical_chapter_taxonomy')
                 <h3 class="cnm-rise-card-title">DUMP TYPE DISTRIBUTION</h3>
                 <div class="cnm-rise-dist-list cnm-u-mt-4 cnm-u-flex cnm-u-flex-col cnm-u-gap-3">
                     <div>
-                        <div class="cnm-u-flex cnm-u-justify-between cnm-s-fs-12px cnm-u-mb-1">
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-fs-sm cnm-u-mb-1">
                             <span>Concepts & Formulas</span>
                             <span class="font-gold" id="distConcepts"><?php echo (int) $pctConcepts; ?>% (<?php echo (int) $categoryCounts['Concepts']; ?>)</span>
                         </div>
                         <div class="cnm-progress-bar"><div class="cnm-progress-fill gold" id="fillConcepts" style="width:<?php echo (int) $pctConcepts; ?>%;"></div></div>
                     </div>
                     <div>
-                        <div class="cnm-u-flex cnm-u-justify-between cnm-s-fs-12px cnm-u-mb-1">
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-fs-sm cnm-u-mb-1">
                             <span>Unsolved Questions</span>
                             <span class="text-purple" id="distQuestions"><?php echo (int) $pctQuestions; ?>% (<?php echo (int) $categoryCounts['Questions']; ?>)</span>
                         </div>
                         <div class="cnm-progress-bar"><div class="cnm-progress-fill purple" id="fillQuestions" style="width:<?php echo (int) $pctQuestions; ?>%;"></div></div>
                     </div>
                     <div>
-                        <div class="cnm-u-flex cnm-u-justify-between cnm-s-fs-12px cnm-u-mb-1">
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-fs-sm cnm-u-mb-1">
                             <span>Mistake Logs</span>
                             <span class="text-red" id="distMistakes"><?php echo (int) $pctMistakes; ?>% (<?php echo (int) $categoryCounts['Mistakes']; ?>)</span>
                         </div>
                         <div class="cnm-progress-bar"><div class="cnm-progress-fill red" id="fillMistakes" style="width:<?php echo (int) $pctMistakes; ?>%;"></div></div>
                     </div>
                     <div>
-                        <div class="cnm-u-flex cnm-u-justify-between cnm-s-fs-12px cnm-u-mb-1">
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-fs-sm cnm-u-mb-1">
                             <span>Mental Noise</span>
                             <span class="text-muted" id="distStressors"><?php echo (int) $pctStressors; ?>% (<?php echo (int) $categoryCounts['Stressors']; ?>)</span>
                         </div>
@@ -607,45 +607,45 @@ $chaptersMaster = function_exists('cnm_get_canonical_chapter_taxonomy')
             <div class="cnm-card cnm-glass-card cnm-rise-card">
                 <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-3">
                     <h3 class="cnm-rise-card-title cnm-u-m-0">REFLECTION PATTERNS</h3>
-                    <span class="cnm-rise-badge gold cnm-u-text-10 cnm-s-fw-800 cnm-s-p-4px-8px"><?php echo esc_html($stageBadge); ?></span>
+                    <span class="cnm-rise-badge gold cnm-u-text-10 cnm-fw-extrabold cnm-pad-chip"><?php echo esc_html($stageBadge); ?></span>
                 </div>
 
-                <div class="cnm-u-flex cnm-u-flex-col cnm-s-g-10px cnm-s-mt-10px">
-                    <div onmouseover="this.style.borderColor='var(--primary-gold)'" onmouseout="this.style.borderColor='var(--border-color)'" class="cnm-s-bg-rgba-255-255-255-0p03 cnm-s-b-1px-solid-border-color cnm-s-rad-8px cnm-s-p-10px cnm-s-tr-all-0p2s">
-                        <span class="cnm-label-small cnm-u-text-10 cnm-s-c-text-muted">Strongest Habit</span>
-                        <div class="cnm-s-fs-13px cnm-u-font-bold cnm-s-c-primary-gold cnm-s-mt-2px"><?php echo esc_html($strongestHabit); ?></div>
+                <div class="cnm-u-flex cnm-u-flex-col cnm-gap-2 cnm-mt-2">
+                    <div onmouseover="this.style.borderColor='var(--primary-gold)'" onmouseout="this.style.borderColor='var(--border-color)'" class="cnm-bg-subtle cnm-border cnm-radius-ctrl cnm-p-2 cnm-transition">
+                        <span class="cnm-label-small cnm-u-text-10 cnm-text-muted">Strongest Habit</span>
+                        <div class="cnm-fs-md cnm-u-font-bold cnm-text-gold cnm-mt-1"><?php echo esc_html($strongestHabit); ?></div>
                     </div>
 
-                    <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-u-gap-2">
-                        <div class="cnm-s-bg-rgba-255-255-255-0p03 cnm-s-b-1px-solid-border-color cnm-s-rad-8px cnm-s-p-8px-10px">
-                            <span class="cnm-label-small cnm-u-text-95 cnm-s-c-text-muted">Most Active Subj</span>
-                            <div class="cnm-s-fs-11p5px cnm-u-font-bold cnm-s-c-white cnm-s-mt-2px"><?php echo esc_html($topSubjDisplay); ?></div>
+                    <div class="cnm-u-grid cnm-grid-2 cnm-u-gap-2">
+                        <div class="cnm-bg-subtle cnm-border cnm-radius-ctrl cnm-pad-btn-sm">
+                            <span class="cnm-label-small cnm-u-text-95 cnm-text-muted">Most Active Subj</span>
+                            <div class="cnm-fs-xs cnm-u-font-bold cnm-text-white cnm-mt-1"><?php echo esc_html($topSubjDisplay); ?></div>
                         </div>
-                        <div class="cnm-s-bg-rgba-255-255-255-0p03 cnm-s-b-1px-solid-border-color cnm-s-rad-8px cnm-s-p-8px-10px">
-                            <span class="cnm-label-small cnm-u-text-95 cnm-s-c-text-muted">Most Active Chap</span>
-                            <div class="cnm-s-fs-11p5px cnm-u-font-bold cnm-s-c-white cnm-s-mt-2px"><?php echo esc_html($topChapDisplay); ?></div>
-                        </div>
-                    </div>
-
-                    <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-u-gap-2">
-                        <div class="cnm-s-bg-rgba-255-255-255-0p03 cnm-s-b-1px-solid-border-color cnm-s-rad-8px cnm-s-p-8px-10px">
-                            <span class="cnm-label-small cnm-u-text-95 cnm-s-c-text-muted">Reflection Depth</span>
-                            <div class="cnm-s-fs-11p5px cnm-u-font-bold cnm-s-c-primary-emerald cnm-s-mt-2px"><?php echo $dumpsCount > 0 ? ($avgQualityScore . '% (' . $reflectionQualityText . ')') : '— (Awaiting entries)'; ?></div>
-                        </div>
-                        <div class="cnm-s-bg-rgba-255-255-255-0p03 cnm-s-b-1px-solid-border-color cnm-s-rad-8px cnm-s-p-8px-10px">
-                            <span class="cnm-label-small cnm-u-text-95 cnm-s-c-text-muted">Chapter Diversity</span>
-                            <div class="cnm-s-fs-11p5px cnm-u-font-bold cnm-s-c-primary-purple cnm-s-mt-2px"><?php echo count($distinctChapters); ?> Chapters</div>
+                        <div class="cnm-bg-subtle cnm-border cnm-radius-ctrl cnm-pad-btn-sm">
+                            <span class="cnm-label-small cnm-u-text-95 cnm-text-muted">Most Active Chap</span>
+                            <div class="cnm-fs-xs cnm-u-font-bold cnm-text-white cnm-mt-1"><?php echo esc_html($topChapDisplay); ?></div>
                         </div>
                     </div>
 
-                    <div class="cnm-s-bg-rgba-255-255-255-0p03 cnm-s-b-1px-solid-border-color cnm-s-rad-8px cnm-s-p-10px">
-                        <span class="cnm-label-small cnm-u-text-10 cnm-s-c-text-muted"><?php echo ($dumpsCount === 0) ? 'Unassessed Subjects' : 'Focus Needed'; ?></span>
+                    <div class="cnm-u-grid cnm-grid-2 cnm-u-gap-2">
+                        <div class="cnm-bg-subtle cnm-border cnm-radius-ctrl cnm-pad-btn-sm">
+                            <span class="cnm-label-small cnm-u-text-95 cnm-text-muted">Reflection Depth</span>
+                            <div class="cnm-fs-xs cnm-u-font-bold cnm-text-success cnm-mt-1"><?php echo $dumpsCount > 0 ? ($avgQualityScore . '% (' . $reflectionQualityText . ')') : '— (Awaiting entries)'; ?></div>
+                        </div>
+                        <div class="cnm-bg-subtle cnm-border cnm-radius-ctrl cnm-pad-btn-sm">
+                            <span class="cnm-label-small cnm-u-text-95 cnm-text-muted">Chapter Diversity</span>
+                            <div class="cnm-fs-xs cnm-u-font-bold cnm-text-purple cnm-mt-1"><?php echo count($distinctChapters); ?> Chapters</div>
+                        </div>
+                    </div>
+
+                    <div class="cnm-bg-subtle cnm-border cnm-radius-ctrl cnm-p-2">
+                        <span class="cnm-label-small cnm-u-text-10 cnm-text-muted"><?php echo ($dumpsCount === 0) ? 'Unassessed Subjects' : 'Focus Needed'; ?></span>
                         <div style="font-size:12px; font-weight:700; color:<?php echo ($dumpsCount === 0) ? 'var(--text-muted)' : (!empty($neglectedSubjs) ? 'var(--color-danger)' : 'var(--primary-emerald)'); ?>; margin-top:2px;"><?php echo esc_html($neglectedDisplay); ?></div>
                     </div>
 
-                    <div class="cnm-s-bg-grad-135deg-rgba-245-158-11-0p05-0pct-rg cnm-s-b-1px-solid-rgba-245-158-11-0p2 cnm-s-rad-8px cnm-s-p-10px">
-                        <span class="cnm-label-small cnm-u-text-10 cnm-s-c-primary-gold cnm-s-fw-800">REFLECTION INSIGHT</span>
-                        <div class="cnm-s-fs-11p5px cnm-s-c-text-secondary cnm-u-mt-1 cnm-u-leading-14"><?php echo esc_html($aiPatternInsight); ?></div>
+                    <div class="cnm-bg-gold-soft cnm-border-warning cnm-radius-ctrl cnm-p-2">
+                        <span class="cnm-label-small cnm-u-text-10 cnm-text-gold cnm-fw-extrabold">REFLECTION INSIGHT</span>
+                        <div class="cnm-fs-xs cnm-text-secondary cnm-u-mt-1 cnm-u-leading-14"><?php echo esc_html($aiPatternInsight); ?></div>
                     </div>
                 </div>
             </div>
@@ -774,17 +774,17 @@ function updateAIStressCoach() {
     setTimeout(() => {
         coachCard.style.borderColor = config.color;
         coachCard.innerHTML = `
-            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-mb-6px">
+            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-mb-2">
                 <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2">
-                    <span class="cnm-s-fs-16px">${config.icon}</span>
-                    <span class="cnm-s-fs-13px cnm-s-fw-800 cnm-s-c-white">🧠 AI Stress Coach</span>
+                    <span class="cnm-fs-lg">${config.icon}</span>
+                    <span class="cnm-fs-md cnm-fw-extrabold cnm-text-white">🧠 AI Stress Coach</span>
                 </div>
                 <span class="cnm-pill" style="background:rgba(255,255,255,0.06); color:${config.color}; border:1px solid ${config.color}; font-size:10px; font-weight:700;">${config.title}</span>
             </div>
-            <p class="cnm-s-fs-12px cnm-s-c-text-secondary cnm-u-leading-14 cnm-s-m-4px-0-8px-0">${randomMsg}</p>
-            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-bt-1px-solid-rgba-255-255-255-0p06 cnm-s-pt-6px">
+            <p class="cnm-fs-sm cnm-text-secondary cnm-u-leading-14 cnm-mt-1 cnm-mb-2">${randomMsg}</p>
+            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-border-t cnm-pt-2">
                 <span style="font-size:10.5px; font-weight:700; color:${config.color};">⚡ ${config.action}</span>
-                <span class="cnm-u-text-10 cnm-s-c-text-muted">Real-Time Coach</span>
+                <span class="cnm-u-text-10 cnm-text-muted">Real-Time Coach</span>
             </div>
         `;
         coachCard.style.opacity = '1';

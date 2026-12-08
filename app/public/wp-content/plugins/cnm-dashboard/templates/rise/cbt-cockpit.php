@@ -152,17 +152,17 @@ html[data-cnm-theme="light"] .cnm-cbt-pill--neet { background: #D1FAE5; color: #
         <div class="cnm-cbt-header-bar">
             <div>
                 <span class="cnm-cbt-pill">RISE · Official NTA CBT Simulator</span>
-                <h1 class="cnm-cbt-title cnm-s-mt-6px">NTA 3-Hr CBT Mock Series</h1>
+                <h1 class="cnm-cbt-title cnm-mt-2">NTA 3-Hr CBT Mock Series</h1>
                 <p class="cnm-cbt-sub">Authentic 5-state NTA palette, Section B on-screen numeric keypad, JEE Advanced partial marking, and exam-calibrated percentile projections.</p>
             </div>
             <a href="<?php echo esc_url($riseHomeUrl); ?>" class="cnm-cbt-btn cnm-cbt-btn--ghost">&larr; Back to RISE Home</a>
         </div>
 
         <?php if ($activeAttempt && !$isParent): ?>
-            <div class="cnm-cbt-card cnm-s-mb-18px cnm-s-bc-rgba-56-189-248-0p5 cnm-u-flex cnm-u-flex-wrap cnm-u-items-center cnm-u-justify-between cnm-s-g-14px">
+            <div class="cnm-cbt-card cnm-mb-4 cnm-bc-info cnm-u-flex cnm-u-flex-wrap cnm-u-items-center cnm-u-justify-between cnm-gap-3">
                 <div>
                     <span class="cnm-cbt-pill">In-Progress CBT Attempt</span>
-                    <div class="cnm-s-fw-800 cnm-s-fs-1p05rem cnm-s-mt-6px">You have an active CBT exam session running on the server clock.</div>
+                    <div class="cnm-fw-extrabold cnm-fs-lg cnm-mt-2">You have an active CBT exam session running on the server clock.</div>
                 </div>
                 <a href="<?php echo esc_url(site_url('/dashboard/rise/cbt/attempt/' . rawurlencode((string) $activeAttempt['attempt_uid']))); ?>" class="cnm-cbt-btn cnm-cbt-btn--primary">
                     Resume Active CBT Test &rarr;
@@ -187,7 +187,7 @@ html[data-cnm-theme="light"] .cnm-cbt-pill--neet { background: #D1FAE5; color: #
                 <article class="cnm-cbt-test-card" data-stream="<?php echo esc_attr($stream); ?>">
                     <div>
                         <span class="<?php echo esc_attr($pillCls); ?>"><?php echo esc_html(str_replace('_', ' ', $stream)); ?></span>
-                        <h2 class="cnm-s-m-10px-0-6px cnm-s-fs-1p08rem cnm-s-fw-800"><?php echo esc_html((string) $t['title']); ?></h2>
+                        <h2 class="cnm-mt-2 cnm-mb-2 cnm-fs-xl cnm-fw-extrabold"><?php echo esc_html((string) $t['title']); ?></h2>
                         <div class="cnm-cbt-meta-row">
                             <span>⏱ <?php echo (int) $t['duration_minutes']; ?> mins</span>
                             <span>•</span>
@@ -215,8 +215,8 @@ html[data-cnm-theme="light"] .cnm-cbt-pill--neet { background: #D1FAE5; color: #
 
         <?php if (!empty($history)): ?>
             <div class="cnm-cbt-card cnm-u-mt-6">
-                <h2 class="cnm-cbt-title cnm-s-fs-1p05rem">Recent CBT Attempts</h2>
-                <div class="cnm-s-ovx-auto">
+                <h2 class="cnm-cbt-title cnm-fs-lg">Recent CBT Attempts</h2>
+                <div class="cnm-overflow-x-auto">
                     <table class="cnm-cbt-table">
                         <thead>
                             <tr>
@@ -239,7 +239,7 @@ html[data-cnm-theme="light"] .cnm-cbt-pill--neet { background: #D1FAE5; color: #
                                         <?php echo $h['estimated_percentile'] !== null ? esc_html(sprintf('%.2f %%ile', (float) $h['estimated_percentile'])) : '—'; ?>
                                     </td>
                                     <td>
-                                        <a href="<?php echo esc_url(site_url('/dashboard/rise/cbt/attempt/' . rawurlencode((string) $h['attempt_uid']))); ?>" class="cnm-cbt-btn cnm-cbt-btn--ghost cnm-s-minh-36px cnm-s-p-0-12px cnm-s-fs-0p82rem">
+                                        <a href="<?php echo esc_url(site_url('/dashboard/rise/cbt/attempt/' . rawurlencode((string) $h['attempt_uid']))); ?>" class="cnm-cbt-btn cnm-cbt-btn--ghost cnm-min-h-touch cnm-px-3 cnm-fs-md">
                                             <?php echo $h['status'] === 'submitted' ? 'View Scorecard' : 'Resume'; ?>
                                         </a>
                                     </td>
@@ -258,13 +258,13 @@ html[data-cnm-theme="light"] .cnm-cbt-pill--neet { background: #D1FAE5; color: #
         <header class="cnm-cbt-header-bar">
             <div>
                 <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap">
-                    <a href="<?php echo esc_url($cbtHubUrl); ?>" class="cnm-cbt-btn cnm-cbt-btn--ghost cnm-s-minh-36px cnm-s-p-0-12px">&larr; Hub</a>
+                    <a href="<?php echo esc_url($cbtHubUrl); ?>" class="cnm-cbt-btn cnm-cbt-btn--ghost cnm-min-h-touch cnm-px-3">&larr; Hub</a>
                     <span class="cnm-cbt-pill"><?php echo esc_html(str_replace('_', ' ', (string) $attempt['exam_stream'])); ?></span>
                 </div>
-                <h1 class="cnm-cbt-title cnm-s-mt-6px"><?php echo esc_html((string) $attempt['title']); ?></h1>
+                <h1 class="cnm-cbt-title cnm-mt-2"><?php echo esc_html((string) $attempt['title']); ?></h1>
             </div>
 
-            <div class="cnm-u-flex cnm-u-items-center cnm-s-g-10px cnm-u-flex-wrap">
+            <div class="cnm-u-flex cnm-u-items-center cnm-gap-2 cnm-u-flex-wrap">
                 <button type="button" id="cnmCbtLangBtn" class="cnm-cbt-btn cnm-cbt-btn--ghost cnm-u-minh-44">
                     Paper: EN / हिं
                 </button>
@@ -310,7 +310,7 @@ html[data-cnm-theme="light"] .cnm-cbt-pill--neet { background: #D1FAE5; color: #
 
             <!-- Right: Authentic 5-State NTA Question Palette -->
             <div role="complementary" aria-label="Question Palette" class="cnm-cbt-card">
-                <h2 class="cnm-cbt-title cnm-s-fs-1rem cnm-u-mb-3">NTA Question Palette</h2>
+                <h2 class="cnm-cbt-title cnm-fs-lg cnm-u-mb-3">NTA Question Palette</h2>
                 <div class="cnm-nta-legend">
                     <div class="cnm-nta-leg-item">
                         <span class="cnm-nta-dot cnm-nta-state-not_visited" id="cnmCntNotVisited">0</span>
@@ -356,10 +356,10 @@ html[data-cnm-theme="light"] .cnm-cbt-pill--neet { background: #D1FAE5; color: #
         <div class="cnm-cbt-header-bar">
             <div>
                 <span class="cnm-cbt-pill">CBT Attempt Sealed &amp; Graded</span>
-                <h1 class="cnm-cbt-title cnm-s-mt-6px"><?php echo esc_html((string) $attempt['title']); ?></h1>
+                <h1 class="cnm-cbt-title cnm-mt-2"><?php echo esc_html((string) $attempt['title']); ?></h1>
                 <p class="cnm-cbt-sub"><?php echo esc_html($tierLabel); ?> <?php echo !empty($pctInfo['cohort_blended']) ? ('· Blended with ' . (int) $pctInfo['cohort_size'] . ' CNM cohort attempts') : '· Empirical NTA Distribution Curve'; ?></p>
             </div>
-            <div class="cnm-u-flex cnm-s-g-10px cnm-u-flex-wrap">
+            <div class="cnm-u-flex cnm-gap-2 cnm-u-flex-wrap">
                 <a href="<?php echo esc_url($cbtHubUrl); ?>" class="cnm-cbt-btn cnm-cbt-btn--primary">&larr; All CBT Mocks</a>
                 <a href="<?php echo esc_url($riseHomeUrl); ?>" class="cnm-cbt-btn cnm-cbt-btn--ghost">RISE Home</a>
             </div>
@@ -388,9 +388,9 @@ html[data-cnm-theme="light"] .cnm-cbt-pill--neet { background: #D1FAE5; color: #
         </div>
 
         <?php if (!empty($subjectsBd)): ?>
-            <div class="cnm-cbt-card cnm-s-mb-18px">
-                <h2 class="cnm-cbt-title cnm-s-fs-1p05rem">Subject-Wise Performance Breakdown</h2>
-                <div class="cnm-s-ovx-auto">
+            <div class="cnm-cbt-card cnm-mb-4">
+                <h2 class="cnm-cbt-title cnm-fs-lg">Subject-Wise Performance Breakdown</h2>
+                <div class="cnm-overflow-x-auto">
                     <table class="cnm-cbt-table">
                         <thead>
                             <tr>
@@ -408,7 +408,7 @@ html[data-cnm-theme="light"] .cnm-cbt-pill--neet { background: #D1FAE5; color: #
                                     <td><strong><?php echo esc_html((string) $sb['subject']); ?></strong></td>
                                     <td data-no-i18n="1"><?php echo esc_html(sprintf('%.2f / %.0f', (float) $sb['marks'], (float) $sb['max_marks'])); ?></td>
                                     <td class="cnm-u-color-emerald"><?php echo (int) $sb['correct']; ?><?php echo !empty($sb['partial']) ? (' (+' . (int) $sb['partial'] . ' partial)') : ''; ?></td>
-                                    <td class="cnm-s-c-rose-text"><?php echo (int) $sb['incorrect']; ?></td>
+                                    <td class="cnm-text-rose"><?php echo (int) $sb['incorrect']; ?></td>
                                     <td><?php echo (int) $sb['unattempted']; ?></td>
                                     <td data-no-i18n="1"><?php echo esc_html(sprintf('%.1f%%', (float) $sb['accuracy_pct'])); ?></td>
                                 </tr>
@@ -429,7 +429,7 @@ html[data-cnm-theme="light"] .cnm-cbt-pill--neet { background: #D1FAE5; color: #
 
         <?php if (!empty($attempt['questions'])): ?>
             <div class="cnm-cbt-card" id="cnmCbtReviewList">
-                <h2 class="cnm-cbt-title cnm-s-fs-1p05rem cnm-s-mb-14px">Question-by-Question Solutions &amp; Audit</h2>
+                <h2 class="cnm-cbt-title cnm-fs-lg cnm-mb-3">Question-by-Question Solutions &amp; Audit</h2>
                 <?php foreach ($attempt['questions'] as $q): ?>
                     <?php
                     $mAward = (float) ($q['marks_awarded'] ?? 0.0);
@@ -439,18 +439,18 @@ html[data-cnm-theme="light"] .cnm-cbt-pill--neet { background: #D1FAE5; color: #
                         : (isset($ca['options']) ? implode(', ', (array) $ca['options'])
                         : (isset($ca['value']) ? (string) $ca['value'] : '—'));
                     ?>
-                    <article data-no-i18n="1" class="cnm-s-p-14px-0 cnm-s-bb-1px-solid-border-subtle-rgba-148-163-184">
-                        <div class="cnm-u-flex cnm-u-justify-between cnm-s-g-10px cnm-u-flex-wrap cnm-u-mb-2">
+                    <article data-no-i18n="1" class="cnm-py-3 cnm-border-b-subtle">
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-gap-2 cnm-u-flex-wrap cnm-u-mb-2">
                             <strong>Q<?php echo (int) $q['question_order']; ?> · <?php echo esc_html((string) $q['subject']); ?> · <?php echo esc_html((string) $q['chapter_key']); ?> · <?php echo (int) ($q['time_spent_seconds'] ?? 0); ?>s</strong>
                             <span style="font-weight: 800; color: <?php echo esc_attr($badgeColor); ?>;">
                                 <?php echo esc_html(($mAward > 0 ? '+' : '') . sprintf('%.2f', $mAward) . ' Marks'); ?>
                             </span>
                         </div>
-                        <div class="cnm-cbt-stem cnm-s-fs-0p96rem cnm-u-mb-2"><?php echo esc_html((string) $q['stem_en']); ?></div>
+                        <div class="cnm-cbt-stem cnm-fs-body cnm-u-mb-2"><?php echo esc_html((string) $q['stem_en']); ?></div>
                         <div class="cnm-cbt-sub">
                             <strong>Correct Answer:</strong> <?php echo esc_html($caText); ?>
                             <?php if (!empty($q['solution_en'])): ?>
-                                <div class="cnm-s-mt-6px"><?php echo esc_html((string) $q['solution_en']); ?></div>
+                                <div class="cnm-mt-2"><?php echo esc_html((string) $q['solution_en']); ?></div>
                             <?php endif; ?>
                         </div>
                     </article>

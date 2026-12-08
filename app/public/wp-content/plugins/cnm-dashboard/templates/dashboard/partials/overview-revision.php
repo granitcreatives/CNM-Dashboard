@@ -68,8 +68,8 @@ $isAlreadyReviewed = $revItem && !empty($revItem['latest_recall_result']);
                     <span class="tag gold" id="revisionSubjectTag"><?php echo esc_html($revTagPrefix . ' · ' . strtoupper($revItem['subject'])); ?></span>
                     <span class="cnm-flashcard-mode-badge">Active Retrieval Prompt</span>
                 </div>
-                <h2 id="revisionConceptTitle" class="cnm-s-mt-18px"><?php echo esc_html($revItem['concept_title']); ?></h2>
-                <p id="revisionPrompt" class="cnm-flashcard-prompt cnm-s-m-14px-0-22px cnm-s-fs-15px cnm-s-c-text">Before looking at the explanation: <?php echo esc_html($revItem['recall_prompt']); ?></p>
+                <h2 id="revisionConceptTitle" class="cnm-mt-4"><?php echo esc_html($revItem['concept_title']); ?></h2>
+                <p id="revisionPrompt" class="cnm-flashcard-prompt cnm-mt-3 cnm-mb-5 cnm-fs-body cnm-text-primary">Before looking at the explanation: <?php echo esc_html($revItem['recall_prompt']); ?></p>
                 <div id="revisionRevealContainer">
                     <?php if ($isAlreadyReviewed):
                         $revTodayIso = function_exists('wp_date') ? wp_date('Y-m-d') : gmdate('Y-m-d');
@@ -83,7 +83,7 @@ $isAlreadyReviewed = $revItem && !empty($revItem['latest_recall_result']);
                         }
                     ?>
                         <div class="feedback">Review recorded as self-reported recall. Next review: <strong><?php echo esc_html($readableNextDate); ?></strong>.</div>
-                        <a class="btn primary cnm-s-mt-14px" href="#today">Back to your day →</a>
+                        <a class="btn primary cnm-mt-3" href="#today">Back to your day →</a>
                     <?php else: ?>
                         <button type="button" class="btn primary cnm-reveal-card-btn" id="btnRevealExplanation" data-action="reveal"><span>Reveal explanation</span><kbd class="cnm-recall-key-hint" aria-hidden="true">Space</kbd></button>
                         <div id="revealedExplanation" class="cnm-u-hidden cnm-u-mt-5">
@@ -114,18 +114,18 @@ $isAlreadyReviewed = $revItem && !empty($revItem['latest_recall_result']);
             <div id="remainingQueueItemsList">
                 <?php if (!empty($remainingItems)): ?>
                     <?php if (!$isParentObserver): ?>
-                        <div class="cnm-batch-cap-bar" id="cnmRevBatchCapBar"><span>Calm revision pace: take 1 concept at a time — untouched items wait safely.</span><button type="button" class="btn cnm-u-minh-44 cnm-s-ws-nowrap" id="cnmRevBatchCapToggle" aria-expanded="false">Focus on Top 5 Today (Calm Mode)</button></div>
+                        <div class="cnm-batch-cap-bar" id="cnmRevBatchCapBar"><span>Calm revision pace: take 1 concept at a time — untouched items wait safely.</span><button type="button" class="btn cnm-u-minh-44 cnm-nowrap" id="cnmRevBatchCapToggle" aria-expanded="false">Focus on Top 5 Today (Calm Mode)</button></div>
                     <?php endif; ?>
-                    <div class="cnm-due-queue-list is-batch-capped cnm-u-flex cnm-u-flex-col cnm-s-g-10px" id="remainingQueueItemsInnerWrap">
+                    <div class="cnm-due-queue-list is-batch-capped cnm-u-flex cnm-u-flex-col cnm-gap-2" id="remainingQueueItemsInnerWrap">
                         <?php foreach ($remainingItems as $rem): ?>
-                            <div class="task cnm-due-queue-item cnm-s-p-12px-14px cnm-s-bg-bg cnm-s-b-1px-solid-line cnm-s-rad-8px cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-3" data-item-uid="<?php echo esc_attr($rem['item_uid']); ?>" data-due-date="<?php echo esc_attr($rem['next_review_date']); ?>">
-                                <div class="cnm-u-flex cnm-s-g-10px cnm-u-items-center cnm-s-minw-0"><span class="tag"><?php echo esc_html(strtoupper($rem['subject'])); ?></span><div class="detail cnm-s-minw-0"><strong><?php echo esc_html($rem['concept_title']); ?></strong><small class="cnm-u-block cnm-s-c-text-muted cnm-s-fs-11px cnm-s-mt-2px">Ready to refresh (<?php echo esc_html($rem['next_review_date']); ?>) · <?php echo esc_html($rem['recall_prompt'] ?? 'Concept review'); ?></small></div></div>
-                                <button type="button" class="btn primary cnm-btn-load-review cnm-s-fs-12px cnm-s-p-6px-12px cnm-s-ws-nowrap" data-action="load-review" data-uid="<?php echo esc_attr($rem['item_uid']); ?>">Review now →</button>
+                            <div class="task cnm-due-queue-item cnm-pad-card-sm cnm-bg-card cnm-border cnm-radius-ctrl cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-3" data-item-uid="<?php echo esc_attr($rem['item_uid']); ?>" data-due-date="<?php echo esc_attr($rem['next_review_date']); ?>">
+                                <div class="cnm-u-flex cnm-gap-2 cnm-u-items-center cnm-min-w-0"><span class="tag"><?php echo esc_html(strtoupper($rem['subject'])); ?></span><div class="detail cnm-min-w-0"><strong><?php echo esc_html($rem['concept_title']); ?></strong><small class="cnm-u-block cnm-text-muted cnm-fs-xs cnm-mt-1">Ready to refresh (<?php echo esc_html($rem['next_review_date']); ?>) · <?php echo esc_html($rem['recall_prompt'] ?? 'Concept review'); ?></small></div></div>
+                                <button type="button" class="btn primary cnm-btn-load-review cnm-fs-sm cnm-pad-btn-sm cnm-nowrap" data-action="load-review" data-uid="<?php echo esc_attr($rem['item_uid']); ?>">Review now →</button>
                             </div>
                         <?php endforeach; ?>
                     </div>
                 <?php else: ?>
-                    <p class="mini cnm-u-m-0 cnm-s-c-muted" id="noRemainingQueueNotice">No other review items due today. You are all caught up!</p>
+                    <p class="mini cnm-u-m-0 cnm-text-muted" id="noRemainingQueueNotice">No other review items due today. You are all caught up!</p>
                 <?php endif; ?>
             </div>
         </div>
@@ -142,7 +142,7 @@ $isAlreadyReviewed = $revItem && !empty($revItem['latest_recall_result']);
     <div class="cnm-target-customizer-popover" id="cnmDreamTargetModal" role="dialog" aria-modal="true" aria-labelledby="cnmDreamTargetModalTitle" aria-hidden="true" hidden>
         <div class="cnm-target-customizer-box">
             <div class="cnm-target-customizer-head">
-                <div><span class="cnm-rh-card-eyebrow cnm-s-mb-2px cnm-u-text-gold">PERSONALIZE YOUR NORTH STAR</span><h3 id="cnmDreamTargetModalTitle" class="cnm-u-m-0 cnm-s-fs-16px cnm-s-fw-800 cnm-u-color-primary">Dream College &amp; Target Rank Customizer</h3></div>
+                <div><span class="cnm-rh-card-eyebrow cnm-mb-1 cnm-u-text-gold">PERSONALIZE YOUR NORTH STAR</span><h3 id="cnmDreamTargetModalTitle" class="cnm-u-m-0 cnm-fs-lg cnm-fw-extrabold cnm-u-color-primary">Dream College &amp; Target Rank Customizer</h3></div>
                 <button type="button" class="cnm-target-close-btn" id="cnmCloseDreamTargetModal" aria-label="Close Target Customizer">&times;</button>
             </div>
             <?php $isNeetDream = stripos((string) $cleanExamType, 'NEET') !== false; ?>
@@ -161,7 +161,7 @@ $isAlreadyReviewed = $revItem && !empty($revItem['latest_recall_result']);
             <form id="cnmDreamTargetForm" class="cnm-target-customizer-form">
                 <input type="hidden" id="cnmTargetYearInput" name="target_year" value="<?php echo (int) $targetExamYear; ?>">
                 <input type="hidden" id="cnmTargetExamInput" name="exam_type" value="<?php echo esc_attr($cleanExamType); ?>">
-                <div class="cnm-target-field"><label>Target Exam Track (Admission Verified)</label><div class="cnm-set-admission-item cnm-s-p-9px-12px cnm-s-fd-row cnm-u-items-center cnm-u-justify-between"><strong><?php echo esc_html($cleanExamType . ' ' . (int) $targetExamYear); ?></strong><span class="cnm-set-lock-badge">Locked</span></div></div>
+                <div class="cnm-target-field"><label>Target Exam Track (Admission Verified)</label><div class="cnm-set-admission-item cnm-pad-input cnm-flex-row cnm-u-items-center cnm-u-justify-between"><strong><?php echo esc_html($cleanExamType . ' ' . (int) $targetExamYear); ?></strong><span class="cnm-set-lock-badge">Locked</span></div></div>
                 <div class="cnm-target-field"><label for="cnmDreamCollegeInput">Dream College &amp; Program</label><input type="text" id="cnmDreamCollegeInput" name="dream_college" maxlength="80" value="<?php echo esc_attr($dreamCollege); ?>" placeholder="e.g. IIT BOMBAY (CSE)" required></div>
                 <div class="cnm-target-field"><label for="cnmTargetAirInput">Target All-India Rank (AIR)</label><input type="number" id="cnmTargetAirInput" name="target_air" min="1" max="50000" value="<?php echo (int) $targetAirGoal; ?>" required></div>
                 <div class="cnm-target-actions"><button type="button" class="cnm-rh-btn cnm-rh-btn-secondary" id="cnmCancelDreamTargetBtn">Cancel</button><button type="submit" class="cnm-rh-btn cnm-rh-btn-primary" id="cnmSaveDreamTargetBtn">Save North Star &rarr;</button></div>

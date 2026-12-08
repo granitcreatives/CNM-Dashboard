@@ -104,8 +104,8 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
             <h1 class="cnm-set-title">Settings &amp; Study Preferences</h1>
             <p class="cnm-set-subtitle">Customize your workspace appearance, daily study rhythm, 5R tool defaults, and privacy controls.</p>
         </div>
-        <div class="cnm-u-flex cnm-u-items-center cnm-s-g-10px cnm-u-flex-wrap">
-            <a href="<?php echo esc_url(site_url('/dashboard/profile')); ?>" class="cnm-set-btn-secondary cnm-s-td-none">View Profile &amp; Account</a>
+        <div class="cnm-u-flex cnm-u-items-center cnm-gap-2 cnm-u-flex-wrap">
+            <a href="<?php echo esc_url(site_url('/dashboard/profile')); ?>" class="cnm-set-btn-secondary cnm-no-underline">View Profile &amp; Account</a>
             <div class="cnm-set-save-status" id="cnmSettingsSaveStatus" role="status" aria-live="polite" hidden>✓ Saved</div>
         </div>
     </header>
@@ -312,7 +312,7 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                             <span class="cnm-set-row-label">Default Start Screen</span>
                             <span class="cnm-set-row-sub">Which workspace opens first when you visit the dashboard.</span>
                         </div>
-                        <select class="cnm-set-select cnm-s-maxw-240px" id="cnmSetStartView" data-pref-select="appearance.start_view" <?php echo $disabledAttr; ?>>
+                        <select class="cnm-set-select cnm-max-w-xs" id="cnmSetStartView" data-pref-select="appearance.start_view" <?php echo $disabledAttr; ?>>
                             <option value="today" <?php selected($startView, 'today'); ?>>Today's Plan</option>
                             <option value="daily_missions" <?php selected($startView, 'daily_missions'); ?>>Daily Missions (REFOCUS)</option>
                             <option value="reconnect" <?php selected($startView, 'reconnect'); ?>>Learn (RECONNECT)</option>
@@ -399,7 +399,7 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                             <h2 class="cnm-set-card-title">Weekly Study Availability &amp; Light-Day Floor</h2>
                             <p class="cnm-set-card-desc">Syncs directly with REFOCUS Weekly Planner and REWIRE Light-Day Plan.</p>
                         </div>
-                        <strong id="cnmSetWeeklyTotalBadge" class="cnm-s-c-refocus-gold-gold-text cnm-s-fs-14px"><?php echo esc_html(number_format($weeklyTotal, 1)); ?>h / week</strong>
+                        <strong id="cnmSetWeeklyTotalBadge" class="cnm-text-gold cnm-fs-base"><?php echo esc_html(number_format($weeklyTotal, 1)); ?>h / week</strong>
                     </div>
 
                     <div class="cnm-set-week-grid">
@@ -418,7 +418,7 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                             <span class="cnm-set-row-label">Light-Day Floor Hours</span>
                             <span class="cnm-set-row-sub">Minimum study floor on low-energy or recovery days (1.0h – 4.5h).</span>
                         </div>
-                        <input type="number" class="cnm-set-input cnm-s-maxw-120px" id="cnmSetMvdHours" min="1" max="4.5" step="0.5" value="<?php echo esc_attr((string) $mvdHours); ?>" <?php echo $disabledAttr; ?>>
+                        <input type="number" class="cnm-set-input cnm-max-w-xs" id="cnmSetMvdHours" min="1" max="4.5" step="0.5" value="<?php echo esc_attr((string) $mvdHours); ?>" <?php echo $disabledAttr; ?>>
                     </div>
 
                     <?php if (!$isReadOnly): ?>
@@ -535,7 +535,7 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                             <span class="cnm-set-row-label">Focus Soundscape Volume (<span id="cnmSetVolumeReadout"><?php echo (int) $focusVolume; ?></span>%)</span>
                             <span class="cnm-set-row-sub">Default ambient audio level for Focus Blocks and Adaptive Study Music.</span>
                         </div>
-                        <input type="range" id="cnmSetFocusVolume" min="0" max="100" step="5" value="<?php echo (int) $focusVolume; ?>" data-pref-range="tools.focus_volume" <?php echo $disabledAttr; ?> class="cnm-s-w-180px cnm-u-minh-44">
+                        <input type="range" id="cnmSetFocusVolume" min="0" max="100" step="5" value="<?php echo (int) $focusVolume; ?>" data-pref-range="tools.focus_volume" <?php echo $disabledAttr; ?> class="cnm-w-md cnm-u-minh-44">
                     </div>
 
                     <div class="cnm-set-row">
@@ -722,7 +722,7 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                                 <?php $shId = (string) ($sh['id'] ?? $sh['share_id'] ?? ''); ?>
                                 <div class="cnm-set-share-row" data-share-id="<?php echo esc_attr($shId); ?>">
                                     <div>
-                                        <strong class="cnm-u-block cnm-s-fs-13p5px"><?php echo esc_html((string) ($sh['title'] ?? 'Shared Study Snapshot')); ?></strong>
+                                        <strong class="cnm-u-block cnm-fs-md"><?php echo esc_html((string) ($sh['title'] ?? 'Shared Study Snapshot')); ?></strong>
                                         <small><?php echo esc_html((string) ($sh['shared_at'] ?? 'Active share')); ?></small>
                                     </div>
                                     <?php if (!$isReadOnly && $shId !== ''): ?>
@@ -804,7 +804,7 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                         <?php endif; ?>
                     </div>
 
-                    <p class="cnm-set-card-desc cnm-s-lh-1p55">
+                    <p class="cnm-set-card-desc cnm-leading-normal">
                         <?php if ($visMentor): ?>
                             Assigned Mentor: <strong data-no-i18n="1"><?php echo esc_html((string) $visMentor['display_name']); ?></strong> (sees only weekly reviews you explicitly share).
                         <?php else: ?>
@@ -839,7 +839,7 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                         </div>
                     </div>
                     <?php if (!$isReadOnly): ?>
-                        <div class="cnm-s-mt-14px">
+                        <div class="cnm-mt-3">
                             <button type="button" class="cnm-set-btn-primary" id="cnmSetChangePassBtn">Update Password</button>
                         </div>
                     <?php endif; ?>

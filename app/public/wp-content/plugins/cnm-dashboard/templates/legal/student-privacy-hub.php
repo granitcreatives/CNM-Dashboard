@@ -59,9 +59,9 @@ $privacyRequests = is_array($privacyRequests ?? null) ? $privacyRequests : [];
     <div class="cnm-priv-wrap">
         <div class="cnm-priv-topbar">
             <div>
-                <a href="<?php echo esc_url(home_url('/dashboard')); ?>" class="cnm-u-text-gold cnm-u-font-bold cnm-s-td-none cnm-u-iflex cnm-u-items-center cnm-u-minh-44">&larr; Back to Dashboard</a>
-                <h1 class="cnm-s-m-4px-0-0 cnm-s-fs-26px">Privacy &amp; DPDP Data Rights Hub</h1>
-                <p class="cnm-s-m-4px-0-0 cnm-s-fs-13p5px cnm-u-color-muted">
+                <a href="<?php echo esc_url(home_url('/dashboard')); ?>" class="cnm-u-text-gold cnm-u-font-bold cnm-no-underline cnm-u-iflex cnm-u-items-center cnm-u-minh-44">&larr; Back to Dashboard</a>
+                <h1 class="cnm-mt-1 cnm-fs-3xl">Privacy &amp; DPDP Data Rights Hub</h1>
+                <p class="cnm-mt-1 cnm-fs-md cnm-u-color-muted">
                     Signed in as <strong><?php echo esc_html($user ? $user->display_name : 'User #' . $uid); ?></strong> (<?php echo esc_html($user ? $user->user_email : ''); ?>)
                 </p>
             </div>
@@ -72,7 +72,7 @@ $privacyRequests = is_array($privacyRequests ?? null) ? $privacyRequests : [];
         </div>
 
         <main id="main-content" tabindex="-1">
-            <div id="cnmPrivAlert" role="alert" class="cnm-u-hidden cnm-s-p-12px-16px cnm-s-rad-10px cnm-s-mb-18px cnm-s-fs-14px"></div>
+            <div id="cnmPrivAlert" role="alert" class="cnm-u-hidden cnm-pad-card-sm cnm-radius-md cnm-mb-4 cnm-fs-base"></div>
 
             <div class="cnm-priv-grid">
                 <section class="cnm-priv-card" aria-labelledby="cnm-export-heading">
@@ -92,15 +92,15 @@ $privacyRequests = is_array($privacyRequests ?? null) ? $privacyRequests : [];
                         Under Section 12 of the DPDP Act, 2023, you may request account/data erasure or correction.
                         Statutory GST invoices &amp; orders are anonymized to meet 6-year CGST Act tax audit rules; all personal study &amp; mindset rows are deleted.
                     </p>
-                    <div class="cnm-s-mb-10px">
-                        <label for="cnmPrivacyReqType" class="cnm-u-block cnm-s-fs-13px cnm-u-font-semi cnm-s-mb-6px">Request Type</label>
+                    <div class="cnm-mb-2">
+                        <label for="cnmPrivacyReqType" class="cnm-u-block cnm-fs-md cnm-u-font-semi cnm-mb-2">Request Type</label>
                         <select id="cnmPrivacyReqType" class="cnm-priv-input">
                             <option value="erasure">Account &amp; Personal Data Erasure</option>
                             <option value="correction">Personal Data Correction</option>
                         </select>
                     </div>
                     <div class="cnm-u-mb-3">
-                        <label for="cnmPrivacyReqNotes" class="cnm-u-block cnm-s-fs-13px cnm-u-font-semi cnm-s-mb-6px">Reason / Notes (optional)</label>
+                        <label for="cnmPrivacyReqNotes" class="cnm-u-block cnm-fs-md cnm-u-font-semi cnm-mb-2">Reason / Notes (optional)</label>
                         <textarea id="cnmPrivacyReqNotes" rows="2" class="cnm-priv-textarea" placeholder="Describe your erasure or correction request..."></textarea>
                     </div>
                     <button type="button" id="cnmBtnSubmitErasure" class="cnm-priv-btn cnm-priv-btn-danger">
@@ -126,13 +126,13 @@ $privacyRequests = is_array($privacyRequests ?? null) ? $privacyRequests : [];
                     <?php else: ?>
                         <p>Your Date of Birth indicates you are under 18. Please send a 72-hour verifiable consent link to your Parent or Lawful Guardian.</p>
                     <?php endif; ?>
-                    <div class="cnm-u-grid cnm-s-gtc-rep-auto-fit-mm-200px-1fr cnm-u-gap-3 cnm-s-ai-end">
+                    <div class="cnm-u-grid cnm-grid-auto-md cnm-u-gap-3 cnm-items-end">
                         <div>
-                            <label for="cnmPcGuardianName" class="cnm-u-block cnm-s-fs-13px cnm-u-font-semi cnm-s-mb-6px">Guardian Name</label>
+                            <label for="cnmPcGuardianName" class="cnm-u-block cnm-fs-md cnm-u-font-semi cnm-mb-2">Guardian Name</label>
                             <input type="text" id="cnmPcGuardianName" class="cnm-priv-input" value="<?php echo esc_attr((string) ($parentalConsent['guardian_name'] ?? get_user_meta($uid, 'cnm_guardian_name', true))); ?>">
                         </div>
                         <div>
-                            <label for="cnmPcGuardianEmail" class="cnm-u-block cnm-s-fs-13px cnm-u-font-semi cnm-s-mb-6px">Guardian Email</label>
+                            <label for="cnmPcGuardianEmail" class="cnm-u-block cnm-fs-md cnm-u-font-semi cnm-mb-2">Guardian Email</label>
                             <input type="email" id="cnmPcGuardianEmail" class="cnm-priv-input" value="<?php echo esc_attr((string) ($parentalConsent['guardian_email'] ?? get_user_meta($uid, 'cnm_guardian_email', true))); ?>">
                         </div>
                         <button type="button" id="cnmBtnResendParental" class="cnm-priv-btn cnm-priv-btn-gold">Send / Resend Verification Link</button>
@@ -194,7 +194,7 @@ $privacyRequests = is_array($privacyRequests ?? null) ? $privacyRequests : [];
                             ?>
                                 <tr>
                                     <td>#<?php echo (int) $req['id']; ?></td>
-                                    <td class="cnm-s-tt-capitalize"><?php echo esc_html((string) $req['request_type']); ?></td>
+                                    <td class="cnm-capitalize"><?php echo esc_html((string) $req['request_type']); ?></td>
                                     <td><span class="cnm-pill <?php echo esc_attr($rCls); ?>"><?php echo esc_html($rStatus); ?></span></td>
                                     <td><?php echo esc_html((string) ($req['notes'] ?: '—')); ?></td>
                                     <td><?php echo esc_html((string) $req['created_at']); ?></td>

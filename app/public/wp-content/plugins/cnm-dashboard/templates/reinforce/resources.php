@@ -65,7 +65,7 @@ wp_enqueue_style(
         <!-- Unentitled State -->
         <div class="cnm-reinforce-unentitled-card" id="cnm-reinforce-unentitled-card">
             <div class="cnm-unentitled-badge">REINFORCE PROGRAMME</div>
-            <div class="cnm-unentitled-actions cnm-u-flex cnm-s-g-10px cnm-u-flex-wrap cnm-u-justify-center cnm-u-mt-4">
+            <div class="cnm-unentitled-actions cnm-u-flex cnm-gap-2 cnm-u-flex-wrap cnm-u-justify-center cnm-u-mt-4">
                 <?php $rfTrial = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTrial['can_start_trial'])): ?>
                     <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="reinforce_gate">Start 7-Day Free Trial</button>
                 <?php endif; ?>
@@ -602,11 +602,11 @@ wp_enqueue_style(
         modal.setAttribute('aria-hidden', 'false');
 
         if (modalContentArea) {
-            modalContentArea.innerHTML = '<div class="cnm-loading-skeleton cnm-s-p-2p5rem cnm-u-text-center cnm-s-c-muted-ink-muted"><div class="cnm-spinner cnm-u-ib cnm-s-w-28px cnm-s-h-28px cnm-s-b-3px-solid-rgba-255-255-255-0p15 cnm-s-border-top-color-gold-amber cnm-s-rad-50pct cnm-s-anim-spin-0p8s-linear-infinite cnm-s-mb-0p75rem"></div><div class="cnm-s-fs-0p9rem">Fetching verified learning asset...</div></div>';
+            modalContentArea.innerHTML = '<div class="cnm-loading-skeleton cnm-p-10 cnm-u-text-center cnm-text-muted"><div class="cnm-spinner cnm-u-ib cnm-w-icon-lg cnm-h-icon-lg cnm-border cnm-btc-gold cnm-radius-full cnm-animate-spin cnm-mb-3"></div><div class="cnm-fs-base">Fetching verified learning asset...</div></div>';
         }
 
         if (!uid) {
-            if (modalContentArea) modalContentArea.innerHTML = '<p class="cnm-s-c-muted-ink-muted cnm-s-p-1rem">Preview content loaded from summary.</p>';
+            if (modalContentArea) modalContentArea.innerHTML = '<p class="cnm-text-muted cnm-p-4">Preview content loaded from summary.</p>';
             return;
         }
 
@@ -626,7 +626,7 @@ wp_enqueue_style(
             }
         } catch (err) {
             if (modalContentArea) {
-                modalContentArea.innerHTML = '<div class="cnm-s-p-1p5rem cnm-s-m-1rem-0 cnm-s-rad-8px cnm-s-bg-rgba-239-68-68-0p1 cnm-s-b-1px-solid-rgba-239-68-68-0p25 cnm-s-c-error-text"><strong class="cnm-u-block cnm-s-mb-0p25rem">Unable to display full resource preview</strong><span>' + escapeHtml((err && err.message) ? err.message : 'Please check your connection and try again.') + '</span></div>';
+                modalContentArea.innerHTML = '<div class="cnm-p-6 cnm-my-4 cnm-radius-ctrl cnm-bg-error-soft cnm-border-error cnm-text-error"><strong class="cnm-u-block cnm-mb-1">Unable to display full resource preview</strong><span>' + escapeHtml((err && err.message) ? err.message : 'Please check your connection and try again.') + '</span></div>';
             }
         }
     }
@@ -639,56 +639,56 @@ wp_enqueue_style(
 
     function renderModalResourceDetail(resource) {
         if (!modalContentArea) return;
-        let html = '<div class="cnm-resource-detail-view cnm-u-flex cnm-u-flex-col cnm-s-g-1p25rem cnm-s-p-0p5rem-0">';
+        let html = '<div class="cnm-resource-detail-view cnm-u-flex cnm-u-flex-col cnm-gap-5 cnm-py-2">';
 
         // Meta tags bar
-        html += '<div class="cnm-u-flex cnm-u-flex-wrap cnm-s-g-0p5rem cnm-u-items-center">';
+        html += '<div class="cnm-u-flex cnm-u-flex-wrap cnm-gap-2 cnm-u-items-center">';
         if (resource.subject_label) {
-            html += '<span class="cnm-chip cnm-s-bg-rgba-234-179-8-0p12 cnm-s-c-gold-amber cnm-s-b-1px-solid-rgba-234-179-8-0p25 cnm-s-p-0p2rem-0p6rem cnm-s-rad-999px cnm-s-fs-0p75rem cnm-u-font-semi">' + escapeHtml(resource.subject_label) + '</span>';
+            html += '<span class="cnm-chip cnm-bg-gold-soft cnm-text-gold cnm-border cnm-pad-chip cnm-radius-pill cnm-fs-sm cnm-u-font-semi">' + escapeHtml(resource.subject_label) + '</span>';
         }
         if (resource.chapter_title) {
-            html += '<span class="cnm-chip cnm-s-bg-rgba-255-255-255-0p06 cnm-s-c-text-ink-bright cnm-s-p-0p2rem-0p6rem cnm-s-rad-999px cnm-s-fs-0p75rem">' + escapeHtml(resource.chapter_title) + '</span>';
+            html += '<span class="cnm-chip cnm-bg-subtle cnm-text-bright cnm-pad-chip cnm-radius-pill cnm-fs-sm">' + escapeHtml(resource.chapter_title) + '</span>';
         }
         if (resource.resource_type) {
-            html += '<span class="cnm-chip cnm-s-bg-rgba-148-163-184-0p12 cnm-s-c-muted-ink-muted cnm-s-p-0p2rem-0p6rem cnm-s-rad-999px cnm-s-fs-0p75rem cnm-s-tt-capitalize">' + escapeHtml(resource.resource_type.replace(/_/g, ' ')) + '</span>';
+            html += '<span class="cnm-chip cnm-bg-subtle cnm-text-muted cnm-pad-chip cnm-radius-pill cnm-fs-sm cnm-capitalize">' + escapeHtml(resource.resource_type.replace(/_/g, ' ')) + '</span>';
         }
         html += '</div>';
 
         // Content body / sections / formulas
         const content = resource.content || {};
         if (typeof content === 'string') {
-            html += '<div class="cnm-resource-prose cnm-s-lh-1p7 cnm-s-c-text-ink-bright cnm-s-ws-pre-line">' + escapeHtml(content) + '</div>';
+            html += '<div class="cnm-resource-prose cnm-leading-relaxed cnm-text-bright cnm-pre-wrap">' + escapeHtml(content) + '</div>';
         } else if (Array.isArray(content.formulas) && content.formulas.length > 0) {
-            html += '<div class="cnm-formulas-grid cnm-u-grid cnm-s-g-0p75rem">';
+            html += '<div class="cnm-formulas-grid cnm-u-grid cnm-gap-3">';
             content.formulas.forEach(f => {
                 const fLatex = f.latex || f.formula || '';
-                html += '<div class="cnm-s-bg-rgba-255-255-255-0p03 cnm-s-b-1px-solid-rgba-255-255-255-0p08 cnm-s-rad-8px cnm-s-p-0p75rem-1rem">';
-                if (f.label) html += '<strong class="cnm-u-block cnm-s-c-gold-amber cnm-s-fs-0p85rem cnm-s-mb-0p25rem">' + escapeHtml(f.label) + '</strong>';
-                if (fLatex) html += '<div class="cnm-latex-box cnm-s-fs-1p05rem cnm-s-p-0p25rem-0">$' + escapeHtml(fLatex.replace(/^\$+|\$+$/g, '')) + '$</div>';
-                if (f.notes) html += '<p class="cnm-s-fs-0p8rem cnm-s-c-muted-ink-muted cnm-s-m-0p25rem-0-0">' + escapeHtml(f.notes) + '</p>';
+                html += '<div class="cnm-bg-subtle cnm-border cnm-radius-ctrl cnm-pad-card-sm">';
+                if (f.label) html += '<strong class="cnm-u-block cnm-text-gold cnm-fs-base cnm-mb-1">' + escapeHtml(f.label) + '</strong>';
+                if (fLatex) html += '<div class="cnm-latex-box cnm-fs-lg cnm-py-1">$' + escapeHtml(fLatex.replace(/^\$+|\$+$/g, '')) + '$</div>';
+                if (f.notes) html += '<p class="cnm-fs-md cnm-text-muted cnm-mt-1">' + escapeHtml(f.notes) + '</p>';
                 html += '</div>';
             });
             html += '</div>';
         } else if (Array.isArray(content.sections) && content.sections.length > 0) {
             content.sections.forEach(s => {
-                html += '<div class="cnm-s-bg-rgba-255-255-255-0p03 cnm-s-b-1px-solid-rgba-255-255-255-0p08 cnm-s-rad-8px cnm-s-p-0p75rem-1rem">';
-                if (s.heading) html += '<h4 class="cnm-s-c-gold-amber cnm-s-m-0-0-0p4rem cnm-s-fs-0p95rem">' + escapeHtml(s.heading) + '</h4>';
-                if (s.text) html += '<p class="cnm-u-m-0 cnm-s-lh-1p6 cnm-s-c-text-ink-bright cnm-s-fs-0p9rem">' + escapeHtml(s.text) + '</p>';
+                html += '<div class="cnm-bg-subtle cnm-border cnm-radius-ctrl cnm-pad-card-sm">';
+                if (s.heading) html += '<h4 class="cnm-text-gold cnm-mb-2 cnm-fs-body">' + escapeHtml(s.heading) + '</h4>';
+                if (s.text) html += '<p class="cnm-u-m-0 cnm-leading-relaxed cnm-text-bright cnm-fs-base">' + escapeHtml(s.text) + '</p>';
                 html += '</div>';
             });
         } else if (Array.isArray(content.points) && content.points.length > 0) {
-            html += '<ul class="cnm-u-m-0 cnm-s-pl-1p25rem cnm-u-flex cnm-u-flex-col cnm-s-g-0p4rem cnm-s-lh-1p6 cnm-s-c-text-ink-bright">';
+            html += '<ul class="cnm-u-m-0 cnm-pl-4 cnm-u-flex cnm-u-flex-col cnm-gap-2 cnm-leading-relaxed cnm-text-bright">';
             content.points.forEach(p => {
                 html += '<li>' + escapeHtml(typeof p === 'string' ? p : JSON.stringify(p)) + '</li>';
             });
             html += '</ul>';
         } else if (resource.summary) {
-            html += '<p class="cnm-s-lh-1p7 cnm-s-c-text-ink-bright cnm-u-m-0">' + escapeHtml(resource.summary) + '</p>';
+            html += '<p class="cnm-leading-relaxed cnm-text-bright cnm-u-m-0">' + escapeHtml(resource.summary) + '</p>';
         }
 
         // External file link if present (strict scheme allowlist)
         if (resource.file_url && isSafeResourceUrl(resource.file_url)) {
-            html += '<div class="cnm-s-mt-0p5rem"><a href="' + escapeHtml(resource.file_url.trim()) + '" target="_blank" rel="noopener noreferrer" class="cnm-btn cnm-btn-secondary cnm-u-iflex cnm-u-items-center cnm-s-g-0p4rem cnm-s-fs-0p85rem"><span>📄</span> Open Verified Attachment / Sheet &rarr;</a></div>';
+            html += '<div class="cnm-mt-2"><a href="' + escapeHtml(resource.file_url.trim()) + '" target="_blank" rel="noopener noreferrer" class="cnm-btn cnm-btn-secondary cnm-u-iflex cnm-u-items-center cnm-gap-2 cnm-fs-base"><span>📄</span> Open Verified Attachment / Sheet &rarr;</a></div>';
         }
 
         html += '</div>';

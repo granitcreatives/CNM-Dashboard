@@ -144,39 +144,39 @@ $missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $
 
     <!-- 1. Page Header -->
     <div class="cnm-missions-header-bar cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-gap-3">
-        <div class="cnm-u-flex cnm-u-items-center cnm-s-g-14px">
+        <div class="cnm-u-flex cnm-u-items-center cnm-gap-3">
             <div class="cnm-missions-icon-badge">🎯</div>
             <div>
                 <h2 class="cnm-missions-main-title">Daily Missions</h2>
                 <p class="cnm-missions-sub-title">Today's Execution Center — Complete today's study plan. One mission at a time.</p>
             </div>
         </div>
-        <a href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-planner')); ?>" id="cnmDmBackToWeeklyPlannerLink" class="cnm-btn cnm-s-bg-rgba-242-184-75-0p14 cnm-u-text-gold cnm-s-b-1px-solid-rgba-242-184-75-0p38 cnm-s-fs-12p5px cnm-u-font-bold cnm-s-p-8px-14px cnm-s-rad-8px cnm-s-td-none">
+        <a href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-planner')); ?>" id="cnmDmBackToWeeklyPlannerLink" class="cnm-btn cnm-bg-gold-soft cnm-u-text-gold cnm-border-gold cnm-fs-sm cnm-u-font-bold cnm-pad-btn-sm cnm-radius-ctrl cnm-no-underline">
             &larr; Weekly Planner
         </a>
     </div>
 
     <!-- 2. Today's Mission Progress Card -->
-    <div class="cnm-card cnm-glass-card cnm-s-p-20px-24px cnm-u-mb-5">
-        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-mb-10px cnm-u-flex-wrap cnm-u-gap-3">
+    <div class="cnm-card cnm-glass-card cnm-pad-card cnm-u-mb-5">
+        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-mb-2 cnm-u-flex-wrap cnm-u-gap-3">
             <div>
-                <h3 class="cnm-s-fs-16px cnm-s-fw-900 cnm-s-c-white cnm-s-m-0-0-2px-0">Today's Mission Progress</h3>
-                <span id="progressCompletedText" class="cnm-s-fs-13px cnm-s-c-text-secondary">
+                <h3 class="cnm-fs-lg cnm-fw-black cnm-text-white cnm-mb-1">Today's Mission Progress</h3>
+                <span id="progressCompletedText" class="cnm-fs-md cnm-text-secondary">
                     <?php if ($totalMissions === 0): ?>
-                        Completed: <strong class="cnm-s-c-primary-gold">0 / 0 Missions</strong> • <span class="cnm-s-c-text-muted cnm-u-font-bold">No missions planned</span>
+                        Completed: <strong class="cnm-text-gold">0 / 0 Missions</strong> • <span class="cnm-text-muted cnm-u-font-bold">No missions planned</span>
                     <?php else: ?>
-                        Completed: <strong class="cnm-s-c-primary-gold"><?php echo (int) $completedCount; ?> / <?php echo (int) $totalMissions; ?> Missions</strong>
+                        Completed: <strong class="cnm-text-gold"><?php echo (int) $completedCount; ?> / <?php echo (int) $totalMissions; ?> Missions</strong>
                         <?php if ($remainingMissions > 0): ?>
-                            • <span class="cnm-s-c-amber cnm-u-font-bold"><?php echo (int) $remainingMissions; ?> Remaining</span>
+                            • <span class="cnm-text-gold cnm-u-font-bold"><?php echo (int) $remainingMissions; ?> Remaining</span>
                         <?php else: ?>
                             • <span class="cnm-u-color-emerald cnm-u-font-bold">All Missions Complete! 🎉</span>
                         <?php endif; ?>
                     <?php endif; ?>
                 </span>
             </div>
-            <span id="progressPctText" class="cnm-s-fs-26px cnm-s-fw-900 cnm-s-c-primary-gold"><?php echo (int) $missionsCompletionPct; ?>%</span>
+            <span id="progressPctText" class="cnm-fs-3xl cnm-fw-black cnm-text-gold"><?php echo (int) $missionsCompletionPct; ?>%</span>
         </div>
-        <div class="cnm-s-h-8px cnm-s-bg-rgba-255-255-255-0p06 cnm-s-rad-4px cnm-s-ov-hidden">
+        <div class="cnm-h-bar cnm-bg-subtle cnm-radius-xs cnm-overflow-hidden">
             <div id="progressBarFill" style="width: <?php echo (int) $missionsCompletionPct; ?>%; height: 100%; background: linear-gradient(90deg, var(--primary-gold) 0%, var(--primary-emerald) 100%); transition: width 0.3s ease;"></div>
         </div>
     </div>
@@ -185,21 +185,21 @@ $missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $
     <div class="cnm-missions-main-grid">
 
         <!-- LEFT COLUMN: MISSIONS QUEUE, CHECKLIST & TOMORROW'S MISSIONS -->
-        <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-5 cnm-s-minw-0">
+        <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-5 cnm-min-w-0">
             
             <!-- 3. Today's Missions Main Section -->
-            <div class="cnm-card cnm-glass-card cnm-s-p-22px">
-                <div class="cnm-card-header cnm-s-bb-1px-solid-border-color cnm-s-pb-10px cnm-u-mb-4">
-                    <h3 class="cnm-title-section cnm-s-fs-13p5px">📋 TODAY'S MISSIONS QUEUE</h3>
+            <div class="cnm-card cnm-glass-card cnm-p-5">
+                <div class="cnm-card-header cnm-border-b cnm-pb-2 cnm-u-mb-4">
+                    <h3 class="cnm-title-section cnm-fs-md">📋 TODAY'S MISSIONS QUEUE</h3>
                     <span class="cnm-label-small cnm-badge-gold" id="queueBadgeText"><?php echo (int) $completedCount; ?> / <?php echo (int) $totalMissions; ?> Finished</span>
                 </div>
 
                 <div id="missionsListContainer" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3">
                     <?php if ($totalMissions === 0): ?>
-                    <div class="cnm-s-p-40px-20px cnm-u-text-center cnm-s-c-text-muted cnm-s-bg-rgba-0-0-0-0p2 cnm-s-rad-12px cnm-s-b-1px-dashed-rgba-255-255-255-0p1">
-                        <p class="cnm-u-m-0 cnm-s-fs-14px cnm-s-fw-800 cnm-s-c-text-secondary">No Study Missions Scheduled for Today</p>
-                        <p class="cnm-s-m-6px-0-14px-0 cnm-s-fs-12px">Add study blocks in the Weekly Power Planner to populate today's mission queue.</p>
-                        <a href="<?php echo esc_url(site_url('/dashboard#refocus-planner')); ?>" class="cnm-btn-theme-gold cnm-u-ib cnm-s-p-8px-18px cnm-s-fs-12px cnm-s-td-none cnm-s-rad-6px">
+                    <div class="cnm-pad-card-lg cnm-u-text-center cnm-text-muted cnm-bg-inset cnm-radius-md cnm-border-dashed">
+                        <p class="cnm-u-m-0 cnm-fs-base cnm-fw-extrabold cnm-text-secondary">No Study Missions Scheduled for Today</p>
+                        <p class="cnm-mt-2 cnm-mb-3 cnm-fs-sm">Add study blocks in the Weekly Power Planner to populate today's mission queue.</p>
+                        <a href="<?php echo esc_url(site_url('/dashboard#refocus-planner')); ?>" class="cnm-btn-theme-gold cnm-u-ib cnm-pad-btn cnm-fs-sm cnm-no-underline cnm-radius-sm">
                             + Open Power Planner
                         </a>
                     </div>
@@ -217,31 +217,31 @@ $missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $
                         <div class="cnm-mission-card <?php echo $isDone ? 'completed' : ''; ?>" style="border-left: 4px solid <?php echo esc_attr($subjColor); ?>; background: rgba(255,255,255,0.02); border-radius: 10px; padding: 14px 18px; border-top: 1px solid rgba(255,255,255,0.06); border-right: 1px solid rgba(255,255,255,0.06); border-bottom: 1px solid rgba(255,255,255,0.06);" data-mission-id="<?php echo esc_attr($m['id']); ?>">
                             
                             <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-4 cnm-u-flex-wrap">
-                                <div class="cnm-u-flex cnm-u-items-start cnm-u-gap-3 cnm-s-fx-1 cnm-s-minw-220px">
+                                <div class="cnm-u-flex cnm-u-items-start cnm-u-gap-3 cnm-flex-1 cnm-min-w-md">
                                     <div style="width: 32px; height: 32px; border-radius: 8px; background: <?php echo esc_attr($subjColor); ?>20; color: <?php echo esc_attr($subjColor); ?>; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; flex-shrink: 0; margin-top: 2px;">
                                         #<?php echo $idx + 1; ?>
                                     </div>
                                     <div>
                                         <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-mb-1 cnm-u-flex-wrap">
-                                            <span class="cnm-badge-gold cnm-u-text-10 cnm-s-p-2px-7px"><?php echo esc_html($m['subject']); ?></span>
+                                            <span class="cnm-badge-gold cnm-u-text-10 cnm-pad-badge"><?php echo esc_html($m['subject']); ?></span>
                                             <span style="font-size: 11px; font-weight: 700; color: <?php echo esc_attr($subjColor); ?>;"><?php echo esc_html($m['task_type']); ?></span>
                                             <span style="font-size: 9.5px; font-weight: 800; color: <?php echo esc_attr($prioColor); ?>; background: <?php echo esc_attr($prioColor); ?>15; padding: 2px 6px; border-radius: 4px;"><?php echo esc_html($m['priority']); ?> Priority</span>
                                             <?php if (!empty($m['review_item_uid'])): ?>
-                                                <span class="cnm-badge-gold cnm-u-text-10 cnm-s-p-2px-7px cnm-s-bg-rgba-212-175-55-0p2 cnm-s-c-amber-bright cnm-s-b-1px-solid-rgba-212-175-55-0p4" title="Linked to Review Queue concept">🔁 Review</span>
+                                                <span class="cnm-badge-gold cnm-u-text-10 cnm-pad-badge cnm-bg-gold-soft cnm-text-gold-strong cnm-border-gold" title="Linked to Review Queue concept">🔁 Review</span>
                                             <?php endif; ?>
                                             <?php if (!empty($m['is_autopsy_task'])): ?>
-                                                <span class="cnm-badge-purple cnm-u-text-10 cnm-s-p-2px-7px cnm-s-bg-rgba-168-85-247-0p2 cnm-s-c-purple-text cnm-s-b-1px-solid-rgba-168-85-247-0p4" title="Targeted corrective task linked to Mock Autopsy mistake">🔍 Autopsy Task</span>
+                                                <span class="cnm-badge-purple cnm-u-text-10 cnm-pad-badge cnm-bg-purple-soft cnm-text-purple cnm-border-purple" title="Targeted corrective task linked to Mock Autopsy mistake">🔍 Autopsy Task</span>
                                             <?php endif; ?>
                                         </div>
                                         <h4 style="font-size: 15px; font-weight: 800; color: var(--text-primary); margin: 0 0 4px 0; <?php echo $isDone ? 'text-decoration: line-through; opacity: 0.6;' : ''; ?>">
                                             <?php echo esc_html($m['chapter']); ?>
                                         </h4>
-                                        <div class="cnm-u-flex cnm-s-g-14px cnm-s-fs-11p5px cnm-s-c-text-secondary cnm-u-flex-wrap">
+                                        <div class="cnm-u-flex cnm-gap-3 cnm-fs-xs cnm-text-secondary cnm-u-flex-wrap">
                                             <span>⏱️ Duration: <strong><?php echo !empty($m['has_duration']) ? ((int) $m['duration'] . ' mins') : 'Duration not set'; ?></strong></span>
                                             <span>Status: <strong style="color: <?php echo $isDone ? '#10b981' : ($isInProg ? '#60a5fa' : '#f59e0b'); ?>;"><?php echo ($isDone && !empty($m['is_autopsy_task'])) ? 'Corrective task completed' : esc_html($m['status']); ?></strong></span>
                                         </div>
                                         <?php if (!empty($m['notes'])): ?>
-                                        <div class="cnm-s-fs-11px cnm-s-c-text-muted cnm-s-fst-italic cnm-u-mt-1 cnm-s-bg-rgba-0-0-0-0p25 cnm-s-p-4px-8px cnm-s-rad-4px cnm-s-bl-2px-solid-border-color">
+                                        <div class="cnm-fs-xs cnm-text-muted cnm-italic cnm-u-mt-1 cnm-bg-inset cnm-pad-chip cnm-radius-xs cnm-border-l">
                                             📝 <?php echo esc_html($m['notes']); ?>
                                         </div>
                                         <?php endif; ?>
@@ -251,12 +251,12 @@ $missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $
                                 <!-- Single Clean Colored Button (No Arrow, Static Flat Hover) -->
                                 <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-shrink-0">
                                     <?php if (!empty($m['review_item_uid']) && $isDone): ?>
-                                        <a href="<?php echo esc_url(home_url('/dashboard/refocus/weekly-planner/')); ?>?review_item_uid=<?php echo urlencode($m['review_item_uid']); ?>" class="cnm-btn cnm-s-bg-rgba-212-175-55-0p15 cnm-s-c-primary-gold cnm-s-b-1px-solid-rgba-212-175-55-0p35 cnm-s-fs-11px cnm-u-font-bold cnm-s-p-7px-12px cnm-s-rad-8px cnm-s-td-none cnm-u-flex cnm-u-items-center cnm-u-gap-1" title="Completing this task does not automatically count as recall. Record your recall outcome in Review Queue.">
+                                        <a href="<?php echo esc_url(home_url('/dashboard/refocus/weekly-planner/')); ?>?review_item_uid=<?php echo urlencode($m['review_item_uid']); ?>" class="cnm-btn cnm-bg-gold-soft cnm-text-gold cnm-border-gold cnm-fs-xs cnm-u-font-bold cnm-pad-btn-sm cnm-radius-ctrl cnm-no-underline cnm-u-flex cnm-u-items-center cnm-u-gap-1" title="Completing this task does not automatically count as recall. Record your recall outcome in Review Queue.">
                                             <span>⚡</span> Record Recall
                                         </a>
                                     <?php endif; ?>
                                     <a href="<?php echo esc_url(add_query_arg(['focus_task_id' => $m['id'], 'focus_source' => 'daily_missions', 'return_to' => 'weekly_planner'], site_url('/dashboard')) . '#focus-block'); ?>"
-                                       class="cnm-btn cnm-mission-focus-handoff-link cnm-s-bg-rgba-255-255-255-0p06 cnm-s-c-gold-text-strong cnm-s-b-1px-solid-rgba-242-184-75-0p35 cnm-s-fs-11p5px cnm-u-font-bold cnm-s-p-8px-12px cnm-s-rad-8px cnm-s-td-none cnm-u-iflex cnm-u-items-center cnm-u-gap-1"
+                                       class="cnm-btn cnm-mission-focus-handoff-link cnm-bg-subtle cnm-text-gold-strong cnm-border-gold cnm-fs-xs cnm-u-font-bold cnm-pad-btn-sm cnm-radius-ctrl cnm-no-underline cnm-u-iflex cnm-u-items-center cnm-u-gap-1"
                                        data-focus-handoff-id="<?php echo esc_attr($m['id']); ?>"
                                       >
                                         Focus Block &rarr;
@@ -275,15 +275,15 @@ $missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $
 
 
             <!-- 5. TOMORROW'S MISSIONS BOX (MOVED DIRECTLY BELOW DYNAMIC DAILY CHECKLIST) -->
-            <div class="cnm-card cnm-glass-card cnm-s-p-20px">
-                <div class="cnm-card-header cnm-s-bb-1px-solid-border-color cnm-s-pb-8px cnm-u-mb-3">
-                    <h3 class="cnm-title-section cnm-s-fs-13p5px">⏩ TOMORROW'S UPCOMING MISSIONS</h3>
+            <div class="cnm-card cnm-glass-card cnm-p-5">
+                <div class="cnm-card-header cnm-border-b cnm-pb-2 cnm-u-mb-3">
+                    <h3 class="cnm-title-section cnm-fs-md">⏩ TOMORROW'S UPCOMING MISSIONS</h3>
                     <span class="cnm-label-small cnm-u-text-info">Next Schedule</span>
                 </div>
 
-                <div id="tomorrowMissionsWrap" class="cnm-u-grid cnm-s-gtc-rep-auto-fit-mm-220px-1fr cnm-u-gap-3">
+                <div id="tomorrowMissionsWrap" class="cnm-u-grid cnm-grid-auto-md cnm-u-gap-3">
                     <?php if (empty($tomorrowBlocks)): ?>
-                    <div class="cnm-s-gc-1-1 cnm-s-fs-12p5px cnm-s-c-text-muted cnm-s-p-14px cnm-u-text-center cnm-s-bg-rgba-0-0-0-0p2 cnm-s-rad-8px">
+                    <div class="cnm-col-span-full cnm-fs-sm cnm-text-muted cnm-p-3 cnm-u-text-center cnm-bg-inset cnm-radius-ctrl">
                         No study plan has been created for tomorrow yet.
                     </div>
                     <?php else: ?>
@@ -298,14 +298,14 @@ $missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $
                             if ($tSubj === 'Mathematics' || $tSubj === 'Biology') $tColor = '#8B5CF6';
                         ?>
                         <div style="background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 12px 14px; border-left: 4px solid <?php echo esc_attr($tColor); ?>;">
-                            <div class="cnm-u-flex cnm-u-justify-between cnm-s-fs-11px cnm-s-mb-3px">
+                            <div class="cnm-u-flex cnm-u-justify-between cnm-fs-xs cnm-mb-1">
                                 <strong style="color: <?php echo esc_attr($tColor); ?>;"><?php echo esc_html($tSubj); ?></strong>
-                                <span class="cnm-s-c-text-muted"><?php echo esc_html($tSlot); ?></span>
+                                <span class="cnm-text-muted"><?php echo esc_html($tSlot); ?></span>
                             </div>
-                            <div class="cnm-s-fs-13px cnm-s-fw-800 cnm-s-c-white cnm-s-lh-1p2">
+                            <div class="cnm-fs-md cnm-fw-extrabold cnm-text-white cnm-leading-tight">
                                 <?php echo esc_html($tChap); ?>
                             </div>
-                            <div class="cnm-s-fs-11px cnm-s-c-text-secondary cnm-u-mt-1">
+                            <div class="cnm-fs-xs cnm-text-secondary cnm-u-mt-1">
                                 ⏱️ <?php echo (int) $tDur; ?> mins
                             </div>
                         </div>
@@ -320,54 +320,54 @@ $missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $
         <div class="cnm-missions-sidebar cnm-u-flex cnm-u-flex-col cnm-u-gap-5">
             
             <!-- 1. TODAY'S STUDY HOURS (100% DYNAMIC) -->
-            <div class="cnm-card cnm-glass-card cnm-s-p-20px">
-                <div class="cnm-card-header cnm-s-bb-1px-solid-border-color cnm-s-pb-8px cnm-s-mb-14px">
-                    <h3 class="cnm-title-section cnm-s-fs-13px">⏱️ TODAY'S STUDY HOURS</h3>
+            <div class="cnm-card cnm-glass-card cnm-p-5">
+                <div class="cnm-card-header cnm-border-b cnm-pb-2 cnm-mb-3">
+                    <h3 class="cnm-title-section cnm-fs-md">⏱️ TODAY'S STUDY HOURS</h3>
                     <span class="cnm-label-small cnm-badge-purple">Calculated</span>
                 </div>
 
-                <div class="cnm-u-flex cnm-u-flex-col cnm-u-items-center cnm-s-mb-14px">
-                    <div class="cnm-s-pos-relative cnm-s-w-84px cnm-s-h-84px cnm-u-flex cnm-u-items-center cnm-u-justify-center">
+                <div class="cnm-u-flex cnm-u-flex-col cnm-u-items-center cnm-mb-3">
+                    <div class="cnm-relative cnm-w-avatar-lg cnm-h-avatar-lg cnm-u-flex cnm-u-items-center cnm-u-justify-center">
                         <svg width="84" height="84" viewBox="0 0 84 84">
                             <circle stroke="rgba(255,255,255,0.06)" stroke-width="6" fill="none" r="34" cx="42" cy="42"/>
                             <circle id="hrsGaugeCircle" stroke="var(--primary-gold)" stroke-width="6" fill="none" r="34" cx="42" cy="42" 
                                     stroke-dasharray="213" 
                                     stroke-dashoffset="<?php echo 213 - (213 * $hoursCompletionPct / 100); ?>" 
-                                    stroke-linecap="round" class="cnm-u-rot-neg90 cnm-s-transform-origin-center cnm-s-tr-stroke-dashoffset-0p4s-ease" />
+                                    stroke-linecap="round" class="cnm-u-rot-neg90 cnm-origin-center cnm-transition" />
                         </svg>
-                        <div class="cnm-s-pos-absolute cnm-u-text-center">
-                            <span id="hrsGaugePctText" class="cnm-s-fs-16px cnm-s-fw-900 cnm-s-c-primary-gold cnm-u-block cnm-s-lh-1"><?php echo (int) $hoursCompletionPct; ?>%</span>
-                            <span class="cnm-s-fs-8p5px cnm-s-c-text-muted cnm-s-tt-uppercase">Executed</span>
+                        <div class="cnm-absolute cnm-u-text-center">
+                            <span id="hrsGaugePctText" class="cnm-fs-lg cnm-fw-black cnm-text-gold cnm-u-block cnm-leading-none"><?php echo (int) $hoursCompletionPct; ?>%</span>
+                            <span class="cnm-fs-2xs cnm-text-muted cnm-uppercase">Executed</span>
                         </div>
                     </div>
                 </div>
 
-                <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-2 cnm-s-bg-rgba-0-0-0-0p25 cnm-s-b-1px-solid-rgba-255-255-255-0p06 cnm-s-rad-8px cnm-s-p-12px cnm-s-fs-12px">
+                <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-2 cnm-bg-inset cnm-border cnm-radius-ctrl cnm-p-3 cnm-fs-sm">
                     <div class="cnm-u-flex cnm-u-justify-between">
-                        <span class="cnm-s-c-text-secondary">Planned Hours:</span>
-                        <strong id="hrsPlannedText" class="cnm-s-c-white"><?php echo (float) $todayPlannedHrs; ?>h</strong>
+                        <span class="cnm-text-secondary">Planned Hours:</span>
+                        <strong id="hrsPlannedText" class="cnm-text-white"><?php echo (float) $todayPlannedHrs; ?>h</strong>
                     </div>
                     <div class="cnm-u-flex cnm-u-justify-between">
-                        <span class="cnm-s-c-text-secondary">Completed Hours:</span>
+                        <span class="cnm-text-secondary">Completed Hours:</span>
                         <strong id="hrsCompletedText" class="cnm-u-color-emerald"><?php echo (float) $todayCompletedHrs; ?>h</strong>
                     </div>
                     <div class="cnm-u-flex cnm-u-justify-between">
-                        <span class="cnm-s-c-text-secondary">Remaining Hours:</span>
-                        <strong id="hrsRemainingText" class="cnm-s-c-amber"><?php echo (float) $todayRemainingHrs; ?>h</strong>
+                        <span class="cnm-text-secondary">Remaining Hours:</span>
+                        <strong id="hrsRemainingText" class="cnm-text-gold"><?php echo (float) $todayRemainingHrs; ?>h</strong>
                     </div>
                 </div>
             </div>
 
             <!-- 2. SUBJECT WISE PLAN (100% DYNAMIC PER-SUBJECT BREAKDOWN) -->
-            <div class="cnm-card cnm-glass-card cnm-s-p-20px">
-                <div class="cnm-card-header cnm-s-bb-1px-solid-border-color cnm-s-pb-8px cnm-u-mb-3">
-                    <h3 class="cnm-title-section cnm-s-fs-13px">📚 SUBJECT WISE PLAN</h3>
-                    <span class="cnm-label-small cnm-s-c-blue-bright">Today</span>
+            <div class="cnm-card cnm-glass-card cnm-p-5">
+                <div class="cnm-card-header cnm-border-b cnm-pb-2 cnm-u-mb-3">
+                    <h3 class="cnm-title-section cnm-fs-md">📚 SUBJECT WISE PLAN</h3>
+                    <span class="cnm-label-small cnm-text-blue">Today</span>
                 </div>
 
-                <div id="subjectBreakdownWrap" class="cnm-u-flex cnm-u-flex-col cnm-s-g-10px">
+                <div id="subjectBreakdownWrap" class="cnm-u-flex cnm-u-flex-col cnm-gap-2">
                     <?php if (empty($subjectAggregator)): ?>
-                    <div class="cnm-s-fs-12px cnm-s-c-text-muted cnm-u-text-center cnm-s-p-10px">
+                    <div class="cnm-fs-sm cnm-text-muted cnm-u-text-center cnm-p-2">
                         No subjects planned for today.
                     </div>
                     <?php else: ?>
@@ -381,11 +381,11 @@ $missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $
                             if ($subjName === 'Mathematics' || $subjName === 'Biology') $colorHex = '#8B5CF6';
                         ?>
                         <div>
-                            <div class="cnm-u-flex cnm-u-justify-between cnm-s-fs-11p5px cnm-u-mb-1">
-                                <span class="cnm-u-font-bold cnm-s-c-white"><?php echo esc_html($subjName); ?></span>
-                                <span class="cnm-s-c-text-secondary"><?php echo (float) $sCompHrs; ?>h / <strong><?php echo (float) $sPlannedHrs; ?>h</strong> (<strong style="color: <?php echo esc_attr($colorHex); ?>;"><?php echo (int) $sPct; ?>%</strong>)</span>
+                            <div class="cnm-u-flex cnm-u-justify-between cnm-fs-xs cnm-u-mb-1">
+                                <span class="cnm-u-font-bold cnm-text-white"><?php echo esc_html($subjName); ?></span>
+                                <span class="cnm-text-secondary"><?php echo (float) $sCompHrs; ?>h / <strong><?php echo (float) $sPlannedHrs; ?>h</strong> (<strong style="color: <?php echo esc_attr($colorHex); ?>;"><?php echo (int) $sPct; ?>%</strong>)</span>
                             </div>
-                            <div class="cnm-s-h-6px cnm-s-bg-rgba-255-255-255-0p06 cnm-s-rad-3px cnm-s-ov-hidden">
+                            <div class="cnm-h-bar-sm cnm-bg-subtle cnm-radius-xs cnm-overflow-hidden">
                                 <div style="width: <?php echo (int) $sPct; ?>%; height: 100%; background: <?php echo esc_attr($colorHex); ?>; transition: width 0.3s ease;"></div>
                             </div>
                         </div>
@@ -395,14 +395,14 @@ $missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $
             </div>
 
             <!-- 3. DAILY MOTIVATION GLASS CARD (MOVED DIRECTLY BELOW SUBJECT WISE PLAN - REMOVED AUTHOR LINE) -->
-            <div class="cnm-card cnm-glass-card cnm-s-p-18px cnm-s-bl-4px-solid-primary-gold">
-                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-mb-6px">
-                    <h3 class="cnm-title-section cnm-s-c-primary-gold cnm-u-m-0 cnm-s-fs-12p5px">💡 DAILY MOTIVATION</h3>
-                    <span class="cnm-label-small cnm-badge-gold cnm-s-tt-uppercase cnm-s-fs-9px">
+            <div class="cnm-card cnm-glass-card cnm-p-4 cnm-border-l-gold">
+                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-mb-2">
+                    <h3 class="cnm-title-section cnm-text-gold cnm-u-m-0 cnm-fs-sm">💡 DAILY MOTIVATION</h3>
+                    <span class="cnm-label-small cnm-badge-gold cnm-uppercase cnm-fs-2xs">
                         <?php echo esc_html($currentMotivation['category'] ?? 'Execution'); ?>
                     </span>
                 </div>
-                <div class="cnm-s-fs-12p5px cnm-s-c-text-primary cnm-s-lh-1p5 cnm-s-fst-italic cnm-u-mt-1">
+                <div class="cnm-fs-sm cnm-text-primary cnm-leading-normal cnm-italic cnm-u-mt-1">
                     “<?php echo esc_html($currentMotivation['quote']); ?>”
                 </div>
             </div>
@@ -410,9 +410,9 @@ $missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $
     </div>
 
     <!-- 6. NEXT STEP FOOTER (STUDENT OS GUIDED FLOW) -->
-    <div class="cnm-missions-next-step-footer cnm-u-mt-5 cnm-u-flex cnm-u-items-center cnm-u-gap-4 cnm-u-flex-wrap cnm-s-bg-rgba-255-255-255-0p03 cnm-s-b-1px-solid-border-color cnm-s-rad-12px cnm-s-p-16px-22px">
-        <span class="cnm-s-fs-13px cnm-s-c-text-muted cnm-s-fx-1">After tracking today's progress, view your achievement timeline:</span>
-        <a href="#" class="cnm-nav-link cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-s-fs-14px cnm-u-font-bold cnm-s-c-primary-gold cnm-s-td-none cnm-s-p-8px-16px cnm-s-b-1px-solid-rgba-245-158-11-0p35 cnm-s-rad-8px" data-target="refocus-win-vault">
+    <div class="cnm-missions-next-step-footer cnm-u-mt-5 cnm-u-flex cnm-u-items-center cnm-u-gap-4 cnm-u-flex-wrap cnm-bg-subtle cnm-border cnm-radius-md cnm-pad-card">
+        <span class="cnm-fs-md cnm-text-muted cnm-flex-1">After tracking today's progress, view your achievement timeline:</span>
+        <a href="#" class="cnm-nav-link cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-fs-base cnm-u-font-bold cnm-text-gold cnm-no-underline cnm-pad-btn cnm-border-warning cnm-radius-ctrl" data-target="refocus-win-vault">
             <span>→</span> Open Win Vault
         </a>
     </div>

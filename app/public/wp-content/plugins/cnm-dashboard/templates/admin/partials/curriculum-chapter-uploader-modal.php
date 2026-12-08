@@ -44,8 +44,8 @@
                     <div class="cnm-cur-subpanel is-emerald">
                         <div class="cnm-uc-pane-head">
                             <div>
-                                <strong class="cnm-s-c-cur-emerald-fg cnm-s-fs-13p5px">Lecture Video (.mp4) &amp; Duration</strong>
-                                <div class="cnm-s-c-cur-muted cnm-s-fs-12px">Upload an H.264 `.mp4` lecture file directly into protected byte-range storage or use a reference filename.</div>
+                                <strong class="cnm-text-success cnm-fs-md">Lecture Video (.mp4) &amp; Duration</strong>
+                                <div class="cnm-text-muted cnm-fs-sm">Upload an H.264 `.mp4` lecture file directly into protected byte-range storage or use a reference filename.</div>
                             </div>
                             <button type="button" id="cnm-uc-btn-sample-video" class="cnm-adm-btn-ghost">Use sample_lecture.mp4</button>
                         </div>
@@ -61,11 +61,11 @@
                             </div>
                         </div>
 
-                        <div id="cnm-uc-video-progress-wrap" class="cnm-u-hidden cnm-s-m-10px-0">
-                            <div class="cnm-s-bg-cur-input-bg cnm-s-h-7px cnm-s-rad-4px cnm-s-ov-hidden cnm-s-b-1px-solid-cur-border">
-                                <div id="cnm-uc-video-progress-bar" class="cnm-s-bg-cur-emerald-fg cnm-s-w-0pct cnm-s-h-100pct cnm-s-tr-width-0p15s"></div>
+                        <div id="cnm-uc-video-progress-wrap" class="cnm-u-hidden cnm-my-2">
+                            <div class="cnm-bg-input cnm-h-bar cnm-radius-xs cnm-overflow-hidden cnm-border">
+                                <div id="cnm-uc-video-progress-bar" class="cnm-bg-card cnm-w-0 cnm-h-full cnm-transition-width"></div>
                             </div>
-                            <div id="cnm-uc-video-progress-text" class="cnm-s-fs-12px cnm-s-c-cur-emerald-fg cnm-u-mt-1">Uploading video...</div>
+                            <div id="cnm-uc-video-progress-text" class="cnm-fs-sm cnm-text-success cnm-u-mt-1">Uploading video...</div>
                         </div>
 
                         <div class="cnm-cur-grid-2 cnm-u-mt-3 cnm-u-mb-0">
@@ -76,7 +76,7 @@
                             <div>
                                 <label class="cnm-cur-label cnm-u-flex cnm-u-justify-between cnm-u-items-center" for="cnm-uc-duration-seconds">
                                     <span>Lecture Duration (Seconds)</span>
-                                    <span id="cnm-uc-duration-readout" class="cnm-adm-tabular cnm-s-c-cur-accent cnm-u-font-bold">15:00</span>
+                                    <span id="cnm-uc-duration-readout" class="cnm-adm-tabular cnm-text-gold cnm-u-font-bold">15:00</span>
                                 </label>
                                 <input type="number" id="cnm-uc-duration-seconds" name="duration_seconds" class="cnm-cur-input" min="1" value="900">
                                 <div class="cnm-uc-preset-row">
@@ -92,22 +92,22 @@
                     <div class="cnm-cur-subpanel is-sky cnm-u-mb-0">
                         <div class="cnm-uc-pane-head">
                             <div>
-                                <strong class="cnm-s-c-cur-sky-fg cnm-s-fs-13p5px">Closed Captions &amp; Transcript (.vtt)</strong>
-                                <div class="cnm-s-c-cur-muted cnm-s-fs-12px">Attach WebVTT closed captions for student accessibility and keyword search.</div>
+                                <strong class="cnm-text-info cnm-fs-md">Closed Captions &amp; Transcript (.vtt)</strong>
+                                <div class="cnm-text-muted cnm-fs-sm">Attach WebVTT closed captions for student accessibility and keyword search.</div>
                             </div>
                             <button type="button" id="cnm-uc-btn-sample-captions" class="cnm-adm-btn-ghost">Use sample_captions.vtt</button>
                         </div>
-                        <div class="cnm-cur-grid-2 cnm-u-mb-0 cnm-s-ai-end">
+                        <div class="cnm-cur-grid-2 cnm-u-mb-0 cnm-items-end">
                             <div>
                                 <label class="cnm-cur-label" for="cnm-uc-captions-url">Captions Filename / URL (.vtt)</label>
                                 <input type="text" id="cnm-uc-captions-url" name="captions_url" class="cnm-cur-input" placeholder="e.g. sample_captions.vtt">
                             </div>
                             <div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center cnm-u-flex-wrap">
-                                <input type="file" id="cnm-uc-captions-file" class="cnm-cur-input cnm-s-fx-1-1-180px cnm-s-w-auto" accept=".vtt,text/vtt" aria-label="Select chapter captions file">
+                                <input type="file" id="cnm-uc-captions-file" class="cnm-cur-input cnm-flex-min-sm cnm-w-auto" accept=".vtt,text/vtt" aria-label="Select chapter captions file">
                                 <button type="button" id="cnm-uc-btn-upload-captions" class="cnm-adm-btn-ghost">Upload .vtt</button>
                             </div>
                         </div>
-                        <div id="cnm-uc-captions-status" class="cnm-u-hidden cnm-s-fs-12px cnm-s-c-cur-sky-fg cnm-s-mt-6px"></div>
+                        <div id="cnm-uc-captions-status" class="cnm-u-hidden cnm-fs-sm cnm-text-info cnm-mt-2"></div>
                     </div>
                 </div>
 
@@ -116,8 +116,8 @@
                     <div class="cnm-cur-subpanel is-sky">
                         <div class="cnm-uc-pane-head">
                             <div>
-                                <strong class="cnm-s-c-cur-sky-fg cnm-s-fs-13p5px">Chapter PDF Study Notes &amp; Printable Worksheet (.pdf)</strong>
-                                <div class="cnm-s-c-cur-muted cnm-s-fs-12px">Upload a protected `.pdf` supplement or enter the chapter study guide title and summary.</div>
+                                <strong class="cnm-text-info cnm-fs-md">Chapter PDF Study Notes &amp; Printable Worksheet (.pdf)</strong>
+                                <div class="cnm-text-muted cnm-fs-sm">Upload a protected `.pdf` supplement or enter the chapter study guide title and summary.</div>
                             </div>
                         </div>
                         <div id="cnm-uc-pdf-dropzone" class="cnm-uc-dropzone">
@@ -130,9 +130,9 @@
                                 <button type="button" id="cnm-uc-btn-upload-pdf" class="cnm-cur-btn-primary">Upload .pdf Now</button>
                             </div>
                         </div>
-                        <div id="cnm-uc-pdf-status" class="cnm-u-hidden cnm-s-fs-12px cnm-s-c-cur-emerald-fg cnm-s-mt-6px"></div>
+                        <div id="cnm-uc-pdf-status" class="cnm-u-hidden cnm-fs-sm cnm-text-success cnm-mt-2"></div>
 
-                        <div class="cnm-cur-grid-2 cnm-u-mt-3 cnm-s-mb-10px">
+                        <div class="cnm-cur-grid-2 cnm-u-mt-3 cnm-mb-2">
                             <div>
                                 <label class="cnm-cur-label" for="cnm-uc-pdf-title">PDF / Study Material Title</label>
                                 <input type="text" id="cnm-uc-pdf-title" name="pdf_title" class="cnm-cur-input" placeholder="e.g. Complete Chapter Derivation &amp; Revision Sheet (PDF)">
@@ -151,8 +151,8 @@
                     <div class="cnm-cur-subpanel is-gold cnm-u-mb-0">
                         <div class="cnm-uc-pane-head">
                             <div>
-                                <strong class="cnm-s-c-cur-accent cnm-s-fs-13p5px">High-Yield Formula Card &amp; Exam Trap Validity Conditions</strong>
-                                <div class="cnm-s-c-cur-muted cnm-s-fs-12px">Every JEE/NEET formula card pairs the mathematical expression with explicit validity conditions.</div>
+                                <strong class="cnm-text-gold cnm-fs-md">High-Yield Formula Card &amp; Exam Trap Validity Conditions</strong>
+                                <div class="cnm-text-muted cnm-fs-sm">Every JEE/NEET formula card pairs the mathematical expression with explicit validity conditions.</div>
                             </div>
                         </div>
                         <div class="cnm-cur-grid-2 cnm-u-mb-0">
@@ -173,16 +173,16 @@
                     <div class="cnm-cur-subpanel is-gold">
                         <div class="cnm-uc-pane-head">
                             <div>
-                                <strong class="cnm-s-c-cur-accent cnm-s-fs-13p5px">Chapter Concept Test (4-Option Single-Correct MCQ)</strong>
-                                <div class="cnm-s-c-cur-muted cnm-s-fs-12px">Appends or updates a concept checkpoint question on this chapter's primary lesson.</div>
+                                <strong class="cnm-text-gold cnm-fs-md">Chapter Concept Test (4-Option Single-Correct MCQ)</strong>
+                                <div class="cnm-text-muted cnm-fs-sm">Appends or updates a concept checkpoint question on this chapter's primary lesson.</div>
                             </div>
                             <button type="button" id="cnm-uc-btn-fill-sample-mcq" class="cnm-adm-btn-gold-outline">+ Fill Sample JEE/NEET MCQ</button>
                         </div>
-                        <div class="cnm-s-mb-10px">
+                        <div class="cnm-mb-2">
                             <label class="cnm-cur-label" for="cnm-uc-mcq-prompt">Question Prompt</label>
                             <textarea id="cnm-uc-mcq-prompt" class="cnm-cur-textarea" rows="2" placeholder="Enter a conceptual JEE/NEET multiple-choice question for this chapter..."></textarea>
                         </div>
-                        <div class="cnm-cur-grid-2 cnm-s-mb-10px">
+                        <div class="cnm-cur-grid-2 cnm-mb-2">
                             <div>
                                 <label class="cnm-cur-label" for="cnm-uc-mcq-choice-a">Choice A</label>
                                 <input type="text" id="cnm-uc-mcq-choice-a" class="cnm-cur-input" placeholder="Option A">
@@ -220,11 +220,11 @@
                     <div class="cnm-cur-subpanel is-emerald cnm-u-mb-0">
                         <div class="cnm-uc-pane-head">
                             <div>
-                                <strong class="cnm-s-c-cur-emerald-fg cnm-s-fs-13p5px">Chapter Practice Exercise / Application Drill</strong>
-                                <div class="cnm-s-c-cur-muted cnm-s-fs-12px">Add a structured problem-solving exercise with a worked hint/solution for students.</div>
+                                <strong class="cnm-text-success cnm-fs-md">Chapter Practice Exercise / Application Drill</strong>
+                                <div class="cnm-text-muted cnm-fs-sm">Add a structured problem-solving exercise with a worked hint/solution for students.</div>
                             </div>
                         </div>
-                        <div class="cnm-cur-grid-2 cnm-s-mb-10px">
+                        <div class="cnm-cur-grid-2 cnm-mb-2">
                             <div>
                                 <label class="cnm-cur-label" for="cnm-uc-exercise-title">Exercise Title</label>
                                 <input type="text" id="cnm-uc-exercise-title" name="exercise_title" class="cnm-cur-input" placeholder="e.g. Application Drill 1: Conservation &amp; Boundary Analysis">
@@ -246,11 +246,11 @@
                     <div class="cnm-cur-subpanel is-gold cnm-u-mb-0">
                         <div class="cnm-uc-pane-head">
                             <div>
-                                <strong class="cnm-s-c-cur-accent cnm-s-fs-13p5px">Chapter Sequencing &amp; Student Engagement Controls</strong>
-                                <div class="cnm-s-c-cur-muted cnm-s-fs-12px">Configure chapter sequence number (`01..N`), student bookmarking, Ask-a-Doubt Q&amp;A thread, and publication status.</div>
+                                <strong class="cnm-text-gold cnm-fs-md">Chapter Sequencing &amp; Student Engagement Controls</strong>
+                                <div class="cnm-text-muted cnm-fs-sm">Configure chapter sequence number (`01..N`), student bookmarking, Ask-a-Doubt Q&amp;A thread, and publication status.</div>
                             </div>
                         </div>
-                        <div class="cnm-cur-grid-2 cnm-s-mb-14px">
+                        <div class="cnm-cur-grid-2 cnm-mb-3">
                             <div>
                                 <label class="cnm-cur-label" for="cnm-uc-sort-order">Chapter Sequence Number (`sort_order`)</label>
                                 <input type="number" id="cnm-uc-sort-order" name="sort_order" class="cnm-cur-input" min="1" max="200" value="1">
@@ -283,11 +283,11 @@
                     </div>
                 </div>
 
-                <div class="cnm-cur-modal-foot cnm-s-mt-18px">
-                    <div class="cnm-s-fs-12px cnm-s-c-cur-muted">
+                <div class="cnm-cur-modal-foot cnm-mt-4">
+                    <div class="cnm-fs-sm cnm-text-muted">
                         Saves directly to this pre-built chapter slot without creating duplicate chapters or manual lessons.
                     </div>
-                    <div class="cnm-u-flex cnm-s-g-10px cnm-u-flex-wrap">
+                    <div class="cnm-u-flex cnm-gap-2 cnm-u-flex-wrap">
                         <button type="button" id="cnm-btn-cancel-chapter-uploader" class="cnm-cur-btn-secondary">Cancel</button>
                         <button type="submit" id="cnm-btn-save-chapter-uploader" class="cnm-cur-btn-primary">Save &amp; Upload to Chapter</button>
                     </div>

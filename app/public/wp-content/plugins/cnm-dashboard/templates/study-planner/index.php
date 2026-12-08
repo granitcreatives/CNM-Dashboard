@@ -19,72 +19,72 @@ window.cnmAcademicTopics = <?php echo json_encode($topics); ?>;
 <div class="study-planner-container cnm-u-flex cnm-u-flex-col cnm-u-gap-6 cnm-u-w-full">
     
     <!-- 1. DASHBOARD SUMMARY INSIGHTS -->
-    <div class="cnm-cards-grid cnm-u-grid cnm-s-gtc-rep-auto-fit-mm-180px-1fr cnm-u-gap-5 cnm-u-w-full">
+    <div class="cnm-cards-grid cnm-u-grid cnm-grid-auto-sm cnm-u-gap-5 cnm-u-w-full">
         
         <!-- Execution % Ring Card -->
-        <div class="cnm-card cnm-glass-card cnm-s-p-20px cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-s-h-100px">
+        <div class="cnm-card cnm-glass-card cnm-p-5 cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-h-chart-sm">
             <div>
                 <span class="cnm-label-small cnm-u-block">Execution Rate</span>
-                <span id="metric-execution-rate" class="cnm-stat-number cnm-gold-purple-gradient cnm-s-fs-28px cnm-s-lh-1">0%</span>
+                <span id="metric-execution-rate" class="cnm-stat-number cnm-gold-purple-gradient cnm-fs-4xl cnm-leading-none">0%</span>
             </div>
-            <div class="cnm-s-w-50px cnm-s-h-50px cnm-s-rad-50pct cnm-s-b-3px-solid-rgba-212-175-55-0p15 cnm-u-flex cnm-u-items-center cnm-u-justify-center">
-                <span class="cnm-s-fs-18px">🎯</span>
+            <div class="cnm-w-avatar cnm-h-avatar cnm-radius-full cnm-border-gold cnm-u-flex cnm-u-items-center cnm-u-justify-center">
+                <span class="cnm-fs-xl">🎯</span>
             </div>
         </div>
 
         <!-- Today's Planned Time -->
-        <div class="cnm-card cnm-glass-card cnm-s-p-20px cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-s-h-100px">
+        <div class="cnm-card cnm-glass-card cnm-p-5 cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-h-chart-sm">
             <div>
                 <span class="cnm-label-small cnm-u-block">Today's Planned</span>
-                <span id="metric-planned-time" class="cnm-stat-number cnm-s-fs-28px cnm-s-lh-1 cnm-s-c-white">0 <span class="cnm-s-fs-12px cnm-s-c-text-muted">mins</span></span>
+                <span id="metric-planned-time" class="cnm-stat-number cnm-fs-4xl cnm-leading-none cnm-text-white">0 <span class="cnm-fs-sm cnm-text-muted">mins</span></span>
             </div>
-            <div class="cnm-s-w-50px cnm-s-h-50px cnm-s-rad-50pct cnm-s-b-3px-solid-rgba-255-255-255-0p05 cnm-u-flex cnm-u-items-center cnm-u-justify-center">
-                <span class="cnm-s-fs-18px">📅</span>
+            <div class="cnm-w-avatar cnm-h-avatar cnm-radius-full cnm-border cnm-u-flex cnm-u-items-center cnm-u-justify-center">
+                <span class="cnm-fs-xl">📅</span>
             </div>
         </div>
 
         <!-- Today's Completed Time -->
-        <div class="cnm-card cnm-glass-card cnm-s-p-20px cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-s-h-100px">
+        <div class="cnm-card cnm-glass-card cnm-p-5 cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-h-chart-sm">
             <div>
                 <span class="cnm-label-small cnm-u-block">Today's Focused</span>
-                <span id="metric-completed-time" class="cnm-stat-number cnm-s-fs-28px cnm-s-lh-1 cnm-s-c-primary-emerald">0 <span class="cnm-s-fs-12px cnm-s-c-text-muted">mins</span></span>
+                <span id="metric-completed-time" class="cnm-stat-number cnm-fs-4xl cnm-leading-none cnm-text-success">0 <span class="cnm-fs-sm cnm-text-muted">mins</span></span>
             </div>
-            <div class="cnm-s-w-50px cnm-s-h-50px cnm-s-rad-50pct cnm-s-b-3px-solid-rgba-16-185-129-0p15 cnm-u-flex cnm-u-items-center cnm-u-justify-center">
-                <span class="cnm-s-fs-18px">⚡</span>
+            <div class="cnm-w-avatar cnm-h-avatar cnm-radius-full cnm-border-success cnm-u-flex cnm-u-items-center cnm-u-justify-center">
+                <span class="cnm-fs-xl">⚡</span>
             </div>
         </div>
 
         <!-- Overdue Tasks -->
-        <div class="cnm-card cnm-glass-card cnm-s-p-20px cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-s-h-100px">
+        <div class="cnm-card cnm-glass-card cnm-p-5 cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-h-chart-sm">
             <div>
                 <span class="cnm-label-small cnm-u-block">Overdue Tasks</span>
-                <span id="metric-overdue-tasks" class="cnm-stat-number cnm-s-fs-28px cnm-s-lh-1 cnm-s-c-color-danger">0</span>
+                <span id="metric-overdue-tasks" class="cnm-stat-number cnm-fs-4xl cnm-leading-none cnm-text-error">0</span>
             </div>
-            <div class="cnm-s-w-50px cnm-s-h-50px cnm-s-rad-50pct cnm-s-b-3px-solid-rgba-255-77-79-0p15 cnm-u-flex cnm-u-items-center cnm-u-justify-center">
-                <span class="cnm-s-fs-18px">⚠️</span>
+            <div class="cnm-w-avatar cnm-h-avatar cnm-radius-full cnm-border cnm-u-flex cnm-u-items-center cnm-u-justify-center">
+                <span class="cnm-fs-xl">⚠️</span>
             </div>
         </div>
 
         <!-- Pending Tasks -->
-        <div class="cnm-card cnm-glass-card cnm-s-p-20px cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-s-h-100px">
+        <div class="cnm-card cnm-glass-card cnm-p-5 cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-h-chart-sm">
             <div>
                 <span class="cnm-label-small cnm-u-block">Total Pending</span>
-                <span id="metric-pending-tasks" class="cnm-stat-number cnm-s-fs-28px cnm-s-lh-1 cnm-s-c-primary-purple">0</span>
+                <span id="metric-pending-tasks" class="cnm-stat-number cnm-fs-4xl cnm-leading-none cnm-text-purple">0</span>
             </div>
-            <div class="cnm-s-w-50px cnm-s-h-50px cnm-s-rad-50pct cnm-s-b-3px-solid-rgba-139-92-246-0p15 cnm-u-flex cnm-u-items-center cnm-u-justify-center">
-                <span class="cnm-s-fs-18px">⏳</span>
+            <div class="cnm-w-avatar cnm-h-avatar cnm-radius-full cnm-border-purple cnm-u-flex cnm-u-items-center cnm-u-justify-center">
+                <span class="cnm-fs-xl">⏳</span>
             </div>
         </div>
     </div>
 
     <!-- 2. SMART DIAGNOSTIC TASK RECOMMENDATIONS -->
-    <div class="cnm-card cnm-glass-card cnm-s-p-20px cnm-u-w-full cnm-s-bl-4px-solid-primary-purple">
+    <div class="cnm-card cnm-glass-card cnm-p-5 cnm-u-w-full cnm-border-l-purple">
         <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-mb-3">
-            <span class="cnm-s-fs-18px">💡</span>
-            <h4 class="cnm-s-fs-13px cnm-s-fw-800 cnm-s-c-primary-purple cnm-u-m-0 cnm-s-tt-uppercase cnm-s-ls-0p5px-2">Recommended focus tasks</h4>
+            <span class="cnm-fs-xl">💡</span>
+            <h4 class="cnm-fs-md cnm-fw-extrabold cnm-text-purple cnm-u-m-0 cnm-uppercase cnm-tracking-wide">Recommended focus tasks</h4>
         </div>
         
-        <div id="smart-recommendations-list" class="cnm-u-flex cnm-u-gap-3 cnm-s-ovx-auto cnm-s-pb-8px cnm-u-w-full cnm-s-scrollbar-width-thin">
+        <div id="smart-recommendations-list" class="cnm-u-flex cnm-u-gap-3 cnm-overflow-x-auto cnm-pb-2 cnm-u-w-full cnm-scrollbar-thin">
             <?php 
             $hasSuggestions = false;
             if (!empty($dto->weaknesses)): 
@@ -95,10 +95,10 @@ window.cnmAcademicTopics = <?php echo json_encode($topics); ?>;
                     $tag = "Science"; // default fallback for physics/chem/bio
                     $duration = 30;
                     ?>
-                    <div class="suggestion-chip cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-border-color cnm-s-rad-8px cnm-s-p-12px-16px cnm-s-minw-260px cnm-u-cursor-pointer cnm-u-shrink-0 cnm-s-tr-all-0p2s" onclick="populateSuggestion('<?php echo esc_js($title); ?>', '<?php echo esc_js($tag); ?>', <?php echo (int) $duration; ?>)" onmouseover="this.style.borderColor='var(--primary-purple)'" onmouseout="this.style.borderColor='var(--border-color)'">
-                        <span class="cnm-u-text-10 cnm-s-c-primary-purple cnm-u-font-bold cnm-s-tt-uppercase">⚠️ Weakness repair</span>
-                        <strong class="cnm-u-block cnm-s-fs-13px cnm-s-c-white cnm-u-mt-1"><?php echo esc_html($title); ?></strong>
-                        <span class="cnm-s-fs-11px cnm-s-c-text-muted cnm-u-block cnm-s-mt-6px">🎯 Budget: <?php echo (int) $duration; ?> mins</span>
+                    <div class="suggestion-chip cnm-bg-subtle cnm-border cnm-radius-ctrl cnm-pad-card-sm cnm-min-w-md cnm-u-cursor-pointer cnm-u-shrink-0 cnm-transition" onclick="populateSuggestion('<?php echo esc_js($title); ?>', '<?php echo esc_js($tag); ?>', <?php echo (int) $duration; ?>)" onmouseover="this.style.borderColor='var(--primary-purple)'" onmouseout="this.style.borderColor='var(--border-color)'">
+                        <span class="cnm-u-text-10 cnm-text-purple cnm-u-font-bold cnm-uppercase">⚠️ Weakness repair</span>
+                        <strong class="cnm-u-block cnm-fs-md cnm-text-white cnm-u-mt-1"><?php echo esc_html($title); ?></strong>
+                        <span class="cnm-fs-xs cnm-text-muted cnm-u-block cnm-mt-2">🎯 Budget: <?php echo (int) $duration; ?> mins</span>
                     </div>
                 <?php endforeach; ?>
             <?php endif; ?>
@@ -106,45 +106,45 @@ window.cnmAcademicTopics = <?php echo json_encode($topics); ?>;
             <!-- Test Analysis suggestions -->
             <?php if (isset($dto->testsCount) && $dto->testsCount > 0): 
                 $hasSuggestions = true; ?>
-                <div class="suggestion-chip cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-border-color cnm-s-rad-8px cnm-s-p-12px-16px cnm-s-minw-260px cnm-u-cursor-pointer cnm-u-shrink-0 cnm-s-tr-all-0p2s" onclick="populateSuggestion('Complete Mock Test errors analysis', 'Math', 45)" onmouseover="this.style.borderColor='var(--primary-purple)'" onmouseout="this.style.borderColor='var(--border-color)'">
-                    <span class="cnm-u-text-10 cnm-s-c-primary-gold cnm-u-font-bold cnm-s-tt-uppercase">📊 Test diagnostic</span>
-                    <strong class="cnm-u-block cnm-s-fs-13px cnm-s-c-white cnm-u-mt-1">Log Mock Test Mistakes Review</strong>
-                    <span class="cnm-s-fs-11px cnm-s-c-text-muted cnm-u-block cnm-s-mt-6px">🎯 Budget: 45 mins</span>
+                <div class="suggestion-chip cnm-bg-subtle cnm-border cnm-radius-ctrl cnm-pad-card-sm cnm-min-w-md cnm-u-cursor-pointer cnm-u-shrink-0 cnm-transition" onclick="populateSuggestion('Complete Mock Test errors analysis', 'Math', 45)" onmouseover="this.style.borderColor='var(--primary-purple)'" onmouseout="this.style.borderColor='var(--border-color)'">
+                    <span class="cnm-u-text-10 cnm-text-gold cnm-u-font-bold cnm-uppercase">📊 Test diagnostic</span>
+                    <strong class="cnm-u-block cnm-fs-md cnm-text-white cnm-u-mt-1">Log Mock Test Mistakes Review</strong>
+                    <span class="cnm-fs-xs cnm-text-muted cnm-u-block cnm-mt-2">🎯 Budget: 45 mins</span>
                 </div>
             <?php endif; ?>
 
             <!-- Daily default suggestion -->
             <?php if (!$hasSuggestions): ?>
-                <div class="suggestion-chip cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-border-color cnm-s-rad-8px cnm-s-p-12px-16px cnm-s-minw-260px cnm-u-cursor-pointer cnm-u-shrink-0 cnm-s-tr-all-0p2s" onclick="populateSuggestion('Review study syllabus chapters', 'General', 20)" onmouseover="this.style.borderColor='var(--primary-purple)'" onmouseout="this.style.borderColor='var(--border-color)'">
-                    <span class="cnm-u-text-10 cnm-s-c-primary-blue cnm-u-font-bold cnm-s-tt-uppercase">💡 Habit task</span>
-                    <strong class="cnm-u-block cnm-s-fs-13px cnm-s-c-white cnm-u-mt-1">Syllabus Planning Check-in</strong>
-                    <span class="cnm-s-fs-11px cnm-s-c-text-muted cnm-u-block cnm-s-mt-6px">🎯 Budget: 20 mins</span>
+                <div class="suggestion-chip cnm-bg-subtle cnm-border cnm-radius-ctrl cnm-pad-card-sm cnm-min-w-md cnm-u-cursor-pointer cnm-u-shrink-0 cnm-transition" onclick="populateSuggestion('Review study syllabus chapters', 'General', 20)" onmouseover="this.style.borderColor='var(--primary-purple)'" onmouseout="this.style.borderColor='var(--border-color)'">
+                    <span class="cnm-u-text-10 cnm-text-blue cnm-u-font-bold cnm-uppercase">💡 Habit task</span>
+                    <strong class="cnm-u-block cnm-fs-md cnm-text-white cnm-u-mt-1">Syllabus Planning Check-in</strong>
+                    <span class="cnm-fs-xs cnm-text-muted cnm-u-block cnm-mt-2">🎯 Budget: 20 mins</span>
                 </div>
             <?php endif; ?>
         </div>
     </div>
 
     <!-- 3. MAIN WORKSPACE VIEW GRID (Two Columns) -->
-    <div class="planner-layout-grid cnm-u-grid cnm-s-gtc-1fr cnm-u-gap-6 cnm-s-ai-start cnm-u-w-full">
+    <div class="planner-layout-grid cnm-u-grid cnm-grid-2 cnm-u-gap-6 cnm-items-start cnm-u-w-full">
         
         <!-- COLUMN 1: TASK CREATION FORM (Left) -->
-        <div id="planner-form-card" class="cnm-card cnm-glass-card cnm-u-w-full cnm-s-maxw-480px cnm-s-m-0-auto">
+        <div id="planner-form-card" class="cnm-card cnm-glass-card cnm-u-w-full cnm-max-w-sm cnm-mx-auto">
             <div class="cnm-card-header">
-                <h3 class="cnm-title-section cnm-text-gradient cnm-u-m-0 cnm-s-fs-18px cnm-s-fw-800">Add Study Task</h3>
+                <h3 class="cnm-title-section cnm-text-gradient cnm-u-m-0 cnm-fs-xl cnm-fw-extrabold">Add Study Task</h3>
             </div>
             
             <form id="planner-task-form" onsubmit="event.preventDefault(); submitPlannerTask();" novalidate class="cnm-u-flex cnm-u-flex-col cnm-u-gap-4">
                 <!-- Task Title -->
                 <div id="task_title-field">
-                    <label for="task_title" class="cnm-label-small cnm-s-mb-6px cnm-u-block">Task Description / Goal *</label>
-                    <input type="text" id="task_title" class="cnm-input cnm-s-bg-rgba-0-0-0-0p3 cnm-s-bc-border-color cnm-s-c-white" placeholder="e.g. Solve 15 Electrostatics PYQs" autocomplete="off">
+                    <label for="task_title" class="cnm-label-small cnm-mb-2 cnm-u-block">Task Description / Goal *</label>
+                    <input type="text" id="task_title" class="cnm-input cnm-bg-inset cnm-bc-strong cnm-text-white" placeholder="e.g. Solve 15 Electrostatics PYQs" autocomplete="off">
                     <span class="cnm-field-error" id="task_title-error" role="alert"></span>
                 </div>
 
                 <!-- Subject Category -->
                 <div id="subject_tag-field">
-                    <label for="subject_tag" class="cnm-label-small cnm-s-mb-6px cnm-u-block">Subject Tag *</label>
-                    <select id="subject_tag" class="cnm-input cnm-s-bg-rgba-0-0-0-0p3 cnm-s-bc-border-color cnm-s-c-white">
+                    <label for="subject_tag" class="cnm-label-small cnm-mb-2 cnm-u-block">Subject Tag *</label>
+                    <select id="subject_tag" class="cnm-input cnm-bg-inset cnm-bc-strong cnm-text-white">
                         <option value="">-- Choose Category --</option>
                         <?php 
                         $allowedSubjects = cnm_get_allowed_subjects($dto->studentId);
@@ -160,11 +160,11 @@ window.cnmAcademicTopics = <?php echo json_encode($topics); ?>;
 
                 <!-- Range Slider for Estimated Duration -->
                 <div>
-                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-mb-6px">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-mb-2">
                         <label for="estimated_minutes" class="cnm-label-small">Estimated duration</label>
-                        <span id="duration-display" class="cnm-s-fs-12px cnm-u-font-bold cnm-s-c-primary-gold">30 mins</span>
+                        <span id="duration-display" class="cnm-fs-sm cnm-u-font-bold cnm-text-gold">30 mins</span>
                     </div>
-                    <input type="range" id="estimated_minutes" min="10" max="240" step="5" value="30" oninput="document.getElementById('duration-display').textContent = this.value + ' mins'" class="cnm-u-w-full cnm-s-acc-primary-gold cnm-s-bg-rgba-255-255-255-0p05 cnm-s-h-6px cnm-s-rad-3px cnm-u-cursor-pointer">
+                    <input type="range" id="estimated_minutes" min="10" max="240" step="5" value="30" oninput="document.getElementById('duration-display').textContent = this.value + ' mins'" class="cnm-u-w-full cnm-accent-gold cnm-bg-subtle cnm-h-bar-sm cnm-radius-xs cnm-u-cursor-pointer">
                 </div>
 
                 <!-- Due Date & Time — CNMDateTimeField Component -->
@@ -176,8 +176,8 @@ window.cnmAcademicTopics = <?php echo json_encode($topics); ?>;
 
                 <!-- Optional Details (For advanced integrations) -->
                 <div>
-                    <label for="task_description" class="cnm-label-small cnm-s-mb-6px cnm-u-block">Notes / Details</label>
-                    <textarea id="task_description" class="cnm-input cnm-u-w-full cnm-s-h-60px cnm-s-resize-none cnm-s-bg-rgba-0-0-0-0p3 cnm-s-bc-border-color cnm-s-c-white cnm-s-p-8px-12px cnm-s-fs-13px" placeholder="Add details or book references..."></textarea>
+                    <label for="task_description" class="cnm-label-small cnm-mb-2 cnm-u-block">Notes / Details</label>
+                    <textarea id="task_description" class="cnm-input cnm-u-w-full cnm-h-avatar-lg cnm-resize-none cnm-bg-inset cnm-bc-strong cnm-text-white cnm-pad-btn-sm cnm-fs-md" placeholder="Add details or book references..."></textarea>
                 </div>
 
                 <!-- Hidden inputs for pre-selections linking -->
@@ -188,23 +188,23 @@ window.cnmAcademicTopics = <?php echo json_encode($topics); ?>;
                 <button
                     type="submit"
                     id="planner-submit-btn"
-                    class="cnm-btn cnm-s-bg-grad-135deg-primary-gold-primary-purple cnm-s-c-black cnm-s-fw-800 cnm-s-tt-uppercase cnm-s-ls-0p5px-2 cnm-s-b-none cnm-u-w-full cnm-s-rad-8px cnm-s-h-46px cnm-u-mt-2 cnm-u-cursor-pointer cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-u-gap-2 cnm-s-tr-opacity-0p2s"
+                    class="cnm-btn cnm-bg-gold-soft cnm-text-gold-ink cnm-fw-extrabold cnm-uppercase cnm-tracking-wide cnm-border-none cnm-u-w-full cnm-radius-ctrl cnm-h-avatar cnm-u-mt-2 cnm-u-cursor-pointer cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-u-gap-2 cnm-transition-opacity"
                    
                     aria-label="Add task to Study Planner"
                 >
                     <span id="planner-submit-text">Add to Study Planner</span>
-                    <span id="planner-submit-spinner" aria-hidden="true" class="cnm-u-hidden cnm-s-w-16px cnm-s-h-16px cnm-s-b-2px-solid-rgba-0-0-0-0p3 cnm-s-border-top-color-black cnm-s-rad-50pct cnm-s-anim-cnm-spin-0p7s-linear-infinite"></span>
+                    <span id="planner-submit-spinner" aria-hidden="true" class="cnm-u-hidden cnm-w-icon-sm cnm-h-icon-sm cnm-border cnm-btc-dark cnm-radius-full cnm-animate-spin"></span>
                 </button>
             </form>
         </div>
 
         <!-- COLUMN 2: PLANNER AGENDA CHRONOLOGICAL LISTS (Right) -->
-        <div class="cnm-card cnm-glass-card cnm-s-fx-1 cnm-s-minh-480px cnm-u-w-full">
+        <div class="cnm-card cnm-glass-card cnm-flex-1 cnm-min-h-panel cnm-u-w-full">
             <div class="cnm-card-header cnm-u-flex-wrap cnm-u-gap-4">
-                <h3 class="cnm-title-section cnm-text-gradient cnm-u-m-0 cnm-s-fs-18px cnm-s-fw-800">Study Schedule Agenda</h3>
+                <h3 class="cnm-title-section cnm-text-gradient cnm-u-m-0 cnm-fs-xl cnm-fw-extrabold">Study Schedule Agenda</h3>
                 
                 <!-- Subject Filter Buttons -->
-                <div class="tag-filters-row cnm-u-flex cnm-s-g-6px cnm-s-ovx-auto cnm-s-maxw-100pct cnm-s-scrollbar-width-none">
+                <div class="tag-filters-row cnm-u-flex cnm-gap-2 cnm-overflow-x-auto cnm-max-w-full cnm-scrollbar-none">
                     <button class="filter-tag-btn active" onclick="setPlannerFilter('All', this)">All</button>
                     <?php 
                     foreach ($allowedSubjects as $sub): 
@@ -217,11 +217,11 @@ window.cnmAcademicTopics = <?php echo json_encode($topics); ?>;
             </div>
 
             <!-- Loader / Empty Agendas -->
-            <div id="planner-agenda-wrapper" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-5 cnm-u-w-full cnm-s-mt-10px">
+            <div id="planner-agenda-wrapper" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-5 cnm-u-w-full cnm-mt-2">
                 
                 <!-- OVERDUE SECTION -->
                 <div id="agenda-section-overdue" class="cnm-u-hidden">
-                    <h4 class="cnm-label-small cnm-s-c-color-danger cnm-s-bb-1px-solid-rgba-255-77-79-0p15 cnm-s-pb-6px cnm-u-mb-3 cnm-u-flex cnm-u-items-center cnm-s-g-6px">
+                    <h4 class="cnm-label-small cnm-text-error cnm-border-b cnm-pb-2 cnm-u-mb-3 cnm-u-flex cnm-u-items-center cnm-gap-2">
                         <span>⚠️ OVERDUE STUDY TASKS</span>
                     </h4>
                     <div class="agenda-items-list cnm-u-flex cnm-u-flex-col cnm-u-gap-3" id="overdue-items-container"></div>
@@ -229,7 +229,7 @@ window.cnmAcademicTopics = <?php echo json_encode($topics); ?>;
 
                 <!-- TODAY SECTION -->
                 <div id="agenda-section-today" class="cnm-u-hidden">
-                    <h4 class="cnm-label-small cnm-s-c-primary-gold cnm-s-bb-1px-solid-rgba-212-175-55-0p15 cnm-s-pb-6px cnm-u-mb-3 cnm-u-flex cnm-u-items-center cnm-s-g-6px">
+                    <h4 class="cnm-label-small cnm-text-gold cnm-border-b-gold cnm-pb-2 cnm-u-mb-3 cnm-u-flex cnm-u-items-center cnm-gap-2">
                         <span>📅 TODAY'S PLAN</span>
                     </h4>
                     <div class="agenda-items-list cnm-u-flex cnm-u-flex-col cnm-u-gap-3" id="today-items-container"></div>
@@ -237,7 +237,7 @@ window.cnmAcademicTopics = <?php echo json_encode($topics); ?>;
 
                 <!-- UPCOMING SECTION -->
                 <div id="agenda-section-upcoming" class="cnm-u-hidden">
-                    <h4 class="cnm-label-small cnm-s-c-primary-purple cnm-s-bb-1px-solid-rgba-139-92-246-0p15 cnm-s-pb-6px cnm-u-mb-3 cnm-u-flex cnm-u-items-center cnm-s-g-6px">
+                    <h4 class="cnm-label-small cnm-text-purple cnm-border-b cnm-pb-2 cnm-u-mb-3 cnm-u-flex cnm-u-items-center cnm-gap-2">
                         <span>⏳ UPCOMING SCHEDULE</span>
                     </h4>
                     <div class="agenda-items-list cnm-u-flex cnm-u-flex-col cnm-u-gap-3" id="upcoming-items-container"></div>
@@ -245,7 +245,7 @@ window.cnmAcademicTopics = <?php echo json_encode($topics); ?>;
 
                 <!-- COMPLETED SECTION -->
                 <div id="agenda-section-completed" class="cnm-u-hidden">
-                    <h4 class="cnm-label-small cnm-s-c-primary-emerald cnm-s-bb-1px-solid-rgba-16-185-129-0p15 cnm-s-pb-6px cnm-u-mb-3 cnm-u-flex cnm-u-items-center cnm-s-g-6px">
+                    <h4 class="cnm-label-small cnm-text-success cnm-border-b cnm-pb-2 cnm-u-mb-3 cnm-u-flex cnm-u-items-center cnm-gap-2">
                         <span>✓ COMPLETED REVISIONS</span>
                     </h4>
                     <div class="agenda-items-list cnm-u-flex cnm-u-flex-col cnm-u-gap-3" id="completed-items-container"></div>
@@ -253,16 +253,16 @@ window.cnmAcademicTopics = <?php echo json_encode($topics); ?>;
 
                 <!-- SKELETON LOADER -->
                 <div id="planner-skeleton-loader" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3">
-                    <div class="cnm-skeleton cnm-s-h-60px cnm-s-rad-8px cnm-u-w-full"></div>
-                    <div class="cnm-skeleton cnm-s-h-60px cnm-s-rad-8px cnm-u-w-full"></div>
-                    <div class="cnm-skeleton cnm-s-h-60px cnm-s-rad-8px cnm-u-w-full"></div>
+                    <div class="cnm-skeleton cnm-h-avatar-lg cnm-radius-ctrl cnm-u-w-full"></div>
+                    <div class="cnm-skeleton cnm-h-avatar-lg cnm-radius-ctrl cnm-u-w-full"></div>
+                    <div class="cnm-skeleton cnm-h-avatar-lg cnm-radius-ctrl cnm-u-w-full"></div>
                 </div>
 
                 <!-- EMPTY STATE VIEW -->
-                <div id="planner-empty-state" class="cnm-u-hidden cnm-u-text-center cnm-s-p-48px-24px cnm-s-b-1px-dashed-border-color cnm-s-rad-12px">
-                    <span class="cnm-s-fs-48px cnm-u-block cnm-u-mb-4">📋</span>
-                    <h4 class="cnm-s-fs-16px cnm-u-font-bold cnm-s-c-white cnm-u-m-0">Your study agenda is empty</h4>
-                    <p class="cnm-s-fs-13px cnm-s-c-text-secondary cnm-u-mt-2 cnm-s-maxw-320px cnm-u-ml-auto cnm-s-mr-auto">Schedule your first revision task to outline your preparation track and improve your rank!</p>
+                <div id="planner-empty-state" class="cnm-u-hidden cnm-u-text-center cnm-pad-card-lg cnm-border-dashed cnm-radius-md">
+                    <span class="cnm-fs-hero cnm-u-block cnm-u-mb-4">📋</span>
+                    <h4 class="cnm-fs-lg cnm-u-font-bold cnm-text-white cnm-u-m-0">Your study agenda is empty</h4>
+                    <p class="cnm-fs-md cnm-text-secondary cnm-u-mt-2 cnm-max-w-xs cnm-u-ml-auto cnm-mr-auto">Schedule your first revision task to outline your preparation track and improve your rank!</p>
                 </div>
 
             </div>

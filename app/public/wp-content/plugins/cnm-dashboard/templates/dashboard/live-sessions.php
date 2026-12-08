@@ -19,7 +19,7 @@ $restNonce = wp_create_nonce('wp_rest');
             <p>Cohort masterclasses, doubt workshops, and mentor check-ins with external conferencing.</p>
         </div>
         <div class="date">
-            <span class="tag">🌍 Timezone: <strong id="studentLocalTz" class="cnm-s-c-gold">Detecting...</strong></span>
+            <span class="tag">🌍 Timezone: <strong id="studentLocalTz" class="cnm-text-gold">Detecting...</strong></span>
         </div>
     </div>
 
@@ -50,18 +50,18 @@ $restNonce = wp_create_nonce('wp_rest');
 
     <!-- Sessions Container -->
     <div id="sessionsListContainer" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-4">
-        <div class="card cnm-u-text-center cnm-s-p-40px cnm-s-c-muted cnm-s-fs-13px">
+        <div class="card cnm-u-text-center cnm-p-10 cnm-text-muted cnm-fs-md">
             Loading live sessions...
         </div>
     </div>
 </div>
 
 <!-- Modal: Recording & Resources Viewer -->
-<div id="studentResourceModal" class="cnm-u-hidden cnm-s-pos-fixed cnm-s-inset-0 cnm-s-bg-rgba-5-8-5-0p85 cnm-s-z-99999 cnm-u-items-center cnm-u-justify-center cnm-s-bf-blur-4px cnm-s-p-16px">
-    <div class="card cnm-u-w-full cnm-s-maxw-550px cnm-s-maxh-85vh cnm-s-ovy-auto cnm-s-p-24px">
-        <div class="section-head cnm-u-mb-4 cnm-s-bb-1px-solid-line cnm-s-pb-10px">
-            <h3 id="resModalTitle" class="cnm-u-m-0 cnm-s-fs-16px cnm-u-font-bold cnm-s-c-gold">Session Recording & Materials</h3>
-            <button type="button" onclick="closeResourceModal()" class="btn text cnm-s-fs-18px cnm-s-p-0-4px cnm-s-lh-1">&times;</button>
+<div id="studentResourceModal" class="cnm-u-hidden cnm-fixed cnm-inset-0 cnm-bg-backdrop cnm-z-modal cnm-u-items-center cnm-u-justify-center cnm-blur-sm cnm-p-4">
+    <div class="card cnm-u-w-full cnm-max-w-md cnm-max-h-modal cnm-overflow-y-auto cnm-p-6">
+        <div class="section-head cnm-u-mb-4 cnm-border-b cnm-pb-2">
+            <h3 id="resModalTitle" class="cnm-u-m-0 cnm-fs-lg cnm-u-font-bold cnm-text-gold">Session Recording & Materials</h3>
+            <button type="button" onclick="closeResourceModal()" class="btn text cnm-fs-xl cnm-px-2 cnm-leading-none">&times;</button>
         </div>
         <div id="resModalContent"></div>
         <div class="cnm-u-mt-5 cnm-u-text-right">
@@ -142,7 +142,7 @@ async function loadStudentSessions() {
         console.error(e);
         var container = document.getElementById('sessionsListContainer');
         if (container) {
-            container.innerHTML = '<div class="card cnm-u-text-center cnm-s-p-24px cnm-s-c-error-text">Failed to load live sessions.</div>';
+            container.innerHTML = '<div class="card cnm-u-text-center cnm-p-6 cnm-text-error">Failed to load live sessions.</div>';
         }
     }
 }
@@ -172,7 +172,7 @@ function renderSessions() {
         var emptyMsg = currentTab === 'my_registrations'
             ? 'You have not registered for any upcoming sessions.'
             : (currentTab === 'recordings' ? 'No session recordings or learning resources are currently published.' : 'No upcoming live sessions found for your enrolled programs.');
-        container.innerHTML = '<div class="card empty cnm-s-p-40px cnm-u-text-center"><div class="eyebrow cnm-u-mb-2">SCHEDULE EMPTY</div><h2>' + emptyMsg + '</h2><p class="mini">Upcoming masterclasses and revision workshops will appear here automatically.</p></div>';
+        container.innerHTML = '<div class="card empty cnm-p-10 cnm-u-text-center"><div class="eyebrow cnm-u-mb-2">SCHEDULE EMPTY</div><h2>' + emptyMsg + '</h2><p class="mini">Upcoming masterclasses and revision workshops will appear here automatically.</p></div>';
         return;
     }
 
@@ -190,11 +190,11 @@ function renderSessions() {
 
         var rightStatusBadge = '';
         if (isRegistered) {
-            rightStatusBadge = '<span class="tag cnm-s-bg-rgba-82-168-104-0p15 cnm-s-c-green-2 cnm-s-b-1px-solid-green-2">✓ Registered</span>';
+            rightStatusBadge = '<span class="tag cnm-bg-success-soft cnm-text-success cnm-border-success">✓ Registered</span>';
         } else if (isEnded) {
-            rightStatusBadge = '<span class="tag cnm-s-op-0p7">Session Ended</span>';
+            rightStatusBadge = '<span class="tag cnm-opacity-75">Session Ended</span>';
         } else if (s.capacity > 0) {
-            rightStatusBadge = s.is_full ? '<span class="tag cnm-s-c-error-text cnm-s-bc-rgba-239-68-68-0p3">● Full Capacity</span>' : '<span class="tag">' + s.spots_left + ' spots left</span>';
+            rightStatusBadge = s.is_full ? '<span class="tag cnm-text-error cnm-bc-error">● Full Capacity</span>' : '<span class="tag">' + s.spots_left + ' spots left</span>';
         } else {
             rightStatusBadge = '<span class="tag">Open Capacity</span>';
         }
@@ -205,33 +205,33 @@ function renderSessions() {
 
         var timeBoxHtml = '';
         if (sameTz) {
-            timeBoxHtml = '<div class="cnm-s-bg-bg cnm-s-b-1px-solid-line cnm-s-rad-8px cnm-s-p-12px-14px cnm-s-fs-12px">' +
-                '<span class="subtle cnm-u-block cnm-s-mb-2px">Scheduled Time (' + escapeHtml(s.timezone) + '):</span>' +
-                '<strong class="cnm-s-c-gold cnm-s-fs-13px">' + escapeHtml(s.formatted_session_time || localTimeStr) + '</strong>' +
+            timeBoxHtml = '<div class="cnm-bg-card cnm-border cnm-radius-ctrl cnm-pad-card-sm cnm-fs-sm">' +
+                '<span class="subtle cnm-u-block cnm-mb-1">Scheduled Time (' + escapeHtml(s.timezone) + '):</span>' +
+                '<strong class="cnm-text-gold cnm-fs-md">' + escapeHtml(s.formatted_session_time || localTimeStr) + '</strong>' +
             '</div>';
         } else {
-            timeBoxHtml = '<div class="cnm-s-bg-bg cnm-s-b-1px-solid-line cnm-s-rad-8px cnm-s-p-12px-14px cnm-u-grid cnm-s-gtc-rep-auto-fit-mm-200px-1fr cnm-u-gap-3 cnm-s-fs-12px">' +
+            timeBoxHtml = '<div class="cnm-bg-card cnm-border cnm-radius-ctrl cnm-pad-card-sm cnm-u-grid cnm-grid-auto-md cnm-u-gap-3 cnm-fs-sm">' +
                 '<div>' +
-                    '<span class="subtle cnm-u-block cnm-s-mb-2px">Your Local Time:</span>' +
-                    '<strong class="cnm-s-c-gold">' + escapeHtml(localTimeStr) + '</strong>' +
+                    '<span class="subtle cnm-u-block cnm-mb-1">Your Local Time:</span>' +
+                    '<strong class="cnm-text-gold">' + escapeHtml(localTimeStr) + '</strong>' +
                 '</div>' +
                 '<div>' +
-                    '<span class="subtle cnm-u-block cnm-s-mb-2px">Session Time (' + escapeHtml(s.timezone) + '):</span>' +
-                    '<span class="cnm-s-c-text">' + escapeHtml(s.formatted_session_time) + '</span>' +
+                    '<span class="subtle cnm-u-block cnm-mb-1">Session Time (' + escapeHtml(s.timezone) + '):</span>' +
+                    '<span class="cnm-text-primary">' + escapeHtml(s.formatted_session_time) + '</span>' +
                 '</div>' +
             '</div>';
         }
 
-        html += '<div id="sessionCard_' + s.id + '" class="card cnm-u-flex cnm-u-flex-col cnm-s-g-14px">' +
+        html += '<div id="sessionCard_' + s.id + '" class="card cnm-u-flex cnm-u-flex-col cnm-gap-3">' +
             '<div class="title-row cnm-u-items-start cnm-u-mb-0">' +
                 '<div>' +
-                    '<div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-s-mb-6px cnm-u-flex-wrap">' +
+                    '<div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-mb-2 cnm-u-flex-wrap">' +
                         '<span class="tag gold">' + escapeHtml(s.program_slug.toUpperCase()) + '</span>' +
                         (s.batch_id ? '<span class="tag">' + escapeHtml(getReadableBatch(s.batch_id)) + '</span>' : '') +
                         '<span class="tag">' + escapeHtml(getReadableProvider(s.meeting_provider)) + '</span>' +
                     '</div>' +
-                    '<h3 class="cnm-s-m-0-0-6px-0 cnm-s-fs-17px cnm-u-font-bold cnm-s-c-text">' + escapeHtml(s.title) + '</h3>' +
-                    '<small class="cnm-s-c-muted">Instructor: <strong class="cnm-s-c-text">' + escapeHtml(s.tutor_name) + '</strong></small>' +
+                    '<h3 class="cnm-mb-2 cnm-fs-lg cnm-u-font-bold cnm-text-primary">' + escapeHtml(s.title) + '</h3>' +
+                    '<small class="cnm-text-muted">Instructor: <strong class="cnm-text-primary">' + escapeHtml(s.tutor_name) + '</strong></small>' +
                 '</div>' +
                 '<div class="cnm-u-text-right cnm-u-shrink-0">' +
                     rightStatusBadge +
@@ -239,11 +239,11 @@ function renderSessions() {
             '</div>' +
             timeBoxHtml +
 
-            (s.description ? '<p class="mini cnm-u-m-0 cnm-s-lh-1p5">' + escapeHtml(s.description) + '</p>' : '') +
+            (s.description ? '<p class="mini cnm-u-m-0 cnm-leading-normal">' + escapeHtml(s.description) + '</p>' : '') +
 
-            '<div class="section-head cnm-s-bt-1px-solid-line cnm-s-pt-12px cnm-u-mb-0 cnm-u-flex-wrap cnm-s-g-10px">' +
+            '<div class="section-head cnm-border-t cnm-pt-3 cnm-u-mb-0 cnm-u-flex-wrap cnm-gap-2">' +
                 '<div>' +
-                    (!isEntitled ? '<span class="cnm-s-fs-12px cnm-s-c-error-text"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class="cnm-s-va-middle"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Requires active ' + escapeHtml(s.program_slug.toUpperCase()) + ' entitlement</span>' : '') +
+                    (!isEntitled ? '<span class="cnm-fs-sm cnm-text-error"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class="cnm-align-middle"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Requires active ' + escapeHtml(s.program_slug.toUpperCase()) + ' entitlement</span>' : '') +
                 '</div>' +
                 '<div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center cnm-u-flex-wrap">' +
                     renderCardActions(s) +
@@ -271,18 +271,18 @@ function renderCardActions(s) {
         var windowStart = startUtc - (15 * 60 * 1000);
 
         if (nowUtc >= windowStart && nowUtc <= endUtc) {
-            html += '<button type="button" id="btnJoinSession_' + s.id + '" onclick="requestJoinLink(' + s.id + ')" class="btn primary cnm-s-bg-green-2 cnm-s-bc-green cnm-s-c-white">Join Session Now →</button>';
+            html += '<button type="button" id="btnJoinSession_' + s.id + '" onclick="requestJoinLink(' + s.id + ')" class="btn primary cnm-bg-card cnm-bc-success cnm-text-white">Join Session Now →</button>';
         } else if (nowUtc < windowStart) {
             var mins = Math.ceil((windowStart - nowUtc) / (60 * 1000));
             html += '<span id="joinWindowNotice_' + s.id + '" class="tag">Joining opens in ' + mins + 'm</span>';
         } else {
-            html += '<span class="tag cnm-s-op-0p6">Session Ended</span>';
+            html += '<span class="tag cnm-opacity-60">Session Ended</span>';
         }
 
         html += '<button type="button" id="btnCancelReg_' + s.id + '" onclick="cancelRegistration(' + s.id + ')" class="btn text cnm-u-text-error">Cancel Registration</button>';
     } else if (isEntitled) {
         if (s.is_full) {
-            html += '<button type="button" disabled class="btn cnm-s-op-0p5 cnm-u-cursor-disabled">Session Full</button>';
+            html += '<button type="button" disabled class="btn cnm-opacity-40 cnm-u-cursor-disabled">Session Full</button>';
         } else {
             html += '<button type="button" id="btnRegisterSession_' + s.id + '" onclick="registerForSession(' + s.id + ')" class="btn primary">Register for Session</button>';
         }
@@ -379,25 +379,25 @@ async function viewResources(sessionId) {
         document.getElementById('resModalTitle').textContent = data.title || 'Session Resources';
         var html = '';
         if (data.recording_url) {
-            html += '<div class="card cnm-u-mb-4 cnm-s-p-16px cnm-s-bg-bg cnm-s-b-1px-solid-line">' +
-                '<h4 class="cnm-s-m-0-0-6px-0 cnm-s-fs-13px cnm-s-c-gold">🎥 Session Recording</h4>' +
-                '<a href="' + escapeHtml(data.recording_url) + '" target="_blank" class="cnm-s-c-text cnm-s-fs-13px cnm-s-td-underline">Watch Full Recording →</a>' +
-                (data.recording_passcode ? '<div class="cnm-s-fs-11px cnm-s-c-muted cnm-s-mt-6px">Passcode: <code class="cnm-s-bg-panel cnm-s-b-1px-solid-line cnm-s-p-2px-6px cnm-s-rad-4px">' + escapeHtml(data.recording_passcode) + '</code></div>' : '') +
+            html += '<div class="card cnm-u-mb-4 cnm-p-4 cnm-bg-card cnm-border">' +
+                '<h4 class="cnm-mb-2 cnm-fs-md cnm-text-gold">🎥 Session Recording</h4>' +
+                '<a href="' + escapeHtml(data.recording_url) + '" target="_blank" class="cnm-text-primary cnm-fs-md cnm-underline">Watch Full Recording →</a>' +
+                (data.recording_passcode ? '<div class="cnm-fs-xs cnm-text-muted cnm-mt-2">Passcode: <code class="cnm-bg-card cnm-border cnm-pad-badge cnm-radius-xs">' + escapeHtml(data.recording_passcode) + '</code></div>' : '') +
             '</div>';
         }
 
         if (data.resources && data.resources.length > 0) {
             html += '<div>' +
-                '<h4 class="cnm-s-m-0-0-8px-0 cnm-s-fs-13px cnm-s-c-gold">📁 Learning Materials & Notes</h4>' +
-                '<ul class="cnm-u-m-0 cnm-s-pl-20px cnm-s-fs-13px cnm-s-c-muted">';
+                '<h4 class="cnm-mb-2 cnm-fs-md cnm-text-gold">📁 Learning Materials & Notes</h4>' +
+                '<ul class="cnm-u-m-0 cnm-pl-4 cnm-fs-md cnm-text-muted">';
             data.resources.forEach(function(r) {
-                html += '<li class="cnm-s-mb-6px"><a href="' + escapeHtml(r.url) + '" target="_blank" class="cnm-s-c-text cnm-s-td-underline">' + escapeHtml(r.title || 'Resource Link') + '</a>' + (r.type ? ' (' + escapeHtml(r.type) + ')' : '') + '</li>';
+                html += '<li class="cnm-mb-2"><a href="' + escapeHtml(r.url) + '" target="_blank" class="cnm-text-primary cnm-underline">' + escapeHtml(r.title || 'Resource Link') + '</a>' + (r.type ? ' (' + escapeHtml(r.type) + ')' : '') + '</li>';
             });
             html += '</ul></div>';
         }
 
         if (!data.recording_url && (!data.resources || data.resources.length === 0)) {
-            html = '<div class="cnm-s-c-muted cnm-s-fs-13px cnm-u-text-center cnm-s-p-20px">No recording or resources have been published yet.</div>';
+            html = '<div class="cnm-text-muted cnm-fs-md cnm-u-text-center cnm-p-5">No recording or resources have been published yet.</div>';
         }
 
         document.getElementById('resModalContent').innerHTML = html;

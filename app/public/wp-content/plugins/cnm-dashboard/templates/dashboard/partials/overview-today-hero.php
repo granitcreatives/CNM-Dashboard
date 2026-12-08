@@ -215,7 +215,7 @@ $isFirstUse = (empty($dto->dueReviewItems) && empty($dto->recentReviewedItem) &&
             <div class="cnm-subject-power-card">
                 <div class="cnm-subject-power-card__top">
                     <span class="cnm-subject-power-card__name"><?php echo esc_html($spName); ?> Power</span>
-                    <span class="cnm-subject-power-card__ovr"><?php echo (int) $spOvr; ?> <small class="cnm-u-text-10 cnm-s-op-0p75">OVR</small></span>
+                    <span class="cnm-subject-power-card__ovr"><?php echo (int) $spOvr; ?> <small class="cnm-u-text-10 cnm-opacity-75">OVR</small></span>
                 </div>
                 <div class="cnm-gchart-mount" data-cnm-chart="segmented-xp-bar" data-cnm-chart-data="<?php echo esc_attr((string) wp_json_encode($spBarPayload)); ?>" aria-label="<?php echo esc_attr($spName . ' Power ' . $spOvr . ' out of 100 OVR'); ?>"></div>
             </div>

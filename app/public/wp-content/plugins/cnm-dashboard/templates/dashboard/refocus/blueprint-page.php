@@ -1759,13 +1759,13 @@ $renderCriterionIcon = static function (string $iconKind): string {
             <?php if ($status === 'restricted'): ?>
                 <section class="cnm-bp-card" id="cnmBpRestrictedCard" aria-labelledby="cnmBpRestrictedTitle">
                     <div class="cnm-bp-eyebrow">REFOCUS · PRO ACCESS</div>
-                    <h1 class="cnm-bp-hero-title cnm-s-fs-28px cnm-s-mb-10px" id="cnmBpRestrictedTitle">
+                    <h1 class="cnm-bp-hero-title cnm-fs-4xl cnm-mb-2" id="cnmBpRestrictedTitle">
                         REFOCUS Pro Required for 90-Day Blueprint
                     </h1>
-                    <p class="cnm-s-m-0-0-18px cnm-s-c-rh-muted cnm-s-fs-16px">
+                    <p class="cnm-mb-4 cnm-text-muted cnm-fs-lg">
                         <?php echo esc_html((string) ($page['error_message'] ?? '90-Day Blueprint requires an active REFOCUS program entitlement.')); ?>
                     </p>
-                    <div class="cnm-u-flex cnm-s-g-10px cnm-u-flex-wrap cnm-u-items-center">
+                    <div class="cnm-u-flex cnm-gap-2 cnm-u-flex-wrap cnm-u-items-center">
                         <?php $rfTr = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTr['can_start_trial'])): ?>
                             <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="refocus_gate">Start 7-Day Free Trial</button>
                         <?php endif; ?>
@@ -1777,11 +1777,11 @@ $renderCriterionIcon = static function (string $iconKind): string {
 
             <?php elseif ($status === 'unavailable'): ?>
                 <section class="cnm-bp-card" id="cnmBpUnavailableCard" role="alert" aria-labelledby="cnmBpUnavailableTitle">
-                    <div class="cnm-bp-eyebrow cnm-s-c-error-text">TEMPORARY SERVICE OUTAGE</div>
-                    <h1 class="cnm-bp-hero-title cnm-s-fs-28px cnm-s-mb-10px" id="cnmBpUnavailableTitle">
+                    <div class="cnm-bp-eyebrow cnm-text-error">TEMPORARY SERVICE OUTAGE</div>
+                    <h1 class="cnm-bp-hero-title cnm-fs-4xl cnm-mb-2" id="cnmBpUnavailableTitle">
                         90-Day Blueprint is temporarily unavailable.
                     </h1>
-                    <p class="cnm-s-m-0-0-18px cnm-s-c-rh-muted cnm-s-fs-16px">
+                    <p class="cnm-mb-4 cnm-text-muted cnm-fs-lg">
                         <?php echo esc_html((string) ($page['error_message'] ?? 'We could not load your 90-Day Blueprint right now. Your saved plan and ratings are untouched.')); ?>
                     </p>
                     <div class="cnm-u-flex cnm-u-flex-wrap cnm-u-gap-3">
@@ -2283,7 +2283,7 @@ $renderCriterionIcon = static function (string $iconKind): string {
                                     <span><?php echo esc_html($capSourceLine); ?></span>
                                 </div>
 
-                                <div class="cnm-u-flex cnm-u-items-center cnm-u-flex-wrap cnm-s-g-14px">
+                                <div class="cnm-u-flex cnm-u-items-center cnm-u-flex-wrap cnm-gap-3">
                                     <a class="cnm-bp-link-action" href="<?php echo esc_url($weeklyPlannerUrl); ?>">
                                         Review commitments &rarr;
                                     </a>
@@ -2368,7 +2368,7 @@ $renderCriterionIcon = static function (string $iconKind): string {
                             View goal &amp; dates &rarr;
                         </button>
                         <div class="cnm-bp-mob-goal-expanded" id="cnmBpMobileGoalDetails" hidden>
-                            <p class="cnm-u-m-0 cnm-s-c-rh-text cnm-u-font-semi"><?php echo esc_html($goalStatement); ?></p>
+                            <p class="cnm-u-m-0 cnm-text-primary cnm-u-font-semi"><?php echo esc_html($goalStatement); ?></p>
                             <div>
                                 <?php echo esc_html($dateRangeLabel . ' · ' . $examPrepLabel); ?>
                                 <?php if (!empty($examDateLabel)): ?>
@@ -2376,7 +2376,7 @@ $renderCriterionIcon = static function (string $iconKind): string {
                                 <?php endif; ?>
                             </div>
                             <?php if ($isShortened): ?>
-                                <div class="cnm-s-c-gold-text-strong cnm-u-font-semi">Shortened <?php echo esc_html((string) $totalDays); ?>-day plan before exam.</div>
+                                <div class="cnm-text-gold-strong cnm-u-font-semi">Shortened <?php echo esc_html((string) $totalDays); ?>-day plan before exam.</div>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -2391,10 +2391,10 @@ $renderCriterionIcon = static function (string $iconKind): string {
                     <!-- 1. CURRENT PHASE -->
                     <section class="cnm-bp-mob-phase-card" aria-label="Current phase">
                         <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-2">
-                            <div class="cnm-bp-eyebrow cnm-u-m-0 cnm-s-c-rh-muted">CURRENT PHASE</div>
+                            <div class="cnm-bp-eyebrow cnm-u-m-0 cnm-text-muted">CURRENT PHASE</div>
                             <?php if ($canEdit): ?>
                                 <button type="button"
-                                        class="cnm-bp-link-action cnm-u-minh-44 cnm-s-p-0"
+                                        class="cnm-bp-link-action cnm-u-minh-44 cnm-p-0"
                                        
                                         data-bp-action="open-phase-modal"
                                         data-phase-num="<?php echo esc_attr((string) $activePhaseNum); ?>">
@@ -2403,30 +2403,30 @@ $renderCriterionIcon = static function (string $iconKind): string {
                             <?php endif; ?>
                         </div>
                         <div class="cnm-bp-mob-phase-inner">
-                            <div class="cnm-u-flex cnm-u-items-center cnm-s-g-11px">
+                            <div class="cnm-u-flex cnm-u-items-center cnm-gap-3">
                                 <span class="cnm-bp-phase-num cnm-bp-phase-num--gold"><?php echo esc_html((string) ($activePhase['badge_num'] ?? '01')); ?></span>
                                 <div>
-                                    <h2 class="cnm-u-m-0 cnm-s-fs-18px cnm-u-font-bold cnm-s-c-rh-text">
+                                    <h2 class="cnm-u-m-0 cnm-fs-xl cnm-u-font-bold cnm-text-primary">
                                         <?php echo esc_html((string) ($activePhase['title'] ?? '')); ?>
                                     </h2>
-                                    <div class="cnm-s-fs-13px cnm-s-c-rh-muted cnm-s-mt-2px">
+                                    <div class="cnm-fs-md cnm-text-muted cnm-mt-1">
                                         <?php echo esc_html((string) ($activePhase['date_range_short'] ?? '') . ' · ' . (string) ($activePhase['days_label'] ?? '')); ?>
                                     </div>
                                 </div>
                             </div>
-                            <p class="cnm-s-m-10px-0-0 cnm-s-fs-14p5px cnm-s-c-rh-text cnm-s-lh-1p45">
+                            <p class="cnm-mt-2 cnm-fs-base cnm-text-primary cnm-leading-snug">
                                 <?php echo esc_html((string) ($activePhase['summary'] ?? '')); ?>
                             </p>
                         </div>
                     </section>
 
                     <!-- 2. NEXT MILESTONE (Criterion Stacked Above Status Pill at 390px) -->
-                    <section class="cnm-bp-card cnm-s-p-16px" aria-label="Next milestone">
+                    <section class="cnm-bp-card cnm-p-4" aria-label="Next milestone">
                         <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-2 cnm-u-mb-2">
-                            <div class="cnm-bp-eyebrow cnm-u-m-0 cnm-s-c-rh-muted">NEXT MILESTONE</div>
+                            <div class="cnm-bp-eyebrow cnm-u-m-0 cnm-text-muted">NEXT MILESTONE</div>
                             <?php if ($canEdit): ?>
                                 <button type="button"
-                                        class="cnm-bp-link-action cnm-u-minh-44 cnm-s-p-0"
+                                        class="cnm-bp-link-action cnm-u-minh-44 cnm-p-0"
                                        
                                         data-bp-action="open-phase-modal"
                                         data-phase-num="<?php echo esc_attr((string) $activePhaseNum); ?>"
@@ -2436,12 +2436,12 @@ $renderCriterionIcon = static function (string $iconKind): string {
                             <?php endif; ?>
                         </div>
 
-                        <div class="cnm-u-flex cnm-u-items-start cnm-s-g-11px cnm-u-mb-3">
+                        <div class="cnm-u-flex cnm-u-items-start cnm-gap-3 cnm-u-mb-3">
                             <svg class="cnm-bp-ms-target-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                 <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>
                             </svg>
                             <div>
-                                <h2 class="cnm-s-m-0-0-4px cnm-s-fs-17p5px cnm-u-font-bold cnm-s-c-rh-text cnm-s-lh-1p32">
+                                <h2 class="cnm-mb-1 cnm-fs-xl cnm-u-font-bold cnm-text-primary cnm-leading-snug">
                                     <?php echo esc_html((string) ($activeMs['title'] ?? '')); ?>
                                 </h2>
                                 <div class="cnm-bp-ms-date">
@@ -2453,7 +2453,7 @@ $renderCriterionIcon = static function (string $iconKind): string {
                             </div>
                         </div>
 
-                        <div class="cnm-u-flex cnm-u-flex-col cnm-s-g-10px">
+                        <div class="cnm-u-flex cnm-u-flex-col cnm-gap-2">
                             <?php foreach ($activeCriteria as $crit): ?>
                                 <?php
                                 $sKey = (string) ($crit['status_key'] ?? 'not_attempted');
@@ -2494,7 +2494,7 @@ $renderCriterionIcon = static function (string $iconKind): string {
                                 <span>Plan this week</span>
                                 <span aria-hidden="true">&rarr;</span>
                             </button>
-                            <p class="cnm-s-m-8px-0-0 cnm-u-text-center cnm-s-fs-13p5px cnm-s-c-rh-muted">
+                            <p class="cnm-mt-2 cnm-u-text-center cnm-fs-md cnm-text-muted">
                                 Review suggested work before scheduling.
                             </p>
                         <?php else: ?>
@@ -2519,10 +2519,10 @@ $renderCriterionIcon = static function (string $iconKind): string {
                                 <div class="cnm-bp-mob-prio-card">
                                     <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-2">
                                         <strong><?php echo esc_html((string) ($ph['badge_num'] ?? '') . ' · ' . (string) ($ph['title'] ?? '')); ?></strong>
-                                        <span class="cnm-s-fs-12p5px cnm-s-c-rh-muted"><?php echo esc_html((string) ($ph['days_label'] ?? '')); ?></span>
+                                        <span class="cnm-fs-sm cnm-text-muted"><?php echo esc_html((string) ($ph['days_label'] ?? '')); ?></span>
                                     </div>
-                                    <div class="cnm-s-fs-13px cnm-s-c-rh-muted"><?php echo esc_html((string) ($ph['date_range_short'] ?? '')); ?></div>
-                                    <p class="cnm-s-m-4px-0 cnm-s-fs-13p5px cnm-s-c-rh-text"><?php echo esc_html((string) ($ph['summary'] ?? '')); ?></p>
+                                    <div class="cnm-fs-md cnm-text-muted"><?php echo esc_html((string) ($ph['date_range_short'] ?? '')); ?></div>
+                                    <p class="cnm-my-1 cnm-fs-md cnm-text-primary"><?php echo esc_html((string) ($ph['summary'] ?? '')); ?></p>
                                     <div class="cnm-u-flex cnm-u-gap-3">
                                         <button type="button" class="cnm-bp-link-action cnm-bp-link-action--gold" data-bp-action="select-phase" data-phase-num="<?php echo esc_attr((string) $pNum); ?>">View phase &rarr;</button>
                                         <?php if ($canEdit && (int) ($ph['days_count'] ?? 0) > 0): ?>
@@ -2550,14 +2550,14 @@ $renderCriterionIcon = static function (string $iconKind): string {
                                 $rNote = !empty($prio['rating_note']) ? ' (' . (string) $prio['rating_note'] . ')' : '';
                                 ?>
                                 <div class="cnm-bp-mob-prio-card">
-                                    <div class="cnm-bp-subj--<?php echo esc_attr($sKey); ?> cnm-s-fs-12p5px cnm-u-font-bold">
+                                    <div class="cnm-bp-subj--<?php echo esc_attr($sKey); ?> cnm-fs-sm cnm-u-font-bold">
                                         <span class="cnm-bp-subj-label"><?php echo esc_html((string) ($prio['subject'] ?? '')); ?></span>
                                     </div>
-                                    <strong class="cnm-s-fs-15p5px cnm-s-c-rh-text"><?php echo esc_html((string) ($prio['display_topic'] ?? ($prio['chapter'] ?? ''))); ?></strong>
-                                    <div class="cnm-s-fs-13p5px cnm-s-c-rh-muted">
+                                    <strong class="cnm-fs-body cnm-text-primary"><?php echo esc_html((string) ($prio['display_topic'] ?? ($prio['chapter'] ?? ''))); ?></strong>
+                                    <div class="cnm-fs-md cnm-text-muted">
                                         <?php echo esc_html((string) ($prio['recommended_work'] ?? '') . ' · Your rating: ' . (string) ($prio['rating'] ?? 'Unrated') . $rNote); ?>
                                     </div>
-                                    <div class="cnm-s-fs-13px cnm-s-c-rh-muted"><?php echo esc_html((string) ($prio['reason'] ?? '')); ?></div>
+                                    <div class="cnm-fs-md cnm-text-muted"><?php echo esc_html((string) ($prio['reason'] ?? '')); ?></div>
                                     <?php if (!empty($linkObj['available']) && !empty($linkObj['url'])): ?>
                                         <a class="cnm-bp-lesson-link" href="<?php echo esc_url((string) $linkObj['url']); ?>"><?php echo esc_html((string) ($linkObj['label'] ?? 'Open lesson →')); ?></a>
                                     <?php elseif (!empty($linkObj['gap_label'])): ?>
@@ -2576,8 +2576,8 @@ $renderCriterionIcon = static function (string $iconKind): string {
                             </span>
                             <span class="cnm-bp-mob-acc-chev" aria-hidden="true">&#9662;</span>
                         </summary>
-                        <div class="cnm-bp-mob-acc-body cnm-s-pt-12px">
-                            <p class="cnm-u-m-0 cnm-s-fs-14px cnm-s-c-rh-text"><?php echo esc_html($bufferLine); ?></p>
+                        <div class="cnm-bp-mob-acc-body cnm-pt-3">
+                            <p class="cnm-u-m-0 cnm-fs-base cnm-text-primary"><?php echo esc_html($bufferLine); ?></p>
                             <div class="cnm-bp-meter-track" role="img" aria-label="<?php echo esc_attr($graphicMeasureLabel); ?>">
                                 <div class="cnm-bp-meter-fill<?php echo $isOverloaded ? ' cnm-bp-meter-fill--over' : ''; ?>" style="width: <?php echo esc_attr((string) $committedBarPct); ?>%;"></div>
                                 <div class="cnm-bp-meter-buffer" style="width: <?php echo esc_attr((string) $bufferBarPct); ?>%;"></div>
@@ -2600,8 +2600,8 @@ $renderCriterionIcon = static function (string $iconKind): string {
                                 </span>
                                 <span class="cnm-bp-mob-acc-chev" aria-hidden="true">&#9662;</span>
                             </summary>
-                            <div class="cnm-bp-mob-acc-body cnm-s-pt-12px">
-                                <span class="cnm-bp-mentor-badge cnm-s-as-flex-start"><?php echo esc_html($mentorBadge); ?></span>
+                            <div class="cnm-bp-mob-acc-body cnm-pt-3">
+                                <span class="cnm-bp-mentor-badge cnm-self-start"><?php echo esc_html($mentorBadge); ?></span>
                                 <p class="cnm-bp-mentor-text cnm-u-m-0"><?php echo esc_html($mentorBody); ?></p>
                                 <?php if (!empty($mentorActionLabel) && !empty($mentorActionUrl)): ?>
                                     <a class="cnm-bp-link-action" href="<?php echo esc_url((string) $mentorActionUrl); ?>"><?php echo esc_html((string) $mentorActionLabel); ?></a>
@@ -2732,19 +2732,19 @@ $renderCriterionIcon = static function (string $iconKind): string {
 
                         <div>
                             <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-flex-wrap cnm-u-gap-2 cnm-u-mb-2">
-                                <strong class="cnm-s-fs-15px">Phase priorities</strong>
+                                <strong class="cnm-fs-body">Phase priorities</strong>
                             </div>
-                            <div id="cnmBpPhasePriosEditor" class="cnm-u-flex cnm-u-flex-col cnm-s-g-10px"></div>
+                            <div id="cnmBpPhasePriosEditor" class="cnm-u-flex cnm-u-flex-col cnm-gap-2"></div>
 
-                            <div class="cnm-s-mt-10px cnm-u-flex cnm-u-flex-wrap cnm-u-gap-2 cnm-u-items-center">
-                                <label for="cnmBpCatalogTopicSelect" class="cnm-s-fs-13px cnm-s-c-rh-muted cnm-u-w-full">Add topic from syllabus:</label>
-                                <select class="cnm-bp-select cnm-s-fx-1-1-240px" id="cnmBpCatalogTopicSelect"></select>
+                            <div class="cnm-mt-2 cnm-u-flex cnm-u-flex-wrap cnm-u-gap-2 cnm-u-items-center">
+                                <label for="cnmBpCatalogTopicSelect" class="cnm-fs-md cnm-text-muted cnm-u-w-full">Add topic from syllabus:</label>
+                                <select class="cnm-bp-select cnm-flex-min-md" id="cnmBpCatalogTopicSelect"></select>
                                 <button type="button" class="cnm-bp-btn" id="cnmBpAddCatalogTopicBtn" data-bp-action="add-catalog-priority">+ Add topic</button>
                             </div>
                         </div>
 
-                        <div id="cnmBpMilestoneEditorSection" class="cnm-s-pt-12px cnm-s-bt-1px-solid-rh-border">
-                            <strong class="cnm-s-fs-15px cnm-u-block cnm-s-mb-10px">Phase milestone &amp; completion criteria</strong>
+                        <div id="cnmBpMilestoneEditorSection" class="cnm-pt-3 cnm-border-t">
+                            <strong class="cnm-fs-body cnm-u-block cnm-mb-2">Phase milestone &amp; completion criteria</strong>
                             <div class="cnm-bp-form-grid cnm-u-mb-3">
                                 <div class="cnm-bp-field">
                                     <label for="cnmBpMsTitleInput">Milestone goal</label>
@@ -2756,11 +2756,11 @@ $renderCriterionIcon = static function (string $iconKind): string {
                                 </div>
                             </div>
 
-                            <div id="cnmBpMsCriteriaEditor" class="cnm-u-flex cnm-u-flex-col cnm-s-g-10px"></div>
-                            <div class="cnm-s-mt-10px">
+                            <div id="cnmBpMsCriteriaEditor" class="cnm-u-flex cnm-u-flex-col cnm-gap-2"></div>
+                            <div class="cnm-mt-2">
                                 <button type="button" class="cnm-bp-btn" id="cnmBpAddCriterionBtn" data-bp-action="add-milestone-criterion">+ Add criterion</button>
                             </div>
-                            <p class="cnm-s-m-8px-0-0 cnm-s-fs-12p5px cnm-s-c-rh-subtle">
+                            <p class="cnm-mt-2 cnm-fs-sm cnm-text-muted">
                                 Completion status is evaluated server-side from Weekly Planner self-reports and independent reassessments. Watching lectures or running timers never automatically marks mastery.
                             </p>
                         </div>
@@ -2791,7 +2791,7 @@ $renderCriterionIcon = static function (string $iconKind): string {
 
                         <label class="cnm-bp-task-check-row cnm-u-minh-44">
                             <input type="checkbox" id="cnmBpResetCustomPhasesCheck">
-                            <span class="cnm-s-fs-14px cnm-s-c-rh-text">
+                            <span class="cnm-fs-base cnm-text-primary">
                                 Replace my customized phase priorities with fresh recommendations from Rank Snapshot (leave unchecked to preserve custom phase edits).
                             </span>
                         </label>
@@ -2831,14 +2831,14 @@ $renderCriterionIcon = static function (string $iconKind): string {
                         </div>
 
                         <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-flex-wrap cnm-u-gap-2">
-                            <strong id="cnmBpPlanWeekSelectionCount" class="cnm-s-fs-14p5px">Suggested tasks for next 7 days</strong>
-                            <div class="cnm-u-flex cnm-s-g-10px">
+                            <strong id="cnmBpPlanWeekSelectionCount" class="cnm-fs-base">Suggested tasks for next 7 days</strong>
+                            <div class="cnm-u-flex cnm-gap-2">
                                 <button type="button" class="cnm-bp-link-action" data-bp-action="select-all-week-tasks">Select unscheduled</button>
                                 <button type="button" class="cnm-bp-link-action" data-bp-action="clear-all-week-tasks">Clear selection</button>
                             </div>
                         </div>
 
-                        <div id="cnmBpPlanWeekTaskList" class="cnm-u-flex cnm-u-flex-col cnm-s-g-9px"></div>
+                        <div id="cnmBpPlanWeekTaskList" class="cnm-u-flex cnm-u-flex-col cnm-gap-2"></div>
 
                         <div class="cnm-bp-modal__foot">
                             <a class="cnm-bp-btn" id="cnmBpOpenWeeklyPlannerLink" href="<?php echo esc_url($weeklyPlannerUrl); ?>">

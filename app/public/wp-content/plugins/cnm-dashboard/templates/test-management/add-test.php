@@ -49,7 +49,7 @@ $historyHref = $isEmbedded ? '#test-history' : esc_url(site_url('/dashboard#test
             <div class="cnm-test-mgmt-shell">
                 <div class="cnm-test-mgmt-hero">
                     <div>
-                        <div class="eyebrow cnm-u-text-gold cnm-s-fw-800">REINFORCE + RISE · ACADEMIC SCORE TELEMETRY</div>
+                        <div class="eyebrow cnm-u-text-gold cnm-fw-extrabold">REINFORCE + RISE · ACADEMIC SCORE TELEMETRY</div>
                         <h1 class="cnm-test-mgmt-title">Log Test Result</h1>
                         <p class="cnm-test-mgmt-sub">Record offline or external test scores to update your Weakness Radar, Mock Autopsy queue, and RISE rank trajectory.</p>
                     </div>
@@ -64,29 +64,29 @@ $historyHref = $isEmbedded ? '#test-history' : esc_url(site_url('/dashboard#test
                 </div>
 
                 <!-- Status Alert Card -->
-                <div id="add-test-alert" class="hidden mb-6 p-4 rounded-lg border text-sm cnm-u-hidden cnm-s-p-14px cnm-s-rad-12px cnm-u-mb-5 cnm-s-fs-13px"></div>
+                <div id="add-test-alert" class="hidden mb-6 p-4 rounded-lg border text-sm cnm-u-hidden cnm-p-3 cnm-radius-md cnm-u-mb-5 cnm-fs-md"></div>
 
                 <!-- Unified Log Test Result Card -->
                 <div class="cnm-card cnm-glass-card cnm-test-form-card">
                     <form id="add-offline-test-form" class="space-y-6 cnm-u-flex cnm-u-flex-col cnm-u-gap-6">
                         
                         <!-- SECTION 1: Test Information -->
-                        <div class="cnm-form-section cnm-s-bb-1px-solid-rgba-255-255-255-0p08 cnm-s-pb-22px">
-                            <h3 class="cnm-s-fs-13p5px cnm-s-fw-800 cnm-u-text-gold cnm-s-tt-uppercase cnm-s-ls-0p05em cnm-s-m-0-0-16px-0 cnm-u-flex cnm-u-items-center cnm-u-gap-2">
-                                <span class="cnm-u-ib cnm-s-w-7px cnm-s-h-7px cnm-s-bg-gold cnm-s-rad-50pct"></span>
+                        <div class="cnm-form-section cnm-border-b cnm-pb-6">
+                            <h3 class="cnm-fs-md cnm-fw-extrabold cnm-u-text-gold cnm-uppercase cnm-tracking-wider cnm-mb-4 cnm-u-flex cnm-u-items-center cnm-u-gap-2">
+                                <span class="cnm-u-ib cnm-w-dot cnm-h-bar cnm-bg-gold cnm-radius-full"></span>
                                 1. Test Information
                             </h3>
                             <div class="cnm-test-form-grid-3">
                                 <div>
-                                    <label for="offline_test_name" class="cnm-label-small cnm-u-block cnm-u-mb-2 cnm-s-c-ink-soft">Test Name</label>
+                                    <label for="offline_test_name" class="cnm-label-small cnm-u-block cnm-u-mb-2 cnm-text-secondary">Test Name</label>
                                     <input type="text" id="offline_test_name" class="cnm-input" placeholder="e.g. Minor Test 04" required>
                                 </div>
                                 <div>
-                                    <label for="offline_test_date" class="cnm-label-small cnm-u-block cnm-u-mb-2 cnm-s-c-ink-soft">Attempt Date</label>
+                                    <label for="offline_test_date" class="cnm-label-small cnm-u-block cnm-u-mb-2 cnm-text-secondary">Attempt Date</label>
                                     <input type="date" id="offline_test_date" value="<?php echo esc_attr(wp_date('Y-m-d')); ?>" class="cnm-input" required>
                                 </div>
                                 <div>
-                                    <label for="test_source" class="cnm-label-small cnm-u-block cnm-u-mb-2 cnm-s-c-ink-soft">Test Source</label>
+                                    <label for="test_source" class="cnm-label-small cnm-u-block cnm-u-mb-2 cnm-text-secondary">Test Source</label>
                                     <select id="test_source" class="cnm-input">
                                         <option value="Allen">Allen</option>
                                         <option value="Aakash">Aakash</option>
@@ -100,14 +100,14 @@ $historyHref = $isEmbedded ? '#test-history' : esc_url(site_url('/dashboard#test
                         </div>
 
                         <!-- SECTION 2: Test Scope & Details -->
-                        <div class="cnm-form-section cnm-s-bb-1px-solid-rgba-255-255-255-0p08 cnm-s-pb-22px">
-                            <h3 class="cnm-s-fs-13p5px cnm-s-fw-800 cnm-u-text-gold cnm-s-tt-uppercase cnm-s-ls-0p05em cnm-s-m-0-0-16px-0 cnm-u-flex cnm-u-items-center cnm-u-gap-2">
-                                <span class="cnm-u-ib cnm-s-w-7px cnm-s-h-7px cnm-s-bg-gold cnm-s-rad-50pct"></span>
+                        <div class="cnm-form-section cnm-border-b cnm-pb-6">
+                            <h3 class="cnm-fs-md cnm-fw-extrabold cnm-u-text-gold cnm-uppercase cnm-tracking-wider cnm-mb-4 cnm-u-flex cnm-u-items-center cnm-u-gap-2">
+                                <span class="cnm-u-ib cnm-w-dot cnm-h-bar cnm-bg-gold cnm-radius-full"></span>
                                 2. Test Scope &amp; Selection
                             </h3>
-                            <div class="cnm-u-flex cnm-u-flex-col cnm-s-g-18px">
+                            <div class="cnm-u-flex cnm-u-flex-col cnm-gap-4">
                                 <div>
-                                    <label for="test_scope" class="cnm-label-small cnm-u-block cnm-u-mb-2 cnm-s-c-ink-soft">Test Scope</label>
+                                    <label for="test_scope" class="cnm-label-small cnm-u-block cnm-u-mb-2 cnm-text-secondary">Test Scope</label>
                                     <select id="test_scope" class="cnm-input" required>
                                         <option value="full_syllabus">Full Syllabus Test</option>
                                         <option value="subject_test">Subject Test</option>
@@ -117,7 +117,7 @@ $historyHref = $isEmbedded ? '#test-history' : esc_url(site_url('/dashboard#test
 
                                 <!-- Subject Stream (Only for Full Syllabus) -->
                                 <div id="wrapper-subject-stream">
-                                    <label for="offline_subject_stream" class="cnm-label-small cnm-u-block cnm-u-mb-2 cnm-s-c-ink-soft">Subject Stream</label>
+                                    <label for="offline_subject_stream" class="cnm-label-small cnm-u-block cnm-u-mb-2 cnm-text-secondary">Subject Stream</label>
                                     <select id="offline_subject_stream" class="cnm-input">
                                         <option value="JEE">JEE (Physics, Chemistry, Maths)</option>
                                         <option value="NEET">NEET (Physics, Chemistry, Biology)</option>
@@ -126,7 +126,7 @@ $historyHref = $isEmbedded ? '#test-history' : esc_url(site_url('/dashboard#test
 
                                 <!-- Academic Dropdowns (Conditional) -->
                                 <div id="wrapper-subject-select" class="cnm-u-hidden">
-                                    <label for="subject_id" class="cnm-label-small cnm-u-block cnm-u-mb-2 cnm-s-c-ink-soft">Subject</label>
+                                    <label for="subject_id" class="cnm-label-small cnm-u-block cnm-u-mb-2 cnm-text-secondary">Subject</label>
                                     <select id="subject_id" class="cnm-input">
                                         <option value="">-- Select Subject --</option>
                                         <?php foreach (($subjects ?? []) as $subj) : ?>
@@ -136,14 +136,14 @@ $historyHref = $isEmbedded ? '#test-history' : esc_url(site_url('/dashboard#test
                                 </div>
 
                                 <div id="wrapper-topic-select" class="cnm-u-hidden">
-                                    <label for="topic_id" class="cnm-label-small cnm-u-block cnm-u-mb-2 cnm-s-c-ink-soft">Topic</label>
+                                    <label for="topic_id" class="cnm-label-small cnm-u-block cnm-u-mb-2 cnm-text-secondary">Topic</label>
                                     <select id="topic_id" class="cnm-input">
                                         <option value="">-- Select Topic --</option>
                                     </select>
                                 </div>
 
                                 <div id="wrapper-subtopic-select" class="cnm-u-hidden">
-                                    <label for="sub_topic_id" class="cnm-label-small cnm-u-block cnm-u-mb-2 cnm-s-c-ink-soft">Sub-topic / Chapter</label>
+                                    <label for="sub_topic_id" class="cnm-label-small cnm-u-block cnm-u-mb-2 cnm-text-secondary">Sub-topic / Chapter</label>
                                     <select id="sub_topic_id" class="cnm-input">
                                         <option value="">-- Select Sub-topic --</option>
                                     </select>
@@ -152,49 +152,49 @@ $historyHref = $isEmbedded ? '#test-history' : esc_url(site_url('/dashboard#test
                         </div>
 
                         <!-- SECTION 3: Marks Entry -->
-                        <div class="cnm-form-section cnm-s-bb-1px-solid-rgba-255-255-255-0p08 cnm-s-pb-22px">
-                            <h3 class="cnm-s-fs-13p5px cnm-s-fw-800 cnm-u-text-gold cnm-s-tt-uppercase cnm-s-ls-0p05em cnm-s-m-0-0-16px-0 cnm-u-flex cnm-u-items-center cnm-u-gap-2">
-                                <span class="cnm-u-ib cnm-s-w-7px cnm-s-h-7px cnm-s-bg-gold cnm-s-rad-50pct"></span>
+                        <div class="cnm-form-section cnm-border-b cnm-pb-6">
+                            <h3 class="cnm-fs-md cnm-fw-extrabold cnm-u-text-gold cnm-uppercase cnm-tracking-wider cnm-mb-4 cnm-u-flex cnm-u-items-center cnm-u-gap-2">
+                                <span class="cnm-u-ib cnm-w-dot cnm-h-bar cnm-bg-gold cnm-radius-full"></span>
                                 3. Marks Entry
                             </h3>
-                            <div class="cnm-u-flex cnm-u-flex-col cnm-s-g-18px">
+                            <div class="cnm-u-flex cnm-u-flex-col cnm-gap-4">
                                 <!-- Subject-Specific Marks (Only for Full Syllabus) -->
                                 <div id="wrapper-marks-grid" class="cnm-test-form-grid-3 cnm-test-marks-subbox">
                                     <div>
-                                        <label for="offline_physics_marks" class="cnm-label-small cnm-u-block cnm-s-mb-6px cnm-s-c-ink-soft">Physics Marks</label>
+                                        <label for="offline_physics_marks" class="cnm-label-small cnm-u-block cnm-mb-2 cnm-text-secondary">Physics Marks</label>
                                         <input type="number" step="0.01" id="offline_physics_marks" class="cnm-input" placeholder="0.00" required>
                                     </div>
                                     <div>
-                                        <label for="offline_chemistry_marks" class="cnm-label-small cnm-u-block cnm-s-mb-6px cnm-s-c-ink-soft">Chemistry Marks</label>
+                                        <label for="offline_chemistry_marks" class="cnm-label-small cnm-u-block cnm-mb-2 cnm-text-secondary">Chemistry Marks</label>
                                         <input type="number" step="0.01" id="offline_chemistry_marks" class="cnm-input" placeholder="0.00" required>
                                     </div>
                                     <div id="field-math-bio-wrapper">
-                                        <label for="offline_math_bio_marks" id="lbl-math-bio" class="cnm-label-small cnm-u-block cnm-s-mb-6px cnm-s-c-ink-soft">Mathematics Marks</label>
+                                        <label for="offline_math_bio_marks" id="lbl-math-bio" class="cnm-label-small cnm-u-block cnm-mb-2 cnm-text-secondary">Mathematics Marks</label>
                                         <input type="number" step="0.01" id="offline_math_bio_marks" class="cnm-input" placeholder="0.00" required>
                                     </div>
                                 </div>
 
                                 <!-- Generic Score Obtained (For Subject/Chapter Test) -->
                                 <div id="wrapper-score-obtained" class="cnm-u-hidden">
-                                    <label for="offline_score_obtained" class="cnm-label-small cnm-u-block cnm-u-mb-2 cnm-s-c-ink-soft">Score Obtained</label>
+                                    <label for="offline_score_obtained" class="cnm-label-small cnm-u-block cnm-u-mb-2 cnm-text-secondary">Score Obtained</label>
                                     <input type="number" step="0.01" id="offline_score_obtained" class="cnm-input" placeholder="e.g. 84">
                                 </div>
 
                                 <!-- Maximum Marks -->
                                 <div>
-                                    <label for="offline_max_marks" class="cnm-label-small cnm-u-block cnm-u-mb-2 cnm-s-c-ink-soft">Maximum Score</label>
+                                    <label for="offline_max_marks" class="cnm-label-small cnm-u-block cnm-u-mb-2 cnm-text-secondary">Maximum Score</label>
                                     <input type="number" step="0.01" id="offline_max_marks" min="1" class="cnm-input" placeholder="e.g. 300" required>
                                 </div>
                             </div>
                         </div>
 
                         <!-- SECTION 4: Knowledge Gaps -->
-                        <div id="wrapper-weakness-selection" class="cnm-form-section cnm-s-bb-1px-solid-rgba-255-255-255-0p08 cnm-s-pb-22px">
-                            <h3 class="cnm-s-fs-13p5px cnm-s-fw-800 cnm-s-c-rose-bright cnm-s-tt-uppercase cnm-s-ls-0p05em cnm-s-m-0-0-8px-0 cnm-u-flex cnm-u-items-center cnm-u-gap-2">
-                                <span class="cnm-u-ib cnm-s-w-7px cnm-s-h-7px cnm-s-bg-rose-bright cnm-s-rad-50pct"></span>
+                        <div id="wrapper-weakness-selection" class="cnm-form-section cnm-border-b cnm-pb-6">
+                            <h3 class="cnm-fs-md cnm-fw-extrabold cnm-text-rose cnm-uppercase cnm-tracking-wider cnm-mb-2 cnm-u-flex cnm-u-items-center cnm-u-gap-2">
+                                <span class="cnm-u-ib cnm-w-dot cnm-h-bar cnm-bg-danger-cta cnm-radius-full"></span>
                                 4. Where Did You Lose Marks?
                             </h3>
-                            <p class="cnm-s-fs-12p5px cnm-u-color-muted cnm-s-mb-14px cnm-s-lh-1p5">
+                            <p class="cnm-fs-sm cnm-u-color-muted cnm-mb-3 cnm-leading-normal">
                                 Select the chapters or concepts where you made mistakes in this test. These concepts will be added to your Weakness Radar for revision tracking.
                             </p>
                             <div id="weakness-checkbox-container" class="cnm-test-weakness-box">
@@ -203,7 +203,7 @@ $historyHref = $isEmbedded ? '#test-history' : esc_url(site_url('/dashboard#test
                         </div>
 
                         <!-- Submit Action -->
-                        <button type="submit" id="btn-submit-test" class="cnm-btn cnm-btn-primary cnm-u-w-full cnm-s-minh-46px cnm-s-p-12px-18px cnm-s-fs-14px cnm-s-c-gold-ink cnm-s-fw-800 cnm-s-rad-10px cnm-s-tt-uppercase cnm-s-ls-0p05em cnm-u-cursor-pointer cnm-s-b-none cnm-s-bg-grad-135deg-gold-text-hover-gold">
+                        <button type="submit" id="btn-submit-test" class="cnm-btn cnm-btn-primary cnm-u-w-full cnm-min-h-touch cnm-pad-card-sm cnm-fs-base cnm-text-gold-ink cnm-fw-extrabold cnm-radius-md cnm-uppercase cnm-tracking-wider cnm-u-cursor-pointer cnm-border-none cnm-bg-gold-soft">
                             Save Test Result
                         </button>
                     </form>
@@ -274,7 +274,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         if (filtered.length === 0) {
-            checkboxContainer.innerHTML = '<p class="cnm-s-fs-12px cnm-s-c-text-muted cnm-u-m-0 cnm-s-gc-1-1 cnm-u-text-center">Please select a subject above to filter syllabus concepts.</p>';
+            checkboxContainer.innerHTML = '<p class="cnm-fs-sm cnm-text-muted cnm-u-m-0 cnm-col-span-full cnm-u-text-center">Please select a subject above to filter syllabus concepts.</p>';
             return;
         }
 

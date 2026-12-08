@@ -46,8 +46,8 @@ $bundleCheckoutUrl = home_url('/checkout?offer=full_cnm_pro');
 ?>
 <section class="cnm-upg-shell" id="cnmProgramDeepDiveHub" data-program-slug="<?php echo esc_attr($slug); ?>">
     <!-- Top Navigation & 6-Plan Switcher -->
-    <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-u-flex-wrap cnm-s-mb-14px">
-        <a href="<?php echo esc_url(site_url('/dashboard/upgrade')); ?>" class="cnm-upg-btn-secondary cnm-s-p-8px-14px">
+    <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-u-flex-wrap cnm-mb-3">
+        <a href="<?php echo esc_url(site_url('/dashboard/upgrade')); ?>" class="cnm-upg-btn-secondary cnm-pad-btn-sm">
             &larr; All Plans &amp; 7-Day Trial
         </a>
         <div class="cnm-upg-bn-tabs" id="cnmProgUpgTabs" aria-label="Switch Program Plan">
@@ -65,7 +65,7 @@ $bundleCheckoutUrl = home_url('/checkout?offer=full_cnm_pro');
 
     <!-- 1. Program Transformation Hero -->
     <div class="cnm-upg-hero cnm-upg-hero--deep">
-        <div class="cnm-s-fx-1-1-420px cnm-s-minw-0">
+        <div class="cnm-flex-auto cnm-min-w-0">
             <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap cnm-u-mb-2">
                 <span class="cnm-upg-pill"><?php echo esc_html((string) ($spec['badge'] ?? '')); ?></span>
                 <span class="cnm-upg-daily-tag"><?php echo esc_html((string) ($spec['daily_cost'] ?? '')); ?></span>
@@ -83,7 +83,7 @@ $bundleCheckoutUrl = home_url('/checkout?offer=full_cnm_pro');
                 <?php echo esc_html((string) ($spec['price'] ?? '₹4,999')); ?>
                 <span class="cnm-upg-price-unit"><?php echo esc_html((string) ($spec['price_unit'] ?? '/ Year')); ?></span>
             </div>
-            <div class="cnm-s-fs-12p5px cnm-s-c-refocus-text-subtle-ink-subtle cnm-u-mb-3">
+            <div class="cnm-fs-sm cnm-text-gold cnm-u-mb-3">
                 Single payment &middot; 365 days full access &middot; No auto-debit
             </div>
             <?php if ($isOwned): ?>
@@ -141,7 +141,7 @@ $bundleCheckoutUrl = home_url('/checkout?offer=full_cnm_pro');
             ?>
                 <article class="cnm-upg-subtool-card">
                     <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start cnm-u-gap-2 cnm-u-mb-2">
-                        <strong class="cnm-s-fs-15px cnm-s-lh-1p35"><?php echo esc_html((string) ($st['name'] ?? '')); ?></strong>
+                        <strong class="cnm-fs-body cnm-leading-snug"><?php echo esc_html((string) ($st['name'] ?? '')); ?></strong>
                         <span class="cnm-upg-pill<?php echo $isTrialTier ? ' cnm-upg-pill--sample' : ''; ?>"><?php echo esc_html($tierStr); ?></span>
                     </div>
                     <p class="cnm-upg-roadmap-desc"><?php echo esc_html((string) ($st['desc'] ?? '')); ?></p>
@@ -153,17 +153,17 @@ $bundleCheckoutUrl = home_url('/checkout?offer=full_cnm_pro');
     <!-- 4. Smart All-5R Bundle Math Callout (Shown on Individual ₹4,999 Pages) -->
     <?php if ($slug !== 'all-5r' && $trialState !== 'pro_full' && empty($programs['full_cnm'])): ?>
         <div class="cnm-upg-bundle-card" id="cnmProgSmartBundleNudge">
-            <div class="cnm-s-fx-1-1-380px cnm-s-minw-0">
+            <div class="cnm-flex-auto cnm-min-w-0">
                 <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap cnm-u-mb-2">
                     <span class="cnm-upg-pill">Smart Bundle Math</span>
                     <span class="cnm-upg-pill">Save &#8377;9,996</span>
                 </div>
-                <h2 class="cnm-s-m-0-0-6px cnm-s-fs-20px cnm-s-fw-800">Want All 5 Programs Working Together + Live Masterclasses?</h2>
+                <h2 class="cnm-mb-2 cnm-fs-2xl cnm-fw-extrabold">Want All 5 Programs Working Together + Live Masterclasses?</h2>
                 <p class="cnm-upg-sub">
                     Unlocking all 5 programs separately costs &#8377;24,995/year. The CNM All-5R Pro Pass gives you RECONNECT, REINFORCE, REFOCUS, REWIRE, RISE, and Live Interactive Masterclasses for &#8377;14,999/year (~&#8377;41/day).
                 </p>
             </div>
-            <div class="cnm-u-flex cnm-s-g-10px cnm-u-flex-wrap">
+            <div class="cnm-u-flex cnm-gap-2 cnm-u-flex-wrap">
                 <a href="<?php echo esc_url($bundleCheckoutUrl); ?>" class="cnm-upg-btn-primary">
                     Unlock All 5 Programs &mdash; &#8377;14,999/yr
                 </a>
@@ -176,7 +176,7 @@ $bundleCheckoutUrl = home_url('/checkout?offer=full_cnm_pro');
 
     <!-- 5. Parent-Shareable Summary -->
     <section class="cnm-upg-parent-card" aria-labelledby="cnmProgParentHeading">
-        <div class="cnm-s-fx-1-1-380px cnm-s-minw-0">
+        <div class="cnm-flex-auto cnm-min-w-0">
             <div class="cnm-upg-eyebrow">DISCUSSING WITH PARENTS?</div>
             <h2 class="cnm-upg-sec-title" id="cnmProgParentHeading">Share a Clear, Transparent Academic Summary With Your Parents</h2>
             <p class="cnm-upg-sub">Copy a clear overview covering syllabus coverage, read-only Parent Portal visibility, and single-payment 1-year validity.</p>

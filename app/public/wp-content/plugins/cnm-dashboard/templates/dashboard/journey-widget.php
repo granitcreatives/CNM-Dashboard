@@ -15,11 +15,11 @@ $journeyNonce  = wp_create_nonce('wp_rest');
 <div class="cnm-card cnm-journey-widget" id="journeyWidget" aria-label="My Journey Timeline">
     <!-- Header -->
     <div class="cnm-card-header">
-        <div class="cnm-u-flex cnm-u-items-center cnm-s-g-10px">
+        <div class="cnm-u-flex cnm-u-items-center cnm-gap-2">
             <span class="cnm-journey-icon-header">📍</span>
             <span class="cnm-title-section">My Journey</span>
         </div>
-        <span class="cnm-label-small cnm-s-c-primary-gold cnm-s-op-0 cnm-s-tr-opacity-0p3s" id="journeyWidgetBadge">Loading...</span>
+        <span class="cnm-label-small cnm-text-gold cnm-opacity-0 cnm-transition-opacity" id="journeyWidgetBadge">Loading...</span>
     </div>
 
     <!-- Category Filter Pills -->
@@ -64,7 +64,7 @@ $journeyNonce  = wp_create_nonce('wp_rest');
 
         <!-- Error state (hidden by default) -->
         <div class="cnm-journey-error cnm-u-hidden" id="journeyErrorState" aria-hidden="true">
-            <p class="cnm-text-body cnm-s-c-color-danger cnm-u-text-center cnm-s-p-20px">
+            <p class="cnm-text-body cnm-text-error cnm-u-text-center cnm-p-5">
                 ⚠️ Could not load Journey. <button class="cnm-link" id="journeyRetryBtn" onclick="cnmLoadJourneyWidget()">Retry</button>
             </p>
         </div>
@@ -513,7 +513,7 @@ $journeyNonce  = wp_create_nonce('wp_rest');
 
         // Action recommendation
         var nextHtml = event.action_recommendation
-            ? '<div class="cnm-journey-action-block cnm-s-mt-6px cnm-s-p-6px-10px cnm-s-bg-rgba-245-158-11-0p08 cnm-s-bl-3px-solid-primary-gold cnm-s-rad-4px cnm-s-fs-11px cnm-s-c-text-primary cnm-u-font-semi">💡 ' + escHtml(event.action_recommendation) + '</div>'
+            ? '<div class="cnm-journey-action-block cnm-mt-2 cnm-pad-btn-sm cnm-bg-gold-tint cnm-border-l-gold cnm-radius-xs cnm-fs-xs cnm-text-primary cnm-u-font-semi">💡 ' + escHtml(event.action_recommendation) + '</div>'
             : '';
 
         card.innerHTML =

@@ -246,11 +246,11 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
             <!-- Bugs Data Table -->
             <div class="cnm-card cnm-glass-card cnm-bt-table-card">
                 <?php if (empty($bugsList)): ?>
-                <div class="cnm-bt-empty-state cnm-s-p-40px-20px cnm-u-text-center">
-                    <div class="cnm-bt-empty-icon cnm-s-fs-32px cnm-u-mb-3">🎯</div>
-                    <div class="cnm-bt-empty-title cnm-s-fs-16px cnm-u-font-bold cnm-u-mb-2">No study mistakes logged yet</div>
-                    <div class="cnm-bt-empty-sub cnm-s-fs-13px cnm-s-c-text-secondary cnm-s-maxw-420px cnm-s-m-0-auto-16px-auto">Logging mistakes helps you identify cognitive patterns, calculation traps, and question misreads.</div>
-                    <button type="button" class="cnm-bt-btn-primary cnm-u-iflex cnm-u-items-center cnm-s-g-6px cnm-s-m-0-auto" onclick="document.getElementById('btnLogNewBug').click();">
+                <div class="cnm-bt-empty-state cnm-pad-card-lg cnm-u-text-center">
+                    <div class="cnm-bt-empty-icon cnm-fs-4xl cnm-u-mb-3">🎯</div>
+                    <div class="cnm-bt-empty-title cnm-fs-lg cnm-u-font-bold cnm-u-mb-2">No study mistakes logged yet</div>
+                    <div class="cnm-bt-empty-sub cnm-fs-md cnm-text-secondary cnm-max-w-sm cnm-mx-auto cnm-mb-4">Logging mistakes helps you identify cognitive patterns, calculation traps, and question misreads.</div>
+                    <button type="button" class="cnm-bt-btn-primary cnm-u-iflex cnm-u-items-center cnm-gap-2 cnm-mx-auto" onclick="document.getElementById('btnLogNewBug').click();">
                         <span>+</span> Log Your First Mistake
                     </button>
                 </div>
@@ -457,10 +457,10 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
                 </div>
             </div>
             <?php else: ?>
-            <div class="cnm-card cnm-glass-card cnm-bt-detail-card cnm-u-text-center cnm-s-p-40px-20px">
-                <div class="cnm-s-fs-36px cnm-s-mb-10px">🐛</div>
-                <div class="cnm-s-fs-14px cnm-s-fw-800 cnm-s-c-white">No Bug Selected</div>
-                <div class="cnm-s-fs-12px cnm-s-c-text-muted cnm-u-mt-1">Click any bug in the list to view its complete analysis.</div>
+            <div class="cnm-card cnm-glass-card cnm-bt-detail-card cnm-u-text-center cnm-pad-card-lg">
+                <div class="cnm-fs-hero cnm-mb-2">🐛</div>
+                <div class="cnm-fs-base cnm-fw-extrabold cnm-text-white">No Bug Selected</div>
+                <div class="cnm-fs-sm cnm-text-muted cnm-u-mt-1">Click any bug in the list to view its complete analysis.</div>
             </div>
             <?php endif; ?>
         </div>
@@ -549,7 +549,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
                         <option value="Guesswork">Guesswork</option>
                         <option value="Other">Other</option>
                     </select>
-                    <input type="text" id="bugModalRootCauseOther" class="cnm-bt-input cnm-u-hidden cnm-s-mt-6px" placeholder="Specify custom root cause..." />
+                    <input type="text" id="bugModalRootCauseOther" class="cnm-bt-input cnm-u-hidden cnm-mt-2" placeholder="Specify custom root cause..." />
                 </div>
 
                 <!-- 5. Correct Approach Selectable Options + Custom Input -->
@@ -567,7 +567,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
                         <option value="Improve time management">Improve time management</option>
                         <option value="Other">Other</option>
                     </select>
-                    <input type="text" id="bugModalCorrectApproachOther" class="cnm-bt-input cnm-u-hidden cnm-s-mt-6px" placeholder="Specify custom correct approach..." />
+                    <input type="text" id="bugModalCorrectApproachOther" class="cnm-bt-input cnm-u-hidden cnm-mt-2" placeholder="Specify custom correct approach..." />
                 </div>
 
                 <!-- 6. What I Will Do Next Time (Checklist + Note) -->
@@ -832,7 +832,7 @@ function initCustomDropdowns() {
             Array.from(select.options).forEach(opt => {
                 const item = document.createElement('div');
                 item.className = 'cnm-dd-item' + (opt.selected ? ' selected' : '');
-                item.innerHTML = `<span>${opt.text}</span>` + (opt.selected ? `<span class="cnm-s-c-amber">✓</span>` : '');
+                item.innerHTML = `<span>${opt.text}</span>` + (opt.selected ? `<span class="cnm-text-gold">✓</span>` : '');
                 item.addEventListener('click', (e) => {
                     e.stopPropagation();
                     select.value = opt.value;

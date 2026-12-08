@@ -101,14 +101,14 @@ $cpIsNeet = (strpos($cpTargetExam, 'NEET') !== false);
             <div class="cnm-palette-breathe-actions">
                 <button type="button" class="cnm-palette-breathe-btn" id="cnmPaletteBreatheBack">&larr; Back to Search</button>
                 <button type="button" class="cnm-palette-breathe-btn is-primary" id="cnmPaletteBreatheRestart">&#8635; Restart</button>
-                <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>" class="cnm-palette-breathe-btn cnm-s-td-none cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-u-minh-44" id="cnmPaletteBreatheToToday">Back to Today's Plan &rarr;</a>
+                <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>" class="cnm-palette-breathe-btn cnm-no-underline cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-u-minh-44" id="cnmPaletteBreatheToToday">Back to Today's Plan &rarr;</a>
             </div>
         </div>
 
         <!-- Embedded Keyboard Shortcut Reference -->
         <div class="cnm-palette-keys" id="cnmPaletteKeysView" hidden aria-label="Keyboard Shortcuts">
             <div class="cnm-palette-keys-head">
-                <div class="cnm-s-minw-0">
+                <div class="cnm-min-w-0">
                     <span class="cnm-palette-breathe-eyebrow">⌨️ Keyboard Shortcuts</span>
                     <p class="cnm-palette-keys-sub">Study shortcuts (auto-disabled while typing inside text inputs)</p>
                 </div>
@@ -468,7 +468,7 @@ $cpIsNeet = (strpos($cpTargetExam, 'NEET') !== false);
                 <div class="cnm-palette-group-title">Curriculum Shortcuts</div>
                 <div class="cnm-palette-list">
                     <a href="<?php echo esc_url(site_url('/dashboard/courses?subject=physics')); ?>" class="cnm-palette-item" role="option" data-title="Physics Curriculum" data-keywords="physics mechanics electrodynamics optics thermodynamics modern physics" data-category="curriculum">
-                        <span class="cnm-palette-item-dot cnm-s-bg-status-info" aria-hidden="true"></span>
+                        <span class="cnm-palette-item-dot cnm-bg-card" aria-hidden="true"></span>
                         <div class="cnm-palette-item-content">
                             <div class="cnm-palette-item-title">Physics &middot; Theory &amp; Problems</div>
                             <div class="cnm-palette-item-sub">Mechanics, Electrodynamics, Thermodynamics, Optics</div>
@@ -477,7 +477,7 @@ $cpIsNeet = (strpos($cpTargetExam, 'NEET') !== false);
                     </a>
 
                     <a href="<?php echo esc_url(site_url('/dashboard/courses?subject=chemistry')); ?>" class="cnm-palette-item" role="option" data-title="Chemistry Curriculum" data-keywords="chemistry physical organic inorganic chemical equilibrium atomic" data-category="curriculum">
-                        <span class="cnm-palette-item-dot cnm-s-bg-green" aria-hidden="true"></span>
+                        <span class="cnm-palette-item-dot cnm-bg-success-cta" aria-hidden="true"></span>
                         <div class="cnm-palette-item-content">
                             <div class="cnm-palette-item-title">Chemistry &middot; Theory &amp; Problems</div>
                             <div class="cnm-palette-item-sub">Physical, Organic, and Inorganic Chemistry modules</div>
@@ -487,7 +487,7 @@ $cpIsNeet = (strpos($cpTargetExam, 'NEET') !== false);
 
                     <?php if (!$cpIsNeet): ?>
                     <a href="<?php echo esc_url(site_url('/dashboard/courses?subject=mathematics')); ?>" class="cnm-palette-item" role="option" data-title="Mathematics Curriculum" data-keywords="mathematics calculus algebra coordinate geometry trigonometry vectors" data-category="curriculum">
-                        <span class="cnm-palette-item-dot cnm-s-bg-gold" aria-hidden="true"></span>
+                        <span class="cnm-palette-item-dot cnm-bg-gold" aria-hidden="true"></span>
                         <div class="cnm-palette-item-content">
                             <div class="cnm-palette-item-title">Mathematics &middot; Theory &amp; Problems</div>
                             <div class="cnm-palette-item-sub">Calculus, Algebra, Coordinate Geometry, Vectors</div>
@@ -498,7 +498,7 @@ $cpIsNeet = (strpos($cpTargetExam, 'NEET') !== false);
 
                     <?php if ($cpIsNeet || empty($cpTargetExam)): ?>
                     <a href="<?php echo esc_url(site_url('/dashboard/courses?subject=biology')); ?>" class="cnm-palette-item" role="option" data-title="Biology Curriculum" data-keywords="biology botany zoology genetics ecology physiology human cell" data-category="curriculum">
-                        <span class="cnm-palette-item-dot cnm-s-bg-rose-bright" aria-hidden="true"></span>
+                        <span class="cnm-palette-item-dot cnm-bg-danger-cta" aria-hidden="true"></span>
                         <div class="cnm-palette-item-content">
                             <div class="cnm-palette-item-title">Biology &middot; Theory &amp; Problems</div>
                             <div class="cnm-palette-item-sub">Botany, Zoology, Genetics, Ecology, Physiology</div>
@@ -511,8 +511,8 @@ $cpIsNeet = (strpos($cpTargetExam, 'NEET') !== false);
 
             <!-- Empty Search State -->
             <div class="cnm-palette-empty cnm-u-hidden" id="cnmPaletteEmpty">
-                <p class="cnm-s-m-0-0-6px cnm-s-fs-15px cnm-u-font-semi cnm-u-color-primary">No matching results found for &ldquo;<span id="cnmPaletteEmptyQuery"></span>&rdquo;</p>
-                <small class="cnm-s-c-ink-soft cnm-s-fs-13px">Try program names (RECONNECT, REINFORCE, RISE), subjects (Physics, <?php echo $cpIsNeet ? 'Biology' : 'Math'; ?>), or study tools (Focus, Doubts, Mock Review).</small>
+                <p class="cnm-mb-2 cnm-fs-body cnm-u-font-semi cnm-u-color-primary">No matching results found for &ldquo;<span id="cnmPaletteEmptyQuery"></span>&rdquo;</p>
+                <small class="cnm-text-secondary cnm-fs-md">Try program names (RECONNECT, REINFORCE, RISE), subjects (Physics, <?php echo $cpIsNeet ? 'Biology' : 'Math'; ?>), or study tools (Focus, Doubts, Mock Review).</small>
             </div>
         </div>
 

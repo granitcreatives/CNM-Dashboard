@@ -32,15 +32,15 @@ $nonce = wp_create_nonce('wp_rest');
 <div class="cnm-concept-doubts-page" id="cnmConceptDoubtsPage" data-student-id="<?php echo (int) $studentId; ?>" data-is-parent="<?php echo $isParent ? '1' : '0'; ?>">
 
     <!-- Top Header -->
-    <header class="cnm-doubts-header cnm-s-pb-16px cnm-u-mb-5 cnm-u-flex cnm-u-flex-wrap cnm-u-justify-between cnm-u-items-start cnm-u-gap-4">
-        <div class="cnm-s-maxw-640px">
-            <span class="cnm-doubts-eyebrow cnm-u-block cnm-s-fs-11px cnm-s-fw-800 cnm-s-ls-0p08em cnm-s-tt-uppercase cnm-u-text-gold cnm-s-mb-6px">RECONNECT · Theory &amp; Concepts</span>
-            <h1 class="cnm-doubts-title cnm-s-m-0-0-6px cnm-s-fs-26px cnm-s-fw-800 cnm-u-color-primary cnm-s-lh-1p25">Concept Doubts</h1>
-            <p class="cnm-doubts-subtitle cnm-u-m-0 cnm-s-fs-14px cnm-u-color-muted cnm-s-lh-1p5">Questions on theory, derivations, lecture moments, formulas, and concept visuals.</p>
+    <header class="cnm-doubts-header cnm-pb-4 cnm-u-mb-5 cnm-u-flex cnm-u-flex-wrap cnm-u-justify-between cnm-u-items-start cnm-u-gap-4">
+        <div class="cnm-max-w-md">
+            <span class="cnm-doubts-eyebrow cnm-u-block cnm-fs-xs cnm-fw-extrabold cnm-tracking-widest cnm-uppercase cnm-u-text-gold cnm-mb-2">RECONNECT · Theory &amp; Concepts</span>
+            <h1 class="cnm-doubts-title cnm-mb-2 cnm-fs-3xl cnm-fw-extrabold cnm-u-color-primary cnm-leading-tight">Concept Doubts</h1>
+            <p class="cnm-doubts-subtitle cnm-u-m-0 cnm-fs-base cnm-u-color-muted cnm-leading-normal">Questions on theory, derivations, lecture moments, formulas, and concept visuals.</p>
         </div>
         <?php if (!$isParent): ?>
         <div>
-            <button type="button" class="cnm-btn-primary cnm-u-minh-44 cnm-s-p-10px-20px cnm-s-fs-14px cnm-u-font-bold cnm-s-bg-gold cnm-s-c-gold-ink cnm-s-b-none cnm-s-rad-10px cnm-u-cursor-pointer cnm-u-iflex cnm-u-items-center cnm-u-gap-2 cnm-s-sh-0-2px-8px-rgba-242-184-75-0p25" id="cnmBtnOpenConceptDoubt">
+            <button type="button" class="cnm-btn-primary cnm-u-minh-44 cnm-pad-btn cnm-fs-base cnm-u-font-bold cnm-bg-gold cnm-text-gold-ink cnm-border-none cnm-radius-md cnm-u-cursor-pointer cnm-u-iflex cnm-u-items-center cnm-u-gap-2 cnm-shadow-sm" id="cnmBtnOpenConceptDoubt">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                 Ask Concept Doubt
             </button>
@@ -50,39 +50,39 @@ $nonce = wp_create_nonce('wp_rest');
 
     <?php if ($isParent): ?>
     <!-- Parent Safe Summary View (Strict Privacy Isolation) -->
-    <section class="cnm-parent-doubts-card cnm-s-bg-surface-card cnm-s-b-1px-solid-surface-border cnm-s-rad-14px cnm-s-p-24px cnm-u-mb-6">
-        <h2 class="cnm-s-fs-18px cnm-u-font-bold cnm-u-color-primary cnm-s-m-0-0-8px">Concept Doubts Overview</h2>
-        <p class="cnm-s-fs-14px cnm-u-color-muted cnm-s-m-0-0-20px">Private academic questions are protected to encourage honest inquiry. Summary metrics below show academic engagement and resolution status.</p>
-        <div class="cnm-doubts-metrics-grid cnm-u-grid cnm-s-gtc-rep-auto-fit-mm-180px-1fr cnm-s-g-14px">
-            <div class="cnm-s-bg-surface-canvas cnm-s-b-1px-solid-surface-border-subtle cnm-s-rad-10px cnm-s-p-16px">
-                <span class="cnm-u-block cnm-s-fs-12px cnm-u-color-muted cnm-u-font-bold cnm-s-tt-uppercase">Total Questions Asked</span>
-                <strong class="cnm-s-fs-24px cnm-u-color-primary cnm-u-block cnm-u-mt-1"><?php echo (int) $totalDoubtsCount; ?></strong>
+    <section class="cnm-parent-doubts-card cnm-bg-card cnm-border cnm-radius-lg cnm-p-6 cnm-u-mb-6">
+        <h2 class="cnm-fs-xl cnm-u-font-bold cnm-u-color-primary cnm-mb-2">Concept Doubts Overview</h2>
+        <p class="cnm-fs-base cnm-u-color-muted cnm-mb-5">Private academic questions are protected to encourage honest inquiry. Summary metrics below show academic engagement and resolution status.</p>
+        <div class="cnm-doubts-metrics-grid cnm-u-grid cnm-grid-auto-sm cnm-gap-3">
+            <div class="cnm-bg-canvas cnm-border-subtle cnm-radius-md cnm-p-4">
+                <span class="cnm-u-block cnm-fs-sm cnm-u-color-muted cnm-u-font-bold cnm-uppercase">Total Questions Asked</span>
+                <strong class="cnm-fs-3xl cnm-u-color-primary cnm-u-block cnm-u-mt-1"><?php echo (int) $totalDoubtsCount; ?></strong>
             </div>
-            <div class="cnm-s-bg-surface-canvas cnm-s-b-1px-solid-surface-border-subtle cnm-s-rad-10px cnm-s-p-16px">
-                <span class="cnm-u-block cnm-s-fs-12px cnm-u-text-gold cnm-u-font-bold cnm-s-tt-uppercase">Awaiting Reply</span>
-                <strong class="cnm-s-fs-24px cnm-u-text-gold cnm-u-block cnm-u-mt-1"><?php echo (int) $openDoubtsCount; ?></strong>
+            <div class="cnm-bg-canvas cnm-border-subtle cnm-radius-md cnm-p-4">
+                <span class="cnm-u-block cnm-fs-sm cnm-u-text-gold cnm-u-font-bold cnm-uppercase">Awaiting Reply</span>
+                <strong class="cnm-fs-3xl cnm-u-text-gold cnm-u-block cnm-u-mt-1"><?php echo (int) $openDoubtsCount; ?></strong>
             </div>
-            <div class="cnm-s-bg-surface-canvas cnm-s-b-1px-solid-surface-border-subtle cnm-s-rad-10px cnm-s-p-16px">
-                <span class="cnm-u-block cnm-s-fs-12px cnm-u-color-emerald cnm-u-font-bold cnm-s-tt-uppercase">Resolved</span>
-                <strong class="cnm-s-fs-24px cnm-u-color-emerald cnm-u-block cnm-u-mt-1"><?php echo (int) $resolvedDoubtsCount; ?></strong>
+            <div class="cnm-bg-canvas cnm-border-subtle cnm-radius-md cnm-p-4">
+                <span class="cnm-u-block cnm-fs-sm cnm-u-color-emerald cnm-u-font-bold cnm-uppercase">Resolved</span>
+                <strong class="cnm-fs-3xl cnm-u-color-emerald cnm-u-block cnm-u-mt-1"><?php echo (int) $resolvedDoubtsCount; ?></strong>
             </div>
         </div>
     </section>
     <?php else: ?>
 
     <!-- Student Metric Cards (3 Count Cards) -->
-    <section class="cnm-doubts-metrics-grid cnm-u-grid cnm-s-gtc-rep-auto-fit-mm-200px-1fr cnm-s-g-14px cnm-u-mb-6">
-        <div class="cnm-metric-card cnm-s-bg-surface-card cnm-s-b-1px-solid-surface-border cnm-s-rad-12px cnm-s-p-18px">
-            <span class="cnm-u-block cnm-s-fs-12px cnm-u-color-muted cnm-u-font-bold cnm-s-tt-uppercase cnm-s-ls-0p04em">Total Questions</span>
-            <strong class="cnm-s-fs-26px cnm-s-fw-800 cnm-u-color-primary cnm-u-block cnm-u-mt-1"><?php echo (int) $totalDoubtsCount; ?></strong>
+    <section class="cnm-doubts-metrics-grid cnm-u-grid cnm-grid-auto-md cnm-gap-3 cnm-u-mb-6">
+        <div class="cnm-metric-card cnm-bg-card cnm-border cnm-radius-md cnm-p-4">
+            <span class="cnm-u-block cnm-fs-sm cnm-u-color-muted cnm-u-font-bold cnm-uppercase cnm-tracking-wider">Total Questions</span>
+            <strong class="cnm-fs-3xl cnm-fw-extrabold cnm-u-color-primary cnm-u-block cnm-u-mt-1"><?php echo (int) $totalDoubtsCount; ?></strong>
         </div>
-        <div class="cnm-metric-card cnm-s-bg-surface-card cnm-s-b-1px-solid-surface-border cnm-s-rad-12px cnm-s-p-18px">
-            <span class="cnm-u-block cnm-s-fs-12px cnm-u-text-gold cnm-u-font-bold cnm-s-tt-uppercase cnm-s-ls-0p04em">Awaiting Reply</span>
-            <strong class="cnm-s-fs-26px cnm-s-fw-800 cnm-u-text-gold cnm-u-block cnm-u-mt-1"><?php echo (int) $openDoubtsCount; ?></strong>
+        <div class="cnm-metric-card cnm-bg-card cnm-border cnm-radius-md cnm-p-4">
+            <span class="cnm-u-block cnm-fs-sm cnm-u-text-gold cnm-u-font-bold cnm-uppercase cnm-tracking-wider">Awaiting Reply</span>
+            <strong class="cnm-fs-3xl cnm-fw-extrabold cnm-u-text-gold cnm-u-block cnm-u-mt-1"><?php echo (int) $openDoubtsCount; ?></strong>
         </div>
-        <div class="cnm-metric-card cnm-s-bg-surface-card cnm-s-b-1px-solid-surface-border cnm-s-rad-12px cnm-s-p-18px">
-            <span class="cnm-u-block cnm-s-fs-12px cnm-u-color-emerald cnm-u-font-bold cnm-s-tt-uppercase cnm-s-ls-0p04em">Resolved</span>
-            <strong class="cnm-s-fs-26px cnm-s-fw-800 cnm-u-color-emerald cnm-u-block cnm-u-mt-1"><?php echo (int) $resolvedDoubtsCount; ?></strong>
+        <div class="cnm-metric-card cnm-bg-card cnm-border cnm-radius-md cnm-p-4">
+            <span class="cnm-u-block cnm-fs-sm cnm-u-color-emerald cnm-u-font-bold cnm-uppercase cnm-tracking-wider">Resolved</span>
+            <strong class="cnm-fs-3xl cnm-fw-extrabold cnm-u-color-emerald cnm-u-block cnm-u-mt-1"><?php echo (int) $resolvedDoubtsCount; ?></strong>
         </div>
     </section>
 
@@ -105,18 +105,18 @@ $nonce = wp_create_nonce('wp_rest');
     <!-- Doubts List -->
     <div class="cnm-doubts-list-container" id="cnmConceptDoubtsList">
         <?php if (empty($doubts)): ?>
-        <div class="cnm-doubts-empty-state cnm-s-bg-surface-card cnm-s-b-1px-dashed-surface-border cnm-s-rad-14px cnm-s-p-48px-24px cnm-u-text-center">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="cnm-s-m-0-auto-12px cnm-u-block"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-            <h3 class="cnm-s-fs-16px cnm-u-font-bold cnm-u-color-primary cnm-s-m-0-0-6px">No Concept Doubts Found</h3>
-            <p class="cnm-s-fs-14px cnm-u-color-muted cnm-s-m-0-0-18px cnm-s-maxw-440px cnm-u-ml-auto cnm-s-mr-auto">
+        <div class="cnm-doubts-empty-state cnm-bg-card cnm-border-dashed cnm-radius-lg cnm-pad-card-lg cnm-u-text-center">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="cnm-mx-auto cnm-mb-3 cnm-u-block"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            <h3 class="cnm-fs-lg cnm-u-font-bold cnm-u-color-primary cnm-mb-2">No Concept Doubts Found</h3>
+            <p class="cnm-fs-base cnm-u-color-muted cnm-mb-4 cnm-max-w-sm cnm-u-ml-auto cnm-mr-auto">
                 <?php echo $activeFilter === 'all' ? 'When you encounter a confusing theory step or derivation, ask it here to get structured faculty guidance.' : 'No doubts match the selected status filter.'; ?>
             </p>
-            <button type="button" class="cnm-btn-primary cnm-u-minh-44 cnm-s-p-10px-20px cnm-s-fs-14px cnm-u-font-bold cnm-s-bg-gold cnm-s-c-gold-ink cnm-s-b-none cnm-s-rad-10px cnm-u-cursor-pointer" onclick="document.getElementById('cnmBtnOpenConceptDoubt').click();">
+            <button type="button" class="cnm-btn-primary cnm-u-minh-44 cnm-pad-btn cnm-fs-base cnm-u-font-bold cnm-bg-gold cnm-text-gold-ink cnm-border-none cnm-radius-md cnm-u-cursor-pointer" onclick="document.getElementById('cnmBtnOpenConceptDoubt').click();">
                 + Ask First Concept Doubt
             </button>
         </div>
         <?php else: ?>
-        <div class="cnm-u-flex cnm-u-flex-col cnm-s-g-14px">
+        <div class="cnm-u-flex cnm-u-flex-col cnm-gap-3">
             <?php foreach ($doubts as $d):
                 $dId = (int) ($d['id'] ?? 0);
                 $dStatus = strtolower((string) ($d['status'] ?? 'open'));
@@ -127,62 +127,62 @@ $nonce = wp_create_nonce('wp_rest');
                 $replies = is_array($d['replies'] ?? null) ? $d['replies'] : [];
             ?>
             <article class="cnm-doubt-card<?php echo $isResolved ? ' is-resolved' : ''; ?>" id="cnm-doubt-<?php echo (int) $dId; ?>" data-doubt-id="<?php echo (int) $dId; ?>">
-                <div class="cnm-u-flex cnm-u-flex-wrap cnm-u-justify-between cnm-u-items-start cnm-s-g-10px cnm-s-mb-10px">
+                <div class="cnm-u-flex cnm-u-flex-wrap cnm-u-justify-between cnm-u-items-start cnm-gap-2 cnm-mb-2">
                     <div>
-                        <span class="cnm-s-fs-12px cnm-u-font-bold cnm-u-color-muted"><?php echo esc_html($cleanCourseTitle); ?> &middot; <?php echo esc_html($cleanLessonTitle); ?></span>
-                        <h2 data-no-i18n="1" class="cnm-s-fs-17px cnm-u-font-bold cnm-u-color-primary cnm-s-m-4px-0-0"><?php echo esc_html((string) ($d['title'] ?? '')); ?></h2>
+                        <span class="cnm-fs-sm cnm-u-font-bold cnm-u-color-muted"><?php echo esc_html($cleanCourseTitle); ?> &middot; <?php echo esc_html($cleanLessonTitle); ?></span>
+                        <h2 data-no-i18n="1" class="cnm-fs-lg cnm-u-font-bold cnm-u-color-primary cnm-mt-1"><?php echo esc_html((string) ($d['title'] ?? '')); ?></h2>
                     </div>
                     <span class="cnm-status-pill cnm-doubt-status-pill<?php echo $isResolved ? ' is-resolved' : ($dStatus === 'answered' ? ' is-answered' : ''); ?>">
                         <?php echo esc_html((string) ($d['display_status_label'] ?? ucfirst($dStatus))); ?>
                     </span>
                 </div>
 
-                <div class="cnm-doubt-body cnm-s-fs-14px cnm-u-color-secondary cnm-s-lh-1p6 cnm-u-mb-4 cnm-s-ws-pre-wrap" data-no-i18n="1"><?php echo esc_html((string) ($d['content'] ?? '')); ?></div>
+                <div class="cnm-doubt-body cnm-fs-base cnm-u-color-secondary cnm-leading-relaxed cnm-u-mb-4 cnm-pre-wrap" data-no-i18n="1"><?php echo esc_html((string) ($d['content'] ?? '')); ?></div>
 
                 <!-- Academic Action Bridge -->
-                <div class="cnm-doubt-actions cnm-u-flex cnm-u-flex-wrap cnm-s-g-10px cnm-u-items-center cnm-s-bt-1px-solid-surface-border-subtle cnm-s-pt-14px">
+                <div class="cnm-doubt-actions cnm-u-flex cnm-u-flex-wrap cnm-gap-2 cnm-u-items-center cnm-border-t-subtle cnm-pt-3">
                     <?php if ($lessonId > 0): ?>
-                    <a href="<?php echo esc_url(site_url('/dashboard/courses/lesson/' . $lessonId)); ?>" class="cnm-doubt-link-btn cnm-u-minh-44 cnm-s-p-8px-14px cnm-s-rad-8px cnm-s-bg-surface-canvas cnm-u-text-gold cnm-s-b-1px-solid-surface-border cnm-s-td-none cnm-s-fs-13px cnm-u-font-bold cnm-u-iflex cnm-u-items-center cnm-s-g-6px">
+                    <a href="<?php echo esc_url(site_url('/dashboard/courses/lesson/' . $lessonId)); ?>" class="cnm-doubt-link-btn cnm-u-minh-44 cnm-pad-btn-sm cnm-radius-ctrl cnm-bg-canvas cnm-u-text-gold cnm-border cnm-no-underline cnm-fs-md cnm-u-font-bold cnm-u-iflex cnm-u-items-center cnm-gap-2">
                         Open Lesson &rarr;
                     </a>
                     <?php if ($isResolved): ?>
-                    <a href="<?php echo esc_url(site_url('/dashboard/courses/lesson/' . $lessonId . '?tab=checkpoint')); ?>" class="cnm-doubt-link-btn cnm-u-minh-44 cnm-s-p-8px-14px cnm-s-rad-8px cnm-s-bg-rgba-16-185-129-0p12 cnm-u-color-emerald cnm-s-b-1px-solid-rgba-16-185-129-0p3 cnm-s-td-none cnm-s-fs-13px cnm-u-font-bold cnm-u-iflex cnm-u-items-center cnm-s-g-6px">
+                    <a href="<?php echo esc_url(site_url('/dashboard/courses/lesson/' . $lessonId . '?tab=checkpoint')); ?>" class="cnm-doubt-link-btn cnm-u-minh-44 cnm-pad-btn-sm cnm-radius-ctrl cnm-bg-success-soft cnm-u-color-emerald cnm-border-success cnm-no-underline cnm-fs-md cnm-u-font-bold cnm-u-iflex cnm-u-items-center cnm-gap-2">
                         Take Concept Check &rarr;
                     </a>
                     <?php endif; ?>
                     <?php endif; ?>
 
-                    <button type="button" class="cnm-doubt-toggle-thread-btn cnm-u-minh-44 cnm-s-p-8px-14px cnm-s-rad-8px cnm-s-bg-transparent cnm-u-color-muted cnm-s-b-1px-solid-surface-border cnm-s-fs-13px cnm-u-font-bold cnm-u-cursor-pointer" data-thread-toggle="<?php echo (int) $dId; ?>">
+                    <button type="button" class="cnm-doubt-toggle-thread-btn cnm-u-minh-44 cnm-pad-btn-sm cnm-radius-ctrl cnm-bg-transparent cnm-u-color-muted cnm-border cnm-fs-md cnm-u-font-bold cnm-u-cursor-pointer" data-thread-toggle="<?php echo (int) $dId; ?>">
                         Discussion (<?php echo count($replies); ?>)
                     </button>
 
                     <?php if ($isResolved): ?>
-                    <button type="button" class="cnm-reopen-doubt-btn cnm-u-minh-44 cnm-s-p-8px-14px cnm-s-rad-8px cnm-s-bg-transparent cnm-u-color-muted cnm-s-b-1px-solid-surface-border cnm-s-fs-13px cnm-u-font-bold cnm-u-cursor-pointer cnm-u-ml-auto" data-doubt-id="<?php echo (int) $dId; ?>">
+                    <button type="button" class="cnm-reopen-doubt-btn cnm-u-minh-44 cnm-pad-btn-sm cnm-radius-ctrl cnm-bg-transparent cnm-u-color-muted cnm-border cnm-fs-md cnm-u-font-bold cnm-u-cursor-pointer cnm-u-ml-auto" data-doubt-id="<?php echo (int) $dId; ?>">
                         Reopen Question
                     </button>
                     <?php else: ?>
-                    <button type="button" class="cnm-resolve-doubt-btn cnm-u-minh-44 cnm-s-p-8px-14px cnm-s-rad-8px cnm-s-bg-rgba-16-185-129-0p12 cnm-u-color-emerald cnm-s-b-1px-solid-rgba-16-185-129-0p3 cnm-s-fs-13px cnm-u-font-bold cnm-u-cursor-pointer cnm-u-ml-auto" data-doubt-id="<?php echo (int) $dId; ?>">
+                    <button type="button" class="cnm-resolve-doubt-btn cnm-u-minh-44 cnm-pad-btn-sm cnm-radius-ctrl cnm-bg-success-soft cnm-u-color-emerald cnm-border-success cnm-fs-md cnm-u-font-bold cnm-u-cursor-pointer cnm-u-ml-auto" data-doubt-id="<?php echo (int) $dId; ?>">
                         &check; Mark Resolved
                     </button>
                     <?php endif; ?>
                 </div>
 
                 <!-- Discussion & Reply Thread (Collapsible) -->
-                <div class="cnm-doubt-thread-pane cnm-u-hidden cnm-u-mt-4 cnm-s-pt-16px cnm-s-bt-1px-solid-surface-border-subtle" id="cnm-thread-<?php echo (int) $dId; ?>">
-                    <div class="cnm-thread-replies-list cnm-u-flex cnm-u-flex-col cnm-s-g-10px cnm-s-mb-14px" id="cnm-replies-<?php echo (int) $dId; ?>">
+                <div class="cnm-doubt-thread-pane cnm-u-hidden cnm-u-mt-4 cnm-pt-4 cnm-border-t-subtle" id="cnm-thread-<?php echo (int) $dId; ?>">
+                    <div class="cnm-thread-replies-list cnm-u-flex cnm-u-flex-col cnm-gap-2 cnm-mb-3" id="cnm-replies-<?php echo (int) $dId; ?>">
                         <?php if (empty($replies)): ?>
-                        <p class="cnm-s-fs-13px cnm-u-color-muted cnm-u-m-0">No replies recorded yet. A faculty mentor will respond here.</p>
+                        <p class="cnm-fs-md cnm-u-color-muted cnm-u-m-0">No replies recorded yet. A faculty mentor will respond here.</p>
                         <?php else: ?>
                         <?php foreach ($replies as $r):
                             $rRole = (string) ($r['author_role'] ?? 'student');
                             $isInst = ($rRole !== 'student');
                         ?>
                         <div class="cnm-doubt-reply<?php echo $isInst ? ' is-inst' : ''; ?>">
-                            <div class="cnm-u-flex cnm-u-justify-between cnm-s-mb-6px">
+                            <div class="cnm-u-flex cnm-u-justify-between cnm-mb-2">
                                 <strong class="cnm-doubt-reply-author"><?php echo $isInst ? 'Faculty Mentor' : 'You'; ?></strong>
-                                <span class="cnm-s-fs-11px cnm-u-color-muted"><?php echo esc_html((string) ($r['created_at'] ?? '')); ?></span>
+                                <span class="cnm-fs-xs cnm-u-color-muted"><?php echo esc_html((string) ($r['created_at'] ?? '')); ?></span>
                             </div>
-                            <div data-no-i18n="1" class="cnm-s-fs-13px cnm-u-color-secondary cnm-s-lh-1p5 cnm-s-ws-pre-wrap"><?php echo esc_html((string) ($r['content'] ?? '')); ?></div>
+                            <div data-no-i18n="1" class="cnm-fs-md cnm-u-color-secondary cnm-leading-normal cnm-pre-wrap"><?php echo esc_html((string) ($r['content'] ?? '')); ?></div>
                         </div>
                         <?php endforeach; ?>
                         <?php endif; ?>
@@ -190,9 +190,9 @@ $nonce = wp_create_nonce('wp_rest');
 
                     <!-- Post Reply Form -->
                     <form class="cnm-doubt-reply-form cnm-u-flex cnm-u-flex-col cnm-u-gap-2" data-doubt-id="<?php echo (int) $dId; ?>">
-                        <textarea class="cnm-reply-input cnm-u-w-full cnm-s-bs-border-box cnm-s-bg-surface-canvas cnm-s-b-1px-solid-surface-border cnm-s-rad-8px cnm-u-color-primary cnm-s-p-10px cnm-s-ff-inherit cnm-s-fs-13px cnm-s-resize-vertical" name="reply_content" placeholder="Write a follow-up response..." rows="2"></textarea>
+                        <textarea class="cnm-reply-input cnm-u-w-full cnm-box-border cnm-bg-canvas cnm-border cnm-radius-ctrl cnm-u-color-primary cnm-p-2 cnm-font-inherit cnm-fs-md cnm-resize-y" name="reply_content" placeholder="Write a follow-up response..." rows="2"></textarea>
                         <div class="cnm-u-flex cnm-u-justify-end">
-                            <button type="submit" class="cnm-u-minh-44 cnm-s-p-8px-16px cnm-s-rad-8px cnm-s-bg-gold cnm-s-c-gold-ink cnm-s-b-none cnm-s-fs-13px cnm-u-font-bold cnm-u-cursor-pointer">
+                            <button type="submit" class="cnm-u-minh-44 cnm-pad-btn cnm-radius-ctrl cnm-bg-gold cnm-text-gold-ink cnm-border-none cnm-fs-md cnm-u-font-bold cnm-u-cursor-pointer">
                                 Send Follow-up
                             </button>
                         </div>
@@ -257,17 +257,17 @@ $nonce = wp_create_nonce('wp_rest');
 
     <!-- Ask Concept Doubt Modal -->
     <?php if (!$isParent): ?>
-    <div id="cnmConceptDoubtModal" role="dialog" aria-modal="true" aria-labelledby="cnmModalTitle" hidden class="cnm-s-pos-fixed cnm-s-inset-0 cnm-s-z-9999 cnm-s-bg-rgba-5-9-16-0p78 cnm-s-bf-blur-4px cnm-u-hidden cnm-u-items-center cnm-u-justify-center cnm-s-p-16px">
-        <div class="cnm-s-bg-surface-card cnm-s-b-1px-solid-surface-border-mid cnm-s-rad-16px cnm-u-w-full cnm-s-maxw-580px cnm-s-maxh-90vh cnm-s-ovy-auto cnm-s-p-24px cnm-s-sh-0-20px-40px-rgba-0-0-0-0p5">
-            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-mb-18px">
-                <h3 id="cnmModalTitle" class="cnm-u-m-0 cnm-s-fs-18px cnm-s-fw-800 cnm-u-color-primary">Ask a Concept Doubt</h3>
-                <button type="button" id="cnmBtnCloseConceptModal" aria-label="Close" class="cnm-u-minh-44 cnm-s-minw-44px cnm-s-bg-transparent cnm-s-b-none cnm-u-color-muted cnm-s-fs-22px cnm-u-cursor-pointer cnm-u-iflex cnm-u-items-center cnm-u-justify-center">&times;</button>
+    <div id="cnmConceptDoubtModal" role="dialog" aria-modal="true" aria-labelledby="cnmModalTitle" hidden class="cnm-fixed cnm-inset-0 cnm-z-modal cnm-bg-backdrop cnm-blur-sm cnm-u-hidden cnm-u-items-center cnm-u-justify-center cnm-p-4">
+        <div class="cnm-bg-card cnm-border cnm-radius-lg cnm-u-w-full cnm-max-w-md cnm-max-h-modal cnm-overflow-y-auto cnm-p-6 cnm-shadow-lg">
+            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-mb-4">
+                <h3 id="cnmModalTitle" class="cnm-u-m-0 cnm-fs-xl cnm-fw-extrabold cnm-u-color-primary">Ask a Concept Doubt</h3>
+                <button type="button" id="cnmBtnCloseConceptModal" aria-label="Close" class="cnm-u-minh-44 cnm-min-w-touch cnm-bg-transparent cnm-border-none cnm-u-color-muted cnm-fs-2xl cnm-u-cursor-pointer cnm-u-iflex cnm-u-items-center cnm-u-justify-center">&times;</button>
             </div>
 
-            <form id="cnmConceptDoubtForm" class="cnm-u-flex cnm-u-flex-col cnm-s-g-14px">
+            <form id="cnmConceptDoubtForm" class="cnm-u-flex cnm-u-flex-col cnm-gap-3">
                 <div>
-                    <label for="cnmDoubtLessonSelect" class="cnm-u-block cnm-s-fs-13px cnm-u-font-bold cnm-u-color-muted cnm-s-mb-6px">Relevant Concept Lesson</label>
-                    <select id="cnmDoubtLessonSelect" required class="cnm-u-w-full cnm-u-minh-44 cnm-s-bs-border-box cnm-s-bg-surface-canvas cnm-s-b-1px-solid-surface-border-mid cnm-s-rad-8px cnm-u-color-primary cnm-s-p-8px-12px cnm-s-fs-14px">
+                    <label for="cnmDoubtLessonSelect" class="cnm-u-block cnm-fs-md cnm-u-font-bold cnm-u-color-muted cnm-mb-2">Relevant Concept Lesson</label>
+                    <select id="cnmDoubtLessonSelect" required class="cnm-u-w-full cnm-u-minh-44 cnm-box-border cnm-bg-canvas cnm-border cnm-radius-ctrl cnm-u-color-primary cnm-pad-btn-sm cnm-fs-base">
                         <?php if (empty($selectableLessons)): ?>
                         <option value="1" data-course-id="1">General Theory Question</option>
                         <?php else: ?>
@@ -281,20 +281,20 @@ $nonce = wp_create_nonce('wp_rest');
                 </div>
 
                 <div>
-                    <label for="cnmDoubtTitleInput" class="cnm-u-block cnm-s-fs-13px cnm-u-font-bold cnm-u-color-muted cnm-s-mb-6px">Question Summary</label>
-                    <input type="text" id="cnmDoubtTitleInput" required maxlength="255" placeholder="e.g. Why does acceleration remain non-zero at peak height?" class="cnm-u-w-full cnm-u-minh-44 cnm-s-bs-border-box cnm-s-bg-surface-canvas cnm-s-b-1px-solid-surface-border-mid cnm-s-rad-8px cnm-u-color-primary cnm-s-p-10px-14px cnm-s-fs-14px">
+                    <label for="cnmDoubtTitleInput" class="cnm-u-block cnm-fs-md cnm-u-font-bold cnm-u-color-muted cnm-mb-2">Question Summary</label>
+                    <input type="text" id="cnmDoubtTitleInput" required maxlength="255" placeholder="e.g. Why does acceleration remain non-zero at peak height?" class="cnm-u-w-full cnm-u-minh-44 cnm-box-border cnm-bg-canvas cnm-border cnm-radius-ctrl cnm-u-color-primary cnm-pad-input cnm-fs-base">
                 </div>
 
                 <div>
-                    <label for="cnmDoubtContentInput" class="cnm-u-block cnm-s-fs-13px cnm-u-font-bold cnm-u-color-muted cnm-s-mb-6px">Detailed Explanation of Your Doubt</label>
-                    <textarea id="cnmDoubtContentInput" required rows="4" placeholder="Describe where your understanding broke down or what step in the derivation is unclear..." class="cnm-u-w-full cnm-s-bs-border-box cnm-s-bg-surface-canvas cnm-s-b-1px-solid-surface-border-mid cnm-s-rad-8px cnm-u-color-primary cnm-s-p-12px-14px cnm-s-ff-inherit cnm-s-fs-14px cnm-s-resize-vertical"></textarea>
+                    <label for="cnmDoubtContentInput" class="cnm-u-block cnm-fs-md cnm-u-font-bold cnm-u-color-muted cnm-mb-2">Detailed Explanation of Your Doubt</label>
+                    <textarea id="cnmDoubtContentInput" required rows="4" placeholder="Describe where your understanding broke down or what step in the derivation is unclear..." class="cnm-u-w-full cnm-box-border cnm-bg-canvas cnm-border cnm-radius-ctrl cnm-u-color-primary cnm-pad-card-sm cnm-font-inherit cnm-fs-base cnm-resize-y"></textarea>
                 </div>
 
-                <div id="cnmModalStatusNotice" role="status" aria-live="polite" class="cnm-s-fs-13px cnm-u-hidden"></div>
+                <div id="cnmModalStatusNotice" role="status" aria-live="polite" class="cnm-fs-md cnm-u-hidden"></div>
 
-                <div class="cnm-u-flex cnm-u-justify-end cnm-s-g-10px cnm-u-mt-2">
-                    <button type="button" id="cnmBtnCancelConceptModal" class="cnm-u-minh-44 cnm-s-p-10px-18px cnm-s-bg-transparent cnm-s-b-1px-solid-surface-border-mid cnm-u-color-muted cnm-s-rad-8px cnm-u-font-bold cnm-u-cursor-pointer">Cancel</button>
-                    <button type="submit" id="cnmBtnSubmitConceptDoubt" class="cnm-u-minh-44 cnm-s-p-10px-22px cnm-s-bg-gold cnm-s-b-none cnm-s-c-gold-ink cnm-s-rad-8px cnm-u-font-bold cnm-u-cursor-pointer">Submit Concept Doubt &rarr;</button>
+                <div class="cnm-u-flex cnm-u-justify-end cnm-gap-2 cnm-u-mt-2">
+                    <button type="button" id="cnmBtnCancelConceptModal" class="cnm-u-minh-44 cnm-pad-btn cnm-bg-transparent cnm-border cnm-u-color-muted cnm-radius-ctrl cnm-u-font-bold cnm-u-cursor-pointer">Cancel</button>
+                    <button type="submit" id="cnmBtnSubmitConceptDoubt" class="cnm-u-minh-44 cnm-pad-btn-lg cnm-bg-gold cnm-border-none cnm-text-gold-ink cnm-radius-ctrl cnm-u-font-bold cnm-u-cursor-pointer">Submit Concept Doubt &rarr;</button>
                 </div>
             </form>
         </div>

@@ -308,14 +308,14 @@ for ($i = 0; $i < 7; $i++) {
     <div class="re-col-center">
 
         <!-- Main Dynamic Workspace Panel -->
-        <div class="re-workspace-panel cnm-s-minh-510px cnm-u-flex cnm-u-flex-col cnm-u-justify-between">
+        <div class="re-workspace-panel cnm-min-h-panel cnm-u-flex cnm-u-flex-col cnm-u-justify-between">
             <div class="re-ws-header">
                 <h3 class="re-ws-title" id="reWsTitle">BREATH. RESET. REALIGN.</h3>
                 <div class="re-ws-sub" id="reWsSub">Follow the breathing cycle.</div>
             </div>
 
             <!-- Workspace Content Containers -->
-            <div id="reWsContainer" class="cnm-s-fx-1">
+            <div id="reWsContainer" class="cnm-flex-1">
 
                 <!-- 1. Box Breathing Workspace (Clean Ring: Stage & Countdown Only) -->
                 <div class="re-ws-content <?php echo $selectedTool === 'breathing' ? '' : 're-hidden'; ?>" id="reWsBreathing">
@@ -331,24 +331,24 @@ for ($i = 0; $i < 7; $i++) {
                     </div>
 
                     <div class="re-breath-actions">
-                        <button class="re-breath-btn cnm-s-bg-grad-135deg-gold-text-amber cnm-u-color-primary cnm-s-b-none cnm-s-sh-0-4px-12px-rgba-214-175-54-0p3" id="reBreathStartBtn">▶ START BREATHING</button>
+                        <button class="re-breath-btn cnm-bg-gold-soft cnm-u-color-primary cnm-border-none cnm-shadow-md" id="reBreathStartBtn">▶ START BREATHING</button>
                         <button class="re-breath-btn cnm-u-hidden" id="reBreathPauseBtn">|| Pause</button>
                         <button class="re-breath-btn-sub" id="reBreathSkipBtn">⏭ Skip</button>
                     </div>
 
                     <!-- Activity Status Block (Beneath breathing animation) -->
-                    <div class="re-recovery-indicators cnm-u-grid cnm-s-gtc-1fr-1fr-1fr cnm-s-g-10px cnm-u-mb-4 cnm-s-p-12px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-rgba-255-255-255-0p05 cnm-s-rad-12px cnm-u-text-center">
+                    <div class="re-recovery-indicators cnm-u-grid cnm-grid-3 cnm-gap-2 cnm-u-mb-4 cnm-p-3 cnm-bg-subtle cnm-border cnm-radius-md cnm-u-text-center">
                         <div>
-                            <div class="cnm-u-text-10 cnm-u-color-muted cnm-u-font-bold cnm-s-tt-uppercase">Selected Exercise</div>
-                            <div id="reActExercise" class="cnm-s-fs-12px cnm-s-fw-800 cnm-u-text-gold cnm-s-mt-2px">Box Breathing</div>
+                            <div class="cnm-u-text-10 cnm-u-color-muted cnm-u-font-bold cnm-uppercase">Selected Exercise</div>
+                            <div id="reActExercise" class="cnm-fs-sm cnm-fw-extrabold cnm-u-text-gold cnm-mt-1">Box Breathing</div>
                         </div>
                         <div>
-                            <div class="cnm-u-text-10 cnm-u-color-muted cnm-u-font-bold cnm-s-tt-uppercase">Phase &amp; Timer</div>
-                            <div id="reActPhaseTimer" class="cnm-s-fs-12px cnm-s-fw-800 cnm-u-color-emerald cnm-s-mt-2px">Ready (4s)</div>
+                            <div class="cnm-u-text-10 cnm-u-color-muted cnm-u-font-bold cnm-uppercase">Phase &amp; Timer</div>
+                            <div id="reActPhaseTimer" class="cnm-fs-sm cnm-fw-extrabold cnm-u-color-emerald cnm-mt-1">Ready (4s)</div>
                         </div>
                         <div>
-                            <div class="cnm-u-text-10 cnm-u-color-muted cnm-u-font-bold cnm-s-tt-uppercase">Session Status</div>
-                            <div id="reActStatus" class="cnm-s-fs-12px cnm-s-fw-800 cnm-s-c-violet cnm-s-mt-2px">Ready</div>
+                            <div class="cnm-u-text-10 cnm-u-color-muted cnm-u-font-bold cnm-uppercase">Session Status</div>
+                            <div id="reActStatus" class="cnm-fs-sm cnm-fw-extrabold cnm-text-purple cnm-mt-1">Ready</div>
                         </div>
                     </div>
 
@@ -367,7 +367,7 @@ for ($i = 0; $i < 7; $i++) {
 
                 <!-- 2. Mental Reset Scenes Workspace (With Expanded Usage Details) -->
                 <div class="re-ws-content <?php echo $selectedTool === 'sounds' ? '' : 're-hidden'; ?>" id="reWsSounds">
-                    <div class="re-sounds-grid cnm-u-grid cnm-s-gtc-1fr-1fr cnm-s-g-10px cnm-u-mb-4">
+                    <div class="re-sounds-grid cnm-u-grid cnm-grid-2 cnm-gap-2 cnm-u-mb-4">
                         <button class="re-sound-card <?php echo $soundPreset === 'birds' ? 're-sound-active' : ''; ?>" data-preset="birds">
                             <span class="re-sound-icon">🐦</span><span>Morning Birds</span>
                         </button>
@@ -389,39 +389,39 @@ for ($i = 0; $i < 7; $i++) {
                     </div>
 
                     <!-- Ambient Scene Viewport Container -->
-                    <div id="reSceneViewport" class="re-scene-viewport scene-clouds cnm-u-mb-4 cnm-s-p-20px cnm-s-rad-14px cnm-u-text-center cnm-s-minh-90px cnm-u-flex cnm-u-flex-col cnm-u-items-center cnm-u-justify-center cnm-s-tr-all-0p5s-ease">
-                        <div id="reSceneIcon" class="cnm-s-fs-30px cnm-u-mb-1">🐦</div>
-                        <div id="reSceneTitle" class="cnm-s-fs-13px cnm-s-fw-800 cnm-s-c-white">Morning Birds Scene</div>
-                        <div id="reSceneSub" class="cnm-s-fs-12px cnm-u-color-secondary cnm-s-fst-italic cnm-u-font-semi cnm-s-lh-1p5">
+                    <div id="reSceneViewport" class="re-scene-viewport scene-clouds cnm-u-mb-4 cnm-p-5 cnm-radius-lg cnm-u-text-center cnm-min-h-input cnm-u-flex cnm-u-flex-col cnm-u-items-center cnm-u-justify-center cnm-transition">
+                        <div id="reSceneIcon" class="cnm-fs-4xl cnm-u-mb-1">🐦</div>
+                        <div id="reSceneTitle" class="cnm-fs-md cnm-fw-extrabold cnm-text-white">Morning Birds Scene</div>
+                        <div id="reSceneSub" class="cnm-fs-sm cnm-u-color-secondary cnm-italic cnm-u-font-semi cnm-leading-normal">
                             "The world isn't rushing. You don't need to rush either."
                         </div>
                     </div>
 
                     <!-- Scene Expanded Usage Details -->
-                    <div id="reSceneDetailsBlock" class="cnm-u-grid cnm-s-gtc-1fr-1fr-1fr cnm-s-g-10px cnm-u-mb-4 cnm-s-p-12px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-rgba-255-255-255-0p05 cnm-s-rad-12px cnm-u-text-center">
+                    <div id="reSceneDetailsBlock" class="cnm-u-grid cnm-grid-3 cnm-gap-2 cnm-u-mb-4 cnm-p-3 cnm-bg-subtle cnm-border cnm-radius-md cnm-u-text-center">
                         <div>
-                            <div class="cnm-s-fs-9px cnm-u-color-muted cnm-s-fw-800 cnm-s-tt-uppercase">Rec. Duration</div>
-                            <div id="reSceneDuration" class="cnm-s-fs-11px cnm-u-font-bold cnm-u-text-gold cnm-s-mt-2px">10–15 mins</div>
+                            <div class="cnm-fs-2xs cnm-u-color-muted cnm-fw-extrabold cnm-uppercase">Rec. Duration</div>
+                            <div id="reSceneDuration" class="cnm-fs-xs cnm-u-font-bold cnm-u-text-gold cnm-mt-1">10–15 mins</div>
                         </div>
                         <div>
-                            <div class="cnm-s-fs-9px cnm-u-color-muted cnm-s-fw-800 cnm-s-tt-uppercase">Best Time</div>
-                            <div id="reSceneBestTime" class="cnm-s-fs-11px cnm-u-font-bold cnm-s-c-violet cnm-s-mt-2px">Between Blocks</div>
+                            <div class="cnm-fs-2xs cnm-u-color-muted cnm-fw-extrabold cnm-uppercase">Best Time</div>
+                            <div id="reSceneBestTime" class="cnm-fs-xs cnm-u-font-bold cnm-text-purple cnm-mt-1">Between Blocks</div>
                         </div>
                         <div>
-                            <div class="cnm-s-fs-9px cnm-u-color-muted cnm-s-fw-800 cnm-s-tt-uppercase">Ideal Situation</div>
-                            <div id="reSceneSituation" class="cnm-s-fs-11px cnm-u-font-bold cnm-u-color-emerald cnm-s-mt-2px">Mental Fatigue</div>
+                            <div class="cnm-fs-2xs cnm-u-color-muted cnm-fw-extrabold cnm-uppercase">Ideal Situation</div>
+                            <div id="reSceneSituation" class="cnm-fs-xs cnm-u-font-bold cnm-u-color-emerald cnm-mt-1">Mental Fatigue</div>
                         </div>
                     </div>
 
-                    <div class="re-sound-controls cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-u-flex-wrap cnm-s-bg-rgba-15-23-42-0p6 cnm-s-p-14px cnm-s-rad-14px cnm-s-b-1px-solid-rgba-255-255-255-0p06">
-                        <div class="cnm-u-flex cnm-s-g-10px">
+                    <div class="re-sound-controls cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-u-flex-wrap cnm-bg-inset cnm-p-3 cnm-radius-lg cnm-border">
+                        <div class="cnm-u-flex cnm-gap-2">
                             <button class="re-action-btn" id="reSoundPlayBtn">▶ Play Scene</button>
                             <button class="re-action-btn-ghost" id="reSoundStopBtn">⏹ Stop</button>
                         </div>
                         <div class="re-vol-wrap">
                             <span>🔊</span>
                             <input type="range" min="0" max="100" value="<?php echo (int) $soundVolume; ?>" id="reSoundVolSlider"/>
-                            <span id="reSoundVolVal" class="cnm-s-ff-monospace cnm-u-font-bold cnm-s-c-white cnm-s-minw-32px cnm-u-text-right"><?php echo (int) $soundVolume; ?>%</span>
+                            <span id="reSoundVolVal" class="cnm-font-mono cnm-u-font-bold cnm-text-white cnm-min-w-touch cnm-u-text-right"><?php echo (int) $soundVolume; ?>%</span>
                         </div>
                     </div>
                 </div>
@@ -429,15 +429,15 @@ for ($i = 0; $i < 7; $i++) {
                 <!-- 3. Thought Dump Workspace (With Compact Next Action Block) -->
                 <div class="re-ws-content <?php echo $selectedTool === 'dump' ? '' : 're-hidden'; ?>" id="reWsDump">
                     <div class="re-dump-form" id="reDumpFormContainer">
-                        <textarea id="reDumpInput" class="re-form-input cnm-s-resize-vertical cnm-u-mb-1 cnm-s-tr-all-0p4s-ease" placeholder="What's filling your mind right now? Write it all out..." rows="4"></textarea>
+                        <textarea id="reDumpInput" class="re-form-input cnm-resize-y cnm-u-mb-1 cnm-transition" placeholder="What's filling your mind right now? Write it all out..." rows="4"></textarea>
                         <!-- Inline Validation Message -->
-                        <div id="reDumpErrorText" class="cnm-u-hidden cnm-s-c-error-text cnm-s-fs-11px cnm-u-font-bold cnm-s-mb-10px">
+                        <div id="reDumpErrorText" class="cnm-u-hidden cnm-text-error cnm-fs-xs cnm-u-font-bold cnm-mb-2">
                             Please write what's on your mind before releasing it.
                         </div>
                         <div class="re-dump-meta cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-u-flex-wrap cnm-u-mt-2">
                             <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2">
                                 <span class="re-form-lbl cnm-u-m-0">Emotion:</span>
-                                <select id="reDumpEmotion" class="re-form-input cnm-s-w-auto cnm-s-p-6px-28px-6px-10px">
+                                <select id="reDumpEmotion" class="re-form-input cnm-w-auto cnm-pad-btn-lg">
                                     <option value="Anxiety">Anxiety</option>
                                     <option value="Overwhelmed">Overwhelmed</option>
                                     <option value="Frustrated">Frustrated</option>
@@ -450,25 +450,25 @@ for ($i = 0; $i < 7; $i++) {
                             </div>
                             <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2">
                                 <span class="re-form-lbl cnm-u-m-0">Intensity:</span>
-                                <input type="range" min="1" max="10" value="5" id="reDumpIntensity" class="cnm-s-w-100px" />
+                                <input type="range" min="1" max="10" value="5" id="reDumpIntensity" class="cnm-w-sm" />
                             </div>
                             <button class="re-action-btn" id="reDumpSubmitBtn">Release Thought</button>
                         </div>
                     </div>
 
                     <!-- Contextual AI Recovery Coaching Box with Compact Next Action Block -->
-                    <div id="reDumpSuccessBox" class="cnm-u-hidden cnm-u-mt-6 cnm-s-ta-left cnm-s-p-20px cnm-s-bg-rgba-16-185-129-0p08 cnm-s-b-1px-solid-rgba-16-185-129-0p25 cnm-s-rad-14px cnm-s-tr-all-0p4s-ease">
-                        <div class="cnm-s-fs-11px cnm-s-fw-800 cnm-s-ls-1p5px cnm-u-color-emerald cnm-s-tt-uppercase cnm-u-mb-2 cnm-u-flex cnm-u-items-center cnm-s-g-6px">
+                    <div id="reDumpSuccessBox" class="cnm-u-hidden cnm-u-mt-6 cnm-text-left cnm-p-5 cnm-bg-success-soft cnm-border-success cnm-radius-lg cnm-transition">
+                        <div class="cnm-fs-xs cnm-fw-extrabold cnm-tracking-widest cnm-u-color-emerald cnm-uppercase cnm-u-mb-2 cnm-u-flex cnm-u-items-center cnm-gap-2">
                             <span>🧠</span> AI RECOVERY COACHING GUIDANCE
                         </div>
-                        <div id="reDumpReleaseQuote" class="cnm-s-fs-13px cnm-u-font-semi cnm-s-c-ink-bright cnm-s-lh-1p6 cnm-s-mb-14px">
+                        <div id="reDumpReleaseQuote" class="cnm-fs-md cnm-u-font-semi cnm-text-bright cnm-leading-relaxed cnm-mb-3">
                             Write what is on your mind and click Release Thought to receive your contextual recovery plan.
                         </div>
                         <!-- Compact Next Action Block -->
-                        <div id="reDumpNextActionBox" class="cnm-s-p-12px-14px cnm-s-bg-rgba-15-23-42-0p6 cnm-s-b-1px-solid-rgba-16-185-129-0p3 cnm-s-rad-10px cnm-s-fs-12px cnm-u-color-secondary cnm-u-flex cnm-u-items-center cnm-u-gap-2">
-                            <span class="cnm-s-fs-14px cnm-u-text-gold">🎯</span>
+                        <div id="reDumpNextActionBox" class="cnm-pad-card-sm cnm-bg-inset cnm-border-success cnm-radius-md cnm-fs-sm cnm-u-color-secondary cnm-u-flex cnm-u-items-center cnm-u-gap-2">
+                            <span class="cnm-fs-base cnm-u-text-gold">🎯</span>
                             <div>
-                                <span class="cnm-s-fw-800 cnm-s-c-white">NEXT ACTION:</span>
+                                <span class="cnm-fw-extrabold cnm-text-white">NEXT ACTION:</span>
                                 <span id="reDumpNextActionText">Open your notebook, set a 25-minute timer, and write out 3 key problem steps right now.</span>
                             </div>
                         </div>
@@ -477,28 +477,28 @@ for ($i = 0; $i < 7; $i++) {
 
                 <!-- 4. Positive Reminder Workspace (Visually Differentiated Sections & Sleek Headline Quote) -->
                 <div class="re-ws-content <?php echo $selectedTool === 'reminder' ? '' : 're-hidden'; ?>" id="reWsReminder">
-                    <div class="re-reminder-box cnm-s-tr-opacity-0p5s-ease">
+                    <div class="re-reminder-box cnm-transition-opacity">
                         <!-- Reduced Quote Dominance: Headline Style -->
-                        <div class="re-reminder-quote cnm-s-fs-14px cnm-u-font-bold cnm-s-c-white cnm-s-lh-1p5 cnm-s-fst-italic cnm-u-text-center cnm-s-p-14px-18px cnm-s-bg-rgba-167-139-250-0p06 cnm-s-b-1px-solid-rgba-167-139-250-0p18 cnm-s-rad-12px cnm-s-mb-14px" id="reReminderQuoteText">
+                        <div class="re-reminder-quote cnm-fs-base cnm-u-font-bold cnm-text-white cnm-leading-normal cnm-italic cnm-u-text-center cnm-pad-card-sm cnm-bg-purple-soft cnm-border-purple cnm-radius-md cnm-mb-3" id="reReminderQuoteText">
                             "<?php echo esc_html($currentPositiveMessage); ?>"
                         </div>
 
                         <!-- Distinct Visual Identities for Information Cards -->
-                        <div class="re-reminder-expanded-grid cnm-u-flex cnm-u-flex-col cnm-s-g-10px">
+                        <div class="re-reminder-expanded-grid cnm-u-flex cnm-u-flex-col cnm-gap-2">
                             <!-- Why This Matters (Blue Accent) -->
-                            <div class="re-info-card re-card--blue cnm-s-p-12px-14px cnm-s-bg-rgba-56-189-248-0p04 cnm-s-b-1px-solid-rgba-56-189-248-0p15 cnm-s-bl-3px-solid-status-info cnm-s-rad-10px cnm-s-tr-all-0p25s-ease">
-                                <div class="cnm-u-text-10 cnm-s-fw-800 cnm-u-text-info cnm-s-ls-1px-2 cnm-s-tt-uppercase cnm-u-mb-1">💡 Why This Matters</div>
-                                <div class="cnm-s-fs-12px cnm-u-color-secondary cnm-s-lh-1p5">Consistency trains your neural pathways for exam recall faster than intense bursts. Small, daily promises reduce cognitive fatigue and build real resilience.</div>
+                            <div class="re-info-card re-card--blue cnm-pad-card-sm cnm-bg-info-tint cnm-border-info cnm-border-l-info cnm-radius-md cnm-transition">
+                                <div class="cnm-u-text-10 cnm-fw-extrabold cnm-u-text-info cnm-tracking-wider cnm-uppercase cnm-u-mb-1">💡 Why This Matters</div>
+                                <div class="cnm-fs-sm cnm-u-color-secondary cnm-leading-normal">Consistency trains your neural pathways for exam recall faster than intense bursts. Small, daily promises reduce cognitive fatigue and build real resilience.</div>
                             </div>
                             <!-- Today's Challenge (Gold Accent) -->
-                            <div class="re-info-card re-card--gold cnm-s-p-12px-14px cnm-s-bg-rgba-214-175-54-0p04 cnm-s-b-1px-solid-rgba-214-175-54-0p15 cnm-s-bl-3px-solid-gold-text cnm-s-rad-10px cnm-s-tr-all-0p25s-ease">
-                                <div class="cnm-u-text-10 cnm-s-fw-800 cnm-u-text-gold cnm-s-ls-1px-2 cnm-s-tt-uppercase cnm-u-mb-1">🎯 Today's Challenge</div>
-                                <div class="cnm-s-fs-12px cnm-u-color-secondary cnm-s-lh-1p5">Complete 1 uninterrupted 25-minute study block without checking your phone or switching tabs.</div>
+                            <div class="re-info-card re-card--gold cnm-pad-card-sm cnm-bg-gold-tint cnm-border cnm-border-l-gold cnm-radius-md cnm-transition">
+                                <div class="cnm-u-text-10 cnm-fw-extrabold cnm-u-text-gold cnm-tracking-wider cnm-uppercase cnm-u-mb-1">🎯 Today's Challenge</div>
+                                <div class="cnm-fs-sm cnm-u-color-secondary cnm-leading-normal">Complete 1 uninterrupted 25-minute study block without checking your phone or switching tabs.</div>
                             </div>
                             <!-- Reflection Question (Purple Accent) -->
-                            <div class="re-info-card re-card--purple cnm-s-p-12px-14px cnm-s-bg-rgba-167-139-250-0p04 cnm-s-b-1px-solid-rgba-167-139-250-0p15 cnm-s-bl-3px-solid-violet cnm-s-rad-10px cnm-s-tr-all-0p25s-ease">
-                                <div class="cnm-u-text-10 cnm-s-fw-800 cnm-s-c-violet cnm-s-ls-1px-2 cnm-s-tt-uppercase cnm-u-mb-1">🤔 Reflection Question</div>
-                                <div class="cnm-s-fs-12px cnm-u-color-secondary cnm-s-lh-1p5">What is one small action you can execute right now that your future self will thank you for on exam day?</div>
+                            <div class="re-info-card re-card--purple cnm-pad-card-sm cnm-bg-purple-soft cnm-border-purple cnm-border-l-purple cnm-radius-md cnm-transition">
+                                <div class="cnm-u-text-10 cnm-fw-extrabold cnm-text-purple cnm-tracking-wider cnm-uppercase cnm-u-mb-1">🤔 Reflection Question</div>
+                                <div class="cnm-fs-sm cnm-u-color-secondary cnm-leading-normal">What is one small action you can execute right now that your future self will thank you for on exam day?</div>
                             </div>
                         </div>
                     </div>
@@ -507,15 +507,15 @@ for ($i = 0; $i < 7; $i++) {
             </div><!-- /reWsContainer -->
 
             <!-- 5. Compact Premium Insight Section: Today's Recovery Mission -->
-            <div id="reRecoveryMissionBlock" class="cnm-u-mt-4 cnm-s-p-12px-16px cnm-s-bg-rgba-15-23-42-0p6 cnm-s-b-1px-solid-rgba-255-255-255-0p06 cnm-s-rad-12px cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3">
-                <div class="cnm-u-flex cnm-u-items-center cnm-s-g-10px">
-                    <span class="cnm-s-fs-16px cnm-u-text-gold">🛡️</span>
+            <div id="reRecoveryMissionBlock" class="cnm-u-mt-4 cnm-pad-card-sm cnm-bg-inset cnm-border cnm-radius-md cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3">
+                <div class="cnm-u-flex cnm-u-items-center cnm-gap-2">
+                    <span class="cnm-fs-lg cnm-u-text-gold">🛡️</span>
                     <div>
-                        <div class="cnm-u-text-10 cnm-s-fw-800 cnm-u-color-muted cnm-s-ls-1px-2 cnm-s-tt-uppercase">TODAY'S RECOVERY MISSION</div>
-                        <div class="cnm-s-fs-12px cnm-u-font-bold cnm-s-c-ink-bright cnm-s-mt-2px">Complete 1 reset session &amp; maintain focus clarity</div>
+                        <div class="cnm-u-text-10 cnm-fw-extrabold cnm-u-color-muted cnm-tracking-wider cnm-uppercase">TODAY'S RECOVERY MISSION</div>
+                        <div class="cnm-fs-sm cnm-u-font-bold cnm-text-bright cnm-mt-1">Complete 1 reset session &amp; maintain focus clarity</div>
                     </div>
                 </div>
-                <div id="reMissionStatusBadge" class="cnm-u-text-10 cnm-s-fw-800 cnm-s-p-4px-10px cnm-s-rad-20px cnm-s-bg-rgba-16-185-129-0p15 cnm-u-color-emerald cnm-s-b-1px-solid-rgba-16-185-129-0p3 cnm-s-ws-nowrap">
+                <div id="reMissionStatusBadge" class="cnm-u-text-10 cnm-fw-extrabold cnm-pad-chip cnm-radius-xl cnm-bg-success-soft cnm-u-color-emerald cnm-border-success cnm-nowrap">
                     <?php echo $todayResetCompleted ? '✓ Completed' : '⚡ In Progress'; ?>
                 </div>
             </div>
@@ -1393,7 +1393,7 @@ function renderRecentResets() {
 
     const list = state.history || [];
     if (list.length === 0) {
-        container.innerHTML = '<div class="cnm-u-color-muted cnm-s-fs-11px cnm-s-fst-italic">No reset history logged yet.</div>';
+        container.innerHTML = '<div class="cnm-u-color-muted cnm-fs-xs cnm-italic">No reset history logged yet.</div>';
         return;
     }
 
