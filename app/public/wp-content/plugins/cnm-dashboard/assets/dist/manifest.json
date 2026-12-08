@@ -2,26 +2,26 @@
   "version": 1,
   "builder": "esbuild",
   "esbuild_version": "0.28.2",
-  "built_at": "2026-12-08T07:55:02.337Z",
-  "source_bytes": 3876336,
-  "dist_bytes": 2370739,
-  "saved_bytes": 1505597,
+  "built_at": "2026-12-08T08:52:00.225Z",
+  "source_bytes": 3876681,
+  "dist_bytes": 2371038,
+  "saved_bytes": 1505643,
   "savings_pct": 38.84,
   "stats": {
     "files_count": 60,
     "js_count": 33,
     "css_count": 27,
-    "source_bytes": 3876336,
-    "dist_bytes": 2370739,
-    "saved_bytes": 1505597,
+    "source_bytes": 3876681,
+    "dist_bytes": 2371038,
+    "saved_bytes": 1505643,
     "savings_pct": 38.84,
     "js_source_bytes": 2471988,
     "js_dist_bytes": 1354477,
     "js_savings_pct": 45.21,
-    "css_source_bytes": 1404348,
-    "css_dist_bytes": 1016262,
+    "css_source_bytes": 1404693,
+    "css_dist_bytes": 1016561,
     "css_savings_pct": 27.63,
-    "duration_ms": 531
+    "duration_ms": 553
   },
   "assets": {
     "js/admin-audit.js": "dist/js/admin-audit.807b5c9f.min.js",
@@ -58,7 +58,7 @@
     "js/study-planner.js": "dist/js/study-planner.8a0673b6.min.js",
     "js/universal-tool-framework.js": "dist/js/universal-tool-framework.e66dd92b.min.js",
     "css/admin-curriculum.css": "dist/css/admin-curriculum.f35639d6.min.css",
-    "css/admin-governance.css": "dist/css/admin-governance.ecaec482.min.css",
+    "css/admin-governance.css": "dist/css/admin-governance.7176fb25.min.css",
     "css/admin-mentoring.css": "dist/css/admin-mentoring.c8ef1c03.min.css",
     "css/admin-os-shell.css": "dist/css/admin-os-shell.5c12fa64.min.css",
     "css/admin-overview.css": "dist/css/admin-overview.eeb860eb.min.css",
@@ -325,11 +325,11 @@
       "savings_pct": 26.82
     },
     "css/admin-governance.css": {
-      "dist": "dist/css/admin-governance.ecaec482.min.css",
-      "hash": "ecaec482",
-      "source_bytes": 8785,
-      "dist_bytes": 6847,
-      "savings_pct": 22.06
+      "dist": "dist/css/admin-governance.7176fb25.min.css",
+      "hash": "7176fb25",
+      "source_bytes": 9130,
+      "dist_bytes": 7146,
+      "savings_pct": 21.73
     },
     "css/admin-mentoring.css": {
       "dist": "dist/css/admin-mentoring.c8ef1c03.min.css",
