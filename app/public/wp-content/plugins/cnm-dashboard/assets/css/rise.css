@@ -1644,9 +1644,9 @@
     font-size: 11.5px;
     font-weight: 700;
     border-radius: 4px;
-    background: rgba(255, 107, 107, 0.15);
-    color: var(--cnm-rise-rose);
-    border: 1px solid rgba(255, 107, 107, 0.3);
+    background: var(--cnm-status-error-bg);
+    color: var(--cnm-rose-text);
+    border: 1px solid var(--cnm-status-error-border);
 }
 
 /* Pressure & Stamina Display */

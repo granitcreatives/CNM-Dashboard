@@ -2,26 +2,26 @@
   "version": 1,
   "builder": "esbuild",
   "esbuild_version": "0.28.2",
-  "built_at": "2026-12-08T09:18:18.466Z",
-  "source_bytes": 4421909,
-  "dist_bytes": 2694259,
-  "saved_bytes": 1727650,
+  "built_at": "2026-12-08T09:25:13.141Z",
+  "source_bytes": 4422032,
+  "dist_bytes": 2694390,
+  "saved_bytes": 1727642,
   "savings_pct": 39.07,
   "stats": {
     "files_count": 81,
     "js_count": 49,
     "css_count": 32,
-    "source_bytes": 4421909,
-    "dist_bytes": 2694259,
-    "saved_bytes": 1727650,
+    "source_bytes": 4422032,
+    "dist_bytes": 2694390,
+    "saved_bytes": 1727642,
     "savings_pct": 39.07,
     "js_source_bytes": 2940415,
     "js_dist_bytes": 1619994,
     "js_savings_pct": 44.91,
-    "css_source_bytes": 1481494,
-    "css_dist_bytes": 1074265,
-    "css_savings_pct": 27.49,
-    "duration_ms": 777
+    "css_source_bytes": 1481617,
+    "css_dist_bytes": 1074396,
+    "css_savings_pct": 27.48,
+    "duration_ms": 574
   },
   "assets": {
     "js/admin-audit.js": "dist/js/admin-audit.807b5c9f.min.js",
@@ -80,7 +80,7 @@
     "css/admin-os-shell.css": "dist/css/admin-os-shell.5c12fa64.min.css",
     "css/admin-overview.css": "dist/css/admin-overview.6007ce9c.min.css",
     "css/app.css": "dist/css/app.bf5587b0.min.css",
-    "css/cnm-design-tokens.css": "dist/css/cnm-design-tokens.768e0739.min.css",
+    "css/cnm-design-tokens.css": "dist/css/cnm-design-tokens.c05f1301.min.css",
     "css/cnm-gamified-charts.css": "dist/css/cnm-gamified-charts.87aa3af5.min.css",
     "css/cnm-mode-gamified.css": "dist/css/cnm-mode-gamified.708ccbfd.min.css",
     "css/cnm-mode-simple.css": "dist/css/cnm-mode-simple.004c818d.min.css",
@@ -100,7 +100,7 @@
     "css/refocus-zen.css": "dist/css/refocus-zen.78ef1206.min.css",
     "css/reinforce.css": "dist/css/reinforce.5fe62b8b.min.css",
     "css/rewire.css": "dist/css/rewire.51350bb6.min.css",
-    "css/rise.css": "dist/css/rise.b1a2388d.min.css",
+    "css/rise.css": "dist/css/rise.3af92768.min.css",
     "css/student-account.css": "dist/css/student-account.5b8d6637.min.css",
     "css/student-learning.css": "dist/css/student-learning.eba5d6f2.min.css",
     "css/student-settings.css": "dist/css/student-settings.2b770476.min.css",
@@ -500,11 +500,11 @@
       "savings_pct": 33
     },
     "css/cnm-design-tokens.css": {
-      "dist": "dist/css/cnm-design-tokens.768e0739.min.css",
-      "hash": "768e0739",
-      "source_bytes": 125565,
-      "dist_bytes": 99224,
-      "savings_pct": 20.98
+      "dist": "dist/css/cnm-design-tokens.c05f1301.min.css",
+      "hash": "c05f1301",
+      "source_bytes": 125681,
+      "dist_bytes": 99328,
+      "savings_pct": 20.97
     },
     "css/cnm-gamified-charts.css": {
       "dist": "dist/css/cnm-gamified-charts.87aa3af5.min.css",
@@ -640,11 +640,11 @@
       "savings_pct": 27.18
     },
     "css/rise.css": {
-      "dist": "dist/css/rise.b1a2388d.min.css",
-      "hash": "b1a2388d",
-      "source_bytes": 85019,
-      "dist_bytes": 59851,
-      "savings_pct": 29.6
+      "dist": "dist/css/rise.3af92768.min.css",
+      "hash": "3af92768",
+      "source_bytes": 85026,
+      "dist_bytes": 59878,
+      "savings_pct": 29.58
     },
     "css/student-account.css": {
       "dist": "dist/css/student-account.5b8d6637.min.css",

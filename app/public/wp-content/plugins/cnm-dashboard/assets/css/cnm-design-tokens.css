@@ -485,6 +485,8 @@ html[data-cnm-admin-theme="dark"],
     --cnm-os-kbd-bg: rgba(255, 255, 255, 0.06);
     --cnm-os-kbd-border: rgba(255, 255, 255, 0.14);
     --cnm-os-backdrop: rgba(3, 7, 15, 0.78);
+    --cnm-modal-backdrop: var(--cnm-os-backdrop);
+    --cnm-backdrop-modal: var(--cnm-os-backdrop);
     --cnm-os-cmdk-shadow: 0 24px 64px rgba(0, 0, 0, 0.62);
 
     /* Admin Curriculum Studio Aliases */
@@ -1626,7 +1628,7 @@ html[data-cnm-theme="light"] .cnm-mode-switcher__lock {
 .cnm-u-x1b0019 { border: 1px solid rgba(56,189,248,0.2); }
 .cnm-u-x1b0a3e { border-color: rgba(239,68,68,0.5); }
 .cnm-u-x1b102b { border-color: rgba(239, 68, 68, 0.3); }
-.cnm-u-x1b1142 { color: var(--cnm-emerald); }
+.cnm-u-x1b1142 { color: var(--cnm-emerald-text); }
 .cnm-u-x1b51c8 { background: linear-gradient(155deg, rgba(17, 26, 43, 0.96) 0%, rgba(9, 17, 32, 0.98) 100%); }
 .cnm-u-x1b959d { font-weight: 900; }
 .cnm-u-x1bde8b { width: 16px; }
@@ -2462,7 +2464,7 @@ html[data-cnm-theme="light"] .cnm-mode-switcher__lock {
 .cnm-u-xa93517 { font-family: monospace; }
 .cnm-u-xa9946d { white-space: normal; }
 .cnm-u-xa9d223 { box-shadow: 0 4px 20px rgba(16,185,129,0.3); }
-.cnm-u-xaa2e0e { color: var(--cnm-rose); }
+.cnm-u-xaa2e0e { color: var(--cnm-rose-text); }
 .cnm-u-xaa651e { clip: rect(0,0,0,0); }
 .cnm-u-xaa6c3d { max-height: 280px; }
 .cnm-u-xaa7091 { overflow-x: clip; }
@@ -2788,7 +2790,7 @@ html[data-cnm-theme="light"] .cnm-mode-switcher__lock {
 .cnm-u-xe8653e { border-top: 3px solid var(--cnm-status-warning); }
 .cnm-u-xe8bb01 { max-height: 260px; }
 .cnm-u-xe8e946 { box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
-.cnm-u-xe8f3aa { color: var(--cnm-danger); }
+.cnm-u-xe8f3aa { color: var(--cnm-error-text); }
 .cnm-u-xe94b03 { height: 54px; }
 .cnm-u-xe9a583 { margin: 0 0 8px; }
 .cnm-u-xe9ab6a { background: rgba(212,175,55,0.06); }
