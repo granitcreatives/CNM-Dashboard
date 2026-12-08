@@ -683,6 +683,22 @@ class DatabaseServiceProvider extends ServiceProvider {
                     : new \CNM\Dashboard\Services\NotificationService()
             );
         });
+
+        $this->container->singleton(\CNM\Dashboard\Services\Admin\AdminSchemaDiscoveryService::class, function() {
+            return new \CNM\Dashboard\Services\Admin\AdminSchemaDiscoveryService();
+        });
+
+        $this->container->singleton(\CNM\Dashboard\Services\Admin\AdminOverviewService::class, function($container) {
+            return new \CNM\Dashboard\Services\Admin\AdminOverviewService(
+                $container->make(\CNM\Dashboard\Services\Admin\AdminSchemaDiscoveryService::class)
+            );
+        });
+
+        $this->container->singleton(\CNM\Dashboard\Services\Admin\AdminCrmService::class, function($container) {
+            return new \CNM\Dashboard\Services\Admin\AdminCrmService(
+                $container->make(\CNM\Dashboard\Services\Admin\AdminSchemaDiscoveryService::class)
+            );
+        });
     }
 
     /**
@@ -706,6 +722,9 @@ class DatabaseServiceProvider extends ServiceProvider {
         } catch (\Throwable $e) {
             error_log('[CNM Journey Pipeline] Hooks boot failed: ' . $e->getMessage());
         }
+
+        // Register Admin Overview KPI cache invalidation hooks
+        \CNM\Dashboard\Services\Admin\AdminOverviewService::registerInvalidationHooks();
 
         // Ensure database schema is upgraded to current target version before worker runs
         try {

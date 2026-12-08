@@ -7,7 +7,7 @@ use CNM\Dashboard\App\Container;
  * Database Table Installer orchestrating plugin activation setup.
  */
 class TableInstaller {
-    public const TARGET_SCHEMA_VERSION = '8.31.0';
+    public const TARGET_SCHEMA_VERSION = '8.34.0';
 
     public static function getTargetVersion(): string {
         return self::TARGET_SCHEMA_VERSION;
@@ -120,6 +120,8 @@ class TableInstaller {
             $migrator->registerMigration($commsMigration);
             $entityMetaMigration = new \CNM\Dashboard\Database\Migrations\AddEntityMetaTableMigration();
             $migrator->registerMigration($entityMetaMigration);
+            $adminCoreMigration = new \CNM\Dashboard\Database\Migrations\AddAdminCoreScaleAndCrmTablesMigration();
+            $migrator->registerMigration($adminCoreMigration);
 
             // Run migrations to target version
             $targetVersion = self::TARGET_SCHEMA_VERSION;
@@ -146,6 +148,9 @@ class TableInstaller {
             }
             if (!$entityMetaMigration->isInstalled()) {
                 $entityMetaMigration->up();
+            }
+            if (!$adminCoreMigration->isInstalled()) {
+                $adminCoreMigration->up();
             }
         } catch (\Throwable $e) {
             error_log('CNM Database Installer Error: ' . $e->getMessage());
