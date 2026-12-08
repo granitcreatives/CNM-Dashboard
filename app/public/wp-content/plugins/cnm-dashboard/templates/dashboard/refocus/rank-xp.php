@@ -18,13 +18,106 @@
  * - $dto: DashboardDTO
  */
 $targetExam = get_user_meta($dto->studentId, 'cnm_target_exam', true) ?: 'JEE';
+$studentId = (int) ($dto->studentId ?? 0);
 $totalXp = (int) ($dto->totalXp ?? 0);
 $hasData = !empty($dto->readinessUnlocked);
-$tier = $hasData ? esc_html($dto->readinessTier) : 'Silver Aspirant';
+$tier = $hasData ? esc_html($dto->readinessTier) : 'Calibrating';
 $streak = (int) ($dto->streakCount ?? 0);
 $nextRankTarget = max(5000, $totalXp + 1500);
-$xpPercent = min(100, max(5, (int) round(($totalXp / $nextRankTarget) * 100)));
-$weeklyXp = ($dto->weeklyActiveMinutes ?? 0) > 0 ? (int) ($dto->weeklyActiveMinutes * 10) : 0;
+$xpPercent = $totalXp > 0 ? min(100, max(1, (int) round(($totalXp / $nextRankTarget) * 100))) : 0;
+
+$xpByCategory = [
+    'concepts' => 0,
+    'practice' => 0,
+    'mocks'    => 0,
+    'missions' => 0,
+    'focus'    => 0,
+];
+$recentXpRows = [];
+$daysOrder = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+$weeklyXpByDay = array_fill_keys($daysOrder, 0);
+
+global $wpdb;
+if ($studentId > 0 && !empty($wpdb)) {
+    $xpTable = $wpdb->prefix . 'cnm_xp_transactions';
+    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $xpTable)) === $xpTable) {
+        $catRows = $wpdb->get_results($wpdb->prepare(
+            "SELECT source_type, COALESCE(SUM(xp_amount), 0) AS total_xp
+             FROM {$xpTable}
+             WHERE student_id = %d AND (is_reversed IS NULL OR is_reversed = 0) AND xp_amount > 0
+             GROUP BY source_type",
+            $studentId
+        ), ARRAY_A) ?: [];
+        foreach ($catRows as $cr) {
+            $st = strtolower((string) ($cr['source_type'] ?? ''));
+            $amt = max(0, (int) ($cr['total_xp'] ?? 0));
+            if (str_contains($st, 'concept') || str_contains($st, 'lesson') || str_contains($st, 'explore')) {
+                $xpByCategory['concepts'] += $amt;
+            } elseif (str_contains($st, 'practice') || str_contains($st, 'drill') || str_contains($st, 'reassess') || str_contains($st, 'checkpoint')) {
+                $xpByCategory['practice'] += $amt;
+            } elseif (str_contains($st, 'mock') || str_contains($st, 'cbt') || str_contains($st, 'rehearsal') || str_contains($st, 'autopsy')) {
+                $xpByCategory['mocks'] += $amt;
+            } elseif (str_contains($st, 'mission')) {
+                $xpByCategory['missions'] += $amt;
+            } else {
+                $xpByCategory['focus'] += $amt;
+            }
+        }
+
+        $recentXpRows = $wpdb->get_results($wpdb->prepare(
+            "SELECT xp_amount, source_type, description, earned_at
+             FROM {$xpTable}
+             WHERE student_id = %d AND (is_reversed IS NULL OR is_reversed = 0) AND xp_amount > 0
+             ORDER BY earned_at DESC, id DESC
+             LIMIT 5",
+            $studentId
+        ), ARRAY_A) ?: [];
+
+        $tz = new \DateTimeZone('Asia/Kolkata');
+        $mondayStr = (new \DateTimeImmutable('monday this week 00:00:00', $tz))->format('Y-m-d H:i:s');
+        $dayRows = $wpdb->get_results($wpdb->prepare(
+            "SELECT DATE(earned_at) AS d, COALESCE(SUM(xp_amount), 0) AS day_xp
+             FROM {$xpTable}
+             WHERE student_id = %d AND earned_at >= %s AND (is_reversed IS NULL OR is_reversed = 0) AND xp_amount > 0
+             GROUP BY DATE(earned_at)",
+            $studentId,
+            $mondayStr
+        ), ARRAY_A) ?: [];
+        foreach ($dayRows as $dr) {
+            $ts = strtotime((string) ($dr['d'] ?? ''));
+            if ($ts !== false) {
+                $dayLbl = date('D', $ts);
+                if (isset($weeklyXpByDay[$dayLbl])) {
+                    $weeklyXpByDay[$dayLbl] += max(0, (int) ($dr['day_xp'] ?? 0));
+                }
+            }
+        }
+    }
+}
+
+$weeklyXp = array_sum($weeklyXpByDay);
+$peakDayLabel = 'None yet';
+$peakDayXp = 0;
+foreach ($weeklyXpByDay as $dLbl => $dXp) {
+    if ($dXp > $peakDayXp) {
+        $peakDayXp = $dXp;
+        $peakDayLabel = $dLbl;
+    }
+}
+
+$streakMult = class_exists(\CNM\Dashboard\Services\Gamification\UnifiedXPEngine::class)
+    ? \CNM\Dashboard\Services\Gamification\UnifiedXPEngine::getStreakMultiplier($streak)
+    : ['multiplier' => 1.0, 'label' => '1.0x'];
+
+$lbPayload = ['cohort_unlocked' => false, 'active_cohort_size' => 0, 'min_cohort_size' => 30, 'entries' => []];
+if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class) && $studentId > 0) {
+    try {
+        $lbSvc = new \CNM\Dashboard\Services\Gamification\LeaderboardService($wpdb);
+        $lbPayload = $lbSvc->getLeaderboard($studentId, 'weekly_xp');
+    } catch (\Throwable $e) {
+        // Keep safe empty payload
+    }
+}
 ?>
 <div class="cnm-xp-wrapper" id="refocusXpWrapper">
 
@@ -142,56 +235,28 @@ $weeklyXp = ($dto->weeklyActiveMinutes ?? 0) > 0 ? (int) ($dto->weeklyActiveMinu
                     </tr>
                 </thead>
                 <tbody>
+                    <?php
+                    $xpCats = [
+                        ['label' => 'Concept Learning Nodes',    'xp' => $xpByCategory['concepts'], 'max' => 2000, 'color' => 'var(--primary-gold)'],
+                        ['label' => 'Practice Questions Solved', 'xp' => $xpByCategory['practice'], 'max' => 3000, 'color' => 'var(--primary-emerald)'],
+                        ['label' => 'Mock Test Diagnostics',     'xp' => $xpByCategory['mocks'],    'max' => 2500, 'color' => '#60A5FA'],
+                        ['label' => 'Daily Missions Checklist',  'xp' => $xpByCategory['missions'], 'max' => 1500, 'color' => '#A78BFA'],
+                        ['label' => 'Deep Focus Blocks',         'xp' => $xpByCategory['focus'],    'max' => 2000, 'color' => 'var(--primary-gold)'],
+                    ];
+                    foreach ($xpCats as $cat):
+                        $catPct = $cat['max'] > 0 ? min(100, (int) round(($cat['xp'] / $cat['max']) * 100)) : 0;
+                    ?>
                     <tr>
-                        <td><strong>Concept Learning Nodes</strong></td>
-                        <td><strong style="color: var(--primary-gold);"><?php echo $hasData ? '1,200 XP' : 'No Data Yet'; ?></strong></td>
-                        <td>2,000 XP</td>
+                        <td><strong><?php echo esc_html($cat['label']); ?></strong></td>
+                        <td><strong style="color: <?php echo esc_attr($cat['color']); ?>;"><?php echo $cat['xp'] > 0 ? number_format($cat['xp']) . ' XP' : '0 XP'; ?></strong></td>
+                        <td><?php echo number_format($cat['max']); ?> XP</td>
                         <td style="width: 200px;">
                             <div style="height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;">
-                                <div style="width: 60%; height: 100%; background: var(--primary-gold);"></div>
+                                <div style="width: <?php echo $catPct; ?>%; height: 100%; background: <?php echo esc_attr($cat['color']); ?>;"></div>
                             </div>
                         </td>
                     </tr>
-                    <tr>
-                        <td><strong>Practice Questions Solved</strong></td>
-                        <td><strong style="color: var(--primary-emerald);"><?php echo $dto->testsCount > 0 ? ($dto->testsCount * 450) . ' XP' : 'No Data Yet'; ?></strong></td>
-                        <td>3,000 XP</td>
-                        <td style="width: 200px;">
-                            <div style="height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;">
-                                <div style="width: 50%; height: 100%; background: var(--primary-emerald);"></div>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td><strong>Mock Test Diagnostics</strong></td>
-                        <td><strong style="color: #60A5FA;"><?php echo $dto->testsCount > 0 ? ($dto->testsCount * 500) . ' XP' : 'No Data Yet'; ?></strong></td>
-                        <td>2,500 XP</td>
-                        <td style="width: 200px;">
-                            <div style="height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;">
-                                <div style="width: 40%; height: 100%; background: #60A5FA;"></div>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td><strong>Daily Missions Checklist</strong></td>
-                        <td><strong style="color: #A78BFA;"><?php echo $streak > 0 ? ($streak * 150) . ' XP' : 'No Data Yet'; ?></strong></td>
-                        <td>1,500 XP</td>
-                        <td style="width: 200px;">
-                            <div style="height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;">
-                                <div style="width: 70%; height: 100%; background: #A78BFA;"></div>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td><strong>Deep Focus Blocks</strong></td>
-                        <td><strong style="color: var(--primary-gold);"><?php echo $weeklyXp > 0 ? number_format($weeklyXp) . ' XP' : 'No Data Yet'; ?></strong></td>
-                        <td>2,000 XP</td>
-                        <td style="width: 200px;">
-                            <div style="height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;">
-                                <div style="width: 55%; height: 100%; background: var(--primary-gold);"></div>
-                            </div>
-                        </td>
-                    </tr>
+                    <?php endforeach; ?>
                 </tbody>
             </table>
         </div>
@@ -208,38 +273,32 @@ $weeklyXp = ($dto->weeklyActiveMinutes ?? 0) > 0 ? (int) ($dto->weeklyActiveMinu
             </div>
 
             <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 14px;">
-                <div class="cnm-activity-item">
-                    <div style="display: flex; align-items: center; gap: 12px;">
-                        <span style="font-size: 16px;">🎯</span>
-                        <div>
-                            <div style="font-size: 13px; font-weight: 700; color: var(--text-primary);">Completed Daily Mission Checklist</div>
-                            <div style="font-size: 10.5px; color: var(--text-secondary);">Today • Mission Hub</div>
-                        </div>
-                    </div>
-                    <span style="font-size: 13px; font-weight: 800; color: var(--primary-gold);">+350 XP</span>
+                <?php if (empty($recentXpRows)): ?>
+                <div style="padding: 28px; text-align: center; color: var(--text-muted); font-size: 13px;">
+                    <p style="margin: 0; font-weight: 600; color: var(--text-secondary);">No XP Activity Recorded Yet</p>
+                    <p style="margin: 4px 0 0 0; font-size: 11.5px;">Complete daily missions, focus blocks, or practice sets to build your verified XP ledger.</p>
                 </div>
-
-                <div class="cnm-activity-item">
-                    <div style="display: flex; align-items: center; gap: 12px;">
-                        <span style="font-size: 16px;">⚡</span>
-                        <div>
-                            <div style="font-size: 13px; font-weight: 700; color: var(--text-primary);">90-Min Focus Block Session</div>
-                            <div style="font-size: 10.5px; color: var(--text-secondary);">Yesterday • Focus Launcher</div>
+                <?php else: ?>
+                    <?php foreach ($recentXpRows as $xRow):
+                        $xAmt  = (int) ($xRow['xp_amount'] ?? 0);
+                        $xDesc = trim((string) ($xRow['description'] ?? ''));
+                        if ($xDesc === '') {
+                            $xDesc = ucwords(str_replace('_', ' ', (string) ($xRow['source_type'] ?? 'Study Activity')));
+                        }
+                        $xWhen = !empty($xRow['earned_at']) ? date('d M, H:i', strtotime((string) $xRow['earned_at'])) : 'Recorded';
+                    ?>
+                    <div class="cnm-activity-item">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <span style="font-size: 16px;">⚡</span>
+                            <div>
+                                <div style="font-size: 13px; font-weight: 700; color: var(--text-primary);"><?php echo esc_html($xDesc); ?></div>
+                                <div style="font-size: 10.5px; color: var(--text-secondary);"><?php echo esc_html($xWhen); ?></div>
+                            </div>
                         </div>
+                        <span style="font-size: 13px; font-weight: 800; color: var(--primary-gold);">+<?php echo number_format($xAmt); ?> XP</span>
                     </div>
-                    <span style="font-size: 13px; font-weight: 800; color: var(--primary-emerald);">+350 XP</span>
-                </div>
-
-                <div class="cnm-activity-item">
-                    <div style="display: flex; align-items: center; gap: 12px;">
-                        <span style="font-size: 16px;">🔍</span>
-                        <div>
-                            <div style="font-size: 13px; font-weight: 700; color: var(--text-primary);">Mock Test Autopsy Logged</div>
-                            <div style="font-size: 10.5px; color: var(--text-secondary);">2 Days Ago • Test Center</div>
-                        </div>
-                    </div>
-                    <span style="font-size: 13px; font-weight: 800; color: #60A5FA;">+500 XP</span>
-                </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
             </div>
         </div>
 
@@ -251,30 +310,29 @@ $weeklyXp = ($dto->weeklyActiveMinutes ?? 0) > 0 ? (int) ($dto->weeklyActiveMinu
             </div>
 
             <div style="margin-top: 16px;">
-                <?php if ($weeklyXp <= 0 && $streak <= 0): ?>
+                <?php if ($weeklyXp <= 0): ?>
                 <div style="padding: 32px; text-align: center; color: var(--text-muted); font-size: 13px;">
                     <div style="font-size: 32px; margin-bottom: 8px;">📉</div>
                     <p style="margin: 0; font-weight: 600; color: var(--text-secondary);">No Weekly XP Recorded Yet</p>
-                    <p style="margin: 4px 0 0 0; font-size: 11.5px;">Complete focus sessions and missions to build your weekly XP chart.</p>
+                    <p style="margin: 4px 0 0 0; font-size: 11.5px;">Complete focus sessions and missions this week to build your weekly XP chart.</p>
                 </div>
                 <?php else: ?>
                 <div style="display: flex; justify-content: space-between; align-items: flex-end; height: 100px; padding: 0 10px;">
-                    <?php 
-                    $days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-                    foreach ($days as $idx => $d):
-                        $val = ($idx < $streak) ? rand(200, 500) : (($idx == 2) ? 450 : 0);
-                        $height = min(90, max(12, $val * 0.18));
+                    <?php
+                    $barMax = max(1, $peakDayXp);
+                    foreach ($weeklyXpByDay as $d => $val):
+                        $height = $val > 0 ? min(90, max(12, (int) round(($val / $barMax) * 90))) : 8;
                         $barColor = $val > 0 ? 'linear-gradient(180deg, var(--primary-gold) 0%, rgba(245,158,11,0.3) 100%)' : 'rgba(255,255,255,0.04)';
                     ?>
                     <div style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
-                        <div style="height: <?php echo $height; ?>px; width: 22px; background: <?php echo $barColor; ?>; border-radius: 4px;" title="<?php echo $d; ?>: <?php echo $val; ?> XP"></div>
-                        <span style="font-size: 10px; color: var(--text-muted);"><?php echo $d; ?></span>
+                        <div style="height: <?php echo $height; ?>px; width: 22px; background: <?php echo $barColor; ?>; border-radius: 4px;" title="<?php echo esc_attr($d . ': ' . $val . ' XP'); ?>"></div>
+                        <span style="font-size: 10px; color: var(--text-muted);"><?php echo esc_html($d); ?></span>
                     </div>
                     <?php endforeach; ?>
                 </div>
                 <div style="display: flex; justify-content: space-between; margin-top: 12px; font-size: 12px; font-weight: 600;">
-                    <span>Weekly Total: <strong style="color: var(--primary-gold);"><?php echo number_format(max(1200, $weeklyXp)); ?> XP</strong></span>
-                    <span>Peak Day: <strong style="color: var(--primary-emerald);">Wednesday (+500 XP)</strong></span>
+                    <span>Weekly Total: <strong style="color: var(--primary-gold);"><?php echo number_format($weeklyXp); ?> XP</strong></span>
+                    <span>Peak Day: <strong style="color: var(--primary-emerald);"><?php echo $peakDayXp > 0 ? esc_html($peakDayLabel . ' (+' . number_format($peakDayXp) . ' XP)') : 'None yet'; ?></strong></span>
                 </div>
                 <?php endif; ?>
             </div>
@@ -286,38 +344,26 @@ $weeklyXp = ($dto->weeklyActiveMinutes ?? 0) > 0 ? (int) ($dto->weeklyActiveMinu
     <div class="cnm-card cnm-glass-card" style="margin-top: 20px; padding: 22px;">
         <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
             <h3 class="cnm-title-section">🔥 Active XP Multipliers</h3>
-            <span class="cnm-label-small cnm-badge-gold">Boost Factors</span>
+            <span class="cnm-label-small cnm-badge-gold">Current Streak Multiplier: <?php echo esc_html((string) $streakMult['label']); ?></span>
         </div>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-top: 14px;">
             <div class="cnm-multiplier-card">
-                <span class="cnm-label-small">Streak Bonus</span>
-                <div style="font-size: 22px; font-weight: 800; color: var(--primary-gold); margin-top: 2px;">1.5x XP</div>
-                <span style="font-size: 10.5px; color: var(--text-muted);"><?php echo $streak; ?>-Day Active Streak</span>
+                <span class="cnm-label-small">Active Streak Bonus</span>
+                <div style="font-size: 22px; font-weight: 800; color: var(--primary-gold); margin-top: 2px;"><?php echo esc_html((string) $streakMult['label']); ?> XP</div>
+                <span style="font-size: 10.5px; color: var(--text-muted);"><?php echo $streak > 0 ? ($streak . '-Day Active Streak') : 'Build a 3+ day streak to unlock'; ?></span>
             </div>
 
             <div class="cnm-multiplier-card">
-                <span class="cnm-label-small">Mission Bonus</span>
-                <div style="font-size: 22px; font-weight: 800; color: var(--primary-emerald); margin-top: 2px;">1.2x XP</div>
-                <span style="font-size: 10.5px; color: var(--text-muted);">Daily Checklist Clear</span>
+                <span class="cnm-label-small">Daily Mission Reward</span>
+                <div style="font-size: 22px; font-weight: 800; color: var(--primary-emerald); margin-top: 2px;"><?php echo $xpByCategory['missions'] > 0 ? 'Active' : 'Ready'; ?></div>
+                <span style="font-size: 10.5px; color: var(--text-muted);">Earned on verified mission completion</span>
             </div>
 
             <div class="cnm-multiplier-card">
-                <span class="cnm-label-small">Focus Bonus</span>
-                <div style="font-size: 22px; font-weight: 800; color: #60A5FA; margin-top: 2px;">1.3x XP</div>
-                <span style="font-size: 10.5px; color: var(--text-muted);">90-Min Deep Work</span>
-            </div>
-
-            <div class="cnm-multiplier-card">
-                <span class="cnm-label-small">Consistency Bonus</span>
-                <div style="font-size: 22px; font-weight: 800; color: #A78BFA; margin-top: 2px;">1.4x XP</div>
-                <span style="font-size: 10.5px; color: var(--text-muted);">Weekly High Ratio</span>
-            </div>
-
-            <div class="cnm-multiplier-card">
-                <span class="cnm-label-small">Mock Bonus</span>
-                <div style="font-size: 22px; font-weight: 800; color: var(--primary-gold); margin-top: 2px;">1.5x XP</div>
-                <span style="font-size: 10.5px; color: var(--text-muted);">Full Exam Autopsy</span>
+                <span class="cnm-label-small">Focus Block Reward</span>
+                <div style="font-size: 22px; font-weight: 800; color: #60A5FA; margin-top: 2px;"><?php echo $xpByCategory['focus'] > 0 ? 'Active' : 'Ready'; ?></div>
+                <span style="font-size: 10.5px; color: var(--text-muted);">Earned on completed focus sessions</span>
             </div>
         </div>
     </div>
@@ -329,47 +375,46 @@ $weeklyXp = ($dto->weeklyActiveMinutes ?? 0) > 0 ? (int) ($dto->weeklyActiveMinu
         <div class="cnm-card cnm-glass-card" style="padding: 22px;">
             <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
                 <h3 class="cnm-title-section">🏆 Aspirant Rank Leaderboard</h3>
-                <span class="cnm-label-small cnm-badge-gold">Top Ranks</span>
+                <span class="cnm-label-small cnm-badge-gold"><?php echo !empty($lbPayload['cohort_unlocked']) ? 'Live Cohort' : 'Threshold Guard'; ?></span>
             </div>
 
+            <?php
+            $cohortActiveCount = (int) ($lbPayload['active_cohort_size'] ?? 0);
+            $cohortMinRequired = (int) ($lbPayload['min_cohort_size'] ?? 30);
+            $cohortUnlocked = !empty($lbPayload['cohort_unlocked']) && $cohortActiveCount >= $cohortMinRequired;
+            ?>
+            <?php if (!$cohortUnlocked || empty($lbPayload['entries'])): ?>
+            <div style="padding: 28px 18px; text-align: center; color: var(--text-muted); font-size: 13px;">
+                <p style="margin: 0; font-weight: 700; color: var(--text-secondary);">Cohort Leaderboard Unlocks at <?php echo $cohortMinRequired; ?> Active Students</p>
+                <p style="margin: 6px 0 0 0; font-size: 12px;">
+                    Currently <?php echo $cohortActiveCount; ?> of <?php echo $cohortMinRequired; ?> active students in this cohort track.
+                    Your XP (<?php echo number_format($totalXp); ?> XP) is tracked privately until the cohort threshold is met.
+                </p>
+            </div>
+            <?php else: ?>
             <div style="overflow-x: auto; margin-top: 14px;">
                 <table class="cnm-xp-table">
                     <thead>
                         <tr>
                             <th>Rank</th>
                             <th>Aspirant</th>
-                            <th>Tier</th>
-                            <th>Total XP</th>
+                            <th>Level</th>
+                            <th>Weekly XP</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            <td><strong style="color: var(--primary-gold);">#1</strong></td>
-                            <td>Aarav S.</td>
-                            <td><span class="cnm-badge-gold" style="font-size: 10px;">Gold Master</span></td>
-                            <td><strong style="color: var(--primary-gold);">24,500 XP</strong></td>
+                        <?php foreach ($lbPayload['entries'] as $lbRow): ?>
+                        <tr<?php echo !empty($lbRow['is_me']) ? ' style="background: rgba(245,158,11,0.08); border-left: 3px solid var(--primary-gold);"' : ''; ?>>
+                            <td><strong style="color: var(--primary-gold);">#<?php echo (int) ($lbRow['rank'] ?? 0); ?></strong></td>
+                            <td><?php echo esc_html((string) ($lbRow['callsign'] ?? 'Scholar')); ?><?php echo !empty($lbRow['is_me']) ? ' (You)' : ''; ?></td>
+                            <td>LVL <?php echo (int) ($lbRow['level'] ?? 1); ?></td>
+                            <td><strong><?php echo number_format((int) ($lbRow['weekly_xp'] ?? 0)); ?> XP</strong></td>
                         </tr>
-                        <tr>
-                            <td><strong style="color: #94A3B8;">#2</strong></td>
-                            <td>Ananya M.</td>
-                            <td><span class="cnm-badge-purple" style="font-size: 10px;">Silver Tier</span></td>
-                            <td><strong>19,800 XP</strong></td>
-                        </tr>
-                        <tr>
-                            <td><strong style="color: #B45309;">#3</strong></td>
-                            <td>Rohan P.</td>
-                            <td><span class="cnm-badge-purple" style="font-size: 10px;">Silver Tier</span></td>
-                            <td><strong>18,200 XP</strong></td>
-                        </tr>
-                        <tr style="background: rgba(245,158,11,0.08); border-left: 3px solid var(--primary-gold);">
-                            <td><strong style="color: var(--primary-gold);">#4</strong></td>
-                            <td><strong><?php echo esc_html($dto->userName); ?> (You)</strong></td>
-                            <td><span class="cnm-badge-emerald" style="font-size: 10px;"><?php echo $tier; ?></span></td>
-                            <td><strong style="color: var(--primary-gold);"><?php echo number_format($totalXp); ?> XP</strong></td>
-                        </tr>
+                        <?php endforeach; ?>
                     </tbody>
                 </table>
             </div>
+            <?php endif; ?>
         </div>
 
         <!-- 9. XP Achievements Grid (6 Badges) -->
@@ -380,10 +425,12 @@ $weeklyXp = ($dto->weeklyActiveMinutes ?? 0) > 0 ? (int) ($dto->weeklyActiveMinu
             </div>
 
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 14px;">
-                <div class="cnm-achievement-card unlocked">
+                <div class="cnm-achievement-card <?php echo $totalXp > 0 ? 'unlocked' : 'locked'; ?>">
                     <div style="font-size: 20px;">🔰</div>
                     <div style="font-size: 12px; font-weight: 700; margin-top: 4px;">First XP</div>
-                    <span style="font-size: 9.5px; color: var(--primary-emerald);">Unlocked</span>
+                    <span style="font-size: 9.5px; color: <?php echo $totalXp > 0 ? 'var(--primary-emerald)' : 'var(--text-muted)'; ?>;">
+                        <?php echo $totalXp > 0 ? 'Unlocked' : 'Locked'; ?>
+                    </span>
                 </div>
 
                 <div class="cnm-achievement-card <?php echo $totalXp >= 1000 ? 'unlocked' : 'locked'; ?>">
@@ -394,16 +441,20 @@ $weeklyXp = ($dto->weeklyActiveMinutes ?? 0) > 0 ? (int) ($dto->weeklyActiveMinu
                     </span>
                 </div>
 
-                <div class="cnm-achievement-card locked">
+                <div class="cnm-achievement-card <?php echo $totalXp >= 5000 ? 'unlocked' : 'locked'; ?>">
                     <div style="font-size: 20px;">🔒</div>
                     <div style="font-size: 12px; font-weight: 700; margin-top: 4px;">5,000 XP</div>
-                    <span style="font-size: 9.5px; color: var(--text-muted);">Locked</span>
+                    <span style="font-size: 9.5px; color: <?php echo $totalXp >= 5000 ? 'var(--primary-emerald)' : 'var(--text-muted)'; ?>;">
+                        <?php echo $totalXp >= 5000 ? 'Unlocked' : 'Locked'; ?>
+                    </span>
                 </div>
 
-                <div class="cnm-achievement-card locked">
+                <div class="cnm-achievement-card <?php echo $totalXp >= 10000 ? 'unlocked' : 'locked'; ?>">
                     <div style="font-size: 20px;">👑</div>
-                    <div style="font-size: 12px; font-weight: 700; margin-top: 4px;">Top Performer</div>
-                    <span style="font-size: 9.5px; color: var(--text-muted);">Locked</span>
+                    <div style="font-size: 12px; font-weight: 700; margin-top: 4px;">10,000 XP</div>
+                    <span style="font-size: 9.5px; color: <?php echo $totalXp >= 10000 ? 'var(--primary-emerald)' : 'var(--text-muted)'; ?>;">
+                        <?php echo $totalXp >= 10000 ? 'Unlocked' : 'Locked'; ?>
+                    </span>
                 </div>
 
                 <div class="cnm-achievement-card <?php echo $streak >= 7 ? 'unlocked' : 'locked'; ?>">

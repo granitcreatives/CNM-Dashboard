@@ -65,16 +65,23 @@ if ($slipRow && (int)($slipRow['cnt'] ?? 0) > 0) {
 }
 
 $simIsCalibration = ($simCompletedCount === 0 && $simTestScoreCount === 0 && $simAutopsySlipCount === 0);
-if ($simIsCalibration || $simMaxScore <= 0) {
+$simSampleSize = $simCompletedCount > 0 ? $simCompletedCount : $simTestScoreCount;
+$simConfidenceLabel = $simSampleSize >= 5 ? 'Moderate Confidence' : ($simSampleSize >= 2 ? 'Low-Moderate Confidence' : 'Low Confidence');
+if ($simMaxScore <= 0) {
     $simMaxScore = $simDefaultMax;
-    $simBaseScore = ($simExamType === 'NEET') ? 480.0 : 148.0;
-    $simIncorrectCount = ($simExamType === 'NEET') ? 14 : 9;
-    $simUnattemptedCount = ($simExamType === 'NEET') ? 22 : 16;
 }
-$simBaseScore = max(0.0, min($simMaxScore, $simBaseScore));
-$simSlipPoolMarks = $simAutopsySlipMarks > 0 ? (int)round($simAutopsySlipMarks) : max(15, (int)($simIncorrectCount * 5));
-$simSlipPoolMarks = (int)min(max(10, $simMaxScore - $simBaseScore), max(15, $simSlipPoolMarks));
-$simBasePct = $simMaxScore > 0 ? round(($simBaseScore / $simMaxScore) * 100, 1) : 0.0;
+if ($simIsCalibration) {
+    $simBaseScore = 0.0;
+    $simIncorrectCount = 0;
+    $simUnattemptedCount = 0;
+    $simSlipPoolMarks = 0;
+    $simBasePct = 0.0;
+} else {
+    $simBaseScore = max(0.0, min($simMaxScore, $simBaseScore));
+    $simSlipPoolMarks = $simAutopsySlipMarks > 0 ? (int)round($simAutopsySlipMarks) : max(0, (int)($simIncorrectCount * 5));
+    $simSlipPoolMarks = (int)min(max(0, $simMaxScore - $simBaseScore), max(0, $simSlipPoolMarks));
+    $simBasePct = $simMaxScore > 0 ? round(($simBaseScore / $simMaxScore) * 100, 1) : 0.0;
+}
 
 // Hydrate chronological score trajectory from completed rehearsals + wp_cnm_test_scores
 $trajPoints = [];
@@ -555,33 +562,55 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
         <div class="cnm-progressive-drawer__body">
 
             <!-- Section 2.5: Interactive "Marks Left on the Table" & What-If Rank-Jump Simulator -->
-            <div class="cnm-rise-card cnm-rise-sim-card" id="cnmRiseRankSimulator"
+    <div class="cnm-rise-card cnm-rise-sim-card" id="cnmRiseRankSimulator"
          data-base-score="<?php echo esc_attr((string)$simBaseScore); ?>"
          data-max-score="<?php echo esc_attr((string)$simMaxScore); ?>"
          data-slip-pool="<?php echo esc_attr((string)$simSlipPoolMarks); ?>"
-         data-exam-type="<?php echo esc_attr($simExamType); ?>">
+         data-exam-type="<?php echo esc_attr($simExamType); ?>"
+         data-sample-size="<?php echo esc_attr((string)$simSampleSize); ?>"
+         data-confidence="<?php echo esc_attr($simConfidenceLabel); ?>">
         <div class="cnm-rise-card-header">
             <div>
                 <div class="cnm-rise-badge" style="margin-bottom: 6px;">Projected Rehearsal Impact · What-If Simulator</div>
                 <h2 class="cnm-rise-section-title">Marks Left on the Table &amp; Rank-Jump Simulator</h2>
-                <span class="cnm-rise-subtle-hint">Model how cutting avoidable errors and converting skipped mediums shifts your simulated score band.</span>
+                <span class="cnm-rise-subtle-hint">Model how cutting avoidable errors and converting skipped mediums shifts your heuristic rank band.</span>
             </div>
             <span class="cnm-rise-telemetry-pill <?php echo $simIsCalibration ? 'is-calibration' : ''; ?>">
-                <?php echo $simIsCalibration ? esc_html('Example Reference Model · 0 Rehearsals Yet (' . $simExamType . ')') : esc_html('Recorded Results · ' . $simExamType); ?>
+                <?php if ($simIsCalibration): ?>
+                    <?php echo esc_html('Awaiting First Mock · ' . $simExamType); ?>
+                <?php else: ?>
+                    <?php echo esc_html(sprintf('Estimate · based on %d %s · %s (%s)', $simSampleSize, $simSampleSize === 1 ? 'mock' : 'mocks', $simConfidenceLabel, $simExamType)); ?>
+                <?php endif; ?>
             </span>
         </div>
 
+        <?php if ($simIsCalibration): ?>
+            <div class="cnm-rise-empty-state" style="padding: 20px; border: 1px dashed rgba(148,163,184,0.28); border-radius: 12px; text-align: center;">
+                <div style="font-size: 14px; font-weight: 700; color: #F4F7FC; margin-bottom: 6px;">No recorded mock score yet</div>
+                <p style="margin: 0 auto 14px; max-width: 520px; font-size: 13px; color: #94A3B8; line-height: 1.5;">
+                    Complete your first timed CBT rehearsal or log a mock test score to unlock a real baseline, avoidable slip pool, and heuristic rank-band estimate.
+                </p>
+                <div class="cnm-rise-sim-ctas" style="justify-content: center;">
+                    <a href="<?php echo esc_url(site_url('/dashboard/rise/cbt')); ?>" class="cnm-rise-btn cnm-rise-btn-primary cnm-rise-btn-sm">
+                        Launch First Timed CBT Mock &rarr;
+                    </a>
+                    <a href="<?php echo esc_url(site_url('/dashboard/rise/analytics')); ?>" class="cnm-rise-btn cnm-rise-btn-secondary cnm-rise-btn-sm">
+                        Log a Mock Test Score &rarr;
+                    </a>
+                </div>
+            </div>
+        <?php else: ?>
         <div class="cnm-rise-sim-kpis">
             <div class="cnm-rise-sim-kpi">
-                <span class="cnm-rise-sim-kpi-label"><?php echo $simIsCalibration ? 'Example Reference Baseline' : 'Current Baseline'; ?></span>
+                <span class="cnm-rise-sim-kpi-label">Current Baseline</span>
                 <span class="cnm-rise-sim-kpi-val"><?php echo esc_html(sprintf('%.0f / %.0f', $simBaseScore, $simMaxScore)); ?> <small style="font-size:12px;color:#4ECDC4;">(<?php echo esc_html((string)$simBasePct); ?>%)</small></span>
             </div>
             <div class="cnm-rise-sim-kpi">
-                <span class="cnm-rise-sim-kpi-label"><?php echo $simIsCalibration ? 'Modelled Slip Pool' : 'Avoidable Slip Pool'; ?></span>
+                <span class="cnm-rise-sim-kpi-label">Avoidable Slip Pool</span>
                 <span class="cnm-rise-sim-kpi-val" style="color: #F43F5E;">-<?php echo (int)$simSlipPoolMarks; ?> Marks <small style="font-size:12px;color:#8E9CAE;">(<?php echo (int)$simIncorrectCount; ?> err)</small></span>
             </div>
             <div class="cnm-rise-sim-kpi">
-                <span class="cnm-rise-sim-kpi-label"><?php echo $simIsCalibration ? 'Modelled Skipped Qs' : 'Skipped Candidates'; ?></span>
+                <span class="cnm-rise-sim-kpi-label">Skipped Candidates</span>
                 <span class="cnm-rise-sim-kpi-val" style="color: #F2B84B;"><?php echo (int)$simUnattemptedCount; ?> Qs <small style="font-size:12px;color:#8E9CAE;">(+4/Q upside)</small></span>
             </div>
         </div>
@@ -630,12 +659,12 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
                 </div>
 
                 <div class="cnm-rise-rank-shift-box">
-                    <div class="cnm-rise-sim-kpi-label">Simulated Percentile &amp; Rank Band Shift</div>
+                    <div class="cnm-rise-sim-kpi-label">Heuristic Percentile &amp; Rank Band Shift</div>
                     <div style="font-size: 15px; font-weight: 800; color: #F4F7FC; margin-top: 4px;" id="cnmSimRankShiftText">
                         Calibrating shift...
                     </div>
                     <div class="cnm-rise-subtle-hint" style="font-size: 11.5px; margin-top: 4px;">
-                        Projected Rehearsal Impact only — models historical score-to-percentile brackets, not an official rank guarantee.
+                        <?php echo esc_html(sprintf('Estimate · based on %d %s · %s — uncalibrated heuristic bracket model, not an official NTA rank guarantee.', $simSampleSize, $simSampleSize === 1 ? 'mock' : 'mocks', $simConfidenceLabel)); ?>
                     </div>
                 </div>
 
@@ -649,6 +678,7 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
                 </div>
             </div>
         </div>
+        <?php endif; ?>
     </div>
 
     <!-- Section 2.8: RISE Rehearsal Score Trajectory Sparkline -->
@@ -1067,10 +1097,12 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
     const slipSlider = document.getElementById('cnmSimSlipSlider');
     const skipSlider = document.getElementById('cnmSimSkipSlider');
     if (simRoot && slipSlider && skipSlider) {
-        const baseScore = parseFloat(simRoot.dataset.baseScore || '0');
-        const maxScore  = Math.max(1, parseFloat(simRoot.dataset.maxScore || '300'));
-        const slipPool  = parseFloat(simRoot.dataset.slipPool || '0');
-        const examType  = (simRoot.dataset.examType || 'JEE').toUpperCase();
+        const baseScore  = parseFloat(simRoot.dataset.baseScore || '0');
+        const maxScore   = Math.max(1, parseFloat(simRoot.dataset.maxScore || '300'));
+        const slipPool   = parseFloat(simRoot.dataset.slipPool || '0');
+        const examType   = (simRoot.dataset.examType || 'JEE').toUpperCase();
+        const sampleSize = parseInt(simRoot.dataset.sampleSize || '0', 10) || 0;
+        const confLabel  = simRoot.dataset.confidence || 'Low Confidence';
 
         const slipReadout = document.getElementById('cnmSimSlipReadout');
         const skipReadout = document.getElementById('cnmSimSkipReadout');
@@ -1093,10 +1125,16 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
 
             const poolSize = ex === 'NEET' ? 2200000 : 1200000;
             const estRank = Math.max(10, Math.round(((100 - percentile) / 100) * poolSize));
-            const bandTxt = estRank < 1000 ? 'Top 1K Band' :
-                (estRank < 5000 ? '~AIR 1K–5K' :
-                (estRank < 15000 ? '~AIR 5K–15K' :
-                (estRank < 40000 ? '~AIR 15K–40K' : '~AIR ' + Math.round(estRank / 1000) + 'K')));
+            let bandTxt;
+            if (estRank < 1000) bandTxt = 'AIR < 1K Band';
+            else if (estRank < 5000) bandTxt = 'AIR 1K–5K Band';
+            else if (estRank < 15000) bandTxt = 'AIR 5K–15K Band';
+            else if (estRank < 40000) bandTxt = 'AIR 15K–40K Band';
+            else {
+                const lowK = Math.max(40, Math.floor((estRank * 0.75) / 5000) * 5);
+                const highK = Math.max(lowK + 10, Math.ceil((estRank * 1.25) / 5000) * 5);
+                bandTxt = 'AIR ' + lowK + 'K–' + highK + 'K Band';
+            }
             return { percentile: percentile.toFixed(1), band: bandTxt };
         }
 
@@ -1124,7 +1162,8 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
             if (rankShiftEl) {
                 const curB = estimateBracket(basePct, examType);
                 const newB = estimateBracket(potPct, examType);
-                rankShiftEl.textContent = curB.percentile + '%ile (' + curB.band + ') → ' + newB.percentile + '%ile (' + newB.band + ')';
+                const mockWord = sampleSize === 1 ? 'mock' : 'mocks';
+                rankShiftEl.textContent = curB.percentile + '%ile (' + curB.band + ') → ' + newB.percentile + '%ile (' + newB.band + ') · Estimate (' + confLabel + ', based on ' + sampleSize + ' ' + mockWord + ')';
             }
         }
 

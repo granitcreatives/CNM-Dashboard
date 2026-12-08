@@ -17,6 +17,7 @@ namespace CNM\Dashboard\Services\Gamification;
 class LeaderboardService
 {
     public const POD_SIZE = 30;
+    public const MIN_COHORT_SIZE = 30;
     public const PROMOTION_TOP_N = 5;
 
     public const LEAGUES = [
@@ -52,15 +53,20 @@ class LeaderboardService
      */
     public function getStudentHeaderSummary(int $studentId): array
     {
+        $track = $this->resolveExamTrack($studentId);
         $default = [
-            'season_key'   => self::getCurrentSeasonKey(),
-            'exam_track'   => $this->resolveExamTrack($studentId),
-            'league_tier'  => 'bronze',
-            'league_label' => 'Bronze League',
-            'rank'         => 0,
-            'weekly_xp'    => 0,
-            'pod_size'     => 0,
-            'privacy_mode' => $this->resolvePrivacyMode($studentId),
+            'season_key'         => self::getCurrentSeasonKey(),
+            'exam_track'         => $track,
+            'league_tier'        => 'bronze',
+            'league_label'       => 'Bronze League',
+            'rank'               => 0,
+            'weekly_xp'          => 0,
+            'pod_size'           => 0,
+            'active_cohort_size' => 0,
+            'min_cohort_size'    => self::MIN_COHORT_SIZE,
+            'cohort_unlocked'    => false,
+            'threshold_notice'   => self::buildThresholdNotice($track, 0),
+            'privacy_mode'       => $this->resolvePrivacyMode($studentId),
         ];
 
         if ($studentId <= 0 || !$this->tablesExist()) {
@@ -84,6 +90,11 @@ class LeaderboardService
         ), ARRAY_A);
 
         if (!is_array($entry)) {
+            $activeCohortSize = $this->countActiveCohortStudents($seasonId, $track);
+            $cohortUnlocked = ($activeCohortSize >= self::MIN_COHORT_SIZE);
+            $default['active_cohort_size'] = $activeCohortSize;
+            $default['cohort_unlocked'] = $cohortUnlocked;
+            $default['threshold_notice'] = $cohortUnlocked ? '' : self::buildThresholdNotice($track, $activeCohortSize);
             return $default;
         }
 
@@ -99,25 +110,33 @@ class LeaderboardService
             (int) $entry['pod_id'],
             $myXp
         ));
+        $entryTrack = (string) $entry['exam_track'];
+        $activeCohortSize = $this->countActiveCohortStudents($seasonId, $entryTrack);
+        $cohortUnlocked = ($activeCohortSize >= self::MIN_COHORT_SIZE);
+
         $podCount = (int) $this->wpdb->get_var($this->wpdb->prepare(
             "SELECT COUNT(*) FROM {$p}cnm_leaderboard_entries
              WHERE season_id = %d AND exam_track = %s AND league_tier = %s AND pod_id = %d
                AND privacy_mode != 'hidden'",
             $seasonId,
-            (string) $entry['exam_track'],
+            $entryTrack,
             $tier,
             (int) $entry['pod_id']
         ));
 
         return [
-            'season_key'   => $seasonKey,
-            'exam_track'   => (string) $entry['exam_track'],
-            'league_tier'  => $tier,
-            'league_label' => self::LEAGUES[$tier]['label'],
-            'rank'         => ($entry['privacy_mode'] === 'hidden') ? 0 : $rank,
-            'weekly_xp'    => $myXp,
-            'pod_size'     => $podCount,
-            'privacy_mode' => (string) ($entry['privacy_mode'] ?? 'callsign'),
+            'season_key'         => $seasonKey,
+            'exam_track'         => $entryTrack,
+            'league_tier'        => $tier,
+            'league_label'       => self::LEAGUES[$tier]['label'],
+            'rank'               => (!$cohortUnlocked || $entry['privacy_mode'] === 'hidden') ? 0 : $rank,
+            'weekly_xp'          => $myXp,
+            'pod_size'           => $cohortUnlocked ? $podCount : 0,
+            'active_cohort_size' => $activeCohortSize,
+            'min_cohort_size'    => self::MIN_COHORT_SIZE,
+            'cohort_unlocked'    => $cohortUnlocked,
+            'threshold_notice'   => $cohortUnlocked ? '' : self::buildThresholdNotice($entryTrack, $activeCohortSize),
+            'privacy_mode'       => (string) ($entry['privacy_mode'] ?? 'callsign'),
         ];
     }
 
@@ -233,19 +252,23 @@ class LeaderboardService
         $hrsLeft = (int) floor(($secsLeft % 86400) / 3600);
 
         $basePayload = [
-            'season_key'      => $seasonKey,
-            'countdown_label' => sprintf('%dd %dh left in week', $daysLeft, $hrsLeft),
-            'board'           => $cleanBoard,
-            'exam_track'      => $track,
-            'exam_label'      => strtoupper($track),
-            'league_tier'     => 'bronze',
-            'league_label'    => 'Bronze League',
-            'privacy_mode'    => $privacy,
-            'promotion_top_n' => self::PROMOTION_TOP_N,
-            'my_rank'         => 0,
-            'my_metric'       => 0,
-            'rival_gap'       => null,
-            'entries'         => [],
+            'season_key'         => $seasonKey,
+            'countdown_label'    => sprintf('%dd %dh left in week', $daysLeft, $hrsLeft),
+            'board'              => $cleanBoard,
+            'exam_track'         => $track,
+            'exam_label'         => strtoupper($track),
+            'league_tier'        => 'bronze',
+            'league_label'       => 'Bronze League',
+            'privacy_mode'       => $privacy,
+            'promotion_top_n'    => self::PROMOTION_TOP_N,
+            'my_rank'            => 0,
+            'my_metric'          => 0,
+            'rival_gap'          => null,
+            'active_cohort_size' => 0,
+            'min_cohort_size'    => self::MIN_COHORT_SIZE,
+            'cohort_unlocked'    => false,
+            'threshold_notice'   => self::buildThresholdNotice($track, 0),
+            'entries'            => [],
         ];
 
         if ($viewerStudentId <= 0 || !$this->tablesExist()) {
@@ -286,6 +309,19 @@ class LeaderboardService
             default         => 'weekly_xp',
         };
 
+        $myMetric = is_array($myRow) ? (int) ($myRow[$orderCol] ?? 0) : 0;
+        $activeCohortSize = $this->countActiveCohortStudents($seasonId, $track);
+        $cohortUnlocked = ($activeCohortSize >= self::MIN_COHORT_SIZE);
+        $basePayload['active_cohort_size'] = $activeCohortSize;
+        $basePayload['cohort_unlocked'] = $cohortUnlocked;
+        $basePayload['threshold_notice'] = $cohortUnlocked ? '' : self::buildThresholdNotice($track, $activeCohortSize);
+        $basePayload['my_metric'] = $myMetric;
+
+        // Hide cohort rankings and peer comparisons whenever active cohort size < 30
+        if (!$cohortUnlocked) {
+            return $basePayload;
+        }
+
         $rows = $this->wpdb->get_results($this->wpdb->prepare(
             "SELECT student_id, weekly_xp, focus_minutes, bugs_squashed, streak_days, privacy_mode
              FROM {$p}cnm_leaderboard_entries
@@ -306,7 +342,6 @@ class LeaderboardService
         $entries = [];
         $rank = 0;
         $myRank = 0;
-        $myMetric = is_array($myRow) ? (int) ($myRow[$orderCol] ?? 0) : 0;
 
         foreach ($rows as $row) {
             $sid = (int) $row['student_id'];
@@ -363,6 +398,48 @@ class LeaderboardService
         $basePayload['entries'] = $entries;
 
         return $basePayload;
+    }
+
+    /**
+     * Build an honest cohort threshold notice when active cohort < MIN_COHORT_SIZE.
+     */
+    public static function buildThresholdNotice(string $track, int $activeCount): string
+    {
+        return sprintf(
+            'Cohort rankings unlock once %d active %s students participate this week (%d / %d active).',
+            self::MIN_COHORT_SIZE,
+            strtoupper($track),
+            max(0, $activeCount),
+            self::MIN_COHORT_SIZE
+        );
+    }
+
+    /**
+     * Count distinct non-excluded active students in the current season & exam track.
+     */
+    protected function countActiveCohortStudents(int $seasonId, string $track): int
+    {
+        if ($seasonId <= 0 || !$this->tablesExist()) {
+            return 0;
+        }
+        $p = $this->wpdb->prefix;
+        $ids = $this->wpdb->get_col($this->wpdb->prepare(
+            "SELECT DISTINCT student_id
+             FROM {$p}cnm_leaderboard_entries
+             WHERE season_id = %d
+               AND exam_track = %s
+               AND privacy_mode != 'hidden'",
+            $seasonId,
+            $track
+        )) ?: [];
+
+        $count = 0;
+        foreach ($ids as $rawId) {
+            if (!$this->isExcludedFromLeaderboards((int) $rawId)) {
+                $count++;
+            }
+        }
+        return $count;
     }
 
     /**

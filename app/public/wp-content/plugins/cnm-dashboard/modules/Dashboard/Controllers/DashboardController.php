@@ -65,8 +65,10 @@ class DashboardController {
         // 6. Gather aggregated DTO
         $dto = $this->aggregator->getDashboardData($studentId);
 
-        // Map local display parameters to the DTO
-        $dto->userName = $studentName;
+        // Strip internal/demo display suffixes from student-facing userName
+        $cleanStudentName = trim((string) preg_replace('/\s*\[(?:Founder\s*Demo|Demo|QA|Test)[^\]]*\]\s*/i', ' ', $studentName));
+        $cleanStudentName = trim((string) preg_replace('/\s*\((?:All\s+\d+\s+Programs|Founder\s*Demo|Demo|QA|Test)[^)]*\)\s*/i', ' ', $cleanStudentName));
+        $dto->userName = $cleanStudentName !== '' ? $cleanStudentName : 'Student';
         $dto->userRoleLabel = $studentRoleLabel;
 
         // Authoritative Phase 1: Shared Shell + Today Properties
@@ -170,6 +172,7 @@ class DashboardController {
                 JOIN {$wpdb->prefix}cnm_course_lessons l ON p.lesson_id = l.id
                 JOIN {$wpdb->prefix}cnm_courses c ON l.course_id = c.id
                 WHERE p.student_id = %d
+                  " . ltrim(\CNM\Dashboard\Database\CourseRepository::studentVisibleCourseSqlFilter('c')) . "
                 ORDER BY p.last_played_at DESC, p.updated_at DESC
                 LIMIT 1
             ", $studentId), ARRAY_A);
@@ -247,6 +250,7 @@ class DashboardController {
                         FROM {$wpdb->prefix}cnm_course_lessons l
                         JOIN {$wpdb->prefix}cnm_courses c ON l.course_id = c.id
                         WHERE l.course_id = %d AND l.status = 'published'
+                          " . ltrim(\CNM\Dashboard\Database\CourseRepository::studentVisibleCourseSqlFilter('c')) . "
                         ORDER BY l.sort_order ASC, l.id ASC
                         LIMIT 1
                     ", $courseId), ARRAY_A);
@@ -4604,13 +4608,15 @@ class DashboardController {
 
             $sourceTypes  = !empty($body['source_types']) && is_array($body['source_types']) ? json_encode($body['source_types']) : json_encode($intel['source_types']);
 
-            $finalizedCardId = 'rc_' . sprintf('%04x%04x-%04x-%04x-%04x-%04x%04x%04x',
-                mt_rand(0, 0xffff), mt_rand(0, 0xffff),
-                mt_rand(0, 0xffff),
-                mt_rand(0, 0x0fff) | 0x4000,
-                mt_rand(0, 0x3fff) | 0x8000,
-                mt_rand(0, 0xffff), mt_rand(0, 0xffff), mt_rand(0, 0xffff)
-            );
+            $finalizedCardId = 'rc_' . (function_exists('wp_generate_uuid4')
+                ? wp_generate_uuid4()
+                : sprintf('%04x%04x-%04x-%04x-%04x-%04x%04x%04x',
+                    random_int(0, 0xffff), random_int(0, 0xffff),
+                    random_int(0, 0xffff),
+                    random_int(0, 0x0fff) | 0x4000,
+                    random_int(0, 0x3fff) | 0x8000,
+                    random_int(0, 0xffff), random_int(0, 0xffff), random_int(0, 0xffff)
+                ));
 
             $shareToken = bin2hex(random_bytes(32));
 
@@ -6380,7 +6386,7 @@ class DashboardController {
             ]
         ];
 
-        // Showcase achievements
+        // Showcase achievements (only real counts / zero-states)
         $showcase = [];
         if ($totalWins > 0) {
             foreach (array_slice($wins, 0, 5) as $w) {
@@ -6393,30 +6399,66 @@ class DashboardController {
         } else {
             $showcase = [
                 ['icon' => '🔥', 'title' => 'Daily Streak', 'subtitle' => '0 Days Active'],
-                ['icon' => '🎯', 'title' => 'Accuracy Goal', 'subtitle' => 'Target 75%'],
-                ['icon' => '🛡', 'title' => 'Recovery Protocol', 'subtitle' => 'Ready to Deploy'],
+                ['icon' => '🎯', 'title' => 'Accuracy Goal', 'subtitle' => 'No tests recorded'],
+                ['icon' => '🛡', 'title' => 'Recovery Protocol', 'subtitle' => 'Ready when needed'],
                 ['icon' => '🧠', 'title' => 'Identity Vault', 'subtitle' => '0 Reframed Beliefs'],
-                ['icon' => '⚡', 'title' => 'Rank Score', 'subtitle' => '75 Base Readiness']
+                ['icon' => '⚡', 'title' => 'Verified Wins', 'subtitle' => '0 Wins Logged']
             ];
         }
 
-        // Victory Moments
+        // Real Victory Moments from verified test scores and streak
+        $bestMockText = 'Collecting...';
+        $highestAccText = 'Collecting...';
+        $improvementText = 'Collecting...';
+        $testScoresTable = $wpdb->prefix . 'cnm_test_scores';
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $testScoresTable)) === $testScoresTable) {
+            $scoreRows = $wpdb->get_results($wpdb->prepare(
+                "SELECT score_obtained, max_marks, score_percentage FROM {$testScoresTable} WHERE student_id = %d AND max_marks > 0 ORDER BY attempt_date ASC, id ASC",
+                $studentId
+            ), ARRAY_A) ?: [];
+            if (!empty($scoreRows)) {
+                $bestPctRow = $scoreRows[0];
+                foreach ($scoreRows as $sr) {
+                    if ((float) ($sr['score_percentage'] ?? 0) >= (float) ($bestPctRow['score_percentage'] ?? 0)) {
+                        $bestPctRow = $sr;
+                    }
+                }
+                $bestMockText = round((float) $bestPctRow['score_obtained']) . ' / ' . round((float) $bestPctRow['max_marks']);
+                $highestAccText = round((float) ($bestPctRow['score_percentage'] ?? 0), 1) . '%';
+                if (count($scoreRows) >= 2) {
+                    $deltaMarks = round((float) $scoreRows[count($scoreRows) - 1]['score_obtained'] - (float) $scoreRows[0]['score_obtained']);
+                    $improvementText = ($deltaMarks >= 0 ? '+' : '') . $deltaMarks . ' Marks';
+                }
+            }
+        }
+
         $victoryMoments = [
-            'best_mock'          => $totalWins > 0 ? '132 / 300' : 'Collecting...',
-            'longest_streak'     => $streak > 0 ? "{$streak} Days" : 'Collecting...',
-            'biggest_improvement'=> $totalWins > 0 ? '+24 Marks' : 'Collecting...',
-            'highest_accuracy'   => $totalWins > 0 ? '81%' : 'Collecting...'
+            'best_mock'           => $bestMockText,
+            'longest_streak'      => $streak > 0 ? "{$streak} Days" : 'Collecting...',
+            'biggest_improvement' => $improvementText,
+            'highest_accuracy'    => $highestAccText,
         ];
 
-        // Growth Timeline Data
+        // Growth Timeline Data (deterministic weekly win counts, zero rand())
         $growthPoints = [];
         if ($totalWins > 0) {
-            for ($i = 0; $i < min(5, $totalWins); $i++) {
-                $val = 60 + ($i * 5) + rand(1, 3);
+            $weeklyWinRows = $wpdb->get_results($wpdb->prepare(
+                "SELECT YEARWEEK(created_at, 1) AS yw, COUNT(*) AS cnt
+                 FROM {$table}
+                 WHERE student_id = %d
+                 GROUP BY YEARWEEK(created_at, 1)
+                 ORDER BY yw DESC
+                 LIMIT 5",
+                $studentId
+            ), ARRAY_A) ?: [];
+            $weeklyWinRows = array_reverse($weeklyWinRows);
+            $maxWinCnt = max(1, max(array_map(static fn($r) => (int) ($r['cnt'] ?? 0), $weeklyWinRows) ?: [1]));
+            foreach ($weeklyWinRows as $idx => $wr) {
+                $cnt = (int) ($wr['cnt'] ?? 0);
                 $growthPoints[] = [
-                    'label'      => 'W' . ($i + 1),
-                    'val'        => (string)$val,
-                    'height_pct' => min(100, max(20, $val))
+                    'label'      => 'W' . ($idx + 1),
+                    'val'        => (string) $cnt,
+                    'height_pct' => min(100, max(10, (int) round(($cnt / $maxWinCnt) * 100))),
                 ];
             }
         }
@@ -6437,7 +6479,7 @@ class DashboardController {
             'wins_this_month'      => $winsThisMonth,
             'recent_wins'          => array_slice($wins, 0, 20),
             'streak_days'          => $streak,
-            'rank_score'           => min(98, 70 + ($totalWins * 2)),
+            'rank_score'           => null,
             'showcase_achievements'=> $showcase,
             'victory_moments'      => $victoryMoments,
             'badges'               => $badges,
@@ -6447,18 +6489,17 @@ class DashboardController {
                 'next_badge_progress' => ($catCounts['FOCUS'] ?? 0) . ' / 5',
                 'next_badge_pct'      => min(100, (($catCounts['FOCUS'] ?? 0) / 5) * 100),
                 'next_xp_progress'    => "{$totalXp} / " . max(500, ceil(($totalXp + 1) / 500) * 500) . " XP",
-                'next_xp_pct'         => min(100, ($totalXp % 500) / 5)
+                'next_xp_pct'         => $totalXp > 0 ? min(100, ($totalXp % 500) / 5) : 0
             ],
             'active_challenges'    => [
-                ['title' => 'ACCURACY CHALLENGE', 'progress_text' => '4 / 7 Days', 'pct' => 57],
                 ['title' => 'FOCUS CHALLENGE', 'progress_text' => min(10, $catCounts['FOCUS'] ?? 0) . ' / 10 Blocks', 'pct' => min(100, (($catCounts['FOCUS'] ?? 0) / 10) * 100)],
-                ['title' => 'STREAK CHALLENGE', 'progress_text' => min(14, $totalWins) . ' / 14 Days', 'pct' => min(100, ($totalWins / 14) * 100)]
+                ['title' => 'STREAK CHALLENGE', 'progress_text' => min(14, $streak) . ' / 14 Days', 'pct' => min(100, ($streak / 14) * 100)]
             ],
             'ai_summary_text'      => $aiText,
             'ai_stats'             => [
-                'mocks_improved'  => floor($totalWins / 3),
-                'accuracy_up'     => '+' . ($totalWins * 2) . '%',
-                'chapters_closed' => floor($totalWins / 2),
+                'mocks_improved'  => 0,
+                'accuracy_up'     => $highestAccText !== 'Collecting...' ? $highestAccText : '0%',
+                'chapters_closed' => 0,
                 'xp_this_week'    => $totalXp
             ]
         ];

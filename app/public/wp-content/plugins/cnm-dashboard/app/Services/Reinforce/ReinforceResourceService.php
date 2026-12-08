@@ -412,7 +412,8 @@ class ReinforceResourceService {
         $defaultCourseId = 1;
         $defaultLessonId = 1;
         if (!empty($wpdb)) {
-            $reinforceCourse = $wpdb->get_row("SELECT c.id as course_id, l.id as lesson_id FROM {$wpdb->prefix}cnm_courses c JOIN {$wpdb->prefix}cnm_course_lessons l ON l.course_id = c.id WHERE c.product_code = 'reinforce' AND c.status = 'published' AND l.status = 'published' ORDER BY c.id ASC, l.id ASC LIMIT 1", ARRAY_A);
+            $courseFilter = \CNM\Dashboard\Database\CourseRepository::studentVisibleCourseSqlFilter('c');
+            $reinforceCourse = $wpdb->get_row("SELECT c.id as course_id, l.id as lesson_id FROM {$wpdb->prefix}cnm_courses c JOIN {$wpdb->prefix}cnm_course_lessons l ON l.course_id = c.id WHERE c.product_code = 'reinforce' AND c.status = 'published' AND l.status = 'published'{$courseFilter} ORDER BY c.id ASC, l.id ASC LIMIT 1", ARRAY_A);
             if ($reinforceCourse) {
                 $defaultCourseId = (int) $reinforceCourse['course_id'];
                 $defaultLessonId = (int) $reinforceCourse['lesson_id'];

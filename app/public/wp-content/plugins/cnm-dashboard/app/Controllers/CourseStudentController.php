@@ -5019,7 +5019,7 @@ class CourseStudentController {
         $coursesTable = $wpdb->prefix . 'cnm_courses';
         $wpdb->last_error = '';
         $courseRows = $wpdb->get_results(
-            "SELECT * FROM {$coursesTable} WHERE product_code = 'reconnect' AND is_test_fixture = 0 ORDER BY sort_order ASC, id ASC"
+            "SELECT * FROM {$coursesTable} WHERE product_code = 'reconnect'" . \CNM\Dashboard\Database\CourseRepository::studentVisibleCourseSqlFilter() . " ORDER BY sort_order ASC, id ASC"
         );
         if ($courseRows === null || !empty($wpdb->last_error)) {
             throw new \RuntimeException('Database error loading RECONNECT courses for revisit list: ' . ($wpdb->last_error ?: 'Query failed'));
@@ -5871,9 +5871,9 @@ class CourseStudentController {
                                         if (($les['status'] ?? '') === 'published') {
                                             $selectableLessons[] = [
                                                 'course_id'    => $cid,
-                                                'course_title' => preg_replace('/\s*\[Founder Demo\]/i', '', (string) ($c['title'] ?? '')),
+                                                'course_title' => (string) ($c['title'] ?? ''),
                                                 'lesson_id'    => (int) $les['id'],
-                                                'lesson_title' => preg_replace('/\s*\[Founder Demo\]/i', '', (string) ($les['title'] ?? '')),
+                                                'lesson_title' => (string) ($les['title'] ?? ''),
                                             ];
                                         }
                                     }

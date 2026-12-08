@@ -936,9 +936,27 @@ class CourseRepository {
         }
         $hay = trim((string) ($row['title'] ?? '')) . ' ' . trim((string) ($row['slug'] ?? ''));
         return (bool) preg_match(
-            '/^(?:rf\d+[a-z]?|qa\d*|test[-_\s]*\d*|phase\s+[a-z])\b|\b(?:debug\s+course|vertical\s+slice|test\s+fixture|isolated\s+course|adv-thermo-\d+|real\s+gas\s+foundations\s+[0-9a-f]{6,})\b/i',
+            '/^(?:rf\d+[a-z]?|qa\d*|test[-_\s]*\d*|phase\s+[a-z])\b|\b(?:debug\s+course|vertical\s+slice|test\s+fixture|isolated\s+course|adv-thermo-\d+|real\s+gas\s+foundations\s+[0-9a-f]{6,}|founder\s+demo|demo\/qa\/test)\b|\[(?:founder\s+demo|demo)\]|\((?:founder\s+demo|demo|qa|test)[^)]*\)|-demo\b|\brf4dbg/i',
             $hay
         );
+    }
+
+    /**
+     * SQL AND-predicate excluding test fixtures and Founder Demo / QA / Debug courses
+     * from student-facing queries.
+     */
+    public static function studentVisibleCourseSqlFilter(string $alias = ''): string {
+        $p = $alias !== '' ? rtrim($alias, '.') . '.' : '';
+        return " AND ({$p}is_test_fixture = 0 OR {$p}is_test_fixture IS NULL)"
+             . " AND {$p}title NOT LIKE '%[Founder " . "Demo]%'"
+             . " AND {$p}title NOT LIKE '%(Founder Demo)%'"
+             . " AND {$p}title NOT LIKE '%(Demo%'"
+             . " AND {$p}title NOT LIKE '%[Demo]%'"
+             . " AND {$p}title NOT LIKE '%(QA%'"
+             . " AND {$p}title NOT LIKE '%(Test%'"
+             . " AND {$p}title NOT LIKE '%Debug Course%'"
+             . " AND {$p}slug NOT LIKE '%-demo'"
+             . " AND {$p}slug NOT LIKE 'rf4dbg%'";
     }
 
     public function getAllCoursesForAdmin(): array {
@@ -1338,13 +1356,19 @@ class CourseRepository {
             return [];
         }
 
-        $fixtureClause = $includeFixtures ? "" : " AND (is_test_fixture = 0 OR is_test_fixture IS NULL)";
+        $fixtureClause = $includeFixtures ? "" : self::studentVisibleCourseSqlFilter();
         $this->wpdb->last_error = '';
         $publishedCourses = $this->wpdb->get_results(
             "SELECT * FROM {$this->tableCourses} WHERE status = 'published'{$fixtureClause} ORDER BY sort_order ASC, id ASC"
         ) ?: [];
         if (!empty($this->wpdb->last_error)) {
             throw new \RuntimeException('Database error loading published courses: ' . $this->wpdb->last_error);
+        }
+        if (!$includeFixtures) {
+            $publishedCourses = array_values(array_filter(
+                $publishedCourses,
+                static fn($c) => !self::isFixtureLikeCourseRow((array) $c)
+            ));
         }
 
         $courseMetaMap = $this->getCourseMetaMany(array_map(static fn($c) => (int) $c->id, $publishedCourses));
@@ -2879,7 +2903,7 @@ class CourseRepository {
         $sql = "SELECT l.id, l.title, l.course_id, c.product_code, c.title as course_title
                 FROM {$this->tableLessons} l
                 JOIN {$this->tableCourses} c ON l.course_id = c.id
-                WHERE l.status = 'published' AND c.status = 'published'";
+                WHERE l.status = 'published' AND c.status = 'published'" . self::studentVisibleCourseSqlFilter('c');
         if ($excludeProductCode) {
             $sql .= $this->wpdb->prepare(" AND LOWER(c.product_code) != %s", strtolower($excludeProductCode));
         }
@@ -4566,7 +4590,7 @@ class CourseRepository {
              WHERE p.student_id = %d
                AND p.course_id IN ({$inCourses})
                AND l.status = 'published'
-               AND c.status = 'published'
+               AND c.status = 'published'" . self::studentVisibleCourseSqlFilter('c') . "
                AND (p.last_position_seconds > 0 OR p.watched_seconds > 0 OR p.is_completed = 1)
              ORDER BY p.last_played_at DESC, p.updated_at DESC
              LIMIT 1",
@@ -4724,7 +4748,7 @@ class CourseRepository {
             ];
         }
 
-        $fixtureClause = $includeFixtures ? "" : " AND (is_test_fixture = 0 OR is_test_fixture IS NULL)";
+        $fixtureClause = $includeFixtures ? "" : self::studentVisibleCourseSqlFilter();
         $courseStatusClause = $allowAdminPreview ? "" : "status = 'published'";
         $whereSql = $courseStatusClause !== '' ? "WHERE {$courseStatusClause}{$fixtureClause}" : ("WHERE 1=1{$fixtureClause}");
 

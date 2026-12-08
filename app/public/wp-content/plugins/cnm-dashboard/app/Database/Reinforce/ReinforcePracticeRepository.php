@@ -59,8 +59,7 @@ class ReinforcePracticeRepository {
         $sql = "SELECT id, title, slug, product_code, status, description, created_at
                 FROM {$p}cnm_courses
                 WHERE LOWER(product_code) = 'reinforce'
-                  AND status = 'published'
-                  AND COALESCE(is_test_fixture, 0) = 0
+                  AND status = 'published'" . \CNM\Dashboard\Database\CourseRepository::studentVisibleCourseSqlFilter() . "
                 ORDER BY sort_order ASC, id ASC";
         $results = $this->wpdb->get_results($sql, ARRAY_A);
         return is_array($results) ? $results : [];
@@ -93,8 +92,7 @@ class ReinforcePracticeRepository {
                 LEFT JOIN {$p}cnm_course_sections sec ON sec.id = l.section_id
                 LEFT JOIN {$p}cnm_checkpoints chk ON chk.lesson_id = l.id AND chk.status = 'published'
                 WHERE LOWER(c.product_code) = 'reinforce'
-                  AND c.status = 'published'
-                  AND COALESCE(c.is_test_fixture, 0) = 0
+                  AND c.status = 'published'" . \CNM\Dashboard\Database\CourseRepository::studentVisibleCourseSqlFilter('c') . "
                   AND l.status = 'published'
                 ORDER BY c.sort_order ASC, l.sort_order ASC, l.id ASC";
 

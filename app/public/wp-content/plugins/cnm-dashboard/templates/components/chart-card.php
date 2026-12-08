@@ -10,16 +10,17 @@
             use CNM\Dashboard\Services\Charts\ChartRenderer;
 
             $chartType = $chart_type ?? 'line';
-            $chartId = $chart_id ?? 'chart_' . rand(100, 999);
-            $labelsList = $labels ?? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-            $datasetsList = $datasets ?? [
-                ['label' => 'Performance', 'data' => [65, 72, 68, 74, 82, 80, 85]]
-            ];
+            $chartId = $chart_id ?? (function_exists('wp_unique_id') ? wp_unique_id('chart_') : 'chart_' . substr(bin2hex(random_bytes(3)), 0, 6));
+            $labelsList = $labels ?? [];
+            $datasetsList = $datasets ?? [];
 
-            $config = new ChartConfig($chartType, $labelsList, $datasetsList);
-            $renderer = cnm_app(ChartRenderer::class);
-            
-            echo $renderer->renderChart($chartId, $config); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            if (empty($datasetsList)) {
+                echo '<p class="cnm-text-muted" style="font-size: 13px; text-align: center; padding: 20px 0; margin: 0;">No performance data recorded yet.</p>';
+            } else {
+                $config = new ChartConfig($chartType, $labelsList, $datasetsList);
+                $renderer = cnm_app(ChartRenderer::class);
+                echo $renderer->renderChart($chartId, $config); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            }
         ?>
     </div>
     
