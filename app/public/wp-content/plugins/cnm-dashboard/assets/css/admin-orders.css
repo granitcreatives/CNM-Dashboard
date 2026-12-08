@@ -50,6 +50,15 @@ body {
 
 .header-eyebrow a { color: var(--text-muted); text-decoration: none; }
 .header-eyebrow a:hover { color: var(--text-light); }
+.cnm-orders-shell td a:not(.btn):not(.btn-sm),
+.cnm-orders-shell p a:not(.btn):not(.btn-sm) {
+    color: var(--gold);
+    font-weight: 600;
+}
+.cnm-orders-shell td a:not(.btn):not(.btn-sm):hover,
+.cnm-orders-shell p a:not(.btn):not(.btn-sm):hover {
+    color: var(--text-light);
+}
 .cnm-orders-shell h1 { font-size: 25px; font-weight: 800; color: var(--text-light); margin: 0 0 4px 0; }
 .header-sub { font-size: 13.5px; color: var(--text-muted); }
 .header-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }

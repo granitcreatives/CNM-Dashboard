@@ -2,26 +2,26 @@
   "version": 1,
   "builder": "esbuild",
   "esbuild_version": "0.28.2",
-  "built_at": "2026-12-08T09:13:26.500Z",
-  "source_bytes": 4421620,
-  "dist_bytes": 2694007,
-  "saved_bytes": 1727613,
+  "built_at": "2026-12-08T09:18:18.466Z",
+  "source_bytes": 4421909,
+  "dist_bytes": 2694259,
+  "saved_bytes": 1727650,
   "savings_pct": 39.07,
   "stats": {
     "files_count": 81,
     "js_count": 49,
     "css_count": 32,
-    "source_bytes": 4421620,
-    "dist_bytes": 2694007,
-    "saved_bytes": 1727613,
+    "source_bytes": 4421909,
+    "dist_bytes": 2694259,
+    "saved_bytes": 1727650,
     "savings_pct": 39.07,
     "js_source_bytes": 2940415,
     "js_dist_bytes": 1619994,
     "js_savings_pct": 44.91,
-    "css_source_bytes": 1481205,
-    "css_dist_bytes": 1074013,
+    "css_source_bytes": 1481494,
+    "css_dist_bytes": 1074265,
     "css_savings_pct": 27.49,
-    "duration_ms": 740
+    "duration_ms": 777
   },
   "assets": {
     "js/admin-audit.js": "dist/js/admin-audit.807b5c9f.min.js",
@@ -76,7 +76,7 @@
     "css/admin-curriculum.css": "dist/css/admin-curriculum.4b002624.min.css",
     "css/admin-governance.css": "dist/css/admin-governance.7176fb25.min.css",
     "css/admin-mentoring.css": "dist/css/admin-mentoring.c8ef1c03.min.css",
-    "css/admin-orders.css": "dist/css/admin-orders.c83f9602.min.css",
+    "css/admin-orders.css": "dist/css/admin-orders.4cd86ad5.min.css",
     "css/admin-os-shell.css": "dist/css/admin-os-shell.5c12fa64.min.css",
     "css/admin-overview.css": "dist/css/admin-overview.6007ce9c.min.css",
     "css/app.css": "dist/css/app.bf5587b0.min.css",
@@ -472,11 +472,11 @@
       "savings_pct": 23.69
     },
     "css/admin-orders.css": {
-      "dist": "dist/css/admin-orders.c83f9602.min.css",
-      "hash": "c83f9602",
-      "source_bytes": 9290,
-      "dist_bytes": 7396,
-      "savings_pct": 20.39
+      "dist": "dist/css/admin-orders.4cd86ad5.min.css",
+      "hash": "4cd86ad5",
+      "source_bytes": 9579,
+      "dist_bytes": 7648,
+      "savings_pct": 20.16
     },
     "css/admin-os-shell.css": {
       "dist": "dist/css/admin-os-shell.5c12fa64.min.css",
