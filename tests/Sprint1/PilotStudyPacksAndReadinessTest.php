@@ -354,6 +354,10 @@ try {
     echo "\n--- Section 8: Admin Template & Route Wiring Checks ---\n";
     $pluginDir = dirname(__DIR__, 2) . '/app/public/wp-content/plugins/cnm-dashboard';
     $tplSrc    = (string) file_get_contents($pluginDir . '/templates/admin/curriculum-manager.php');
+    foreach (glob($pluginDir . '/templates/admin/partials/curriculum-*.php') ?: [] as $partialPath) {
+        $tplSrc .= "\n" . (string) file_get_contents($partialPath);
+    }
+    $tplSrc   .= "\n" . (string) file_get_contents($pluginDir . '/assets/js/admin-curriculum.js');
     $routeSrc  = (string) file_get_contents($pluginDir . '/routes/starter-pyq.php');
 
     assertPilot(str_contains($tplSrc, 'id="cnmPilotReadinessCard"'), 'curriculum-manager.php renders #cnmPilotReadinessCard');
