@@ -68,7 +68,7 @@ $nonce   = !empty($restNonce) ? (string) $restNonce : wp_create_nonce('wp_rest')
         <div class="cnm-gov-kpi-card">
             <div class="cnm-gov-kpi-label">Failed / Dead-Letter</div>
             <?php $failedCnt = (int) ($outboxSummary['failed'] ?? 0); ?>
-            <div class="cnm-gov-kpi-val <?php echo $failedCnt > 0 ? 'is-danger' : 'is-ok'; ?>"><?php echo $failedCnt; ?></div>
+            <div class="cnm-gov-kpi-val <?php echo $failedCnt > 0 ? 'is-danger' : 'is-ok'; ?>"><?php echo (int) $failedCnt; ?></div>
             <div class="cnm-gov-kpi-sub">Safe replay resets to pending</div>
         </div>
         <div class="cnm-gov-kpi-card">
@@ -86,7 +86,7 @@ $nonce   = !empty($restNonce) ? (string) $restNonce : wp_create_nonce('wp_rest')
         <div class="cnm-gov-kpi-card">
             <div class="cnm-gov-kpi-label">Reconciliation Queue</div>
             <?php $recCnt = (int) ($reconcile['count'] ?? 0); ?>
-            <div class="cnm-gov-kpi-val <?php echo $recCnt > 0 ? 'is-warn' : 'is-ok'; ?>"><?php echo $recCnt; ?></div>
+            <div class="cnm-gov-kpi-val <?php echo $recCnt > 0 ? 'is-warn' : 'is-ok'; ?>"><?php echo (int) $recCnt; ?></div>
             <div class="cnm-gov-kpi-sub">Orders awaiting admission sync</div>
         </div>
         <div class="cnm-gov-kpi-card">
