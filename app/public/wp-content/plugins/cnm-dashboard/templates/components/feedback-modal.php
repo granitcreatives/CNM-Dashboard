@@ -136,8 +136,8 @@ body:has(#cnmFeedbackModal[style*="display: flex"]) .cnm-feedback-trigger-btn {
     padding: 20px;
 }
 .cnm-modal-card {
-    background: var(--bg-primary, #0f0f0f);
-    border: 1px solid var(--border-color, rgba(255,255,255,0.12));
+    background: var(--cnm-surface-card);
+    border: 1px solid var(--cnm-surface-border);
     border-radius: 14px;
     padding: 24px;
     width: 100%;

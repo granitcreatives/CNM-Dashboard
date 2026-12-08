@@ -163,14 +163,14 @@ include __DIR__ . '/nav-header.php';
                     <option value="reinforce">REINFORCE</option>
                     <option value="rise">RISE</option>
                 </select>
-                <button type="button" onclick="loadSessions()" class="cnm-u-x92acff cnm-u-xb38aea cnm-u-xd11d5c cnm-u-x903ce3 cnm-u-x7a4594 cnm-u-x8410c9 cnm-u-font-semi">🔄 Refresh</button>
+                <button type="button" onclick="loadSessions()" class="cnm-u-x92acff cnm-u-xb38aea cnm-u-xd11d5c cnm-u-x903ce3 cnm-u-x7a4594 cnm-u-x8410c9 cnm-u-font-semi cnm-u-color-primary">🔄 Refresh</button>
             </div>
         </div>
 
         <div class="cnm-u-x42d445">
             <table id="tableLiveSessions" class="cnm-u-w-full cnm-u-x57b942 cnm-u-x26cef2 cnm-u-xeefff2">
                 <thead>
-                    <tr class="cnm-u-x92acff cnm-u-xb4bcb9 cnm-u-font-bold cnm-u-xfe8036">
+                    <tr class="cnm-u-x92acff cnm-u-color-primary cnm-u-font-bold cnm-u-xfe8036">
                         <th class="cnm-u-xb5edc1">Session</th>
                         <th class="cnm-u-xb5edc1">Program / Batch</th>
                         <th class="cnm-u-xb5edc1">Tutor</th>
@@ -364,7 +364,7 @@ function renderSessionsTable(sessions) {
 
     var html = '';
     sessions.forEach(function(s) {
-        var statusColor = s.status === 'scheduled' ? '#2563eb' : (s.status === 'live' ? '#16a34a' : (s.status === 'completed' ? '#059669' : '#dc2626'));
+        var statusCls = s.status === 'scheduled' ? 'is-scheduled' : ((s.status === 'live' || s.status === 'completed') ? 'is-active' : 'is-cancelled');
         var capText = s.capacity > 0 ? (s.registered_count + ' / ' + s.capacity) : (s.registered_count + ' (Unlimited)');
         if (s.is_full) capText += ' <span class="cnm-u-xe8f3aa cnm-u-xe9e0e4 cnm-u-font-bold">[FULL]</span>';
 
@@ -374,7 +374,7 @@ function renderSessionsTable(sessions) {
             '<td class="cnm-u-xb5edc1 cnm-u-x7a4594">' + escapeHtml(s.tutor_name) + '</td>' +
             '<td class="cnm-u-xb5edc1 cnm-u-x7a4594">' + escapeHtml(s.formatted_session_time) + '<div class="cnm-u-xe9e0e4 cnm-u-x648508">(' + escapeHtml(s.timezone) + ')</div></td>' +
             '<td class="cnm-u-xb5edc1 cnm-u-x7a4594 cnm-u-font-semi">' + capText + '</td>' +
-            '<td class="cnm-u-xb5edc1"><span style="background: ' + statusColor + '20; color: ' + statusColor + '; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">' + escapeHtml(s.status.toUpperCase()) + '</span></td>' +
+            '<td class="cnm-u-xb5edc1"><span class="cnm-live-badge ' + statusCls + '">' + escapeHtml(s.status.toUpperCase()) + '</span></td>' +
             '<td class="cnm-u-xb5edc1 cnm-u-text-right cnm-u-x93c6e1">' +
                 '<button type="button" id="btnOpenRoster_' + s.id + '" onclick="openRosterModal(' + s.id + ')" class="button button-small cnm-u-x043e24">👥 Roster</button>' +
                 '<button type="button" id="btnEditSession_' + s.id + '" onclick="openEditModal(' + s.id + ')" class="button button-small cnm-u-x043e24">✏️ Edit</button>' +

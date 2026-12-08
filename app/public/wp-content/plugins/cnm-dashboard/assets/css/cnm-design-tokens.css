@@ -2366,7 +2366,7 @@ html[data-cnm-theme="light"] .cnm-mode-switcher__lock {
 .cnm-u-x98fa46 { margin: 0 0 6px 0; }
 .cnm-u-x98facc { font-size: 40px; }
 .cnm-u-x98ff73 { padding: 12px 18px; }
-.cnm-u-x9952b5 { color: var(--cnm-blue); }
+.cnm-u-x9952b5 { color: var(--cnm-status-info-text); }
 .cnm-u-x99bf6e { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 .cnm-u-x99cb54 { background: rgba(255,255,255,0.06); }
 .cnm-u-x9a3174 { padding: 12px 8px; }
@@ -2523,7 +2523,7 @@ html[data-cnm-theme="light"] .cnm-mode-switcher__lock {
 .cnm-u-xb3df85 { grid-template-columns: 7fr 3fr; }
 .cnm-u-xb41964 { overflow-x: hidden; }
 .cnm-u-xb4857b { border-left: 3px solid var(--cnm-purple-bright); }
-.cnm-u-xb4bcb9 { color: var(--cnm-slate-600); }
+.cnm-u-xb4bcb9 { color: var(--cnm-ink-muted); }
 .cnm-u-xb4ce68 { background: var(--cnm-blue-cta); }
 .cnm-u-xb4d802 { accent-color: var(--gold); }
 .cnm-u-xb4f99a { color: var(--cnm-green); }
