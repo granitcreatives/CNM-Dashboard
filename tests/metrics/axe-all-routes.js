@@ -149,12 +149,16 @@ async function auditRouteBothThemes(context, role, route) {
     await page.evaluate((t) => {
       try {
         window.localStorage.setItem('cnm_theme', t);
+        window.localStorage.setItem('cnm_admin_theme', t);
         window.sessionStorage.setItem('cnm_theme_preview', t);
       } catch (e) {}
       document.documentElement.setAttribute('data-cnm-theme', t);
+      if (document.documentElement.hasAttribute('data-cnm-admin-theme') || document.documentElement.classList.contains('has-cnm-admin-os')) {
+        document.documentElement.setAttribute('data-cnm-admin-theme', t);
+      }
       if (document.body) document.body.setAttribute('data-cnm-theme', t);
     }, theme);
-    await page.waitForTimeout(150);
+    await page.waitForTimeout(250);
 
     const axeResult = await page.evaluate(async () => {
       return await window.axe.run(document, {
