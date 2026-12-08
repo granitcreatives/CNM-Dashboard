@@ -315,7 +315,7 @@ try {
         'ReinforceResourceController returns 500 without leaking raw exception message'
     );
 
-    // Static scan across all controllers: 0 HTTP 500 responses returning $e->getMessage()
+    // Static multi-line scan across all controllers: 0 HTTP 500 (or unguarded dynamic $code) responses returning $e->getMessage()
     $ctrlRoot = dirname(__DIR__, 2) . '/app/public/wp-content/plugins/cnm-dashboard';
     $ctrlFiles = array_merge(
         glob($ctrlRoot . '/app/Controllers/*.php') ?: [],
@@ -324,14 +324,27 @@ try {
     );
     $leaking500Count = 0;
     foreach ($ctrlFiles as $cf) {
-        $lines = file($cf) ?: [];
-        foreach ($lines as $ln) {
-            if (preg_match('/return\s+new\s+\\\\?(?:WP_REST_Response|WP_Error)\b.*getMessage\(\).*\b500\b/', $ln)) {
-                $leaking500Count++;
+        $src = file_get_contents($cf) ?: '';
+        if (preg_match_all('/return\s+new\s+\\\\?(?:WP_REST_Response|WP_Error)\s*\([^;]*?->getMessage\(\)[^;]*?\b500\b[^;]*?;/', $src, $ms)) {
+            $leaking500Count += count($ms[0]);
+        }
+        // Also ensure dynamic-code blocks returning $e->getMessage() have a preceding >= 500 guard
+        if (preg_match_all('/return\s+new\s+\\\\?(?:WP_REST_Response|WP_Error)\s*\([^;]*?->getMessage\(\)[^;]*?\$(code|status|statusCode)\b[^;]*?;/', $src, $dms, PREG_OFFSET_CAPTURE)) {
+            foreach ($dms[0] as [$mText, $off]) {
+                $ctx = substr($src, max(0, $off - 350), 350) . $mText;
+                $isSafeGuard = str_contains($ctx, '>= 500')
+                    || str_contains($ctx, '=== 409 ? 409 : 400')
+                    || str_contains($ctx, '=== 409) ? 409 : 400')
+                    || preg_match('/\$(code|status)\s*=\s*409\s*\?\s*409/', $ctx)
+                    || str_contains($ctx, "=> 'conflict'")
+                    || str_contains($ctx, "'conflict' : 'bad_request'");
+                if (!$isSafeGuard) {
+                    $leaking500Count++;
+                }
             }
         }
     }
-    assertSecP0($leaking500Count === 0, "Static scan: 0 controller 500 responses return ->getMessage() (found {$leaking500Count})");
+    assertSecP0($leaking500Count === 0, "Static multi-line scan: 0 controller 500 responses return ->getMessage() (found {$leaking500Count})");
 
     // -------------------------------------------------------------------------
     // 6. Media session_token signature validation & template echo audit
