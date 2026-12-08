@@ -22,6 +22,8 @@ declare(strict_types=1);
 
 define('WP_USE_THEMES', false);
 $_SERVER['HTTP_HOST'] = 'cnm-student-dashboard.local';
+$syntheticTestIp = '198.51.100.' . (string) random_int(2, 250);
+$_SERVER['REMOTE_ADDR'] = $syntheticTestIp;
 require_once dirname(__DIR__, 2) . '/app/public/wp-load.php';
 require_once __DIR__ . '/../metrics/invariants.php';
 require_once ABSPATH . 'wp-admin/includes/user.php';
@@ -33,6 +35,7 @@ use CNM\Dashboard\Commerce\GstInvoiceService;
 use CNM\Dashboard\Database\CommerceOrderRepository;
 use CNM\Dashboard\Database\Migrations\AddParentPortalV2TablesMigration;
 use CNM\Dashboard\Database\TableInstaller;
+use CNM\Dashboard\Services\Auth\AuthRateLimiter;
 use CNM\Dashboard\Services\Auth\AuthorizationService;
 use CNM\Dashboard\Services\Auth\MobileOtpAuthService;
 use CNM\Dashboard\Services\Parent\ParentDashboardService;
@@ -417,6 +420,10 @@ try {
     assertParentTest($unResp->get_status() === 200 && !AuthorizationService::checkParentMapping($otpParentId, $otherStudentId), 'Parent unlink cleanly revokes mapping');
 
 } finally {
+    $rlCleanup = new AuthRateLimiter();
+    foreach ([AuthRateLimiter::ACTION_OTP_SEND, AuthRateLimiter::ACTION_OTP_VERIFY, AuthRateLimiter::ACTION_PARENT_LINK_CHILD] as $rlAct) {
+        $rlCleanup->clear($rlAct, $otpMobile ?? '', $syntheticTestIp);
+    }
     wp_set_current_user(0);
     if (!empty($createdOrderIds)) {
         $ordList = implode(',', array_map('intval', $createdOrderIds));
