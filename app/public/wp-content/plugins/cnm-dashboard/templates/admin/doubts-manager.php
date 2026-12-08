@@ -18,7 +18,10 @@ $tutors = get_users(['role__in' => ['administrator', 'tutor', 'cnm_tutor', 'ment
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo esc_html($title ?? 'Doubt Resolution Inbox - CNM Staff'); ?></title>
-    <?php if (function_exists('cnm_enqueue_print_style')) { cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens'); } ?>
+    <?php if (function_exists('cnm_enqueue_print_style')) {
+        cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens');
+        cnm_enqueue_print_style('css/admin-os-shell.css', 'cnm-admin-os-shell');
+    } ?>
     <style>
         :root {
             --bg-dark: var(--cnm-os-bg);

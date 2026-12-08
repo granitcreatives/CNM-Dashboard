@@ -676,7 +676,7 @@
                 <div class="cnm-pw-eyebrow">FIRST VISIT &middot; READY TO RECORD</div>
                 <h2 class="cnm-pw-section-title" style="margin-bottom:8px;">Your recorded progress and wins will build here automatically</h2>
                 <p class="cnm-pw-page-subtitle" style="margin-bottom:16px;">
-                    Progress &amp; Wins connects your completed Focus Blocks, Daily Missions, REINFORCE practice checkpoints, Mock Autopsy corrections, Weekly Reviews, and Strategy Session trialsâ€”without inventing scores or combining timer records with manual estimates.
+                    Progress &amp; Wins connects your completed Focus Blocks, Daily Missions, REINFORCE practice checkpoints, Mock Autopsy corrections, Weekly Reviews, and Strategy Session trialsÃ¢â‚¬â€without inventing scores or combining timer records with manual estimates.
                 </p>
                 <div class="cnm-pw-header-actions">
                     ${canEdit ? `<button type="button" class="cnm-pw-btn cnm-pw-btn-primary" data-pw-action="open-create-personal-win">+ Log a Personal Win</button>` : ''}
@@ -755,7 +755,7 @@
         let supportingMissionsHtml = '';
         if (state.supportingMissionsOpen && missionsAvail) {
             const blockedList = (missions.blocked_items || []).map(function (it) {
-                const reasonTxt = it.blocked_reason ? ` â€” Reason: ${escapeHtml(it.blocked_reason)}` : '';
+                const reasonTxt = it.blocked_reason ? ` Ã¢â‚¬â€ Reason: ${escapeHtml(it.blocked_reason)}` : '';
                 return `<li><strong>Blocked (${escapeHtml(it.study_date)}):</strong> ${escapeHtml(it.title)} (${escapeHtml(it.subject)})${reasonTxt}</li>`;
             }).join('');
             const cnsList = (missions.could_not_start_items || []).map(function (it) {
@@ -831,14 +831,14 @@
         const bp = wle.blueprint_planning || {};
 
         const trcItemsHtml = Array.isArray(trc.items) && trc.items.length > 0
-            ? `<ul style="margin:8px 0 0;padding-left:18px;font-size:12px;color:#CBD5E1;">` + trc.items.map(function (it) {
+            ? `<ul style="margin:8px 0 0;padding-left:18px;font-size:12px;color:var(--cnm-ink-secondary);">` + trc.items.map(function (it) {
                 const prev = it.previous_grade ? `${escapeHtml(it.previous_grade)} &rarr; ` : '';
                 return `<li><strong>${escapeHtml(it.title)}</strong> (${escapeHtml(it.subject)}): ${prev}${escapeHtml(it.current_grade)} &middot; <button type="button" class="cnm-pw-btn-ghost" style="padding:2px 6px;min-height:auto;font-size:11px;" data-pw-action="open-evidence" data-evidence-key="${escapeHtml(it.evidence_key)}">Evidence</button></li>`;
             }).join('') + `</ul>`
             : `<div style="font-size:12px;color:var(--cnm-ink-muted);margin-top:8px;">No self-reported topic rating updates in this date range.</div>`;
 
         const saItemsHtml = Array.isArray(sa.items) && sa.items.length > 0
-            ? `<ul style="margin:8px 0 0;padding-left:18px;font-size:12px;color:#CBD5E1;">` + sa.items.map(function (it) {
+            ? `<ul style="margin:8px 0 0;padding-left:18px;font-size:12px;color:var(--cnm-ink-secondary);">` + sa.items.map(function (it) {
                 return `<li><strong>${escapeHtml(it.method_title)}</strong> (${escapeHtml(it.application_status)}) &middot; <button type="button" class="cnm-pw-btn-ghost" style="padding:2px 6px;min-height:auto;font-size:11px;" data-pw-action="open-evidence" data-evidence-key="${escapeHtml(it.evidence_key)}">Evidence</button></li>`;
             }).join('') + `</ul>`
             : `<div style="font-size:12px;color:var(--cnm-ink-muted);margin-top:8px;">No strategy trials or follow-ups recorded in this date range.</div>`;
@@ -851,14 +851,14 @@
                 const badgeHtml = tx.is_reversal_entry
                     ? renderBadge('Reversal entry', 'warning')
                     : (tx.is_reversed_original ? renderBadge('Reward reversed', 'warning') : renderBadge('Recorded ledger entry', 'recorded_achievement'));
-                return `<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:8px;background:rgba(11,18,32,0.75);border:1px solid #1E293B;" data-xp-txn-id="${Number(tx.transaction_id)}">
+                return `<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:8px;background:var(--cnm-surface-inset);border:1px solid var(--cnm-surface-border);" data-xp-txn-id="${Number(tx.transaction_id)}">
                     <div>
                         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                            <strong style="font-size:13px;color:#F8FAFC;">${escapeHtml(tx.source_label)}</strong>
+                            <strong style="font-size:13px;color:var(--cnm-ink-primary);">${escapeHtml(tx.source_label)}</strong>
                             ${badgeHtml}
                             <span style="font-size:12px;color:var(--cnm-ink-muted);">${escapeHtml(tx.study_date)}</span>
                         </div>
-                        <div style="font-size:12px;color:#CBD5E1;margin-top:3px;">
+                        <div style="font-size:12px;color:var(--cnm-ink-secondary);margin-top:3px;">
                             Source ID: <code>${escapeHtml(tx.source_id)}</code>
                             ${tx.reversal_reason ? ` &middot; Reason: ${escapeHtml(tx.reversal_reason)}` : ''}
                         </div>
@@ -1005,7 +1005,7 @@
                     </div>
                 </div>
 
-                ${consAvail ? `<div class="cnm-pw-calendar-grid" id="cnmPwCalendarGrid">${calCellsHtml}</div>` : `<p style="color:#FCA5A5;">Consistency calendar is temporarily unavailable.</p>`}
+                ${consAvail ? `<div class="cnm-pw-calendar-grid" id="cnmPwCalendarGrid">${calCellsHtml}</div>` : `<p style="color:var(--cnm-error-text);">Consistency calendar is temporarily unavailable.</p>`}
 
                 <div class="cnm-pw-calendar-legend" id="cnmPwCalendarLegend" aria-label="Calendar state legend">
                     <div class="cnm-pw-legend-item">${renderCalendarStateIcon('qualifying')} <span>Qualifying day</span></div>
@@ -1043,25 +1043,25 @@
                         </div>
                         ${ip.status === 'available' ? `
                             <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;font-size:13px;">
-                                <div style="padding:10px 12px;border-radius:8px;background:rgba(11,18,32,0.75);border:1px solid #1E293B;">
+                                <div style="padding:10px 12px;border-radius:8px;background:var(--cnm-surface-inset);border:1px solid var(--cnm-surface-border);">
                                     <div style="color:var(--cnm-ink-muted);font-size:11px;">Independent practice (no hints or solution before submit)</div>
-                                    <strong style="color:#F8FAFC;font-size:14px;" id="cnmPwIndependentPracticeLabel">${escapeHtml(ip.independent_summary_label || '0 / 0 independent correct')}</strong>
+                                    <strong style="color:var(--cnm-ink-primary);font-size:14px;" id="cnmPwIndependentPracticeLabel">${escapeHtml(ip.independent_summary_label || '0 / 0 independent correct')}</strong>
                                 </div>
                                 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
-                                    <div style="padding:10px 12px;border-radius:8px;background:rgba(11,18,32,0.75);border:1px solid #1E293B;">
+                                    <div style="padding:10px 12px;border-radius:8px;background:var(--cnm-surface-inset);border:1px solid var(--cnm-surface-border);">
                                         <div style="color:var(--cnm-ink-muted);font-size:11px;">Assisted practice (hints used)</div>
-                                        <strong style="color:#F8FAFC;" id="cnmPwAssistedPracticeLabel">${escapeHtml(ip.assisted_summary_label || '0 assisted')}</strong>
+                                        <strong style="color:var(--cnm-ink-primary);" id="cnmPwAssistedPracticeLabel">${escapeHtml(ip.assisted_summary_label || '0 assisted')}</strong>
                                     </div>
-                                    <div style="padding:10px 12px;border-radius:8px;background:rgba(11,18,32,0.75);border:1px solid #1E293B;">
+                                    <div style="padding:10px 12px;border-radius:8px;background:var(--cnm-surface-inset);border:1px solid var(--cnm-surface-border);">
                                         <div style="color:var(--cnm-ink-muted);font-size:11px;">Solution-viewed items</div>
-                                        <strong style="color:#F8FAFC;" id="cnmPwSolutionViewedLabel">${escapeHtml(ip.solution_summary_label || '0 solution-viewed')}</strong>
+                                        <strong style="color:var(--cnm-ink-primary);" id="cnmPwSolutionViewedLabel">${escapeHtml(ip.solution_summary_label || '0 solution-viewed')}</strong>
                                     </div>
                                 </div>
                                 <div style="font-size:11px;color:var(--cnm-ink-muted);margin-top:4px;">
                                     ${escapeHtml(ip.denominator_policy_note || 'Independent accuracy denominator = independent_correct + independent_incorrect.')}
                                 </div>
                             </div>
-                        ` : `<p style="color:#FCA5A5;">Practice checkpoint evidence is temporarily unavailable.</p>`}
+                        ` : `<p style="color:var(--cnm-error-text);">Practice checkpoint evidence is temporarily unavailable.</p>`}
                     </div>
                 </article>
 
@@ -1097,7 +1097,7 @@
                                     <div class="cnm-pw-submetric-value">${Number(cr.reassessments_pending_count || 0)} pending</div>
                                 </div>
                             </div>
-                        ` : `<p style="color:#FCA5A5;">Mock Autopsy &amp; reassessment records are temporarily unavailable.</p>`}
+                        ` : `<p style="color:var(--cnm-error-text);">Mock Autopsy &amp; reassessment records are temporarily unavailable.</p>`}
                     </div>
                     <div style="margin-top:14px;">
                         <a class="cnm-pw-btn cnm-pw-btn-secondary" href="${escapeHtml(cr.url || '/dashboard/refocus/mock-autopsy')}">Open Mock Autopsy &rarr;</a>
@@ -1114,7 +1114,7 @@
                             </div>
                             ${renderBadge('Student-reported', 'student_reported')}
                         </div>
-                        <div style="font-size:13px;color:#CBD5E1;">
+                        <div style="font-size:13px;color:var(--cnm-ink-secondary);">
                             <strong>${trc.status === 'available' ? Number(trc.count || 0) : 'Unavailable'}</strong> self-rating update(s) in selected range.
                         </div>
                         ${trcItemsHtml}
@@ -1137,11 +1137,11 @@
                             </div>
                             ${renderBadge('Student-reported', 'student_reported')}
                         </div>
-                        <div style="font-size:13px;color:#CBD5E1;">
+                        <div style="font-size:13px;color:var(--cnm-ink-secondary);">
                             <strong>${sa.status === 'available' ? Number(sa.count || 0) : 'Unavailable'}</strong> strategy method application(s) or follow-up(s) in range.
                         </div>
                         ${saItemsHtml}
-                        <div style="margin-top:10px;padding-top:10px;border-top:1px solid #1E293B;font-size:11px;color:var(--cnm-ink-muted);">
+                        <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--cnm-surface-border);font-size:11px;color:var(--cnm-ink-muted);">
                             <strong>90-Day Blueprint Note:</strong> ${escapeHtml(bp.limitation_note || '')}
                         </div>
                     </div>
@@ -1182,7 +1182,7 @@
                     </div>
                     ${txnRowsHtml}
                     <div class="cnm-pw-disclaimer-note">${escapeHtml(rewards.policy_note || '')}</div>
-                ` : `<p style="color:#FCA5A5;">Rewards ledger is temporarily unavailable.</p>`}
+                ` : `<p style="color:var(--cnm-error-text);">Rewards ledger is temporarily unavailable.</p>`}
             </section>
         `;
     }
@@ -1229,7 +1229,7 @@
                 </div>`;
             }
 
-            // Private annotation block (Student only â€” stripped in Parent View)
+            // Private annotation block (Student only Ã¢â‚¬â€ stripped in Parent View)
             let privateNoteSectionHtml = '';
             if (w.can_annotate && !isParentView) {
                 privateNoteSectionHtml = `<div class="cnm-pw-private-note-box" data-pw-private-note-box="${winId}">
@@ -1320,7 +1320,7 @@
                         <h3 class="cnm-pw-win-title">${escapeHtml(w.title)}</h3>
                         <p class="cnm-pw-win-desc">${escapeHtml(w.description)}</p>
                         ${!isParentView && w.why_it_mattered ? `
-                            <div style="margin-top:8px;font-size:12px;color:#CBD5E1;">
+                            <div style="margin-top:8px;font-size:12px;color:var(--cnm-ink-secondary);">
                                 <strong>Why this mattered:</strong> ${escapeHtml(w.why_it_mattered)}
                             </div>
                         ` : ''}
@@ -1334,14 +1334,14 @@
 
                 <div style="display:flex;flex-direction:column;gap:10px;">
                     <div class="cnm-pw-win-meta-row">
-                        <span>Study date: <strong>${escapeHtml(w.occurrence_date || 'â€”')}</strong></span>
+                        <span>Study date: <strong>${escapeHtml(w.occurrence_date || 'Ã¢â‚¬â€')}</strong></span>
                         ${w.dates_differ ? `<span>Recorded: <strong>${escapeHtml(String(w.recorded_at || '').substring(0, 10))}</strong></span>` : ''}
                         ${w.version_reference ? `<span>Ref: <code>${escapeHtml(w.version_reference)}</code></span>` : ''}
                     </div>
 
                     ${privateNoteSectionHtml}
 
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid #1E293B;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid var(--cnm-surface-border);">
                         <span style="font-size:12px;color:var(--cnm-ink-muted);overflow-wrap:anywhere;">
                             ${escapeHtml(w.evidence_reference || w.source_label)}
                         </span>
@@ -1464,14 +1464,14 @@
             const showRecDate = r.dates_differ && recDatePart && recDatePart !== r.study_date;
             return `<tr data-history-row-id="${escapeHtml(r.row_id)}" data-source-tool="${escapeHtml(r.source_tool)}">
                 <td class="cnm-pw-history-col-date">
-                    <strong>${escapeHtml(r.study_date || recDatePart || 'â€”')}</strong>
+                    <strong>${escapeHtml(r.study_date || recDatePart || 'Ã¢â‚¬â€')}</strong>
                     ${showRecDate ? `<div style="font-size:11px;color:var(--cnm-ink-muted);margin-top:2px;">Recorded: ${escapeHtml(recDatePart)}</div>` : ''}
                 </td>
                 <td class="cnm-pw-history-col-activity">
                     <div style="display:flex;align-items:flex-start;gap:8px;">
                         ${r.icon_type === 'neutral_assessment' ? renderAssessmentIcon() : ''}
                         <div>
-                            <strong style="color:#F8FAFC;">${escapeHtml(r.activity_title)}</strong>
+                            <strong style="color:var(--cnm-ink-primary);">${escapeHtml(r.activity_title)}</strong>
                             ${r.activity_subtitle ? `<div style="font-size:12px;color:var(--cnm-ink-muted);margin-top:2px;">${escapeHtml(r.activity_subtitle)}</div>` : ''}
                         </div>
                     </div>
@@ -1618,7 +1618,7 @@
 
                     <form id="cnmPwPersonalWinForm" novalidate>
                         <div style="margin-bottom:14px;">
-                            <label for="cnmPwFieldTitle" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#F8FAFC;">
+                            <label for="cnmPwFieldTitle" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--cnm-ink-primary);">
                                 What did you do? <span style="color:#F2B84B;">*</span>
                             </label>
                             <input type="text"
@@ -1632,7 +1632,7 @@
                         </div>
 
                         <div style="margin-bottom:14px;">
-                            <label for="cnmPwFieldWhyItMattered" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#F8FAFC;">
+                            <label for="cnmPwFieldWhyItMattered" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--cnm-ink-primary);">
                                 Why did this matter? <span style="font-size:11px;color:var(--cnm-ink-muted);font-weight:400;">(Optional &middot; Private to you)</span>
                             </label>
                             <textarea class="cnm-pw-textarea"
@@ -1642,7 +1642,7 @@
                         </div>
 
                         <div style="margin-bottom:14px;">
-                            <label for="cnmPwFieldDescription" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#F8FAFC;">
+                            <label for="cnmPwFieldDescription" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--cnm-ink-primary);">
                                 Additional details / context <span style="font-size:11px;color:var(--cnm-ink-muted);font-weight:400;">(Optional)</span>
                             </label>
                             <textarea class="cnm-pw-textarea"
@@ -1653,7 +1653,7 @@
                         </div>
 
                         <div style="margin-bottom:18px;">
-                            <label for="cnmPwFieldOccurrenceDate" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:#F8FAFC;">
+                            <label for="cnmPwFieldOccurrenceDate" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--cnm-ink-primary);">
                                 When did it happen? <span style="color:#F2B84B;">*</span>
                             </label>
                             <input type="date"
@@ -1685,7 +1685,7 @@
             const dm = state.deleteConfirmModal;
             html += `<div class="cnm-pw-modal-backdrop" id="cnmPwDeleteConfirmModal" role="dialog" aria-modal="true" aria-labelledby="cnmPwDeleteModalTitle">
                 <div class="cnm-pw-modal-dialog" style="max-width:480px;">
-                    <div class="cnm-pw-eyebrow" style="color:#FCA5A5;">CONFIRM DELETION</div>
+                    <div class="cnm-pw-eyebrow" style="color:var(--cnm-error-text);">CONFIRM DELETION</div>
                     <h2 class="cnm-pw-section-title" id="cnmPwDeleteModalTitle" style="margin-bottom:8px;">Delete this personal win?</h2>
                     <p class="cnm-pw-page-subtitle" style="margin-bottom:16px;">
                         Are you sure you want to delete <strong>"${escapeHtml(dm.title)}"</strong> from your Win Vault? Recorded achievements from study tools are unaffected.
@@ -1726,7 +1726,7 @@
                         </button>
                     </div>
 
-                    ${em.loading ? `<p style="color:#CBD5E1;">Fetching original completion snapshot and current source state...</p>` : ''}
+                    ${em.loading ? `<p style="color:var(--cnm-ink-secondary);">Fetching original completion snapshot and current source state...</p>` : ''}
 
                     ${!em.loading && em.error ? `
                         <div class="cnm-pw-banner cnm-pw-banner-error" id="cnmPwEvidenceModalError" role="alert">
@@ -1760,10 +1760,10 @@
             <div class="cnm-pw-evidence-block" id="cnmPwEvidenceOriginalBlock">
                 <div class="cnm-pw-evidence-block-title">1 &middot; Original Completion / Attempt Evidence</div>
                 ${orig ? `
-                    <div style="font-size:14px;font-weight:700;color:#F8FAFC;margin-bottom:4px;" id="cnmPwEvidenceOrigTitle">
+                    <div style="font-size:14px;font-weight:700;color:var(--cnm-ink-primary);margin-bottom:4px;" id="cnmPwEvidenceOrigTitle">
                         ${escapeHtml(orig.title || ev.title)}
                     </div>
-                    <div style="font-size:13px;color:#CBD5E1;margin-bottom:8px;">
+                    <div style="font-size:13px;color:var(--cnm-ink-secondary);margin-bottom:8px;">
                         ${escapeHtml(orig.summary || '')}
                     </div>
                     <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--cnm-ink-muted);">
@@ -1772,22 +1772,22 @@
                         ${orig.version_reference ? `<span>Version Ref: <code>${escapeHtml(orig.version_reference)}</code></span>` : ''}
                     </div>
                     ${origDetails.length > 0 ? `
-                        <ul style="margin:8px 0 0;padding-left:18px;font-size:12px;color:#CBD5E1;">
+                        <ul style="margin:8px 0 0;padding-left:18px;font-size:12px;color:var(--cnm-ink-secondary);">
                             ${origDetails.map(function (d) { return `<li>${escapeHtml(d)}</li>`; }).join('')}
                         </ul>
                     ` : ''}
-                ` : `<div style="font-size:13px;color:#FCA5A5;">Original completion snapshot is unavailable.</div>`}
+                ` : `<div style="font-size:13px;color:var(--cnm-error-text);">Original completion snapshot is unavailable.</div>`}
             </div>
 
             <!-- 2. Current Source State -->
             <div class="cnm-pw-evidence-block" id="cnmPwEvidenceCurrentBlock">
                 <div class="cnm-pw-evidence-block-title">2 &middot; Current Source State</div>
                 ${curr ? `
-                    <div style="font-size:13px;font-weight:600;color:#F8FAFC;margin-bottom:4px;" id="cnmPwEvidenceCurrTitle">
+                    <div style="font-size:13px;font-weight:600;color:var(--cnm-ink-primary);margin-bottom:4px;" id="cnmPwEvidenceCurrTitle">
                         ${escapeHtml(curr.current_title || curr.status || 'Current state')}
                         ${curr.current_version ? `<span style="font-size:12px;color:var(--cnm-ink-muted);"> (<code>${escapeHtml(curr.current_version)}</code>)</span>` : ''}
                     </div>
-                    <div style="font-size:13px;color:#CBD5E1;" id="cnmPwEvidenceCurrSummary">
+                    <div style="font-size:13px;color:var(--cnm-ink-secondary);" id="cnmPwEvidenceCurrSummary">
                         ${escapeHtml(curr.summary || '')}
                     </div>
                 ` : `<div style="font-size:13px;color:var(--cnm-ink-muted);">Current source state could not be determined.</div>`}
@@ -1797,7 +1797,7 @@
             <div class="cnm-pw-evidence-block" id="cnmPwEvidenceChangesBlock">
                 <div class="cnm-pw-evidence-block-title">3 &middot; Subsequent Corrections or Changes</div>
                 ${changes.length > 0 ? `
-                    <ul style="margin:0;padding-left:18px;font-size:13px;color:#CBD5E1;" id="cnmPwEvidenceChangesList">
+                    <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--cnm-ink-secondary);" id="cnmPwEvidenceChangesList">
                         ${changes.map(function (c) { return `<li>${escapeHtml(c)}</li>`; }).join('')}
                     </ul>
                 ` : `<div style="font-size:13px;color:var(--cnm-ink-muted);">No subsequent edits, reopenings, or reversals recorded since completion.</div>`}
