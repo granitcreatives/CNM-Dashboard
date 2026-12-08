@@ -142,11 +142,16 @@ class LearningFlashcardController
             $res = $this->service->rateFlashcard($auth['student_id'], $itemUid, $rating, $submissionId, $customNextDate);
             return new WP_REST_Response($res, 200);
         } catch (InvalidArgumentException $e) {
-            return new WP_Error('invalid_param', $e->getMessage(), ['status' => $e->getCode() ?: 422]);
+            $argCode = (int) $e->getCode();
+            $httpStatus = ($argCode >= 400 && $argCode < 500) ? $argCode : 422;
+            return new WP_Error('invalid_param', $e->getMessage(), ['status' => $httpStatus]);
         } catch (Throwable $e) {
-            $code = (int) $e->getCode();
-            if ($code === 403 || $code === 409) {
-                return new WP_Error('flashcard_rate_conflict', $e->getMessage(), ['status' => $code]);
+            $errCode = (int) $e->getCode();
+            if ($errCode === 403) {
+                return new WP_Error('flashcard_rate_conflict', $e->getMessage(), ['status' => 403]);
+            }
+            if ($errCode === 409) {
+                return new WP_Error('flashcard_rate_conflict', $e->getMessage(), ['status' => 409]);
             }
             return cnm_server_wp_error($e, __METHOD__, 'Failed to record flashcard rating.');
         }
