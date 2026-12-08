@@ -156,19 +156,20 @@ These items automate manual interventions, connect external marketing funnels, a
 
 ---
 
-### Item 2.3: Parent Portal Shell & Design Token Modernization
+### [COMPLETED] Item 2.3: Parent Portal Shell & Design Token Modernization
 - **Category**: Parent Experience & Observability
-- **Current Status**: The Parent Dashboard (`/parent`) is functionally isolated and cryptographically secure (verified test scores and RISE metrics visible; private journals and reflections strictly blocked). However, it uses older, legacy CSS rather than the approved dark/light student OS design system tokens.
-- **Specific Files to Modify**:
-  - `templates/parent/dashboard.php`
-  - `assets/css/parent.css` (re-align with tokens from `assets/css/app.css`)
+- **Current Status**: **100% COMPLETED & VERIFIED (Wave-2 Parent Portal v2)** — Rebuilt on `cnm-design-tokens.css` (Obsidian Dark + Daylight Light + `@media print`) with modular `<= 400`-line partials under `templates/dashboard/parent/partials/`, tokenized `assets/css/parent-portal.css` + `assets/js/parent-portal.js` (`assets/dist/`), 0-child onboarding (`templates/dashboard/parent/onboarding.php`), Parent Mobile OTP signup/login (`/parent/signup`), 2-step consent-bound single-use code linking + DPDP minor consent + student approval & bidirectional revocation, "Who can see my data" panel in `templates/components/settings-hub.php`, headline verdict + WoW delta, score-trend SVG chart, subject/chapter heat-map, syllabus coverage %, `< 30` cohort average gate, urgent "Request Mentor Callback" (`wp_cnm_staff_tasks`), PTM booking, weekly digest cron (`wp_cnm_parent_digests`) + notification logs, 7d/1d renewal reminders + GST invoice downloads, parent-owned `EN | हिं` toggle, and mobile responsive card + bottom-nav layout.
+- **Specific Files Modified / Created**:
+  - `templates/dashboard/parent-shell.php` & `templates/dashboard/parent/partials/*.php`
+  - `templates/dashboard/parent/onboarding.php` & `templates/auth/parent-otp-signup.php`
+  - `assets/css/parent-portal.css` & `assets/js/parent-portal.js`
+  - `app/Services/Parent/{ParentDashboardService,ParentOnboardingAndConsentService,ParentActionService,ParentDigestService}.php`
+  - `app/Controllers/{DashboardController,ParentPortalController}.php` & `templates/components/settings-hub.php`
 - **Concrete Acceptance Criteria**:
-  1. Adopts the unified design tokens: fonts, background elevation, card borders, and responsive grid.
-  2. Renders real-time RISE quadrant progression and test score timeline.
-  3. Adds an actionable "Request Mentor Callback" button that automatically creates an urgent task in `wp_cnm_staff_tasks`.
-  4. Verifies 100% data boundary integrity: reflections, journals, and private study notes remain strictly excluded from the parent API payload.
-- **Operational Impact if Omitted**: Parents encounter a visual interface that looks outdated compared to the premium student dashboard.
-- **Rough Effort Estimate**: **1 – 2 days**.
+  1. Adopts unified design tokens (`cnm-design-tokens.css` + `assets/css/parent-portal.css`) across Dark & Daylight Light modes with `0px` horizontal overflow (`320px`, `390px`, `1440px`).
+  2. Renders headline verdict, score trend timeline, Weakness Radar heat-map, syllabus coverage %, and `< 30` batch-average gate.
+  3. Actionable "Request Mentor Callback" & PTM booking persist urgent tasks into `wp_cnm_staff_tasks` and `wp_cnm_parent_ptm_bookings`.
+  4. Enforces 100% data boundary integrity: REWIRE private reflections, distraction notes, and doubts remain strictly excluded from parent payloads, and 2-step consent-bound linking requires student approval & supports bidirectional revocation.
 
 ---
 

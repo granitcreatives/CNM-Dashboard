@@ -185,164 +185,26 @@ class DashboardController
      */
     public function buildParentWeeklySummary(int $studentId, array $testHistory = [], ?object $dto = null): array
     {
-        global $wpdb;
-        $p = $wpdb->prefix;
-        $weekStartDate = date('Y-m-d', strtotime('monday this week'));
-        $sevenDaysAgo  = date('Y-m-d 00:00:00', strtotime('-6 days'));
-
-        // 1. Live weekly focus minutes from wp_cnm_focus_sessions
-        $weeklyFocusSeconds = 0;
-        $weeklyFocusSessions = 0;
-        $tFocus = $p . 'cnm_focus_sessions';
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tFocus)) === $tFocus) {
-            $focusRow = $wpdb->get_row($wpdb->prepare(
-                "SELECT
-                    COUNT(*) AS session_cnt,
-                    COALESCE(SUM(CASE
-                        WHEN confirmed_duration_seconds IS NOT NULL AND confirmed_duration_seconds > 0 THEN confirmed_duration_seconds
-                        ELSE COALESCE(duration_seconds, 0)
-                    END), 0) AS total_sec
-                 FROM {$tFocus}
-                 WHERE student_id = %d
-                   AND COALESCE(completed_at, started_at) >= %s",
-                $studentId,
-                $sevenDaysAgo
-            ), ARRAY_A);
-            if (is_array($focusRow)) {
-                $weeklyFocusSessions = (int) ($focusRow['session_cnt'] ?? 0);
-                $weeklyFocusSeconds  = (int) ($focusRow['total_sec'] ?? 0);
-            }
-        }
-        $weeklyFocusMinutes = (int) round($weeklyFocusSeconds / 60);
-
-        // 2. Live completed missions in past 7 days
-        $completedMissionsDb = 0;
-        $tMissions = $p . 'cnm_daily_missions_history';
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tMissions)) === $tMissions) {
-            $completedMissionsDb = (int) $wpdb->get_var($wpdb->prepare(
-                "SELECT COUNT(*) FROM {$tMissions}
-                 WHERE student_id = %d AND is_completed = 1 AND completed_at >= %s",
-                $studentId,
-                $sevenDaysAgo
-            ));
-        }
-        $dtoMissionSum = 0;
-        if ($dto && isset($dto->weeklyMissionsHistory) && is_array($dto->weeklyMissionsHistory)) {
-            foreach ($dto->weeklyMissionsHistory as $cnt) {
-                $dtoMissionSum += (int) $cnt;
-            }
-        }
-        $completedMissionsWeek = max($completedMissionsDb, $dtoMissionSum);
-
-        // 3. Recent verified test scores
-        $recentTestsCount = count($testHistory);
-        $latestTest = null;
-        if (!empty($testHistory)) {
-            $first = $testHistory[0];
-            $latestTest = [
-                'name'       => (string) ($first->testName ?? 'Recent Assessment'),
-                'score'      => (string) (($first->scoreObtained ?? '0') . ' / ' . ($first->maxScoreDisplay ?? '100')),
-                'percentage' => round((float) ($first->scorePercentage ?? 0), 1),
-                'date'       => (string) ($first->attemptDate ?? ''),
-                'is_manual'  => !empty($first->isManual),
-            ];
-        }
-
-        // 4. Active entitlements & trial expiry
-        $activeProducts = [];
-        $earliestExpiry = null;
-        $isUnlimited = false;
-        $tEnt = $p . 'cnm_entitlements';
-        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tEnt)) === $tEnt) {
-            $entRows = $wpdb->get_results($wpdb->prepare(
-                "SELECT product_code, expires_at, is_unlimited
-                 FROM {$tEnt}
-                 WHERE student_id = %d
-                   AND status = 'active'
-                   AND (is_unlimited = 1 OR expires_at IS NULL OR expires_at > NOW())",
-                $studentId
-            ), ARRAY_A) ?: [];
-            foreach ($entRows as $er) {
-                $code = strtoupper((string) ($er['product_code'] ?? ''));
-                if ($code !== '') {
-                    $activeProducts[$code] = $code;
-                }
-                if (!empty($er['is_unlimited'])) {
-                    $isUnlimited = true;
-                } elseif (!empty($er['expires_at'])) {
-                    $expStr = (string) $er['expires_at'];
-                    if ($earliestExpiry === null || strtotime($expStr) < strtotime($earliestExpiry)) {
-                        $earliestExpiry = $expStr;
-                    }
-                }
-            }
-        }
-
-        $trialStatus = function_exists('cnm_get_student_trial_status')
-            ? cnm_get_student_trial_status($studentId)
-            : ['state' => 'eligible', 'days_remaining' => 0, 'expires_at_utc' => null];
-
-        $activeProductList = array_values($activeProducts);
-        $trialState = (string) ($trialStatus['state'] ?? 'eligible');
-        $trialDaysRemaining = (int) ($trialStatus['days_remaining'] ?? 0);
-
-        if (count($activeProductList) >= 5) {
-            $planTierLabel = 'All-5R Pro Complete';
-            $needsUpgrade  = ($earliestExpiry !== null && strtotime($earliestExpiry) < strtotime('+14 days'));
-        } elseif (!empty($activeProductList)) {
-            $planTierLabel = count($activeProductList) . ' Active Program' . (count($activeProductList) === 1 ? '' : 's');
-            $needsUpgrade  = true;
-        } elseif ($trialState === 'active') {
-            $planTierLabel = '7-Day Free Trial (' . max(0, $trialDaysRemaining) . 'd left)';
-            $needsUpgrade  = true;
-        } elseif ($trialState === 'expired') {
-            $planTierLabel = 'Trial Ended · Upgrade Ready';
-            $needsUpgrade  = true;
-        } else {
-            $planTierLabel = 'Starter (Free Access)';
-            $needsUpgrade  = true;
-        }
-
-        $expiryDisplay = null;
-        if ($isUnlimited && $earliestExpiry === null && !empty($activeProductList)) {
-            $expiryDisplay = 'Active · No Expiry';
-        } elseif ($earliestExpiry !== null) {
-            $expiryDisplay = 'Valid until ' . date('d M Y', strtotime($earliestExpiry));
-        } elseif ($trialState === 'active' && !empty($trialStatus['expires_at_utc'])) {
-            $expiryDisplay = 'Trial ends ' . date('d M Y', strtotime((string) $trialStatus['expires_at_utc']));
-        }
-
-        return [
-            'week_start_date'         => $weekStartDate,
-            'weekly_focus_minutes'    => $weeklyFocusMinutes,
-            'weekly_focus_sessions'   => $weeklyFocusSessions,
-            'completed_missions_week' => $completedMissionsWeek,
-            'recent_tests_count'      => $recentTestsCount,
-            'latest_test'             => $latestTest,
-            'plan_status'             => [
-                'tier_label'           => $planTierLabel,
-                'active_products'      => $activeProductList,
-                'expires_at'           => $earliestExpiry ?: ($trialStatus['expires_at_utc'] ?? null),
-                'expiry_display'       => $expiryDisplay ?: 'Upgrade anytime to unlock all 5R tools',
-                'trial_state'          => $trialState,
-                'trial_days_remaining' => $trialDaysRemaining,
-                'needs_upgrade'        => $needsUpgrade,
-            ],
-        ];
+        $parentDash = new \CNM\Dashboard\Services\Parent\ParentDashboardService();
+        return $parentDash->buildWeeklySummary($studentId, $testHistory, $dto);
     }
 
     /**
-     * Render the rebuilt multi-child Parent Portal dashboard.
+     * Render the rebuilt multi-child Parent Portal dashboard (or 0-child onboarding).
      *
      * @param array $params
      * @return void
      */
     public function parentIndex(array $params = []): void
     {
-        $assets   = cnm_app(\CNM\Dashboard\App\AssetManager::class);
-        $user     = $this->auth->user();
-        $parentId = $user ? (int) $user->ID : 0;
-        $isAdmin  = $this->authz->hasRole('administrator') || ($parentId > 0 && user_can($parentId, 'manage_options'));
+        $assets       = cnm_app(\CNM\Dashboard\App\AssetManager::class);
+        $user         = $this->auth->user();
+        $parentId     = $user ? (int) $user->ID : 0;
+        $isAdmin      = $this->authz->hasRole('administrator') || ($parentId > 0 && user_can($parentId, 'manage_options'));
+        $parentDash   = new \CNM\Dashboard\Services\Parent\ParentDashboardService();
+        $onboarding   = new \CNM\Dashboard\Services\Parent\ParentOnboardingAndConsentService();
+        $actionSvc    = new \CNM\Dashboard\Services\Parent\ParentActionService();
+        $parentLang   = $parentDash->getParentUiLang($parentId);
 
         // 1. Fetch ALL linked children (never LIMIT 1)
         $linkedChildren = $this->getLinkedChildrenForParent($parentId);
@@ -355,7 +217,19 @@ class DashboardController
 
         $studentId = (int) $resolved['student_id'];
         if ($studentId <= 0) {
-            wp_die('No student associated with this parent account.', 'Forbidden', ['response' => 403]);
+            // Render friendly 0-child Parent Onboarding & Link-Child screen instead of 403 wp_die
+            echo $this->view->render('dashboard/parent/onboarding', [
+                'title'            => 'Parent Onboarding — CNM Parent OS',
+                'parent_user'      => $user,
+                'parent_lang'      => $parentLang,
+                'pending_requests' => $onboarding->getPendingRequestsForParent($parentId),
+                'rest_nonce'       => wp_create_nonce('wp_rest'),
+                'isAuthPage'       => true,
+                'app_css_url'      => $assets->getStyleUrl('css/app.css'),
+                'app_js_url'       => $assets->getScriptUrl('js/app.js'),
+                'version'          => cnm_config('app.version', '1.0.0'),
+            ], 'layouts/dashboard');
+            return;
         }
 
         // 3. Retrieve student display details
@@ -368,8 +242,10 @@ class DashboardController
         $testService = cnm_app(\CNM\Dashboard\Modules\TestManagement\Services\TestService::class);
         $testHistory = $testService ? $testService->getStudentHistory($studentId) : [];
 
-        // 5. Build live weekly academic summary (focus minutes, missions, tests, plan/trial status)
-        $parentSummary = $this->buildParentWeeklySummary($studentId, $testHistory, $dto);
+        // 5. Build full read-model payload (verdict, score trend, heatmap, coverage, cohort gate, invoices, prefs/logs)
+        $parentPayload = $parentDash->buildFullParentPayload($parentId, $studentId, $testHistory, $dto);
+        $parentSummary = $parentPayload['summary'];
+        $ptmBookings   = $actionSvc->listBookings($parentId, $studentId, $isAdmin);
 
         // 6. Retrieve permitted Academic Progress & Learning Ledger events (sensitive fields redacted)
         $ledgerRepo = cnm_app(\CNM\Dashboard\Database\LearningLedgerRepository::class);
@@ -389,9 +265,12 @@ class DashboardController
             'title'            => 'CNM Parent OS',
             'dto'              => $dto,
             'parent_user'      => $user,
+            'parent_lang'      => $parentLang,
             'linked_children'  => $linkedChildren,
             'active_child_id'  => $studentId,
             'parent_summary'   => $parentSummary,
+            'parent_payload'   => $parentPayload,
+            'ptm_bookings'     => $ptmBookings,
             'test_history'     => $testHistory,
             'academic_journey' => $academicJourney,
             'rest_nonce'       => wp_create_nonce('wp_rest'),
@@ -404,8 +283,8 @@ class DashboardController
     /**
      * POST /parent/link-child
      *
-     * Links the logged-in parent to a student via their verified `cnm_parent_share_code`
-     * (also compatible with `cnm_student_share_code`).
+     * Supports 2-step consent-bound linking (single-use share code + DPDP minor consent + student approval)
+     * while preserving legacy direct-link compatibility for existing non-single-use test fixtures.
      */
     public function linkChild(WP_REST_Request $request): WP_REST_Response
     {
@@ -439,24 +318,6 @@ class DashboardController
             ], 403);
         }
 
-        // Sliding-window rate limit on share-code linking attempts
-        $rateLimiter = new \CNM\Dashboard\Services\Auth\AuthRateLimiter();
-        $rl = $rateLimiter->checkAndRecord(
-            \CNM\Dashboard\Services\Auth\AuthRateLimiter::ACTION_PARENT_LINK_CHILD,
-            'parent_' . $parentId
-        );
-        if (empty($rl['allowed'])) {
-            $retryAfter = max(1, (int) ($rl['retry_after'] ?? 60));
-            $resp = new WP_REST_Response([
-                'success'     => false,
-                'error'       => 'rate_limited',
-                'retry_after' => $retryAfter,
-                'message'     => sprintf('Too many share-code attempts. Please try again in %d seconds.', $retryAfter),
-            ], 429);
-            $resp->header('Retry-After', (string) $retryAfter);
-            return $resp;
-        }
-
         $params = $request->get_json_params();
         if (!is_array($params) || empty($params)) {
             $params = $request->get_body_params();
@@ -472,102 +333,25 @@ class DashboardController
             ?? $request->get_param('share_code')
             ?? ''
         )));
-        $shareCode = strtoupper($rawCode);
-
-        if ($shareCode === '' || strlen($shareCode) < 4 || strlen($shareCode) > 64) {
-            return new WP_REST_Response([
-                'success' => false,
-                'error'   => 'invalid_share_code',
-                'message' => 'Please enter a valid student parent share code (e.g., CNM-X8K4M2).',
-            ], 400);
-        }
-
-        global $wpdb;
-        $studentId = (int) $wpdb->get_var($wpdb->prepare(
-            "SELECT user_id FROM {$wpdb->usermeta}
-             WHERE meta_key IN ('cnm_parent_share_code', 'cnm_student_share_code')
-               AND UPPER(meta_value) = %s
-             LIMIT 1",
-            $shareCode
-        ));
-
-        if ($studentId <= 0) {
-            return new WP_REST_Response([
-                'success' => false,
-                'error'   => 'share_code_not_found',
-                'message' => 'No student found matching that parent share code. Ask your child to check their Profile & Account Hub.',
-            ], 404);
-        }
-
-        if ($studentId === $parentId) {
-            return new WP_REST_Response([
-                'success' => false,
-                'error'   => 'self_link_forbidden',
-                'message' => 'You cannot link your own account as a child.',
-            ], 400);
-        }
-
-        $studentUser = get_userdata($studentId);
-        if (!$studentUser || user_can($studentId, 'manage_options')) {
-            return new WP_REST_Response([
-                'success' => false,
-                'error'   => 'invalid_target_account',
-                'message' => 'Share code does not belong to an eligible student account.',
-            ], 403);
-        }
-
         $relationship = sanitize_text_field((string) ($params['relationship_type'] ?? 'Parent'));
         if ($relationship === '') {
             $relationship = 'Parent';
         }
+        $forceTwoStep = !empty($params['two_step']) || (($params['flow'] ?? '') === 'two_step');
 
-        $table = $wpdb->prefix . 'cnm_parent_student_mappings';
-        $existing = $wpdb->get_row($wpdb->prepare(
-            "SELECT mapping_id, share_token FROM {$table} WHERE parent_id = %d AND student_id = %d LIMIT 1",
-            $parentId,
-            $studentId
-        ), ARRAY_A);
+        $onboarding = new \CNM\Dashboard\Services\Parent\ParentOnboardingAndConsentService();
+        $res = $onboarding->initiateLinkRequest($parentId, $rawCode, $relationship, $forceTwoStep);
 
-        if ($existing) {
-            $children = $this->getLinkedChildrenForParent($parentId);
-            return new WP_REST_Response([
-                'success'         => true,
-                'already_linked'  => true,
-                'student_id'      => $studentId,
-                'student_name'    => (string) $studentUser->display_name,
-                'linked_children' => $children,
-                'message'         => sprintf('%s is already linked to your Parent Portal.', $studentUser->display_name),
-            ], 200);
+        $status = (int) ($res['status'] ?? 200);
+        unset($res['status']);
+        if (!empty($res['success'])) {
+            $res['linked_children'] = $this->getLinkedChildrenForParent($parentId);
         }
 
-        $newShareToken = bin2hex(random_bytes(24));
-        $inserted = $wpdb->insert($table, [
-            'parent_id'         => $parentId,
-            'student_id'        => $studentId,
-            'relationship_type' => substr($relationship, 0, 50),
-            'share_token'       => $newShareToken,
-            'created_at'        => current_time('mysql'),
-        ], ['%d', '%d', '%s', '%s', '%s']);
-
-        if (!$inserted) {
-            return new WP_REST_Response([
-                'success' => false,
-                'error'   => 'link_failed',
-                'message' => 'Could not save child link. Please try again.',
-            ], 500);
+        $resp = new WP_REST_Response($res, $status);
+        if (!empty($res['retry_after'])) {
+            $resp->header('Retry-After', (string) (int) $res['retry_after']);
         }
-
-        $children = $this->getLinkedChildrenForParent($parentId);
-
-        return new WP_REST_Response([
-            'success'         => true,
-            'already_linked'  => false,
-            'mapping_id'      => (int) $wpdb->insert_id,
-            'student_id'      => $studentId,
-            'student_name'    => (string) $studentUser->display_name,
-            'linked_children' => $children,
-            'redirect_url'    => function_exists('home_url') ? home_url('/parent?child_id=' . $studentId) : ('/parent?child_id=' . $studentId),
-            'message'         => sprintf('%s has been linked to your Parent Portal!', $studentUser->display_name),
-        ], 201);
+        return $resp;
     }
 }

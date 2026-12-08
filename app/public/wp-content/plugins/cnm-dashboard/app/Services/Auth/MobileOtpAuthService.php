@@ -278,6 +278,104 @@ class MobileOtpAuthService
     }
 
     /**
+     * Verify a 6-digit OTP for a normalized mobile without requiring an existing WP user
+     * (reusable by Parent OTP signup flow). Single-use: deletes transient on match.
+     *
+     * @return array<string, mixed>
+     */
+    public function verifyOtpForSignup(string $rawMobile, string $rawOtp, ?string $ip = null): array
+    {
+        $mobile = self::normalizeIndianMobile($rawMobile);
+        if ($mobile === null) {
+            return [
+                'ok'      => false,
+                'status'  => 422,
+                'code'    => 'invalid_mobile',
+                'message' => 'Please enter a valid 10-digit Indian mobile number.',
+            ];
+        }
+
+        $otp = preg_replace('/\s+/', '', trim($rawOtp));
+        if (!is_string($otp) || !preg_match('/^\d{6}$/', $otp)) {
+            return [
+                'ok'      => false,
+                'status'  => 422,
+                'code'    => 'invalid_otp_format',
+                'message' => 'Please enter the 6-digit numeric OTP.',
+            ];
+        }
+
+        $rl = $this->rateLimiter->checkAndRecord(AuthRateLimiter::ACTION_OTP_VERIFY, $mobile, $ip);
+        if (!$rl['allowed']) {
+            return [
+                'ok'          => false,
+                'status'      => 429,
+                'code'        => 'rate_limited',
+                'retry_after' => $rl['retry_after'],
+                'message'     => sprintf('Too many verification attempts. Please wait %d seconds and try again.', $rl['retry_after']),
+            ];
+        }
+
+        $key = $this->otpTransientKey($mobile);
+        $record = get_transient($key);
+        $now = $this->now();
+
+        if (!is_array($record) || empty($record['hash']) || (int) ($record['expires_at'] ?? 0) < $now) {
+            delete_transient($key);
+            return [
+                'ok'      => false,
+                'status'  => 400,
+                'code'    => 'otp_expired',
+                'message' => 'Your OTP has expired or is invalid. Please request a new 6-digit code.',
+            ];
+        }
+
+        $attempts = (int) ($record['attempts'] ?? 0);
+        if ($attempts >= self::MAX_VERIFY_ATTEMPTS) {
+            delete_transient($key);
+            return [
+                'ok'      => false,
+                'status'  => 429,
+                'code'    => 'otp_attempts_exceeded',
+                'message' => 'Maximum OTP verification attempts reached. Please request a new code.',
+            ];
+        }
+
+        if (!hash_equals((string) $record['hash'], $this->hashOtp($mobile, $otp))) {
+            $attempts++;
+            $remainingAttempts = max(0, self::MAX_VERIFY_ATTEMPTS - $attempts);
+            if ($attempts >= self::MAX_VERIFY_ATTEMPTS) {
+                delete_transient($key);
+                return [
+                    'ok'                 => false,
+                    'status'             => 429,
+                    'code'               => 'otp_attempts_exceeded',
+                    'attempts_remaining' => 0,
+                    'message'            => 'Maximum OTP verification attempts reached. Please request a new code.',
+                ];
+            }
+            $record['attempts'] = $attempts;
+            set_transient($key, $record, max(1, (int) $record['expires_at'] - $now));
+            return [
+                'ok'                 => false,
+                'status'             => 401,
+                'code'               => 'otp_invalid',
+                'attempts_remaining' => $remainingAttempts,
+                'message'            => sprintf('Incorrect OTP. You have %d attempt%s remaining.', $remainingAttempts, $remainingAttempts === 1 ? '' : 's'),
+            ];
+        }
+
+        delete_transient($key);
+        $this->rateLimiter->clear(AuthRateLimiter::ACTION_OTP_VERIFY, $mobile, $ip);
+
+        return [
+            'ok'     => true,
+            'status' => 200,
+            'mobile' => $mobile,
+        ];
+    }
+
+    /**
      * Verify a 6-digit OTP, check account status (fail-closed if disabled), sign in, and return redirect URL.
      *
      * @return array<string, mixed>

@@ -63,6 +63,37 @@ register_activation_hook( __FILE__, function() {
 register_deactivation_hook( __FILE__, function() {
     $worker = new \CNM\Dashboard\Services\OutboxWorkerService();
     $worker->clearSchedule();
+    if ( function_exists( 'wp_clear_scheduled_hook' ) ) {
+        wp_clear_scheduled_hook( 'cnm_parent_weekly_digest_cron' );
+    }
+});
+
+// 4c. Weekly Parent Digest & Inactivity Alert WP-Cron Handler
+add_filter( 'cron_schedules', function( array $schedules ): array {
+    if ( ! isset( $schedules['weekly'] ) ) {
+        $schedules['weekly'] = [
+            'interval' => 7 * DAY_IN_SECONDS,
+            'display'  => 'Once Weekly',
+        ];
+    }
+    return $schedules;
+});
+add_action( 'cnm_parent_weekly_digest_cron', function() {
+    try {
+        if ( class_exists( '\CNM\Dashboard\Services\Parent\ParentDigestService' ) ) {
+            $svc = new \CNM\Dashboard\Services\Parent\ParentDigestService();
+            $svc->runScheduledWeeklyDigests();
+        }
+    } catch ( \Throwable $e ) {
+        error_log( 'CNM Parent Weekly Digest Cron Error: ' . $e->getMessage() );
+    }
+});
+add_action( 'init', function() {
+    if ( function_exists( 'wp_next_scheduled' ) && function_exists( 'wp_schedule_event' ) ) {
+        if ( ! wp_next_scheduled( 'cnm_parent_weekly_digest_cron' ) ) {
+            wp_schedule_event( time() + 300, 'weekly', 'cnm_parent_weekly_digest_cron' );
+        }
+    }
 });
 
 // Auto-upgrade schema on plugins_loaded when version is behind target (Priority 5, before Application::boot at Priority 10)
