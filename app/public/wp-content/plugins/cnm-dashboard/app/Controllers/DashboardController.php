@@ -160,21 +160,16 @@ class DashboardController
             }
         }
 
-        // 3. Monitoring / share code lookup (supports cnm_parent_share_code, cnm_student_share_code, legacy CNM-{id}-SHARE)
+        // 3. Monitoring / share code lookup (supports verified cnm_parent_share_code and cnm_student_share_code only)
         $monitoringCode = isset($query['monitoring_code']) ? sanitize_text_field((string) $query['monitoring_code']) : '';
         if ($monitoringCode !== '') {
-            $resolvedSid = 0;
-            if (preg_match('/^CNM-(\d+)-SHARE$/', $monitoringCode, $matches)) {
-                $resolvedSid = (int) $matches[1];
-            } else {
-                $resolvedSid = (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT user_id FROM {$wpdb->usermeta}
-                     WHERE meta_key IN ('cnm_parent_share_code', 'cnm_student_share_code')
-                       AND meta_value = %s
-                     LIMIT 1",
-                    $monitoringCode
-                ));
-            }
+            $resolvedSid = (int) $wpdb->get_var($wpdb->prepare(
+                "SELECT user_id FROM {$wpdb->usermeta}
+                 WHERE meta_key IN ('cnm_parent_share_code', 'cnm_student_share_code')
+                   AND meta_value = %s
+                 LIMIT 1",
+                $monitoringCode
+            ));
 
             if ($resolvedSid > 0) {
                 if (in_array($resolvedSid, $linkedIds, true) || $isAdmin) {
@@ -432,9 +427,7 @@ class DashboardController
         }
 
         $parentUser = get_userdata($parentId);
-        $roles = $parentUser ? (array) $parentUser->roles : [];
-        $isParentOrAdmin = in_array('parent', $roles, true)
-            || in_array('cnm_parent', $roles, true)
+        $isParentOrAdmin = ($parentUser && function_exists('cnm_user_has_parent_role') && cnm_user_has_parent_role($parentUser))
             || user_can($parentId, 'cnm_view_parent_dashboard')
             || user_can($parentId, 'manage_options');
 
@@ -446,16 +439,34 @@ class DashboardController
             ], 403);
         }
 
-        // CSRF nonce check when provided
+        // Mandatory CSRF nonce check
         $nonce = $request->get_header('x-wp-nonce')
             ?: $request->get_header('x_wp_nonce')
             ?: $request->get_param('_wpnonce');
-        if (!empty($nonce) && function_exists('wp_verify_nonce') && !wp_verify_nonce((string) $nonce, 'wp_rest')) {
+        if (empty($nonce) || (function_exists('wp_verify_nonce') && !wp_verify_nonce((string) $nonce, 'wp_rest'))) {
             return new WP_REST_Response([
                 'success' => false,
                 'error'   => 'invalid_nonce',
                 'message' => 'CSRF nonce verification failed.',
             ], 403);
+        }
+
+        // Sliding-window rate limit on share-code linking attempts
+        $rateLimiter = new \CNM\Dashboard\Services\Auth\AuthRateLimiter();
+        $rl = $rateLimiter->checkAndRecord(
+            \CNM\Dashboard\Services\Auth\AuthRateLimiter::ACTION_PARENT_LINK_CHILD,
+            'parent_' . $parentId
+        );
+        if (empty($rl['allowed'])) {
+            $retryAfter = max(1, (int) ($rl['retry_after'] ?? 60));
+            $resp = new WP_REST_Response([
+                'success'     => false,
+                'error'       => 'rate_limited',
+                'retry_after' => $retryAfter,
+                'message'     => sprintf('Too many share-code attempts. Please try again in %d seconds.', $retryAfter),
+            ], 429);
+            $resp->header('Retry-After', (string) $retryAfter);
+            return $resp;
         }
 
         $params = $request->get_json_params();

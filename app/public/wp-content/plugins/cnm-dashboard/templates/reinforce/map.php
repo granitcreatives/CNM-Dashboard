@@ -82,7 +82,7 @@ $homeUrl = site_url('/dashboard/reinforce') . (!empty($homeUrlParams) ? '?' . ht
         </div>
         <div class="cnm-map-meta">
             <span class="cnm-meta-pill"><?php echo esc_html($student['target_exam'] ?? 'JEE'); ?> CURRICULUM</span>
-            <span class="cnm-meta-count" id="cnm-total-sets-count"><?php echo $totalSets; ?> Total Practice Sets</span>
+            <span class="cnm-meta-count" id="cnm-total-sets-count"><?php echo (int) $totalSets; ?> Total Practice Sets</span>
         </div>
     </div>
 

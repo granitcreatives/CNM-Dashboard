@@ -215,8 +215,8 @@ unset($rec);
         <div style="margin-bottom:18px;">
             <div id="iaCategoryChips" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
                 <?php foreach (['All', 'Confidence', 'Mistakes', 'Pressure', 'Time', 'Focus', 'Comparison', 'Failure', 'Procrastination', 'Ability'] as $cat): ?>
-                    <button type="button" class="ia-chip<?php echo $cat === 'All' ? ' active' : ''; ?>" data-category="<?php echo $cat; ?>" style="<?php echo $cat === 'All' ? 'background:rgba(245,158,11,0.2); border:1px solid #F59E0B; color:#F59E0B;' : 'background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.8);'; ?> padding:6px 14px; border-radius:20px; font-size:12.5px; font-weight:600; cursor:pointer; transition:all 0.2s ease;">
-                        <?php echo $cat; ?>
+                    <button type="button" class="ia-chip<?php echo $cat === 'All' ? ' active' : ''; ?>" data-category="<?php echo esc_attr($cat); ?>" style="<?php echo $cat === 'All' ? 'background:rgba(245,158,11,0.2); border:1px solid #F59E0B; color:#F59E0B;' : 'background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.8);'; ?> padding:6px 14px; border-radius:20px; font-size:12.5px; font-weight:600; cursor:pointer; transition:all 0.2s ease;">
+                        <?php echo esc_html((string) $cat); ?>
                     </button>
                 <?php endforeach; ?>
             </div>
@@ -410,9 +410,9 @@ unset($rec);
                         <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:20px;">
                             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                                 <span style="font-size:11px; padding:3px 10px; border-radius:10px; background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.3); color:#F59E0B; font-weight:700;">
-                                    <?php echo $cat; ?>
+                                    <?php echo esc_html((string) $cat); ?>
                                 </span>
-                                <span style="font-size:12px; color:rgba(255,255,255,0.5);"><?php echo $dateStr; ?></span>
+                                <span style="font-size:12px; color:rgba(255,255,255,0.5);"><?php echo esc_html((string) $dateStr); ?></span>
                             </div>
 
                             <div style="margin-bottom:10px;">
@@ -466,7 +466,7 @@ unset($rec);
     let selectedBeliefText = '';
 
     function getFetchNonce() {
-        return '<?php echo $restNonce; ?>';
+        return <?php echo wp_json_encode((string) $restNonce, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
     }
 
     function getRestUrl(path) {

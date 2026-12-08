@@ -46,9 +46,13 @@ class ReinforceResourceController extends ReinforceWorkspaceController {
         }
         if ($e instanceof RuntimeException) {
             $code = $e->getCode() >= 400 && $e->getCode() <= 503 ? (int) $e->getCode() : 500;
+            if ($code >= 500) {
+                cnm_log_server_exception($e, __METHOD__);
+                return new WP_REST_Response(['status' => 'error', 'message' => 'An unexpected server error occurred. Please try again.'], $code);
+            }
             return new WP_REST_Response(['status' => 'error', 'message' => $e->getMessage()], $code);
         }
-        return new WP_REST_Response(['status' => 'error', 'message' => $e->getMessage()], 500);
+        return cnm_server_error_response($e, __METHOD__, ['status' => 'error', 'message' => 'An unexpected server error occurred. Please try again.']);
     }
 
     /**

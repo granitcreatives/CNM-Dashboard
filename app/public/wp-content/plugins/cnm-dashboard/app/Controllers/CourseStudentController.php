@@ -2828,7 +2828,7 @@ class CourseStudentController {
         } catch (\RuntimeException $e) {
             return new WP_REST_Response(['error' => 'bad_request', 'message' => $e->getMessage()], 400);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => 'server_error', 'message' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__, ['error' => 'server_error', 'message' => 'An unexpected server error occurred. Please try again.']);
         }
     }
 
@@ -2914,7 +2914,7 @@ class CourseStudentController {
         } catch (\RuntimeException $e) {
             return new WP_REST_Response(['error' => 'bad_request', 'message' => $e->getMessage()], 400);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => 'server_error', 'message' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__, ['error' => 'server_error', 'message' => 'An unexpected server error occurred. Please try again.']);
         }
     }
 
@@ -2970,7 +2970,7 @@ class CourseStudentController {
         } catch (\RuntimeException $e) {
             return new WP_REST_Response(['error' => 'bad_request', 'message' => $e->getMessage()], 400);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => 'server_error', 'message' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__, ['error' => 'server_error', 'message' => 'An unexpected server error occurred. Please try again.']);
         }
     }
     /**
@@ -3328,7 +3328,7 @@ class CourseStudentController {
         } catch (\Throwable $e) {
             \CNM\Dashboard\Services\RuntimeEngine::rollback();
             $wpdb->query($wpdb->prepare("SELECT RELEASE_LOCK(%s)", $lockName));
-            return new \WP_REST_Response(['error' => 'server_error', 'message' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__, ['error' => 'server_error', 'message' => 'An unexpected server error occurred. Please try again.']);
         }
     }
 
@@ -4135,7 +4135,7 @@ class CourseStudentController {
                 'reconciled'        => $payload['reconciled_action'],
             ], 200);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => 'server_error', 'message' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__, ['error' => 'server_error', 'message' => 'An unexpected server error occurred. Please try again.']);
         }
     }
 
@@ -4212,7 +4212,7 @@ class CourseStudentController {
                 : ($code === 404 ? 404 : 400);
             return new WP_REST_Response(['error' => $status === 409 ? 'conflict' : 'bad_request', 'message' => $e->getMessage()], $status);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => 'server_error', 'message' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__, ['error' => 'server_error', 'message' => 'An unexpected server error occurred. Please try again.']);
         }
     }
 
@@ -4305,7 +4305,7 @@ class CourseStudentController {
                 : ($code === 404 ? 404 : 400);
             return new WP_REST_Response(['error' => $status === 409 ? 'conflict' : 'bad_request', 'message' => $e->getMessage()], $status);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => 'server_error', 'message' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__, ['error' => 'server_error', 'message' => 'An unexpected server error occurred. Please try again.']);
         }
     }
 
@@ -4380,7 +4380,7 @@ class CourseStudentController {
                 : ($code === 404 ? 404 : 400);
             return new WP_REST_Response(['error' => $status === 409 ? 'conflict' : 'bad_request', 'message' => $e->getMessage()], $status);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => 'server_error', 'message' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__, ['error' => 'server_error', 'message' => 'An unexpected server error occurred. Please try again.']);
         }
     }
 
@@ -4455,7 +4455,7 @@ class CourseStudentController {
                 : ($code === 404 ? 404 : 400);
             return new WP_REST_Response(['error' => $status === 409 ? 'conflict' : 'bad_request', 'message' => $e->getMessage()], $status);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => 'server_error', 'message' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__, ['error' => 'server_error', 'message' => 'An unexpected server error occurred. Please try again.']);
         }
     }
 

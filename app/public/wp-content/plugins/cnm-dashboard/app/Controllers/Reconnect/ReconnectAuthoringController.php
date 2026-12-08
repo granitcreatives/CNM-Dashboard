@@ -347,7 +347,7 @@ class ReconnectAuthoringController {
         } catch (InvalidArgumentException $e) {
             return new WP_REST_Response(['success' => false, 'error' => $e->getMessage()], 400);
         } catch (Throwable $e) {
-            return new WP_REST_Response(['success' => false, 'error' => 'Failed to create lesson: ' . $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__, ['success' => false, 'error' => 'Failed to create lesson due to a server error.']);
         }
     }
 
@@ -382,7 +382,7 @@ class ReconnectAuthoringController {
         } catch (InvalidArgumentException $e) {
             return new WP_REST_Response(['success' => false, 'error' => $e->getMessage()], 400);
         } catch (Throwable $e) {
-            return new WP_REST_Response(['success' => false, 'error' => 'Failed to update lesson: ' . $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__, ['success' => false, 'error' => 'Failed to update lesson due to a server error.']);
         }
     }
 

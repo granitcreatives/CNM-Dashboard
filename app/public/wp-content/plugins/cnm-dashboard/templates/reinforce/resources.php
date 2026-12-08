@@ -110,7 +110,7 @@ wp_enqueue_style(
                 </div>
                 <?php if (!$isParentView): ?>
                     <div class="cnm-hero-stat-card">
-                        <span class="cnm-hero-stat-val" id="cnm-stat-bookmarks"><?php echo $bookmarkedCount; ?></span>
+                        <span class="cnm-hero-stat-val" id="cnm-stat-bookmarks"><?php echo (int) $bookmarkedCount; ?></span>
                         <span class="cnm-hero-stat-lbl">Saved</span>
                     </div>
                 <?php endif; ?>

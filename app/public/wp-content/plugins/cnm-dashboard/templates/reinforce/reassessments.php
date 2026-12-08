@@ -92,10 +92,10 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
         $shieldLabel  = ($shieldState === 'shield-intact') ? '🛡️ Shield Intact' : ($shieldState === 'due-urgent' ? '⚡ Redemption Ready' : '⏳ Scheduled Recall');
         ?>
         <section class="cnm-reinforce-stats-bar" aria-label="Queue summary">
-            <div class="cnm-stat-card"><span class="cnm-stat-label">Due now</span><span class="cnm-stat-val" id="cnm-queue-due"><?php echo $dueCount; ?></span></div>
-            <div class="cnm-stat-card"><span class="cnm-stat-label">Pending</span><span class="cnm-stat-val"><?php echo $pendingCount; ?></span></div>
-            <div class="cnm-stat-card"><span class="cnm-stat-label">Needs revision</span><span class="cnm-stat-val"><?php echo $failedCount; ?></span></div>
-            <div class="cnm-stat-card"><span class="cnm-stat-label">Passed</span><span class="cnm-stat-val" id="cnm-queue-passed"><?php echo $passedCount; ?></span></div>
+            <div class="cnm-stat-card"><span class="cnm-stat-label">Due now</span><span class="cnm-stat-val" id="cnm-queue-due"><?php echo (int) $dueCount; ?></span></div>
+            <div class="cnm-stat-card"><span class="cnm-stat-label">Pending</span><span class="cnm-stat-val"><?php echo (int) $pendingCount; ?></span></div>
+            <div class="cnm-stat-card"><span class="cnm-stat-label">Needs revision</span><span class="cnm-stat-val"><?php echo (int) $failedCount; ?></span></div>
+            <div class="cnm-stat-card"><span class="cnm-stat-label">Passed</span><span class="cnm-stat-val" id="cnm-queue-passed"><?php echo (int) $passedCount; ?></span></div>
         </section>
 
         <!-- Forgetting-Curve Shield & Redemption HUD -->
@@ -105,11 +105,11 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
                     <span class="cnm-arena-shield-badge <?php echo esc_attr($shieldState); ?>" id="cnmArenaShieldBadge"><?php echo esc_html($shieldLabel); ?></span>
                     <div class="cnm-arena-kpi">
                         <span class="cnm-arena-kpi-label">Memory Retention</span>
-                        <strong class="cnm-arena-kpi-val" id="cnmArenaRetentionPct"><?php echo $retentionPct; ?>%</strong>
+                        <strong class="cnm-arena-kpi-val" id="cnmArenaRetentionPct"><?php echo (int) $retentionPct; ?>%</strong>
                     </div>
                     <div class="cnm-arena-kpi">
                         <span class="cnm-arena-kpi-label">Independent Streak</span>
-                        <strong class="cnm-arena-kpi-val" id="cnmArenaStreak">🔥 <?php echo $passedCount; ?> Redeemed</strong>
+                        <strong class="cnm-arena-kpi-val" id="cnmArenaStreak">🔥 <?php echo (int) $passedCount; ?> Redeemed</strong>
                     </div>
                 </div>
                 <?php if (!$isParentView && $dueCount > 0): ?>
@@ -117,15 +117,15 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
                 <?php endif; ?>
             </div>
             <div class="cnm-arena-retention-track" aria-hidden="true">
-                <div class="cnm-arena-retention-fill" style="width: <?php echo $retentionPct; ?>%;"></div>
+                <div class="cnm-arena-retention-fill" style="width: <?php echo (int) $retentionPct; ?>%;"></div>
             </div>
             <?php if (!$isParentView && !empty($items)): ?>
                 <div class="cnm-arena-filter-row" id="cnmReassessFilters" role="group" aria-label="Priority filters">
                     <button type="button" class="cnm-arena-filter-pill is-active" data-filter="all" aria-pressed="true">All (<?php echo count($items); ?>)</button>
-                    <button type="button" class="cnm-arena-filter-pill" data-filter="due" aria-pressed="false">🔥 Due Now (<?php echo $dueCount; ?>)</button>
-                    <button type="button" class="cnm-arena-filter-pill" data-filter="failed" aria-pressed="false">⚠️ Ready to Retry (<?php echo $failedCount; ?>)</button>
-                    <button type="button" class="cnm-arena-filter-pill" data-filter="upcoming" aria-pressed="false">⏳ Upcoming (<?php echo $upcomingCount; ?>)</button>
-                    <button type="button" class="cnm-arena-filter-pill" data-filter="passed" aria-pressed="false">✅ Redeemed (<?php echo $passedCount; ?>)</button>
+                    <button type="button" class="cnm-arena-filter-pill" data-filter="due" aria-pressed="false">🔥 Due Now (<?php echo (int) $dueCount; ?>)</button>
+                    <button type="button" class="cnm-arena-filter-pill" data-filter="failed" aria-pressed="false">⚠️ Ready to Retry (<?php echo (int) $failedCount; ?>)</button>
+                    <button type="button" class="cnm-arena-filter-pill" data-filter="upcoming" aria-pressed="false">⏳ Upcoming (<?php echo (int) $upcomingCount; ?>)</button>
+                    <button type="button" class="cnm-arena-filter-pill" data-filter="passed" aria-pressed="false">✅ Redeemed (<?php echo (int) $passedCount; ?>)</button>
                 </div>
             <?php endif; ?>
         </section>

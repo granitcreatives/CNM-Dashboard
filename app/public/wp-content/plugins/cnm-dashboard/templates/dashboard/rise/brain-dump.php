@@ -355,7 +355,7 @@ $chaptersMaster = function_exists('cnm_get_canonical_chapter_taxonomy')
             <div class="cnm-stat-icon">📝</div>
             <div class="cnm-stat-info">
                 <span class="cnm-stat-lbl">TOTAL BRAIN DUMPS</span>
-                <div class="cnm-stat-val font-gold" id="statTotalDumps"><?php echo $dumpsCount; ?></div>
+                <div class="cnm-stat-val font-gold" id="statTotalDumps"><?php echo (int) $dumpsCount; ?></div>
                 <span class="cnm-stat-sub text-green"><?php echo $dumpsCount > 0 ? 'Saved Dumps' : 'No dumps logged yet'; ?></span>
             </div>
         </div>
@@ -364,7 +364,7 @@ $chaptersMaster = function_exists('cnm_get_canonical_chapter_taxonomy')
             <div class="cnm-stat-icon">🎯</div>
             <div class="cnm-stat-info">
                 <span class="cnm-stat-lbl">REFLECTION QUALITY</span>
-                <div class="cnm-stat-val <?php echo $reflectionQualityColor; ?>" id="statAvgRecall"><?php echo $dumpsCount > 0 ? $reflectionQualityText : '—'; ?></div>
+                <div class="cnm-stat-val <?php echo esc_attr($reflectionQualityColor); ?>" id="statAvgRecall"><?php echo $dumpsCount > 0 ? esc_html((string) $reflectionQualityText) : '—'; ?></div>
                 <span class="cnm-stat-sub text-green"><?php echo $dumpsCount > 0 ? $avgQualityScore . '% depth score' : 'Awaiting entries'; ?></span>
             </div>
         </div>
@@ -403,7 +403,7 @@ $chaptersMaster = function_exists('cnm_get_canonical_chapter_taxonomy')
                         <h3 class="cnm-rise-card-title">REFLECTION QUALITY TREND</h3>
                         <p class="cnm-rise-card-sub"><?php echo esc_html($trendInsightText); ?></p>
                     </div>
-                    <span class="cnm-rise-badge gold" id="trendBadgeCount"><?php echo $dumpsCount; ?> Dumps Logged</span>
+                    <span class="cnm-rise-badge gold" id="trendBadgeCount"><?php echo (int) $dumpsCount; ?> Dumps Logged</span>
                 </div>
 
                 <div class="cnm-rise-chart-wrap" id="chartWrapContainer">
@@ -423,10 +423,10 @@ $chaptersMaster = function_exists('cnm_get_canonical_chapter_taxonomy')
                         <?php endif; ?>
                         <?php foreach ($trendPoints as $pt) { ?>
                             <g class="cnm-chart-point" style="cursor:pointer;">
-                                <circle cx="<?php echo $pt['x']; ?>" cy="<?php echo $pt['y']; ?>" r="6" fill="var(--primary-gold)" class="cnm-gold-glow">
+                                <circle cx="<?php echo (float) $pt['x']; ?>" cy="<?php echo (float) $pt['y']; ?>" r="6" fill="var(--primary-gold)" class="cnm-gold-glow">
                                     <title><?php echo esc_attr($pt['tooltip']); ?></title>
                                 </circle>
-                                <text x="<?php echo $pt['x']; ?>" y="132" fill="var(--text-secondary)" font-size="10" text-anchor="middle"><?php echo esc_html($pt['label']); ?></text>
+                                <text x="<?php echo (float) $pt['x']; ?>" y="132" fill="var(--text-secondary)" font-size="10" text-anchor="middle"><?php echo esc_html($pt['label']); ?></text>
                             </g>
                         <?php } ?>
                     </svg>
@@ -530,26 +530,26 @@ $chaptersMaster = function_exists('cnm_get_canonical_chapter_taxonomy')
                                 <?php foreach ($rawDumps as $dump): 
                                     $dateFmt  = date('M d, Y', strtotime($dump['logged_at']));
                                     $refRaw   = trim($dump['reflection'] ?: ($dump['reflection_text'] ?? ''));
-                                    $snippet  = esc_html(mb_strimwidth($refRaw, 0, 75, '...'));
+                                    $snippetRaw = mb_strimwidth($refRaw, 0, 75, '...');
                                     
-                                    $subj     = !empty($dump['subject']) ? esc_html($dump['subject']) : 'Physics';
-                                    $chap     = !empty($dump['chapter']) ? esc_html($dump['chapter']) : 'General';
-                                    $cat      = !empty($dump['dump_category']) ? esc_html($dump['dump_category']) : 'Concepts';
+                                    $subjRaw  = !empty($dump['subject']) ? (string) $dump['subject'] : 'Physics';
+                                    $chapRaw  = !empty($dump['chapter']) ? (string) $dump['chapter'] : 'General';
+                                    $catRaw   = !empty($dump['dump_category']) ? (string) $dump['dump_category'] : 'Concepts';
                                     
-                                    $formattedHeader = "[{$subj} - {$chap}]";
+                                    $formattedHeader = "[{$subjRaw} - {$chapRaw}]";
                                     $dumpId   = (int)$dump['id'];
                                 ?>
-                                <tr id="dump-row-<?php echo $dumpId; ?>">
-                                    <td style="width:15%; white-space:nowrap;"><?php echo $dateFmt; ?></td>
-                                    <td style="width:15%;"><span class="cnm-pill purple"><?php echo $subj; ?></span></td>
-                                    <td style="width:18%; font-weight:600; color:var(--text-primary);"><?php echo $chap; ?></td>
+                                <tr id="dump-row-<?php echo (int) $dumpId; ?>">
+                                    <td style="width:15%; white-space:nowrap;"><?php echo esc_html($dateFmt); ?></td>
+                                    <td style="width:15%;"><span class="cnm-pill purple"><?php echo esc_html($subjRaw); ?></span></td>
+                                    <td style="width:18%; font-weight:600; color:var(--text-primary);"><?php echo esc_html($chapRaw); ?></td>
                                     <td style="width:42%; color:var(--text-secondary); font-size:12px; line-height:1.4;">
-                                        <div style="font-weight:700; color:var(--primary-gold); margin-bottom:2px;"><?php echo $formattedHeader; ?></div>
-                                        <div><?php echo $snippet; ?></div>
+                                        <div style="font-weight:700; color:var(--primary-gold); margin-bottom:2px;"><?php echo esc_html($formattedHeader); ?></div>
+                                        <div><?php echo esc_html($snippetRaw); ?></div>
                                     </td>
                                     <td style="width:10%;">
                                         <div style="display:flex; gap:6px;">
-                                            <button type="button" class="cnm-btn-delete-gold" title="Delete Dump" onclick="deleteBrainDumpRow(<?php echo $dumpId; ?>);">
+                                            <button type="button" class="cnm-btn-delete-gold" title="Delete Dump" onclick="deleteBrainDumpRow(<?php echo (int) $dumpId; ?>);">
                                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
                                             </button>
                                         </div>
@@ -575,30 +575,30 @@ $chaptersMaster = function_exists('cnm_get_canonical_chapter_taxonomy')
                     <div>
                         <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
                             <span>Concepts & Formulas</span>
-                            <span class="font-gold" id="distConcepts"><?php echo $pctConcepts; ?>% (<?php echo $categoryCounts['Concepts']; ?>)</span>
+                            <span class="font-gold" id="distConcepts"><?php echo (int) $pctConcepts; ?>% (<?php echo (int) $categoryCounts['Concepts']; ?>)</span>
                         </div>
-                        <div class="cnm-progress-bar"><div class="cnm-progress-fill gold" id="fillConcepts" style="width:<?php echo $pctConcepts; ?>%;"></div></div>
+                        <div class="cnm-progress-bar"><div class="cnm-progress-fill gold" id="fillConcepts" style="width:<?php echo (int) $pctConcepts; ?>%;"></div></div>
                     </div>
                     <div>
                         <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
                             <span>Unsolved Questions</span>
-                            <span class="text-purple" id="distQuestions"><?php echo $pctQuestions; ?>% (<?php echo $categoryCounts['Questions']; ?>)</span>
+                            <span class="text-purple" id="distQuestions"><?php echo (int) $pctQuestions; ?>% (<?php echo (int) $categoryCounts['Questions']; ?>)</span>
                         </div>
-                        <div class="cnm-progress-bar"><div class="cnm-progress-fill purple" id="fillQuestions" style="width:<?php echo $pctQuestions; ?>%;"></div></div>
+                        <div class="cnm-progress-bar"><div class="cnm-progress-fill purple" id="fillQuestions" style="width:<?php echo (int) $pctQuestions; ?>%;"></div></div>
                     </div>
                     <div>
                         <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
                             <span>Mistake Logs</span>
-                            <span class="text-red" id="distMistakes"><?php echo $pctMistakes; ?>% (<?php echo $categoryCounts['Mistakes']; ?>)</span>
+                            <span class="text-red" id="distMistakes"><?php echo (int) $pctMistakes; ?>% (<?php echo (int) $categoryCounts['Mistakes']; ?>)</span>
                         </div>
-                        <div class="cnm-progress-bar"><div class="cnm-progress-fill red" id="fillMistakes" style="width:<?php echo $pctMistakes; ?>%;"></div></div>
+                        <div class="cnm-progress-bar"><div class="cnm-progress-fill red" id="fillMistakes" style="width:<?php echo (int) $pctMistakes; ?>%;"></div></div>
                     </div>
                     <div>
                         <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
                             <span>Mental Noise</span>
-                            <span class="text-muted" id="distStressors"><?php echo $pctStressors; ?>% (<?php echo $categoryCounts['Stressors']; ?>)</span>
+                            <span class="text-muted" id="distStressors"><?php echo (int) $pctStressors; ?>% (<?php echo (int) $categoryCounts['Stressors']; ?>)</span>
                         </div>
-                        <div class="cnm-progress-bar"><div class="cnm-progress-fill muted" id="fillStressors" style="width:<?php echo $pctStressors; ?>%;"></div></div>
+                        <div class="cnm-progress-bar"><div class="cnm-progress-fill muted" id="fillStressors" style="width:<?php echo (int) $pctStressors; ?>%;"></div></div>
                     </div>
                 </div>
             </div>
@@ -893,7 +893,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     content: text,
                     reflection: text,
                     stress_level: stress,
-                    student_id: <?php echo $studentId; ?>
+                    student_id: <?php echo (int) $studentId; ?>
                 })
             })
             .then(res => res.json())

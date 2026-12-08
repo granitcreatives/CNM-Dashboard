@@ -305,7 +305,7 @@ $bootPayload = [
                             <article class="cnm-pw-milestone-card <?php echo $isUnlocked ? 'is-unlocked' : ''; ?>" data-ms-id="<?php echo esc_attr($ms['id']); ?>">
                                 <div>
                                     <div class="cnm-pw-ms-top">
-                                        <span class="cnm-pw-ms-icon" aria-hidden="true"><?php echo $ms['icon']; ?></span>
+                                        <span class="cnm-pw-ms-icon" aria-hidden="true"><?php echo esc_html((string) $ms['icon']); ?></span>
                                         <span class="cnm-pw-ms-state"><?php echo $isUnlocked ? 'Unlocked' : 'In progress'; ?></span>
                                     </div>
                                     <div class="cnm-pw-ms-name" style="margin-top:8px;"><?php echo esc_html($ms['name']); ?></div>

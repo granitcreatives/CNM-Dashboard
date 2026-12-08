@@ -93,7 +93,7 @@ class LiveSessionStudentController {
         } catch (RuntimeException $e) {
             return new WP_REST_Response(['error' => $e->getMessage()], 400);
         } catch (Exception $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__, ['error' => 'An unexpected server error occurred while registering for the live session. Please try again.']);
         }
     }
 

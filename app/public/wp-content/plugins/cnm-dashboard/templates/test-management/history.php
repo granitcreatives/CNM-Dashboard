@@ -54,7 +54,7 @@ $addTestHref = $isEmbedded ? '#add-test' : esc_url(site_url('/dashboard#add-test
                         <p class="cnm-test-mgmt-sub">Review past test attempts, subject score breakdowns, and launch deep-dive autopsies or 4-quadrant analytics.</p>
                     </div>
                     <div class="cnm-test-mgmt-actions">
-                        <a href="<?php echo $backHref; ?>" data-target="practice" onclick="if(window.cnmNavigateTo && document.getElementById('page-practice')){window.cnmNavigateTo('practice');return false;}" class="cnm-rh-btn cnm-rh-btn-secondary">
+                        <a href="<?php echo esc_url((string) $backHref); ?>" data-target="practice" onclick="if(window.cnmNavigateTo && document.getElementById('page-practice')){window.cnmNavigateTo('practice');return false;}" class="cnm-rh-btn cnm-rh-btn-secondary">
                             &larr; Practice Hub
                         </a>
                         <a href="<?php echo esc_url(site_url('/dashboard/rise/analytics')); ?>" class="cnm-rh-btn cnm-rh-btn-secondary">
@@ -67,7 +67,7 @@ $addTestHref = $isEmbedded ? '#add-test' : esc_url(site_url('/dashboard#add-test
                         $authz = \CNM\Dashboard\App\Container::getInstance()->make(\CNM\Dashboard\Services\Auth\AuthorizationService::class);
                         if ($authz->hasRole('student')) : 
                         ?>
-                            <a href="<?php echo $addTestHref; ?>" data-target="add-test" onclick="if(window.cnmNavigateTo && document.getElementById('page-add-test')){window.cnmNavigateTo('add-test');return false;}" class="cnm-rh-btn cnm-rh-btn-primary">
+                            <a href="<?php echo esc_url((string) $addTestHref); ?>" data-target="add-test" onclick="if(window.cnmNavigateTo && document.getElementById('page-add-test')){window.cnmNavigateTo('add-test');return false;}" class="cnm-rh-btn cnm-rh-btn-primary">
                                 + Log Test Result
                             </a>
                         <?php endif; ?>
@@ -106,7 +106,7 @@ $addTestHref = $isEmbedded ? '#add-test' : esc_url(site_url('/dashboard#add-test
                             <span style="font-size: 36px; display: block; margin-bottom: 10px;">📊</span>
                             <p class="cnm-text-body" style="color: #F4F7FC; font-weight: 800; font-size: 16px; margin-bottom: 6px;">NO TEST RESULTS YET</p>
                             <p class="cnm-label-small" style="max-width: 460px; margin: 0 auto 16px; text-transform: none; letter-spacing: 0; color: #93A3B8; line-height: 1.55; font-size: 13px;">Log your first test result to start building your performance history and trajectory curve.</p>
-                            <a href="<?php echo $addTestHref; ?>" data-target="add-test" onclick="if(window.cnmNavigateTo && document.getElementById('page-add-test')){window.cnmNavigateTo('add-test');return false;}" class="cnm-rh-btn cnm-rh-btn-primary">+ Log Your First Test &rarr;</a>
+                            <a href="<?php echo esc_url((string) $addTestHref); ?>" data-target="add-test" onclick="if(window.cnmNavigateTo && document.getElementById('page-add-test')){window.cnmNavigateTo('add-test');return false;}" class="cnm-rh-btn cnm-rh-btn-primary">+ Log Your First Test &rarr;</a>
                         </div>
                     <?php else : ?>
                         <div class="cnm-test-history-table-wrap">

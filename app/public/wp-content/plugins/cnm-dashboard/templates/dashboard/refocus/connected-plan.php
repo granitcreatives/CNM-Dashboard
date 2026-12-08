@@ -340,7 +340,7 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
             </div>
             <div class="mini" style="color: var(--muted); display: flex; justify-content: space-between;">
                 <span>Capacity comparison guides realistic planning without compulsory quotas.</span>
-                <span><?php echo $capacityPercent; ?>% allocated</span>
+                <span><?php echo (int) $capacityPercent; ?>% allocated</span>
             </div>
         </div>
 
@@ -478,7 +478,7 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
                         </div>
 
                         <div class="mini" style="color: var(--muted); font-size: 11px; margin-bottom: 14px;">
-                            &#128197; <?php echo $pCount; ?> weekly task<?php echo $pCount === 1 ? '' : 's'; ?> linked
+                            &#128197; <?php echo (int) $pCount; ?> weekly task<?php echo $pCount === 1 ? '' : 's'; ?> linked
                         </div>
                     </div>
 
@@ -584,7 +584,7 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
                 for ($aIdx = 0; $aIdx < 3; $aIdx++): 
                     $aVal = $adjs[$aIdx] ?? '';
                 ?>
-                    <input type="text" class="cnm-review-adj-input" id="cnm-review-adj-<?php echo $aIdx; ?>" value="<?php echo esc_attr($aVal); ?>" placeholder="Action <?php echo $aIdx + 1; ?> (e.g. <?php echo $aIdx === 0 ? 'Spend 10 mins drawing diagram before equations' : ($aIdx === 1 ? 'Take a 5 min break at 45 mins' : 'Optional third action'); ?>)" style="width: 100%; background: #111610; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; box-sizing: border-box;">
+                    <input type="text" class="cnm-review-adj-input" id="cnm-review-adj-<?php echo (int) $aIdx; ?>" value="<?php echo esc_attr($aVal); ?>" placeholder="Action <?php echo $aIdx + 1; ?> (e.g. <?php echo $aIdx === 0 ? 'Spend 10 mins drawing diagram before equations' : ($aIdx === 1 ? 'Take a 5 min break at 45 mins' : 'Optional third action'); ?>)" style="width: 100%; background: #111610; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; box-sizing: border-box;">
                 <?php endfor; ?>
 
                 <label for="cnm-review-mentor-q" style="display: block; font-size: 12px; color: var(--muted); margin-top: 10px; margin-bottom: 6px;">

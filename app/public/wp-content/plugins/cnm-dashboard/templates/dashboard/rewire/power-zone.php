@@ -110,7 +110,7 @@ $insideItems = [
 ];
 ?>
 
-<div id="rewirePowerZoneRoot" data-student-id="<?php echo $studentId; ?>">
+<div id="rewirePowerZoneRoot" data-student-id="<?php echo (int) $studentId; ?>">
 
 <!-- ═══════════════════════════════════════════════════════════════════
      COMMAND HEADER
@@ -132,9 +132,9 @@ $insideItems = [
                 <svg width="100" height="100" viewBox="0 0 100 100" class="pz-score-ring">
                     <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="7"/>
                     <circle cx="50" cy="50" r="42" fill="none"
-                        stroke="<?php echo $scoreColor; ?>" stroke-width="7"
-                        stroke-dasharray="<?php echo $circumference; ?>"
-                        stroke-dashoffset="<?php echo $dashOffset; ?>"
+                        stroke="<?php echo esc_attr($scoreColor); ?>" stroke-width="7"
+                        stroke-dasharray="<?php echo esc_attr((string) $circumference); ?>"
+                        stroke-dashoffset="<?php echo esc_attr((string) $dashOffset); ?>"
                         stroke-linecap="round"
                         transform="rotate(-90 50 50)"
                         class="pz-ring-progress"/>
@@ -145,8 +145,8 @@ $insideItems = [
                 </div>
             </div>
             <div class="pz-metric-label">FOCUS POWER SCORE</div>
-            <div class="pz-metric-badge" id="pzScoreBadge" style="background:<?php echo $scoreColor; ?>22;color:<?php echo $scoreColor; ?>;border-color:<?php echo $scoreColor; ?>44;">
-                <?php echo $scoreLabel; ?>
+            <div class="pz-metric-badge" id="pzScoreBadge" style="background:<?php echo esc_attr($scoreColor); ?>22;color:<?php echo esc_attr($scoreColor); ?>;border-color:<?php echo esc_attr($scoreColor); ?>44;">
+                <?php echo esc_html((string) $scoreLabel); ?>
             </div>
         </div>
 
@@ -169,7 +169,7 @@ $insideItems = [
         <!-- Executed Today Stat -->
         <div class="pz-metric-stat-card pz-stat--gold">
             <div class="pz-stat-icon">🎯</div>
-            <div class="pz-stat-number" id="pzExecutedStat"><?php echo $doneActions; ?>/<?php echo $totalActions; ?></div>
+            <div class="pz-stat-number" id="pzExecutedStat"><?php echo (int) $doneActions; ?>/<?php echo (int) $totalActions; ?></div>
             <div class="pz-stat-label">EXECUTED TODAY</div>
             <div class="pz-stat-sub">Actions completed</div>
         </div>
@@ -215,7 +215,7 @@ $insideItems = [
                 <?php else: ?>
                     <a href="<?php echo esc_attr($item['href']); ?>" class="pz-inside-row">
                         <div class="pz-inside-row-left">
-                            <div class="pz-inside-icon"><?php echo $item['icon']; ?></div>
+                            <div class="pz-inside-icon"><?php echo esc_html((string) $item['icon']); ?></div>
                             <div>
                                 <div class="pz-inside-label"><?php echo esc_html($item['label']); ?></div>
                                 <div class="pz-inside-sub"><?php echo esc_html($item['sub']); ?></div>
@@ -281,7 +281,7 @@ $insideItems = [
                 <div class="pz-panel-eyebrow pz-eyebrow--gold">✦ TODAY'S EXECUTION LIST</div>
                 <div class="pz-panel-title">Actions only I can take today.</div>
             </div>
-            <div class="pz-exec-progress" id="pzExecProgressText"><?php echo $doneActions; ?> of <?php echo $totalActions; ?> done</div>
+            <div class="pz-exec-progress" id="pzExecProgressText"><?php echo (int) $doneActions; ?> of <?php echo (int) $totalActions; ?> done</div>
         </div>
 
         <div class="pz-actions-list" id="pzActionsList">

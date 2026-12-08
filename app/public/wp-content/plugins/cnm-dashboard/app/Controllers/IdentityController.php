@@ -367,7 +367,7 @@ class IdentityController {
                 'preview' => $preview,
             ], 200);
         } catch (Throwable $e) {
-            return new WP_REST_Response(['error' => 'Failed to generate preview: ' . $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__, ['error' => 'Failed to generate preview due to a server error.']);
         }
     }
 
@@ -425,9 +425,15 @@ class IdentityController {
             if (strpos($msg, 'already committed') !== false || strpos($msg, 'committed') !== false) {
                 $status = 409;
             }
+            if ($status >= 500) {
+                return cnm_server_error_response($e, __METHOD__, [
+                    'error' => 'Resolution failed due to a server error.',
+                    'code'  => 'server_error',
+                ]);
+            }
             return new WP_REST_Response([
                 'error' => 'Resolution failed: ' . $msg,
-                'code'  => ($status === 409 ? 'batch_already_committed' : 'server_error'),
+                'code'  => 'batch_already_committed',
             ], $status);
         }
     }
@@ -460,7 +466,7 @@ class IdentityController {
                 'unresolved_items' => $e->getUnresolvedItems(),
             ], 409);
         } catch (Throwable $e) {
-            return new WP_REST_Response(['error' => 'Import commit failed: ' . $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__, ['error' => 'Import commit failed due to a server error.']);
         }
     }
 
@@ -544,9 +550,12 @@ class IdentityController {
             return new WP_REST_Response(['error' => $e->getMessage()], 400);
         } catch (RuntimeException $e) {
             $status = $e->getCode() === 409 ? 409 : 500;
-            return new WP_REST_Response(['error' => $e->getMessage(), 'conflict' => ($status === 409)], $status);
+            if ($status >= 500) {
+                return cnm_server_error_response($e, __METHOD__, ['error' => 'An unexpected server error occurred.', 'conflict' => false]);
+            }
+            return new WP_REST_Response(['error' => $e->getMessage(), 'conflict' => true], $status);
         } catch (Throwable $e) {
-            return new WP_REST_Response(['error' => 'Resolution failed: ' . $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__, ['error' => 'Resolution failed due to a server error.']);
         }
     }
 
@@ -738,7 +747,7 @@ class IdentityController {
             if ($ownsTx) {
                 RuntimeEngine::rollback();
             }
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -782,9 +791,12 @@ class IdentityController {
             return new WP_REST_Response(['error' => $e->getMessage()], 422);
         } catch (\RuntimeException $e) {
             $status = $e->getCode() === 409 ? 409 : 500;
-            return new WP_REST_Response(['error' => $e->getMessage(), 'conflict' => ($status === 409)], $status);
+            if ($status >= 500) {
+                return cnm_server_error_response($e, __METHOD__, ['error' => 'An unexpected server error occurred.', 'conflict' => false]);
+            }
+            return new WP_REST_Response(['error' => $e->getMessage(), 'conflict' => true], $status);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -817,9 +829,12 @@ class IdentityController {
             return new WP_REST_Response(['error' => $e->getMessage()], 422);
         } catch (\RuntimeException $e) {
             $status = $e->getCode() === 409 ? 409 : 500;
-            return new WP_REST_Response(['error' => $e->getMessage(), 'conflict' => ($status === 409)], $status);
+            if ($status >= 500) {
+                return cnm_server_error_response($e, __METHOD__, ['error' => 'An unexpected server error occurred.', 'conflict' => false]);
+            }
+            return new WP_REST_Response(['error' => $e->getMessage(), 'conflict' => true], $status);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -850,7 +865,7 @@ class IdentityController {
         } catch (\InvalidArgumentException $e) {
             return new WP_REST_Response(['error' => $e->getMessage()], 422);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -890,7 +905,7 @@ class IdentityController {
                 'total_count' => $totalCount,
             ], 200);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 

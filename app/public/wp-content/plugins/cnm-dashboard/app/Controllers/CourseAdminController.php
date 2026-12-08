@@ -590,7 +590,10 @@ class CourseAdminController {
         } catch (\InvalidArgumentException $e) {
             return new WP_REST_Response(['error' => 'validation_error', 'message' => $e->getMessage()], 400);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => 'server_error', 'message' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__, [
+                'error'   => 'server_error',
+                'message' => 'An unexpected server error occurred. Please try again.',
+            ]);
         }
     }
 
@@ -855,10 +858,10 @@ class CourseAdminController {
                 'message' => $e->getMessage(),
             ], 400);
         } catch (\Throwable $e) {
-            return new WP_REST_Response([
+            return cnm_server_error_response($e, __METHOD__, [
                 'error'   => 'server_error',
-                'message' => $e->getMessage(),
-            ], 500);
+                'message' => 'An unexpected server error occurred. Please try again.',
+            ]);
         }
     }
 
@@ -888,10 +891,10 @@ class CourseAdminController {
                 'message' => $e->getMessage(),
             ], 400);
         } catch (\Throwable $e) {
-            return new WP_REST_Response([
+            return cnm_server_error_response($e, __METHOD__, [
                 'error'   => 'server_error',
-                'message' => $e->getMessage(),
-            ], 500);
+                'message' => 'An unexpected server error occurred. Please try again.',
+            ]);
         }
     }
 
@@ -1567,11 +1570,11 @@ class CourseAdminController {
 
             return new WP_REST_Response($result, 200);
         } catch (\Throwable $e) {
-            return new WP_REST_Response([
+            return cnm_server_error_response($e, __METHOD__, [
                 'success' => false,
                 'error'   => 'provision_failed',
-                'message' => $e->getMessage(),
-            ], 500);
+                'message' => 'Could not provision canonical chapters due to a server error.',
+            ]);
         }
     }
 
@@ -2098,11 +2101,11 @@ class CourseAdminController {
                 ],
             ], 200);
         } catch (\Throwable $e) {
-            return new WP_REST_Response([
+            return cnm_server_error_response($e, __METHOD__, [
                 'success' => false,
                 'error'   => 'quick_content_save_failed',
-                'message' => $e->getMessage(),
-            ], 500);
+                'message' => 'Could not save chapter content due to a server error.',
+            ]);
         }
     }
 }

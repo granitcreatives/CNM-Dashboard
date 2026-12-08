@@ -38,9 +38,9 @@ $readiness = $checklist['academic_readiness'] ?? [];
             </div>
         </div>
         <div style="display: flex; align-items: center; gap: 10px;">
-            <span style="font-size: 13px; font-weight: 700; color: var(--primary-gold, #f59e0b);"><?php echo $completedCount; ?> / <?php echo $totalCount; ?> Completed (<?php echo $progressPct; ?>%)</span>
+            <span style="font-size: 13px; font-weight: 700; color: var(--primary-gold, #f59e0b);"><?php echo (int) $completedCount; ?> / <?php echo (int) $totalCount; ?> Completed (<?php echo (int) $progressPct; ?>%)</span>
             <div style="width: 120px; height: 8px; background: rgba(255, 255, 255, 0.1); border-radius: 4px; overflow: hidden;">
-                <div style="width: <?php echo $progressPct; ?>%; height: 100%; background: linear-gradient(90deg, #f59e0b, #10b981); border-radius: 4px;"></div>
+                <div style="width: <?php echo (int) $progressPct; ?>%; height: 100%; background: linear-gradient(90deg, #f59e0b, #10b981); border-radius: 4px;"></div>
             </div>
         </div>
     </div>
@@ -67,11 +67,11 @@ $readiness = $checklist['academic_readiness'] ?? [];
             $badgeBg = $isDone ? 'rgba(16, 185, 129, 0.2)' : 'rgba(245, 158, 11, 0.15)';
             $badgeColor = $isDone ? '#34d399' : '#f59e0b';
         ?>
-        <div style="padding: 14px; border-radius: 8px; border: 1px solid <?php echo $cardBorder; ?>; background: <?php echo $cardBg; ?>; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;">
+        <div style="padding: 14px; border-radius: 8px; border: 1px solid <?php echo esc_attr($cardBorder); ?>; background: <?php echo esc_attr($cardBg); ?>; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;">
             <div>
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                     <span style="font-size: 13px; font-weight: 700; color: #f1f5f9;"><?php echo esc_html($m['title']); ?></span>
-                    <span style="font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: <?php echo $badgeBg; ?>; color: <?php echo $badgeColor; ?>;">
+                    <span style="font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: <?php echo esc_attr($badgeBg); ?>; color: <?php echo esc_attr($badgeColor); ?>;">
                         <?php echo $isDone ? '✓ Completed' : '⏳ Pending'; ?>
                     </span>
                 </div>
@@ -204,7 +204,7 @@ $readiness = $checklist['academic_readiness'] ?? [];
 
     <script>
     function getDraftStorageKey() {
-        return 'cnm_diag_draft_' + <?php echo $currentStudentId; ?>;
+        return 'cnm_diag_draft_' + <?php echo (int) $currentStudentId; ?>;
     }
 
     function setDiagFormLocked(locked) {
@@ -240,7 +240,7 @@ $readiness = $checklist['academic_readiness'] ?? [];
         } catch (_) { existingDraft = {}; }
 
         var draft = {
-            action_id: existingDraft.action_id || ('diag_log_' + <?php echo $currentStudentId; ?> + '_' + Date.now()),
+            action_id: existingDraft.action_id || ('diag_log_' + <?php echo (int) $currentStudentId; ?> + '_' + Date.now()),
             test_name: document.getElementById('modal_diag_test_name').value,
             test_source: document.getElementById('modal_diag_source').value,
             subject_stream: document.getElementById('modal_diag_stream').value,
@@ -351,7 +351,7 @@ $readiness = $checklist['academic_readiness'] ?? [];
     function abandonDiagDraft() {
         var key = getDraftStorageKey();
         localStorage.removeItem(key);
-        localStorage.removeItem('cnm_diag_form_action_id_' + <?php echo $currentStudentId; ?>);
+        localStorage.removeItem('cnm_diag_form_action_id_' + <?php echo (int) $currentStudentId; ?>);
         setDiagFormLocked(false);
         var form = document.getElementById('diagResultForm');
         if (form) form.reset();
@@ -467,7 +467,7 @@ $readiness = $checklist['academic_readiness'] ?? [];
             // Exact match confirmed: safely reuse the saved submission payload
             payload = sp;
         } else {
-            var actionId = draft.action_id || ('diag_log_' + <?php echo $currentStudentId; ?> + '_' + Date.now());
+            var actionId = draft.action_id || ('diag_log_' + <?php echo (int) $currentStudentId; ?> + '_' + Date.now());
             payload = {
                 action_id: actionId,
                 test_type: 'diagnostic',
@@ -506,7 +506,7 @@ $readiness = $checklist['academic_readiness'] ?? [];
 
             // Success: clear draft & action ID from localStorage
             localStorage.removeItem(key);
-            localStorage.removeItem('cnm_diag_form_action_id_' + <?php echo $currentStudentId; ?>);
+            localStorage.removeItem('cnm_diag_form_action_id_' + <?php echo (int) $currentStudentId; ?>);
             setDiagFormLocked(false);
 
             alertBox.style.display = 'block';
@@ -543,7 +543,7 @@ $readiness = $checklist['academic_readiness'] ?? [];
         try {
             var nonce = (window.wpApiSettings && window.wpApiSettings.nonce) || (window.cnm_rest && window.cnm_rest.nonce) || '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>';
             // Ensure missions are initialized for today before attempting to complete slot 1
-            await fetch('/wp-json/cnm-dashboard/v1/missions?student_id=<?php echo $currentStudentId; ?>', {
+            await fetch('/wp-json/cnm-dashboard/v1/missions?student_id=<?php echo (int) $currentStudentId; ?>', {
                 headers: { 'X-WP-Nonce': nonce }
             });
             var res = await fetch('/wp-json/cnm-dashboard/v1/missions/1/complete', {
@@ -553,7 +553,7 @@ $readiness = $checklist['academic_readiness'] ?? [];
                     'X-WP-Nonce': nonce
                 },
                 body: JSON.stringify({
-                    student_id: <?php echo $currentStudentId; ?>
+                    student_id: <?php echo (int) $currentStudentId; ?>
                 })
             });
             if (!res.ok) throw new Error('Failed to complete first mission.');

@@ -432,10 +432,10 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
                     </div>
                     <div class="cnm-sl-hud-pills">
                         <span class="cnm-sl-pill cnm-sl-pill-combo" id="cnmHomeComboPill">
-                            🔥 <strong><?php echo $comboStreak; ?>x</strong> Combo
+                            🔥 <strong><?php echo (int) $comboStreak; ?>x</strong> Combo
                         </span>
                         <a href="<?php echo esc_url($recoverUrl); ?>" class="cnm-sl-pill cnm-sl-pill-marks" id="cnmHomeRecoverPill">
-                            💎 +<?php echo $unlockMarks; ?> Marks Recoverable
+                            💎 +<?php echo (int) $unlockMarks; ?> Marks Recoverable
                         </a>
                         <span class="cnm-sl-pill cnm-sl-pill-xp">
                             ⚡ LVL <?php echo (int) ($xpBoost['current_level'] ?? 1); ?> · <?php echo esc_html((string) ($xpBoost['multiplier_label'] ?? '1.0x')); ?>
@@ -454,7 +454,7 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
                         </div>
                         <div class="cnm-sl-metric-val-row">
                             <strong><?php echo $hasTiming ? esc_html((string) $avgSec . 's / Q') : 'Calibrating'; ?></strong>
-                            <span class="cnm-sl-target-note">Target ≤ <?php echo $benchSec; ?>s / Q</span>
+                            <span class="cnm-sl-target-note">Target ≤ <?php echo (int) $benchSec; ?>s / Q</span>
                         </div>
                         <div class="cnm-sl-track" aria-hidden="true">
                             <div class="cnm-sl-fill cnm-sl-fill-speed cnm-sl-pace-<?php echo esc_attr($paceStatus); ?>" style="width: <?php echo (int) $velPctBar; ?>%;"></div>

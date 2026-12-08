@@ -165,7 +165,7 @@ $weeklyActiveHrs = ($dto->weeklyActiveMinutes ?? 0) > 0 ? round($dto->weeklyActi
                             ?>
                             <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 8px;">
                                 <div style="display: flex; align-items: center; gap: 10px;">
-                                    <span style="font-weight: 700; color: var(--text-primary);"><?php echo $subj; ?></span>
+                                    <span style="font-weight: 700; color: var(--text-primary);"><?php echo esc_html((string) $subj); ?></span>
                                 </div>
                                 <span style="font-weight: 700; color: <?php echo $count > 0 ? 'var(--primary-gold)' : 'var(--text-muted)'; ?>;">
                                     <?php echo $count > 0 ? "{$count} Tests Logged" : 'No Data Yet'; ?>

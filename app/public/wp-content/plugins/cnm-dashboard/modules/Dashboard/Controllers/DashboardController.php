@@ -707,7 +707,10 @@ class DashboardController {
         if (in_array('administrator', $roles, true) || (function_exists('user_can') && !empty($user->ID) && user_can($user, 'manage_options'))) {
             return false;
         }
-        return in_array('parent', $roles, true) || in_array('observer', $roles, true);
+        return (function_exists('cnm_user_has_parent_role') && cnm_user_has_parent_role($user))
+            || in_array('parent', $roles, true)
+            || in_array('cnm_parent', $roles, true)
+            || in_array('observer', $roles, true);
     }
 
     /**
@@ -922,7 +925,7 @@ class DashboardController {
                 'message' => 'Brain dump logged successfully.'
             ], 200);
         } catch (\Exception $e) {
-            return new \WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -992,7 +995,7 @@ class DashboardController {
                 'message' => 'Study session logged successfully.'
             ], 200);
         } catch (\Exception $e) {
-            return new \WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -1115,7 +1118,7 @@ class DashboardController {
                 'message' => 'REWIRE curriculum workout logged successfully.'
             ], 200);
         } catch (\Exception $e) {
-            return new \WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -1223,7 +1226,7 @@ class DashboardController {
                 'message' => 'RISE daily prep indicators logged successfully.'
             ], 200);
         } catch (\Exception $e) {
-            return new \WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -2738,7 +2741,7 @@ class DashboardController {
             ], 200);
         } catch (\Throwable $e) {
             if (ob_get_level() > 0) ob_end_clean();
-            return new \WP_REST_Response(['error' => 'Server Error: ' . $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__, ['error' => 'An unexpected server error occurred. Please try again.']);
         }
     }
 
@@ -2790,7 +2793,7 @@ class DashboardController {
             ], 200);
         } catch (\Throwable $e) {
             if (ob_get_level() > 0) ob_end_clean();
-            return new \WP_REST_Response(['error' => 'Server Error: ' . $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__, ['error' => 'An unexpected server error occurred. Please try again.']);
         }
     }
 
@@ -2828,7 +2831,7 @@ class DashboardController {
             return new \WP_REST_Response(['success' => true, 'message' => 'Panic note saved successfully.'], 200);
         } catch (\Throwable $e) {
             if (ob_get_level() > 0) ob_end_clean();
-            return new \WP_REST_Response(['error' => 'Server Error: ' . $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__, ['error' => 'An unexpected server error occurred. Please try again.']);
         }
     }
 
@@ -4442,7 +4445,7 @@ class DashboardController {
             ], 200);
 
         } catch (\Exception $e) {
-            return new \WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -4545,7 +4548,7 @@ class DashboardController {
             ], 200);
 
         } catch (\Exception $e) {
-            return new \WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -4700,7 +4703,7 @@ class DashboardController {
 
         } catch (\Exception $e) {
             $wpdb->query('ROLLBACK');
-            return new \WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -4729,7 +4732,7 @@ class DashboardController {
 
             return new \WP_REST_Response(['success' => true, 'history' => $history], 200);
         } catch (\Exception $e) {
-            return new \WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -4775,7 +4778,7 @@ class DashboardController {
             return new \WP_REST_Response(['success' => true, 'shared_card' => $publicCard], 200);
 
         } catch (\Exception $e) {
-            return new \WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -4925,8 +4928,7 @@ class DashboardController {
             return new \WP_REST_Response(['error' => 'Invalid action.'], 400);
 
         } catch (\Exception $e) {
-            error_log("logCardExecution Exception: " . $e->getMessage());
-            return new \WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 

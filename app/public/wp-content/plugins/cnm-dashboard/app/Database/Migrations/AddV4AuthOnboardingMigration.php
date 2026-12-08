@@ -21,8 +21,12 @@ class AddV4AuthOnboardingMigration extends AbstractMigration {
             'cnm_view_student_dashboard' => true
         ]);
 
-        // Register Parent Role
+        // Register Parent Roles (canonical 'parent' + alias 'cnm_parent')
         add_role('parent', 'Parent Sponsor', [
+            'read'                      => true,
+            'cnm_view_parent_dashboard' => true
+        ]);
+        add_role('cnm_parent', 'CNM Parent Sponsor', [
             'read'                      => true,
             'cnm_view_parent_dashboard' => true
         ]);

@@ -113,7 +113,7 @@ class StudyPlannerController {
             $tasks = $this->repository->getTasks($targetStudentId, $filters);
             return new WP_REST_Response(['success' => true, 'data' => $tasks], 200);
         } catch (Exception $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -292,7 +292,7 @@ class StudyPlannerController {
             $metrics = $this->repository->getDailyMetricsSummary($targetStudentId, $dateStr);
             return new WP_REST_Response(['success' => true, 'data' => $metrics], 200);
         } catch (Exception $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 }

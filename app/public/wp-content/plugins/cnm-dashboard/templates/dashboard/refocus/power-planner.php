@@ -232,7 +232,7 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
                             <?php foreach ($daysOfWeek as $day): ?>
                             <th class="day-col-header" data-day="<?php echo esc_attr($day); ?>">
                                 <div style="font-size: 12px; font-weight: 800; letter-spacing: 0.5px;"><?php echo strtoupper(substr($day, 0, 3)); ?></div>
-                                <div style="font-size: 10px; opacity: 0.7; font-weight: 600; text-transform: none; margin-top: 2px;"><?php echo $day; ?></div>
+                                <div style="font-size: 10px; opacity: 0.7; font-weight: 600; text-transform: none; margin-top: 2px;"><?php echo esc_html((string) $day); ?></div>
                                 <span class="today-badge col-badge" style="display: none; margin-top: 2px;">TODAY</span>
                             </th>
                             <?php endforeach; ?>
@@ -242,7 +242,7 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
                         <?php foreach ($timeBlocks as $blockName => $bMeta): ?>
                         <tr>
                             <td class="time-block-label">
-                                <div style="font-size: 16px; margin-bottom: 2px;"><?php echo $bMeta['icon']; ?></div>
+                                <div style="font-size: 16px; margin-bottom: 2px;"><?php echo esc_html((string) $bMeta['icon']); ?></div>
                                 <strong><?php echo esc_html($blockName); ?></strong>
                                 <span><?php echo esc_html($bMeta['time']); ?></span>
                             </td>
@@ -319,12 +319,12 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
                                             <?php echo esc_html($rec['subject']); ?> • <?php echo esc_html($rec['class_level']); ?> • Grade <?php echo esc_html($rec['grade']); ?> • <?php echo esc_html($rec['weightage_label']); ?> • Score <?php echo number_format((float)$pScore, 2); ?>
                                         </div>
                                     </div>
-                                    <span style="font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 4px; background: rgba(0,0,0,0.4); color: <?php echo $rBadgeColor; ?>; border: 1px solid <?php echo $rBadgeColor; ?>; white-space: nowrap;">
+                                    <span style="font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 4px; background: rgba(0,0,0,0.4); color: <?php echo esc_attr($rBadgeColor); ?>; border: 1px solid <?php echo esc_attr($rBadgeColor); ?>; white-space: nowrap;">
                                         <?php echo esc_html($rec['priority_level']); ?>
                                     </span>
                                 </div>
 
-                                <div style="font-size: 11px; color: #d1d5db; line-height: 1.4; font-style: italic; background: rgba(255,255,255,0.03); padding: 6px 8px; border-radius: 6px; border-left: 2px solid <?php echo $rBadgeColor; ?>;">
+                                <div style="font-size: 11px; color: #d1d5db; line-height: 1.4; font-style: italic; background: rgba(255,255,255,0.03); padding: 6px 8px; border-radius: 6px; border-left: 2px solid <?php echo esc_attr($rBadgeColor); ?>;">
                                     "<?php echo esc_html($rec['reason']); ?>"
                                 </div>
 

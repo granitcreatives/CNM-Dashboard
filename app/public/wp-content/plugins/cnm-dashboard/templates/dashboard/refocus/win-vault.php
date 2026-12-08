@@ -12,8 +12,8 @@
  */
 
 $studentId   = \CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController::resolveStudentId($dto->studentId ?? 0);
-$studentName = esc_html($dto->userName ?? 'Student Member');
-$targetExam  = esc_html($dto->targetExam ?? 'JEE Advanced 2026');
+$studentNameRaw = (string) ($dto->userName ?? 'Student Member');
+$targetExamRaw  = (string) ($dto->targetExam ?? 'JEE Advanced 2026');
 
 // Authoritative DB summary and history (no truncation limit)
 $summaryData = \CNM\Dashboard\Modules\Dashboard\Controllers\DashboardController::getWinVaultSummary($studentId);
@@ -54,7 +54,7 @@ foreach ($historyWins as $hw) {
     ];
 }
 
-$jsPayload = json_encode([
+$jsPayload = wp_json_encode([
     'studentId'   => $studentId,
     'totalWins'   => $totalWins,
     'totalXp'     => $totalXp,
@@ -66,7 +66,7 @@ $jsPayload = json_encode([
     'restNonce'   => $restNonce,
     'wins'        => $normalizedWins,
     'badges'      => $summaryData['badges'] ?? [],
-]);
+], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 ?>
 
 <div class="cnm-wv-canonical-wrapper" id="cnmWinVaultCanonicalWrapper">
@@ -88,10 +88,10 @@ $jsPayload = json_encode([
         </div>
         <div class="cnm-wv-hero-right">
             <div class="cnm-wv-student-pill">
-                <span class="cnm-wv-student-avatar"><?php echo strtoupper(substr($studentName, 0, 1)); ?></span>
+                <span class="cnm-wv-student-avatar"><?php echo esc_html(strtoupper(substr($studentNameRaw, 0, 1))); ?></span>
                 <div>
-                    <div class="cnm-wv-student-name"><?php echo $studentName; ?></div>
-                    <div class="cnm-wv-student-exam"><?php echo $targetExam; ?></div>
+                    <div class="cnm-wv-student-name"><?php echo esc_html($studentNameRaw); ?></div>
+                    <div class="cnm-wv-student-exam"><?php echo esc_html($targetExamRaw); ?></div>
                 </div>
             </div>
             <a class="cnm-wv-add-personal-btn" href="<?php echo esc_url(site_url('/dashboard/refocus/progress-wins')); ?>" style="display:inline-flex;align-items:center;text-decoration:none;">Open Progress &amp; Wins &rarr;</a>
@@ -292,7 +292,7 @@ $jsPayload = json_encode([
             <div class="cnm-wv-form-row">
                 <div class="cnm-wv-form-group">
                     <label class="cnm-wv-form-label" for="wvModalInputDate">Achievement Date</label>
-                    <input type="date" id="wvModalInputDate" class="cnm-wv-input" value="<?php echo $todayStr; ?>" />
+                    <input type="date" id="wvModalInputDate" class="cnm-wv-input" value="<?php echo esc_attr($todayStr); ?>" />
                 </div>
                 <div class="cnm-wv-form-group">
                     <label class="cnm-wv-form-label" for="wvModalInputMetric">Metric / Value</label>
@@ -639,7 +639,7 @@ $jsPayload = json_encode([
     }
     window.__cnmWinVaultCanonicalInitialized = true;
 
-    const PAYLOAD = <?php echo $jsPayload; ?>;
+    const PAYLOAD = <?php echo $jsPayload; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- hex-escaped JSON ?>;
     let winsList   = PAYLOAD.wins || [];
     let badgesList = PAYLOAD.badges || [];
     let isExpanded = false;

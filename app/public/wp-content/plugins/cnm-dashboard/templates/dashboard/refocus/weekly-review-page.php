@@ -211,15 +211,15 @@ $bootPayload = [
                 <section class="cnm-proofs-effort-strip" id="cnmReviewProofsStrip" aria-label="Your week's 3 proofs of effort">
                     <div class="cnm-proof-effort-tile">
                         <span class="cnm-proof-effort-kicker">PROOF 1 &middot; DEEP FOCUS</span>
-                        <strong class="cnm-proof-effort-val"><?php echo $wrFocusMins; ?> min logged</strong>
+                        <strong class="cnm-proof-effort-val"><?php echo (int) $wrFocusMins; ?> min logged</strong>
                     </div>
                     <div class="cnm-proof-effort-tile">
                         <span class="cnm-proof-effort-kicker">PROOF 2 &middot; MISSIONS DONE</span>
-                        <strong class="cnm-proof-effort-val"><?php echo $wrMissionsDone; ?> completed</strong>
+                        <strong class="cnm-proof-effort-val"><?php echo (int) $wrMissionsDone; ?> completed</strong>
                     </div>
                     <div class="cnm-proof-effort-tile">
                         <span class="cnm-proof-effort-kicker">PROOF 3 &middot; WIN VAULT</span>
-                        <strong class="cnm-proof-effort-val"><?php echo $wrWinsCount; ?> recorded</strong>
+                        <strong class="cnm-proof-effort-val"><?php echo (int) $wrWinsCount; ?> recorded</strong>
                     </div>
                 </section>
 

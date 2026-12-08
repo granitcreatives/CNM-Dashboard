@@ -64,7 +64,7 @@ $weeklyReview   = $analytics->getWeeklyReviewCeremony($studentId);
     <div class="cnm-coach-suggestions-panel">
         <?php foreach ($suggestions as $s): ?>
             <div class="cnm-suggestion-item">
-                <span class="cnm-sug-icon"><?php echo $s['icon']; ?></span>
+                <span class="cnm-sug-icon"><?php echo esc_html((string) $s['icon']); ?></span>
                 <span class="cnm-sug-text"><?php echo esc_html($s['text']); ?></span>
                 <button class="cnm-sug-btn"><?php echo esc_html($s['action_label']); ?></button>
             </div>
@@ -128,7 +128,7 @@ $weeklyReview   = $analytics->getWeeklyReviewCeremony($studentId);
             <?php foreach ($timeline as $item): ?>
                 <div class="cnm-timeline-feed-item">
                     <div class="cnm-tf-time"><?php echo esc_html($item['time']); ?></div>
-                    <div class="cnm-tf-dot" style="background:<?php echo esc_attr($item['color']); ?>;"><?php echo $item['icon']; ?></div>
+                    <div class="cnm-tf-dot" style="background:<?php echo esc_attr($item['color']); ?>;"><?php echo esc_html((string) $item['icon']); ?></div>
                     <div class="cnm-tf-content">
                         <div class="cnm-tf-title"><?php echo esc_html($item['title']); ?> <span class="cnm-tf-detail">• <?php echo esc_html($item['detail']); ?></span></div>
                         <div class="cnm-tf-impact" style="color:<?php echo esc_attr($item['color']); ?>;"><?php echo esc_html($item['impact']); ?></div>

@@ -350,10 +350,10 @@ $stats = $insights; // passed from controller
                                     $badgeColor = $m['unlocked'] ? 'var(--primary-gold)' : 'var(--text-muted)';
                                     $titleColor = $m['unlocked'] ? '#fff' : 'var(--text-muted)';
                                     ?>
-                                    <div style="background: <?php echo $badgeBg; ?>; border: <?php echo $badgeBorder; ?>; border-radius: 8px; padding: 12px; display: flex; align-items: flex-start; gap: 12px;">
-                                        <span style="font-size: 20px; color: <?php echo $badgeColor; ?>; line-height: 1;"><?php echo $m['unlocked'] ? '🏆' : '🔒'; ?></span>
+                                    <div style="background: <?php echo esc_attr($badgeBg); ?>; border: <?php echo esc_attr($badgeBorder); ?>; border-radius: 8px; padding: 12px; display: flex; align-items: flex-start; gap: 12px;">
+                                        <span style="font-size: 20px; color: <?php echo esc_attr($badgeColor); ?>; line-height: 1;"><?php echo $m['unlocked'] ? '🏆' : '🔒'; ?></span>
                                         <div>
-                                            <h4 style="font-size: 12.5px; font-weight: 700; color: <?php echo $titleColor; ?>; margin: 0;"><?php echo esc_html($m['title']); ?></h4>
+                                            <h4 style="font-size: 12.5px; font-weight: 700; color: <?php echo esc_attr($titleColor); ?>; margin: 0;"><?php echo esc_html($m['title']); ?></h4>
                                             <p style="font-size: 11px; color: var(--text-muted); margin-top: 4px; line-height: 1.3;"><?php echo esc_html($m['desc']); ?></p>
                                         </div>
                                     </div>

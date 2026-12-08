@@ -47,10 +47,8 @@ if (!function_exists('cnm_is_lang_observer_mode')) {
             $user = wp_get_current_user();
             if ($user && $user->exists()) {
                 $roles = (array) ($user->roles ?? []);
-                $isParentRole = in_array('parent', $roles, true)
-                    || in_array('cnm_parent', $roles, true)
-                    || in_array('cnm_view_parent_dashboard', $roles, true)
-                    || (function_exists('current_user_can') && current_user_can('cnm_view_parent_dashboard'));
+                $isParentRole = (function_exists('cnm_user_has_parent_role') && cnm_user_has_parent_role($user))
+                    || in_array('cnm_view_parent_dashboard', $roles, true);
                 $canManage = function_exists('current_user_can') && current_user_can('manage_options');
                 if ($isParentRole && !$canManage) {
                     return true;
