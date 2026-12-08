@@ -459,16 +459,16 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
                 <span class="cnm-gauge-den"><?php echo $readinessCount > 0 ? '/ 100' : ''; ?></span>
             </div>
             <div class="cnm-gauge-meta">
-                <div class="cnm-u-flex cnm-u-items-center cnm-s-g-10px">
+                <div class="cnm-u-flex cnm-u-items-center cnm-gap-2">
                     <div class="cnm-gauge-status" style="color: <?php echo esc_attr($statusColor); ?>;"><?php echo esc_html((string) $statusText); ?></div>
                     <?php if ($readinessCount > 0): ?>
-                    <span class="cnm-s-fs-11px cnm-u-font-bold cnm-s-p-2px-8px cnm-s-rad-4px cnm-s-bg-rgba-255-255-255-0p06 cnm-s-b-1px-solid-border-color cnm-s-c-text-secondary">
+                    <span class="cnm-fs-xs cnm-u-font-bold cnm-pad-badge cnm-radius-xs cnm-bg-subtle cnm-border cnm-text-secondary">
                         Trend: <?php echo esc_html($trendText); ?>
                     </span>
                     <?php endif; ?>
                 </div>
                 <p class="cnm-gauge-desc"><?php echo esc_html((string) $statusDesc); ?></p>
-                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mt-1 cnm-s-fs-12px">
+                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mt-1 cnm-fs-sm">
                     <span class="<?php echo $readinessCount > 0 ? 'text-green' : 'text-muted'; ?> font-bold">
                         <?php echo $readinessCount > 0 ? "Target Benchmark: 80% | Remaining Gap: " . max(0, 80 - $readiness) . "%" : "No preparation logs recorded yet"; ?>
                     </span>
@@ -530,11 +530,11 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
                         $barColor = $isLogged ? ($score >= 80 ? 'var(--primary-emerald)' : ($score >= 65 ? 'var(--primary-gold)' : 'var(--color-danger)')) : 'var(--text-muted)';
                     ?>
                     <div>
-                        <div class="cnm-u-flex cnm-u-justify-between cnm-s-fs-13px cnm-u-font-bold cnm-s-mb-6px">
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-fs-md cnm-u-font-bold cnm-mb-2">
                             <span><?php echo esc_html($sub); ?></span>
                             <span style="color:<?php echo esc_attr($barColor); ?>;"><?php echo $isLogged ? ((float) $score) . '%' : 'Not Enough Data Yet'; ?></span>
                         </div>
-                        <div class="cnm-progress-bar cnm-s-h-10px">
+                        <div class="cnm-progress-bar cnm-h-bar-lg">
                             <div class="cnm-progress-fill" style="width:<?php echo $isLogged ? (float) $score : 0; ?>%; background:<?php echo esc_attr($barColor); ?>;"></div>
                         </div>
                     </div>
@@ -545,18 +545,18 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
             <!-- 2. PERSONALIZED ACTION RECOMMENDATIONS (Prioritized Highest Return Only) -->
             <div class="cnm-card cnm-glass-card cnm-rise-card">
                 <h3 class="cnm-rise-card-title">PERSONALIZED ACTION RECOMMENDATIONS</h3>
-                <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3 cnm-s-mt-14px">
+                <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3 cnm-mt-3">
                     <?php if (empty($recommendationsList)): ?>
-                    <div class="cnm-s-p-24px cnm-u-text-center cnm-s-c-text-muted cnm-s-fs-13px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-rad-8px cnm-s-b-1px-dashed-border-color">
+                    <div class="cnm-p-6 cnm-u-text-center cnm-text-muted cnm-fs-md cnm-bg-subtle cnm-radius-ctrl cnm-border-dashed">
                         No recommendations available yet. Complete preparation updates and mock tests to receive personalized guidance.
                     </div>
                     <?php else: ?>
                     <?php foreach ($recommendationsList as $rec): ?>
                     <div class="cnm-rise-rec-item">
                         <span class="cnm-rec-icon"><?php echo esc_html((string) $rec['icon']); ?></span>
-                        <div class="cnm-s-fx-1">
+                        <div class="cnm-flex-1">
                             <div class="cnm-rec-title"><?php echo esc_html($rec['title']); ?></div>
-                            <div class="cnm-rec-sub cnm-s-c-text-secondary cnm-s-fs-11p5px cnm-s-mt-2px"><?php echo esc_html($rec['sub']); ?></div>
+                            <div class="cnm-rec-sub cnm-text-secondary cnm-fs-xs cnm-mt-1"><?php echo esc_html($rec['sub']); ?></div>
                         </div>
                         <button type="button" class="cnm-btn-sm btn-ghost" onclick="toggleReadinessModal(true);"><?php echo esc_html($rec['btn']); ?></button>
                     </div>
@@ -571,32 +571,32 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
                     <h3 class="cnm-rise-card-title">READINESS CHECKLIST</h3>
                     <button type="button" class="cnm-btn-sm btn-gold" onclick="if (window.CNMUI) window.CNMUI.toast('Use Print -> Save as PDF to export this readiness summary.', 'info'); window.print();">Print / Save Readiness PDF</button>
                 </div>
-                <div class="cnm-checklist-list cnm-u-flex cnm-u-flex-col cnm-s-g-10px cnm-u-mt-3">
+                <div class="cnm-checklist-list cnm-u-flex cnm-u-flex-col cnm-gap-2 cnm-u-mt-3">
                     <?php if ($readinessCount === 0 && $brainDumpCount === 0): ?>
-                    <div class="cnm-s-p-24px cnm-u-text-center cnm-s-c-text-muted cnm-s-fs-13px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-rad-8px cnm-s-b-1px-dashed-border-color">
+                    <div class="cnm-p-6 cnm-u-text-center cnm-text-muted cnm-fs-md cnm-bg-subtle cnm-radius-ctrl cnm-border-dashed">
                         Checklist will populate automatically as you record your preparation.
                     </div>
                     <?php else: ?>
                     <div class="cnm-check-item <?php echo $syllabusCompletionPct >= 80 ? 'done' : 'pending'; ?>">
                         <span><?php echo $syllabusCompletionPct >= 80 ? '✓' : '⏳'; ?> Syllabus Coverage</span>
-                        <span class="cnm-s-fs-12px">Current: <strong><?php echo (float) $syllabusCompletionPct; ?>%</strong> | Target: 80% | Remaining: <strong class="text-gold"><?php echo (float) max(0, 80 - $syllabusCompletionPct); ?>%</strong></span>
+                        <span class="cnm-fs-sm">Current: <strong><?php echo (float) $syllabusCompletionPct; ?>%</strong> | Target: 80% | Remaining: <strong class="text-gold"><?php echo (float) max(0, 80 - $syllabusCompletionPct); ?>%</strong></span>
                     </div>
                     <div class="cnm-check-item <?php echo $mocksLoggedCount > 0 ? 'done' : 'pending'; ?>">
                         <span><?php echo $mocksLoggedCount > 0 ? '✓' : '⏳'; ?> Mock Tests Logged</span>
-                        <span class="cnm-s-fs-12px">Current: <strong><?php echo (int) $mocksLoggedCount; ?></strong> | Target: 20 | Remaining: <strong class="text-gold"><?php echo (int) max(0, 20 - $mocksLoggedCount); ?></strong></span>
+                        <span class="cnm-fs-sm">Current: <strong><?php echo (int) $mocksLoggedCount; ?></strong> | Target: 20 | Remaining: <strong class="text-gold"><?php echo (int) max(0, 20 - $mocksLoggedCount); ?></strong></span>
                     </div>
                     <div class="cnm-check-item <?php echo $totalRevisions > 0 ? 'done' : 'pending'; ?>">
                         <span><?php echo $totalRevisions > 0 ? '✓' : '⏳'; ?> Revision Index</span>
                         <?php $revPct = min(100, round(($totalRevisions / max(1, $readinessCount)) * 25)); ?>
-                        <span class="cnm-s-fs-12px">Current: <strong><?php echo (float) $revPct; ?>%</strong> | Target: 80% | Remaining: <strong class="text-gold"><?php echo (float) max(0, 80 - $revPct); ?>%</strong></span>
+                        <span class="cnm-fs-sm">Current: <strong><?php echo (float) $revPct; ?>%</strong> | Target: 80% | Remaining: <strong class="text-gold"><?php echo (float) max(0, 80 - $revPct); ?>%</strong></span>
                     </div>
                     <div class="cnm-check-item <?php echo $validRecallSessionsCount > 0 ? 'done' : 'pending'; ?>">
                         <span><?php echo $validRecallSessionsCount > 0 ? '✓' : '⏳'; ?> Valid Recall Sessions</span>
-                        <span class="cnm-s-fs-12px">Current: <strong><?php echo (int) $validRecallSessionsCount; ?> Logged</strong> | Target: 10 | Remaining: <strong class="text-gold"><?php echo (int) max(0, 10 - $validRecallSessionsCount); ?></strong></span>
+                        <span class="cnm-fs-sm">Current: <strong><?php echo (int) $validRecallSessionsCount; ?> Logged</strong> | Target: 10 | Remaining: <strong class="text-gold"><?php echo (int) max(0, 10 - $validRecallSessionsCount); ?></strong></span>
                     </div>
                     <div class="cnm-check-item <?php echo !empty($weakTopicsList) ? 'done' : 'pending'; ?>">
                         <span><?php echo !empty($weakTopicsList) ? '✓' : '⏳'; ?> Weak Topic Review</span>
-                        <span class="cnm-s-fs-12px">Current: <strong><?php echo count($weakTopicsList); ?> Reviewed</strong> | Target: 5 | Remaining: <strong class="text-gold"><?php echo max(0, 5 - count($weakTopicsList)); ?></strong></span>
+                        <span class="cnm-fs-sm">Current: <strong><?php echo count($weakTopicsList); ?> Reviewed</strong> | Target: 5 | Remaining: <strong class="text-gold"><?php echo max(0, 5 - count($weakTopicsList)); ?></strong></span>
                     </div>
                     <?php endif; ?>
                 </div>
@@ -610,16 +610,16 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
             <!-- 1. REFINED TOP WEAKNESSES CARD (Task 7) -->
             <div class="cnm-card cnm-glass-card cnm-rise-card">
                 <h3 class="cnm-rise-card-title">TOP WEAKNESSES</h3>
-                <div class="cnm-u-flex cnm-u-flex-col cnm-s-g-10px cnm-u-mt-3">
+                <div class="cnm-u-flex cnm-u-flex-col cnm-gap-2 cnm-u-mt-3">
                     <?php if (empty($weakTopicsList)): ?>
-                    <div class="cnm-s-p-20px cnm-u-text-center cnm-s-c-text-muted cnm-s-fs-12p5px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-rad-8px cnm-s-b-1px-dashed-border-color">
+                    <div class="cnm-p-5 cnm-u-text-center cnm-text-muted cnm-fs-sm cnm-bg-subtle cnm-radius-ctrl cnm-border-dashed">
                         No weaknesses detected yet. Weak areas will appear automatically after preparation logs.
                     </div>
                     <?php else: ?>
                     <?php foreach ($weakTopicsList as $item): ?>
-                    <div class="cnm-s-p-12px cnm-s-rad-8px cnm-s-bg-rgba-255-255-255-0p03 cnm-s-b-1px-solid-border-color cnm-u-flex cnm-u-flex-col cnm-u-gap-2">
+                    <div class="cnm-p-3 cnm-radius-ctrl cnm-bg-subtle cnm-border cnm-u-flex cnm-u-flex-col cnm-u-gap-2">
                         <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center">
-                            <div class="cnm-u-flex cnm-u-items-center cnm-s-g-6px cnm-u-font-bold cnm-s-fs-13px cnm-s-c-text-primary">
+                            <div class="cnm-u-flex cnm-u-items-center cnm-gap-2 cnm-u-font-bold cnm-fs-md cnm-text-primary">
                                 <span>⚠️</span>
                                 <span><?php echo esc_html($item['chapter']); ?></span>
                             </div>
@@ -628,14 +628,14 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
                             </span>
                         </div>
 
-                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-fs-11px">
-                            <span class="cnm-rise-badge cnm-u-text-10 cnm-s-p-2px-6px cnm-s-bg-rgba-255-255-255-0p06 cnm-s-b-1px-solid-border-color cnm-s-c-text-secondary"><?php echo esc_html($item['subject']); ?></span>
-                            <span class="cnm-s-c-text-muted">Target: <strong class="cnm-s-c-text-primary">85%</strong></span>
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-fs-xs">
+                            <span class="cnm-rise-badge cnm-u-text-10 cnm-pad-badge cnm-bg-subtle cnm-border cnm-text-secondary"><?php echo esc_html($item['subject']); ?></span>
+                            <span class="cnm-text-muted">Target: <strong class="cnm-text-primary">85%</strong></span>
                         </div>
 
-                        <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-u-gap-2 cnm-s-fs-11p5px cnm-s-pt-4px cnm-s-bt-1px-dashed-rgba-255-255-255-0p08">
-                            <div><span class="cnm-s-c-text-muted">Current:</span> <strong style="color:<?php echo esc_attr($item['acc_color']); ?>;"><?php echo esc_html($item['accuracy']); ?></strong></div>
-                            <div class="cnm-u-text-right"><span class="cnm-s-c-text-muted">Improve By:</span> <strong class="cnm-s-c-primary-gold"><?php echo esc_html($item['gap']); ?></strong></div>
+                        <div class="cnm-u-grid cnm-grid-2 cnm-u-gap-2 cnm-fs-xs cnm-pt-2 cnm-border-t-dashed">
+                            <div><span class="cnm-text-muted">Current:</span> <strong style="color:<?php echo esc_attr($item['acc_color']); ?>;"><?php echo esc_html($item['accuracy']); ?></strong></div>
+                            <div class="cnm-u-text-right"><span class="cnm-text-muted">Improve By:</span> <strong class="cnm-text-gold"><?php echo esc_html($item['gap']); ?></strong></div>
                         </div>
                     </div>
                     <?php endforeach; ?>
@@ -646,9 +646,9 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
             <!-- 2. TOP STRENGTHS (Task 5: Meaningful Learning Behavior Strengths) -->
             <div class="cnm-card cnm-glass-card cnm-rise-card">
                 <h3 class="cnm-rise-card-title">TOP STRENGTHS</h3>
-                <div class="cnm-u-flex cnm-u-flex-col cnm-s-g-10px cnm-u-mt-3">
+                <div class="cnm-u-flex cnm-u-flex-col cnm-gap-2 cnm-u-mt-3">
                     <?php if (empty($studentStrengths)): ?>
-                    <div class="cnm-s-p-20px cnm-u-text-center cnm-s-c-text-muted cnm-s-fs-12p5px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-rad-8px cnm-s-b-1px-dashed-border-color">
+                    <div class="cnm-p-5 cnm-u-text-center cnm-text-muted cnm-fs-sm cnm-bg-subtle cnm-radius-ctrl cnm-border-dashed">
                         Strengths will appear after preparation history has been recorded.
                     </div>
                     <?php else: ?>
@@ -667,12 +667,12 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
                     <span>🤖 AI READINESS MENTOR</span>
                 </div>
                 <h4 class="cnm-ai-title">Actionable Preparation Coaching</h4>
-                <p class="cnm-ai-text cnm-s-ws-pre-line cnm-s-lh-1p5 cnm-s-fs-12px">
+                <p class="cnm-ai-text cnm-pre-wrap cnm-leading-normal cnm-fs-sm">
                     <?php echo esc_html($aiMentorText); ?>
                 </p>
-                <div class="cnm-u-flex cnm-s-g-10px cnm-s-mt-14px">
-                    <button type="button" class="cnm-btn cnm-btn-primary cnm-s-fx-1" onclick="toggleReadinessModal(true);">+ Log Update</button>
-                    <button type="button" class="cnm-btn cnm-btn-secondary cnm-s-fx-1" onclick="toggleReadinessModal(true);">Take Mock</button>
+                <div class="cnm-u-flex cnm-gap-2 cnm-mt-3">
+                    <button type="button" class="cnm-btn cnm-btn-primary cnm-flex-1" onclick="toggleReadinessModal(true);">+ Log Update</button>
+                    <button type="button" class="cnm-btn cnm-btn-secondary cnm-flex-1" onclick="toggleReadinessModal(true);">Take Mock</button>
                 </div>
             </div>
 
@@ -683,15 +683,15 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
 </div>
 
 <!-- PREPARATION UPDATE MODAL -->
-<div id="readinessModal" class="cnm-modal-overlay cnm-u-hidden cnm-s-pos-fixed cnm-s-top-0 cnm-s-left-0 cnm-s-w-100vw cnm-s-h-100vh cnm-s-bg-rgba-0-0-0-0p8 cnm-s-z-9999 cnm-u-items-center cnm-u-justify-center">
-    <div class="cnm-card cnm-glass-card cnm-s-w-520px cnm-s-maxw-92pct cnm-s-maxh-90vh cnm-s-ovy-auto cnm-s-p-24px cnm-s-pos-relative">
-        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-bb-1px-solid-border-color cnm-s-pb-12px cnm-u-mb-4">
-            <h3 class="cnm-u-m-0 cnm-s-fs-16px cnm-s-fw-800 cnm-s-c-primary-gold">Update Preparation Telemetry</h3>
+<div id="readinessModal" class="cnm-modal-overlay cnm-u-hidden cnm-fixed cnm-top-0 cnm-left-0 cnm-w-full cnm-h-auto cnm-bg-backdrop cnm-z-modal cnm-u-items-center cnm-u-justify-center">
+    <div class="cnm-card cnm-glass-card cnm-w-lg cnm-max-w-full cnm-max-h-modal cnm-overflow-y-auto cnm-p-6 cnm-relative">
+        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-border-b cnm-pb-3 cnm-u-mb-4">
+            <h3 class="cnm-u-m-0 cnm-fs-lg cnm-fw-extrabold cnm-text-gold">Update Preparation Telemetry</h3>
             <button type="button" class="cnm-btn-icon" onclick="toggleReadinessModal(false);">✕</button>
         </div>
 
         <form id="formReadinessUpdate">
-            <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-u-gap-3">
+            <div class="cnm-u-grid cnm-grid-2 cnm-u-gap-3">
                 <div class="cnm-form-group">
                     <label class="cnm-form-label">Subject</label>
                     <select id="prepSubject" class="cnm-input" onchange="updatePrepFormChapters();">
@@ -708,7 +708,7 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
                 </div>
             </div>
 
-            <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-u-gap-3 cnm-u-mt-3">
+            <div class="cnm-u-grid cnm-grid-2 cnm-u-gap-3 cnm-u-mt-3">
                 <div class="cnm-form-group">
                     <label class="cnm-form-label">Syllabus Completion (%)</label>
                     <input type="number" id="prepSyllabus" class="cnm-input" min="0" max="100" value="75">
@@ -719,7 +719,7 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
                 </div>
             </div>
 
-            <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-u-gap-3 cnm-u-mt-3">
+            <div class="cnm-u-grid cnm-grid-2 cnm-u-gap-3 cnm-u-mt-3">
                 <div class="cnm-form-group">
                     <label class="cnm-form-label">Questions Solved</label>
                     <input type="number" id="prepSolved" class="cnm-input" min="0" value="150">
@@ -730,7 +730,7 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
                 </div>
             </div>
 
-            <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-u-gap-3 cnm-u-mt-3">
+            <div class="cnm-u-grid cnm-grid-2 cnm-u-gap-3 cnm-u-mt-3">
                 <div class="cnm-form-group">
                     <label class="cnm-form-label">Revision Count</label>
                     <input type="number" id="prepRevisions" class="cnm-input" min="0" value="2">
@@ -749,7 +749,7 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
                 <input type="number" id="prepMockScore" class="cnm-input" min="0" max="100" value="82">
             </div>
 
-            <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-u-gap-3 cnm-u-mt-3">
+            <div class="cnm-u-grid cnm-grid-2 cnm-u-gap-3 cnm-u-mt-3">
                 <div class="cnm-form-group">
                     <label class="cnm-form-label">Concept Clarity (1 - 10)</label>
                     <input type="number" id="prepClarity" class="cnm-input" min="1" max="10" value="8">

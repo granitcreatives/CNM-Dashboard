@@ -10,11 +10,11 @@ $betaNonce  = wp_create_nonce('wp_rest');
 $activeTab  = 'beta';
 include __DIR__ . '/nav-header.php';
 ?>
-<div class="cnm-beta-admin-wrapper cnm-s-p-24px">
+<div class="cnm-beta-admin-wrapper cnm-p-6">
     <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-6">
         <div>
-            <h1 class="cnm-s-fs-24px cnm-u-font-bold cnm-s-c-text-primary cnm-u-m-0">🚀 Beta Operations & Analytics</h1>
-            <p class="cnm-s-fs-13px cnm-s-c-text-secondary cnm-s-m-4px-0-0-0">Closed Beta cohort management, student feedback, and production error diagnostics</p>
+            <h1 class="cnm-fs-3xl cnm-u-font-bold cnm-text-primary cnm-u-m-0">🚀 Beta Operations & Analytics</h1>
+            <p class="cnm-fs-md cnm-text-secondary cnm-mt-1">Closed Beta cohort management, student feedback, and production error diagnostics</p>
         </div>
         <button class="cnm-btn cnm-btn--primary" id="cnmGenerateReportBtn">
             📄 Generate Beta Review Report
@@ -22,46 +22,46 @@ include __DIR__ . '/nav-header.php';
     </div>
 
     <!-- Stats Counter Grid -->
-    <div class="cnm-u-grid cnm-s-gtc-rep-auto-fit-mm-200px-1fr cnm-u-gap-4 cnm-u-mb-6">
-        <div class="cnm-card cnm-s-p-16px">
+    <div class="cnm-u-grid cnm-grid-auto-md cnm-u-gap-4 cnm-u-mb-6">
+        <div class="cnm-card cnm-p-4">
             <span class="cnm-label-small">TOTAL STUDENTS</span>
-            <div id="statTotalStudents" class="cnm-s-fs-28px cnm-u-font-bold cnm-s-c-primary-gold">--</div>
+            <div id="statTotalStudents" class="cnm-fs-4xl cnm-u-font-bold cnm-text-gold">--</div>
         </div>
-        <div class="cnm-card cnm-s-p-16px">
+        <div class="cnm-card cnm-p-4">
             <span class="cnm-label-small">FEEDBACK SUBMISSIONS</span>
-            <div id="statTotalFeedback" class="cnm-s-fs-28px cnm-u-font-bold cnm-u-color-emerald">--</div>
+            <div id="statTotalFeedback" class="cnm-fs-4xl cnm-u-font-bold cnm-u-color-emerald">--</div>
         </div>
-        <div class="cnm-card cnm-s-p-16px">
+        <div class="cnm-card cnm-p-4">
             <span class="cnm-label-small">ERRORS LOGGED</span>
-            <div id="statTotalErrors" class="cnm-s-fs-28px cnm-u-font-bold cnm-s-c-error-text">--</div>
+            <div id="statTotalErrors" class="cnm-fs-4xl cnm-u-font-bold cnm-text-error">--</div>
         </div>
-        <div class="cnm-card cnm-s-p-16px">
+        <div class="cnm-card cnm-p-4">
             <span class="cnm-label-small">CLOSED BETA COHORT</span>
-            <div class="cnm-s-fs-28px cnm-u-font-bold cnm-s-c-violet">Alpha/Beta-1</div>
+            <div class="cnm-fs-4xl cnm-u-font-bold cnm-text-purple">Alpha/Beta-1</div>
         </div>
     </div>
 
     <!-- Two-Column Feed Grid -->
-    <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-u-gap-6">
+    <div class="cnm-u-grid cnm-grid-2 cnm-u-gap-6">
         <!-- Recent Student Feedback -->
-        <div class="cnm-card cnm-s-p-20px">
-            <div class="cnm-card-header cnm-s-mb-14px">
+        <div class="cnm-card cnm-p-5">
+            <div class="cnm-card-header cnm-mb-3">
                 <span class="cnm-title-section">💬 Recent Student Feedback</span>
-                <span class="cnm-label-small cnm-s-c-primary-gold">Live Feed</span>
+                <span class="cnm-label-small cnm-text-gold">Live Feed</span>
             </div>
-            <div id="cnmFeedbackList" class="cnm-u-flex cnm-u-flex-col cnm-s-g-10px">
-                <div class="cnm-text-body cnm-s-c-text-muted">Loading feedback...</div>
+            <div id="cnmFeedbackList" class="cnm-u-flex cnm-u-flex-col cnm-gap-2">
+                <div class="cnm-text-body cnm-text-muted">Loading feedback...</div>
             </div>
         </div>
 
         <!-- Recent Diagnostics & Errors -->
-        <div class="cnm-card cnm-s-p-20px">
-            <div class="cnm-card-header cnm-s-mb-14px">
+        <div class="cnm-card cnm-p-5">
+            <div class="cnm-card-header cnm-mb-3">
                 <span class="cnm-title-section">⚠️ Error Monitoring Diagnostics</span>
-                <span class="cnm-label-small cnm-s-c-error-text">System Log</span>
+                <span class="cnm-label-small cnm-text-error">System Log</span>
             </div>
-            <div id="cnmErrorList" class="cnm-u-flex cnm-u-flex-col cnm-s-g-10px">
-                <div class="cnm-text-body cnm-s-c-text-muted">Loading system diagnostics...</div>
+            <div id="cnmErrorList" class="cnm-u-flex cnm-u-flex-col cnm-gap-2">
+                <div class="cnm-text-body cnm-text-muted">Loading system diagnostics...</div>
             </div>
         </div>
     </div>
@@ -90,16 +90,16 @@ document.addEventListener('DOMContentLoaded', function() {
                     var item = document.createElement('div');
                     item.style.cssText = 'padding:10px; background:var(--sidebar-bg); border:1px solid var(--border-color); border-radius:6px; font-size:12px;';
                     item.innerHTML =
-                        '<div class="cnm-u-flex cnm-u-justify-between cnm-u-font-bold cnm-s-c-text-primary cnm-u-mb-1">' +
+                        '<div class="cnm-u-flex cnm-u-justify-between cnm-u-font-bold cnm-text-primary cnm-u-mb-1">' +
                             '<span>' + escHtml(fb.display_name || 'Student #' + fb.student_id) + '</span>' +
-                            '<span class="cnm-s-c-primary-gold cnm-u-text-10">' + escHtml(fb.feedback_type) + '</span>' +
+                            '<span class="cnm-text-gold cnm-u-text-10">' + escHtml(fb.feedback_type) + '</span>' +
                         '</div>' +
-                        '<div class="cnm-s-c-text-secondary cnm-u-mb-1">' + escHtml(fb.comment) + '</div>' +
-                        '<div class="cnm-s-c-text-muted cnm-u-text-10">Page: ' + escHtml(fb.page_context) + ' · ' + escHtml(fb.created_at) + '</div>';
+                        '<div class="cnm-text-secondary cnm-u-mb-1">' + escHtml(fb.comment) + '</div>' +
+                        '<div class="cnm-text-muted cnm-u-text-10">Page: ' + escHtml(fb.page_context) + ' · ' + escHtml(fb.created_at) + '</div>';
                     fbList.appendChild(item);
                 });
             } else {
-                fbList.innerHTML = '<div class="cnm-text-body cnm-s-c-text-muted">No student feedback submissions yet.</div>';
+                fbList.innerHTML = '<div class="cnm-text-body cnm-text-muted">No student feedback submissions yet.</div>';
             }
 
             // Render Errors
@@ -110,15 +110,15 @@ document.addEventListener('DOMContentLoaded', function() {
                     var item = document.createElement('div');
                     item.style.cssText = 'padding:10px; background:var(--sidebar-bg); border:1px solid rgba(239,68,68,0.3); border-radius:6px; font-size:12px;';
                     item.innerHTML =
-                        '<div class="cnm-u-flex cnm-u-justify-between cnm-u-font-bold cnm-s-c-error-text cnm-u-mb-1">' +
+                        '<div class="cnm-u-flex cnm-u-justify-between cnm-u-font-bold cnm-text-error cnm-u-mb-1">' +
                             '<span>' + escHtml(err.error_type) + '</span>' +
-                            '<span class="cnm-s-c-text-muted cnm-u-text-10">' + escHtml(err.created_at) + '</span>' +
+                            '<span class="cnm-text-muted cnm-u-text-10">' + escHtml(err.created_at) + '</span>' +
                         '</div>' +
-                        '<div class="cnm-s-c-text-secondary">' + escHtml(err.message) + '</div>';
+                        '<div class="cnm-text-secondary">' + escHtml(err.message) + '</div>';
                     errList.appendChild(item);
                 });
             } else {
-                errList.innerHTML = '<div class="cnm-text-body cnm-s-c-text-muted">Zero system errors logged. Platform is stable.</div>';
+                errList.innerHTML = '<div class="cnm-text-body cnm-text-muted">Zero system errors logged. Platform is stable.</div>';
             }
         })
         .catch(function() {});

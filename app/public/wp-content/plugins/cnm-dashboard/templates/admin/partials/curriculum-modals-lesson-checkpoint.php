@@ -4,7 +4,7 @@
         <div class="cnm-cur-modal-card is-wide is-gold">
             <div class="cnm-cur-modal-head">
                 <div>
-                    <div class="cnm-u-flex cnm-u-items-center cnm-s-g-10px cnm-u-flex-wrap">
+                    <div class="cnm-u-flex cnm-u-items-center cnm-gap-2 cnm-u-flex-wrap">
                         <h3 id="cnm-lesson-modal-title" class="cnm-cur-panel-title">Lesson &amp; Supplements Studio</h3>
                         <span id="cnm-lesson-tax-status-badge" class="cnm-badge-pending">Mapping pending</span>
                         <a id="cnm-lesson-preview-link" href="#" target="_blank" class="cnm-adm-btn-ghost cnm-cur-link-btn cnm-u-hidden">Preview as Student (?preview=1) &nearr;</a>
@@ -38,7 +38,7 @@
                     <div>
                         <label class="cnm-cur-label cnm-u-flex cnm-u-justify-between cnm-u-items-center" for="cnm-lesson-duration">
                             <span>Duration (Seconds) *</span>
-                            <span id="cnm-lesson-duration-readout" class="cnm-adm-tabular cnm-s-c-cur-accent cnm-u-font-bold">10:00</span>
+                            <span id="cnm-lesson-duration-readout" class="cnm-adm-tabular cnm-text-gold cnm-u-font-bold">10:00</span>
                         </label>
                         <input type="number" name="duration_seconds" id="cnm-lesson-duration" class="cnm-cur-input" required min="1" value="600">
                     </div>
@@ -62,55 +62,55 @@
                     </div>
                     <div>
                         <label class="cnm-cur-label" for="cnm-lesson-outline-text">Timestamped Lesson Outline (One per line: <code>mm:ss | Segment Title</code>)</label>
-                        <textarea id="cnm-lesson-outline-text" class="cnm-cur-textarea cnm-s-ff-monospace" rows="2" placeholder="00:00 | Why mass distribution matters&#10;03:15 | Discrete point masses vs continuous bodies"></textarea>
+                        <textarea id="cnm-lesson-outline-text" class="cnm-cur-textarea cnm-font-mono" rows="2" placeholder="00:00 | Why mass distribution matters&#10;03:15 | Discrete point masses vs continuous bodies"></textarea>
                     </div>
                 </div>
 
                 <!-- Lecture Media (.mp4) & Captions (.vtt) Panel -->
                 <div class="cnm-cur-subpanel is-emerald">
-                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-mb-10px cnm-u-flex-wrap cnm-u-gap-2">
-                        <span class="cnm-s-c-cur-emerald-fg cnm-s-fs-13px cnm-u-font-bold">Lecture Video (.mp4) &amp; WebVTT Captions (.vtt)</span>
-                        <span class="cnm-s-c-cur-muted cnm-s-fs-11p5px">Author uploads are stored with <code>is_test_fixture = 0</code> in protected storage</span>
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-mb-2 cnm-u-flex-wrap cnm-u-gap-2">
+                        <span class="cnm-text-success cnm-fs-md cnm-u-font-bold">Lecture Video (.mp4) &amp; WebVTT Captions (.vtt)</span>
+                        <span class="cnm-text-muted cnm-fs-xs">Author uploads are stored with <code>is_test_fixture = 0</code> in protected storage</span>
                     </div>
-                    <div class="cnm-cur-grid-2 cnm-u-mb-0 cnm-s-ai-start">
+                    <div class="cnm-cur-grid-2 cnm-u-mb-0 cnm-items-start">
                         <div>
-                            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-g-6px cnm-u-mb-1 cnm-u-flex-wrap">
+                            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-gap-2 cnm-u-mb-1 cnm-u-flex-wrap">
                                 <label for="cnm-lesson-media-ref" class="cnm-cur-label cnm-u-mb-0">Active Media Reference (Protected Storage)</label>
                                 <button type="button" id="cnm-btn-use-sample-video" class="cnm-adm-btn-ghost">Use sample_lecture.mp4</button>
                             </div>
                             <input type="text" name="media_reference" id="cnm-lesson-media-ref" class="cnm-cur-input" value="" placeholder="Leave empty for draft or upload .mp4 below">
                             <div class="cnm-u-mt-2 cnm-u-flex cnm-u-gap-2 cnm-u-items-center cnm-u-flex-wrap">
-                                <input type="file" id="cnm-upload-video-file" class="cnm-cur-input cnm-s-fx-1-1-180px cnm-s-w-auto cnm-s-p-6px-8px cnm-s-fs-12px" accept="video/mp4,.mp4">
-                                <button type="button" id="cnm-btn-upload-video" class="cnm-cur-btn-primary cnm-s-ws-nowrap">Upload .mp4</button>
+                                <input type="file" id="cnm-upload-video-file" class="cnm-cur-input cnm-flex-min-sm cnm-w-auto cnm-pad-btn-sm cnm-fs-sm" accept="video/mp4,.mp4">
+                                <button type="button" id="cnm-btn-upload-video" class="cnm-cur-btn-primary cnm-nowrap">Upload .mp4</button>
                             </div>
                             <div id="cnm-video-upload-progress-wrap" class="cnm-u-hidden cnm-u-mt-2">
-                                <div class="cnm-s-bg-cur-input-bg cnm-s-h-6px cnm-s-rad-3px cnm-s-ov-hidden cnm-s-b-1px-solid-cur-border">
-                                    <div id="cnm-video-upload-progress-bar" class="cnm-s-bg-cur-emerald-fg cnm-s-w-0pct cnm-s-h-100pct cnm-s-tr-width-0p15s"></div>
+                                <div class="cnm-bg-input cnm-h-bar-sm cnm-radius-xs cnm-overflow-hidden cnm-border">
+                                    <div id="cnm-video-upload-progress-bar" class="cnm-bg-card cnm-w-0 cnm-h-full cnm-transition-width"></div>
                                 </div>
-                                <div id="cnm-video-upload-status-text" class="cnm-s-fs-11p5px cnm-s-c-cur-emerald-fg cnm-u-mt-1">Uploading video...</div>
+                                <div id="cnm-video-upload-status-text" class="cnm-fs-xs cnm-text-success cnm-u-mt-1">Uploading video...</div>
                             </div>
                         </div>
                         <div>
                             <label class="cnm-cur-label" for="cnm-upload-captions-file">WebVTT Closed Captions (.vtt, optional, max 5MB)</label>
-                            <div id="cnm-attached-captions-box" class="cnm-cur-subpanel cnm-u-hidden cnm-s-p-6px-10px cnm-u-mb-2 cnm-u-justify-between cnm-u-items-center cnm-s-fs-12px">
-                                <span id="cnm-attached-captions-label" class="cnm-s-c-cur-emerald-fg cnm-u-font-semi">CC Attached</span>
+                            <div id="cnm-attached-captions-box" class="cnm-cur-subpanel cnm-u-hidden cnm-pad-btn-sm cnm-u-mb-2 cnm-u-justify-between cnm-u-items-center cnm-fs-sm">
+                                <span id="cnm-attached-captions-label" class="cnm-text-success cnm-u-font-semi">CC Attached</span>
                                 <button type="button" id="cnm-btn-delete-captions" class="cnm-adm-btn-ghost">Remove .vtt</button>
                             </div>
                             <div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center cnm-u-flex-wrap">
-                                <input type="file" id="cnm-upload-captions-file" class="cnm-cur-input cnm-s-fx-1-1-180px cnm-s-w-auto cnm-s-p-6px-8px cnm-s-fs-12px" accept=".vtt,text/vtt">
-                                <button type="button" id="cnm-btn-upload-captions" class="cnm-adm-btn-ghost cnm-s-ws-nowrap">Upload .vtt</button>
+                                <input type="file" id="cnm-upload-captions-file" class="cnm-cur-input cnm-flex-min-sm cnm-w-auto cnm-pad-btn-sm cnm-fs-sm" accept=".vtt,text/vtt">
+                                <button type="button" id="cnm-btn-upload-captions" class="cnm-adm-btn-ghost cnm-nowrap">Upload .vtt</button>
                             </div>
-                            <div id="cnm-captions-upload-status" class="cnm-u-hidden cnm-s-fs-11p5px cnm-s-c-cur-sky-fg cnm-u-mt-1"></div>
+                            <div id="cnm-captions-upload-status" class="cnm-u-hidden cnm-fs-xs cnm-text-info cnm-u-mt-1"></div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Academic Taxonomy Group -->
                 <div class="cnm-cur-subpanel">
-                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-2 cnm-s-mb-10px cnm-u-flex-wrap">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-2 cnm-mb-2 cnm-u-flex-wrap">
                         <div>
-                            <span class="cnm-s-c-cur-accent cnm-s-fs-13px cnm-u-font-bold">Shared Academic Taxonomy Mapping</span>
-                            <span class="cnm-s-c-cur-muted cnm-s-fs-11p5px cnm-s-ml-6px">(Drafts may be saved unmapped as "Mapping pending"; required before publishing)</span>
+                            <span class="cnm-text-gold cnm-fs-md cnm-u-font-bold">Shared Academic Taxonomy Mapping</span>
+                            <span class="cnm-text-muted cnm-fs-xs cnm-ml-2">(Drafts may be saved unmapped as "Mapping pending"; required before publishing)</span>
                         </div>
                     </div>
                     <div class="cnm-cur-grid-3 cnm-u-mb-0">
@@ -140,7 +140,7 @@
 
                 <!-- Concept <-> Practice Linking Group -->
                 <div class="cnm-cur-subpanel is-sky">
-                    <div class="cnm-s-c-cur-sky-fg cnm-s-fs-13px cnm-u-font-bold cnm-u-mb-2">Cross-Program Linking (Concept &harr; Practice)</div>
+                    <div class="cnm-text-info cnm-fs-md cnm-u-font-bold cnm-u-mb-2">Cross-Program Linking (Concept &harr; Practice)</div>
                     <div id="cnm-crosslink-container">
                         <label id="cnm-crosslink-label" class="cnm-cur-label" for="cnm-lesson-crosslink">Link to Complementary Lesson</label>
                         <select name="linked_lesson_id" id="cnm-lesson-crosslink" class="cnm-cur-select">
@@ -155,35 +155,35 @@
                 </div>
 
                 <!-- RECONNECT Contextual Learning Supplements (Visuals, Formula Chart, Handbook & PDF) -->
-                <div class="cnm-cur-subpanel is-gold cnm-s-mb-18px">
+                <div class="cnm-cur-subpanel is-gold cnm-mb-4">
                     <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-3 cnm-u-flex-wrap cnm-u-gap-2">
-                        <span class="cnm-s-c-cur-accent cnm-s-fs-14px cnm-u-font-bold">RECONNECT Contextual Supplements (Visuals, Formula Chart, Handbook &amp; PDF)</span>
-                        <span id="cnm-supplements-save-hint" class="cnm-s-fs-11p5px cnm-s-c-cur-muted">Save lesson first to upload visuals, formula charts, or handbooks.</span>
+                        <span class="cnm-text-gold cnm-fs-base cnm-u-font-bold">RECONNECT Contextual Supplements (Visuals, Formula Chart, Handbook &amp; PDF)</span>
+                        <span id="cnm-supplements-save-hint" class="cnm-fs-xs cnm-text-muted">Save lesson first to upload visuals, formula charts, or handbooks.</span>
                     </div>
 
                     <!-- 1. Concept Visuals / Diagrams -->
-                    <div id="cnm-lesson-visuals-section" class="cnm-cur-subpanel cnm-s-bg-cur-surface cnm-u-mb-3">
-                        <div class="cnm-s-fs-12p5px cnm-u-font-bold cnm-s-c-cur-text cnm-u-mb-2">1. Concept Visuals &amp; Diagrams (.svg, .png, .jpg, .webp &mdash; max 10MB)</div>
-                        <div id="cnm-attached-visuals-list" class="cnm-u-flex cnm-u-flex-col cnm-s-g-6px cnm-s-mb-10px"></div>
+                    <div id="cnm-lesson-visuals-section" class="cnm-cur-subpanel cnm-bg-card cnm-u-mb-3">
+                        <div class="cnm-fs-sm cnm-u-font-bold cnm-text-primary cnm-u-mb-2">1. Concept Visuals &amp; Diagrams (.svg, .png, .jpg, .webp &mdash; max 10MB)</div>
+                        <div id="cnm-attached-visuals-list" class="cnm-u-flex cnm-u-flex-col cnm-gap-2 cnm-mb-2"></div>
                         <div class="cnm-cur-grid-3 cnm-u-mb-2">
                             <input type="text" id="cnm-visual-title" class="cnm-cur-input" placeholder="Visual Title (e.g. Moment of Inertia Axis Diagram)">
                             <input type="text" id="cnm-visual-label" class="cnm-cur-input" placeholder="Badge Label (e.g. Axis & Mass Distribution)">
                             <input type="text" id="cnm-visual-alt" class="cnm-cur-input" placeholder="Accessible Alt Text *">
                         </div>
                         <div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center cnm-u-flex-wrap">
-                            <input type="text" id="cnm-visual-caption" class="cnm-cur-input cnm-s-fx-2-1-200px cnm-s-w-auto" placeholder="Explanatory caption shown below diagram...">
-                            <input type="file" id="cnm-upload-visual-file" class="cnm-cur-input cnm-s-fx-1-1-180px cnm-s-w-auto cnm-s-p-6px-8px cnm-s-fs-12px" accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml,image/png,image/jpeg,image/webp">
+                            <input type="text" id="cnm-visual-caption" class="cnm-cur-input cnm-flex-2 cnm-w-auto" placeholder="Explanatory caption shown below diagram...">
+                            <input type="file" id="cnm-upload-visual-file" class="cnm-cur-input cnm-flex-min-sm cnm-w-auto cnm-pad-btn-sm cnm-fs-sm" accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml,image/png,image/jpeg,image/webp">
                             <button type="button" id="cnm-btn-upload-visual" class="cnm-adm-btn-gold-outline">+ Attach Visual</button>
                         </div>
                     </div>
 
                     <!-- 2. Formula Chart -->
-                    <div id="cnm-lesson-formula-section" class="cnm-cur-subpanel cnm-s-bg-cur-surface cnm-u-mb-3">
+                    <div id="cnm-lesson-formula-section" class="cnm-cur-subpanel cnm-bg-card cnm-u-mb-3">
                         <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-2 cnm-u-flex-wrap cnm-u-gap-2">
-                            <span class="cnm-s-fs-12p5px cnm-u-font-bold cnm-s-c-cur-text">2. Formula Chart (Symbols, Units, Axis/Conditions &amp; Vector Notes)</span>
-                            <div class="cnm-u-flex cnm-s-g-6px cnm-u-flex-wrap">
+                            <span class="cnm-fs-sm cnm-u-font-bold cnm-text-primary">2. Formula Chart (Symbols, Units, Axis/Conditions &amp; Vector Notes)</span>
+                            <div class="cnm-u-flex cnm-gap-2 cnm-u-flex-wrap">
                                 <button type="button" id="cnm-btn-save-formula-chart" class="cnm-adm-btn-ghost">Save Formula Chart</button>
-                                <button type="button" id="cnm-btn-delete-formula-chart" class="cnm-adm-btn-danger-quiet cnm-u-hidden cnm-s-w-auto cnm-s-p-0-10px">Clear</button>
+                                <button type="button" id="cnm-btn-delete-formula-chart" class="cnm-adm-btn-danger-quiet cnm-u-hidden cnm-w-auto cnm-px-2">Clear</button>
                             </div>
                         </div>
                         <div class="cnm-cur-grid-2 cnm-u-mb-2">
@@ -191,8 +191,8 @@
                             <input type="text" id="cnm-formula-chart-overview" class="cnm-cur-input" placeholder="Axis & Reference Conditions (e.g. Rigid body about fixed axis OO')">
                         </div>
                         <div class="cnm-vbuilder-head">
-                            <span class="cnm-s-c-cur-muted cnm-s-fs-11px">Visual Formula Builder (syncs automatically with JSON)</span>
-                            <div class="cnm-u-flex cnm-s-g-6px cnm-u-flex-wrap">
+                            <span class="cnm-text-muted cnm-fs-xs">Visual Formula Builder (syncs automatically with JSON)</span>
+                            <div class="cnm-u-flex cnm-gap-2 cnm-u-flex-wrap">
                                 <button type="button" id="cnm-btn-add-formula-row" class="cnm-vbuilder-add-btn">+ Add Formula Row</button>
                                 <button type="button" id="cnm-btn-toggle-formula-json" class="cnm-vbuilder-toggle-btn">Toggle Raw JSON</button>
                             </div>
@@ -200,17 +200,17 @@
                         <div id="cnm-formula-visual-builder" class="cnm-vbuilder-list"></div>
                         <div id="cnm-formula-json-wrap" class="cnm-u-hidden">
                             <label class="cnm-cur-label" for="cnm-formula-chart-entries">Formula Entries (JSON array of <code>{"name","expression","units","conditions","symbols":[{"symbol","meaning","unit"}]}</code>)</label>
-                            <textarea id="cnm-formula-chart-entries" class="cnm-cur-textarea cnm-s-fs-11p5px cnm-s-ff-monospace" rows="3" placeholder='[{"name":"Moment of Inertia (Discrete)","expression":"I = Î£ m_i r_iÂ²","units":"kgÂ·mÂ²","conditions":"r_i is perpendicular distance from rotation axis","symbols":[{"symbol":"I","meaning":"Moment of inertia","unit":"kgÂ·mÂ²"}]}]'></textarea>
+                            <textarea id="cnm-formula-chart-entries" class="cnm-cur-textarea cnm-fs-xs cnm-font-mono" rows="3" placeholder='[{"name":"Moment of Inertia (Discrete)","expression":"I = Î£ m_i r_iÂ²","units":"kgÂ·mÂ²","conditions":"r_i is perpendicular distance from rotation axis","symbols":[{"symbol":"I","meaning":"Moment of inertia","unit":"kgÂ·mÂ²"}]}]'></textarea>
                         </div>
                     </div>
 
                     <!-- 3. Structured Handbook & Protected PDF Study Notes -->
-                    <div id="cnm-lesson-handbook-section" class="cnm-cur-subpanel cnm-s-bg-cur-surface cnm-u-mb-0">
+                    <div id="cnm-lesson-handbook-section" class="cnm-cur-subpanel cnm-bg-card cnm-u-mb-0">
                         <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-2 cnm-u-flex-wrap cnm-u-gap-2">
-                            <span class="cnm-s-fs-12p5px cnm-u-font-bold cnm-s-c-cur-text">3. Concept Handbook &amp; Protected PDF Study Notes / Worksheet</span>
-                            <div class="cnm-u-flex cnm-s-g-6px cnm-u-flex-wrap">
+                            <span class="cnm-fs-sm cnm-u-font-bold cnm-text-primary">3. Concept Handbook &amp; Protected PDF Study Notes / Worksheet</span>
+                            <div class="cnm-u-flex cnm-gap-2 cnm-u-flex-wrap">
                                 <button type="button" id="cnm-btn-save-handbook" class="cnm-adm-btn-ghost">Save Handbook Sections</button>
-                                <button type="button" id="cnm-btn-delete-handbook" class="cnm-adm-btn-danger-quiet cnm-u-hidden cnm-s-w-auto cnm-s-p-0-10px">Clear</button>
+                                <button type="button" id="cnm-btn-delete-handbook" class="cnm-adm-btn-danger-quiet cnm-u-hidden cnm-w-auto cnm-px-2">Clear</button>
                             </div>
                         </div>
                         <div class="cnm-cur-grid-2 cnm-u-mb-2">
@@ -218,29 +218,29 @@
                             <input type="text" id="cnm-handbook-summary" class="cnm-cur-input" placeholder="Handbook Subtitle / Reading Guide">
                         </div>
                         <div class="cnm-vbuilder-head">
-                            <span class="cnm-s-c-cur-muted cnm-s-fs-11px">Visual Handbook Builder (syncs automatically with JSON)</span>
-                            <div class="cnm-u-flex cnm-s-g-6px cnm-u-flex-wrap">
+                            <span class="cnm-text-muted cnm-fs-xs">Visual Handbook Builder (syncs automatically with JSON)</span>
+                            <div class="cnm-u-flex cnm-gap-2 cnm-u-flex-wrap">
                                 <button type="button" id="cnm-btn-add-handbook-row" class="cnm-vbuilder-add-btn">+ Add Handbook Section</button>
                                 <button type="button" id="cnm-btn-toggle-handbook-json" class="cnm-vbuilder-toggle-btn">Toggle Raw JSON</button>
                             </div>
                         </div>
                         <div id="cnm-handbook-visual-builder" class="cnm-vbuilder-list"></div>
-                        <div id="cnm-handbook-json-wrap" class="cnm-u-hidden cnm-s-mb-10px">
+                        <div id="cnm-handbook-json-wrap" class="cnm-u-hidden cnm-mb-2">
                             <label class="cnm-cur-label" for="cnm-handbook-sections">Handbook Sections (JSON array of <code>{"id","title","content","key_takeaway","formula_note"}</code>)</label>
-                            <textarea id="cnm-handbook-sections" class="cnm-cur-textarea cnm-s-fs-11p5px cnm-s-ff-monospace" rows="3" placeholder='[{"id":"sec-1","title":"1. Physical Meaning of Moment of Inertia","content":"Moment of inertia measures rotational inertia about a chosen axis.","key_takeaway":"Same mass further from the axis increases I quadratically (rÂ²).","formula_note":"I = Î£ m_i r_iÂ²"}]'></textarea>
+                            <textarea id="cnm-handbook-sections" class="cnm-cur-textarea cnm-fs-xs cnm-font-mono" rows="3" placeholder='[{"id":"sec-1","title":"1. Physical Meaning of Moment of Inertia","content":"Moment of inertia measures rotational inertia about a chosen axis.","key_takeaway":"Same mass further from the axis increases I quadratically (rÂ²).","formula_note":"I = Î£ m_i r_iÂ²"}]'></textarea>
                         </div>
 
                         <!-- Existing Attached PDF Card -->
-                        <div id="cnm-attached-resource-box" class="cnm-cur-subpanel cnm-u-hidden cnm-s-p-10px-14px cnm-s-mb-10px cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-s-g-10px">
-                            <div class="cnm-u-flex cnm-u-items-center cnm-s-g-10px">
+                        <div id="cnm-attached-resource-box" class="cnm-cur-subpanel cnm-u-hidden cnm-pad-input cnm-mb-2 cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-gap-2">
+                            <div class="cnm-u-flex cnm-u-items-center cnm-gap-2">
                                 <div>
-                                    <div id="cnm-attached-resource-title" class="cnm-s-c-cur-text cnm-u-font-semi cnm-s-fs-13px"></div>
-                                    <div id="cnm-attached-resource-meta" class="cnm-s-c-cur-muted cnm-s-fs-11p5px"></div>
+                                    <div id="cnm-attached-resource-title" class="cnm-text-primary cnm-u-font-semi cnm-fs-md"></div>
+                                    <div id="cnm-attached-resource-meta" class="cnm-text-muted cnm-fs-xs"></div>
                                 </div>
                             </div>
                             <div class="cnm-u-flex cnm-u-gap-2 cnm-u-flex-wrap">
                                 <a id="cnm-attached-resource-view" href="#" target="_blank" class="cnm-adm-btn-ghost cnm-cur-link-btn">View PDF</a>
-                                <button type="button" id="cnm-btn-delete-resource" class="cnm-adm-btn-danger-quiet cnm-s-w-auto cnm-s-p-0-12px">Remove PDF</button>
+                                <button type="button" id="cnm-btn-delete-resource" class="cnm-adm-btn-danger-quiet cnm-w-auto cnm-px-3">Remove PDF</button>
                             </div>
                         </div>
 
@@ -252,18 +252,18 @@
                             </div>
                             <div>
                                 <label class="cnm-cur-label" for="cnm-upload-resource-file">Select PDF File (.pdf only, max 25MB)</label>
-                                <input type="file" id="cnm-upload-resource-file" class="cnm-cur-input cnm-s-p-6px-8px cnm-s-fs-12px" accept="application/pdf,.pdf">
+                                <input type="file" id="cnm-upload-resource-file" class="cnm-cur-input cnm-pad-btn-sm cnm-fs-sm" accept="application/pdf,.pdf">
                             </div>
                         </div>
-                        <div id="cnm-upload-progress-text" class="cnm-u-hidden cnm-s-c-cur-sky-fg cnm-s-fs-12px cnm-u-mt-2">Uploading protected PDF...</div>
+                        <div id="cnm-upload-progress-text" class="cnm-u-hidden cnm-text-info cnm-fs-sm cnm-u-mt-2">Uploading protected PDF...</div>
                     </div>
                 </div>
 
                 <div class="cnm-cur-modal-foot">
-                    <div class="cnm-s-fs-12px cnm-s-c-cur-muted">
+                    <div class="cnm-fs-sm cnm-text-muted">
                         Drafts save even when taxonomy or video is pending. Publishing enforces media &amp; taxonomy readiness.
                     </div>
-                    <div class="cnm-u-flex cnm-s-g-10px">
+                    <div class="cnm-u-flex cnm-gap-2">
                         <button type="button" id="cnm-btn-cancel-lesson" class="cnm-cur-btn-secondary">Cancel</button>
                         <button type="submit" id="cnm-btn-save-lesson-submit" class="cnm-cur-btn-primary">Save Lesson</button>
                     </div>
@@ -278,7 +278,7 @@
             <div class="cnm-cur-modal-head">
                 <div>
                     <h3 id="cnm-chk-modal-heading" class="cnm-cur-panel-title">Manage Learning Checkpoint</h3>
-                    <div id="cnm-chk-lesson-subtitle" class="cnm-cur-panel-sub">Lesson: <strong id="cnm-chk-lesson-title-display" class="cnm-s-c-cur-accent"></strong></div>
+                    <div id="cnm-chk-lesson-subtitle" class="cnm-cur-panel-sub">Lesson: <strong id="cnm-chk-lesson-title-display" class="cnm-text-gold"></strong></div>
                 </div>
                 <button type="button" id="cnm-btn-close-checkpoint-modal" class="cnm-cur-modal-close" aria-label="Close Checkpoint Modal">&times;</button>
             </div>
@@ -307,8 +307,8 @@
 
                 <!-- Questions Container -->
                 <div class="cnm-u-mb-6">
-                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-3 cnm-s-g-10px cnm-u-flex-wrap">
-                        <h4 class="cnm-u-m-0 cnm-s-c-cur-accent cnm-s-fs-15px cnm-u-font-bold">Multiple-Choice Questions</h4>
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-3 cnm-gap-2 cnm-u-flex-wrap">
+                        <h4 class="cnm-u-m-0 cnm-text-gold cnm-fs-body cnm-u-font-bold">Multiple-Choice Questions</h4>
                         <button type="button" id="cnm-btn-add-checkpoint-question" class="cnm-adm-btn-gold-outline">
                             + Add Question
                         </button>
@@ -321,15 +321,15 @@
 
                 <!-- Action Footer Controls -->
                 <div class="cnm-cur-modal-foot">
-                    <div class="cnm-u-flex cnm-s-g-10px cnm-u-flex-wrap">
-                        <button type="button" id="cnm-btn-publish-checkpoint-submit" class="cnm-status-toggle-btn is-published cnm-u-minh-44 cnm-s-p-0-18px">
+                    <div class="cnm-u-flex cnm-gap-2 cnm-u-flex-wrap">
+                        <button type="button" id="cnm-btn-publish-checkpoint-submit" class="cnm-status-toggle-btn is-published cnm-u-minh-44 cnm-px-4">
                             â— Publish Checkpoint
                         </button>
-                        <button type="button" id="cnm-btn-unpublish-checkpoint-submit" class="cnm-status-toggle-btn is-draft cnm-u-hidden cnm-u-minh-44 cnm-s-p-0-18px">
+                        <button type="button" id="cnm-btn-unpublish-checkpoint-submit" class="cnm-status-toggle-btn is-draft cnm-u-hidden cnm-u-minh-44 cnm-px-4">
                             â—‹ Revert to Draft
                         </button>
                     </div>
-                    <div class="cnm-u-flex cnm-s-g-10px">
+                    <div class="cnm-u-flex cnm-gap-2">
                         <button type="button" id="cnm-btn-cancel-checkpoint" class="cnm-cur-btn-secondary">Cancel</button>
                         <button type="submit" id="cnm-btn-save-checkpoint-submit" class="cnm-cur-btn-primary">Save Checkpoint</button>
                     </div>

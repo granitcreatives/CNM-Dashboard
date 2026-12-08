@@ -348,20 +348,20 @@ $studentName = (string) $rawName;
             </div>
             
             <!-- Three Gentle Approaches -->
-            <div class="cnm-card cnm-glass-card cnm-u-mb-4 cnm-s-p-18px">
-                <div class="cnm-s-fs-11px cnm-s-fw-800 cnm-s-c-gold cnm-s-tt-uppercase cnm-s-ls-0p5px-2 cnm-u-mb-3">CHOOSE YOUR APPROACH TODAY</div>
+            <div class="cnm-card cnm-glass-card cnm-u-mb-4 cnm-p-4">
+                <div class="cnm-fs-xs cnm-fw-extrabold cnm-text-gold cnm-uppercase cnm-tracking-wide cnm-u-mb-3">CHOOSE YOUR APPROACH TODAY</div>
                 <div class="cnm-em-choices-grid">
                     <button type="button" class="cnm-em-choice-btn cnm-em-choice-btn--gold" id="btnEmChoiceAction" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" onclick="var det = document.getElementById('emChecklistDetails'); if(det) det.open = true; var cl = document.getElementById('emChecklist'); if(cl) cl.scrollIntoView({behavior:'smooth'}); var firstCheck = cl ? cl.querySelector('.cnm-em-check-icon') : null; if(firstCheck) firstCheck.focus();">
-                        <div class="cnm-s-fw-800 cnm-s-fs-12px cnm-s-c-primary-gold">1. One Small Action</div>
-                        <div class="cnm-s-fs-11px cnm-s-c-text-secondary cnm-s-lh-1p35">Complete just 1 short task to stay connected.</div>
+                        <div class="cnm-fw-extrabold cnm-fs-sm cnm-text-gold">1. One Small Action</div>
+                        <div class="cnm-fs-xs cnm-text-secondary cnm-leading-snug">Complete just 1 short task to stay connected.</div>
                     </button>
                     <button type="button" class="cnm-em-choice-btn cnm-em-choice-btn--default" id="btnEmChoicePlan" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" onclick="if(typeof window.cnmNavigateTo==='function'){window.cnmNavigateTo('plan');}else{window.location.hash='plan';}">
-                        <div class="cnm-s-fw-800 cnm-s-fs-12px cnm-s-c-text-primary">2. Adjust The Plan</div>
-                        <div class="cnm-s-fs-11px cnm-s-c-text-muted cnm-s-lh-1p35">Lighten today's schedule for tomorrow.</div>
+                        <div class="cnm-fw-extrabold cnm-fs-sm cnm-text-primary">2. Adjust The Plan</div>
+                        <div class="cnm-fs-xs cnm-text-muted cnm-leading-snug">Lighten today's schedule for tomorrow.</div>
                     </button>
                     <button type="button" class="cnm-em-choice-btn cnm-em-choice-btn--default" id="btnEmChoicePause" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" onclick="var btn = document.getElementById('btnBreathingReset'); if(btn) btn.click(); else if(typeof openBreathingModal==='function') openBreathingModal();">
-                        <div class="cnm-s-fw-800 cnm-s-fs-12px cnm-s-c-text-primary">3. Take A Pause</div>
-                        <div class="cnm-s-fs-11px cnm-s-c-text-muted cnm-s-lh-1p35">Rest your mind with a 3-min breathing cycle.</div>
+                        <div class="cnm-fw-extrabold cnm-fs-sm cnm-text-primary">3. Take A Pause</div>
+                        <div class="cnm-fs-xs cnm-text-muted cnm-leading-snug">Rest your mind with a 3-min breathing cycle.</div>
                     </button>
                 </div>
             </div>
@@ -376,11 +376,11 @@ $studentName = (string) $rawName;
                     <button type="button" class="cnm-em-add-btn" id="btnAddMvdTask">+ Add Task</button>
                 </div>
                 
-                <details id="emChecklistDetails" class="cnm-em-details-expansion cnm-s-mt-10px" open>
-                    <summary class="cnm-s-fs-12px cnm-u-font-bold cnm-s-c-primary-gold cnm-u-cursor-pointer cnm-s-p-6px-0 cnm-s-us-none">
+                <details id="emChecklistDetails" class="cnm-em-details-expansion cnm-mt-2" open>
+                    <summary class="cnm-fs-sm cnm-u-font-bold cnm-text-gold cnm-u-cursor-pointer cnm-py-2 cnm-select-none">
                         <span>📋 View Full Task List</span>
                     </summary>
-                    <div class="cnm-em-checklist cnm-s-mt-10px" id="emChecklist">
+                    <div class="cnm-em-checklist cnm-mt-2" id="emChecklist">
                         <!-- Hydrated dynamically via JS render() -->
                     </div>
                 </details>
@@ -389,7 +389,7 @@ $studentName = (string) $rawName;
                 <div class="cnm-em-progress-wrap">
                     <div class="cnm-em-progress-lbl">
                         TODAY'S TASK PROGRESS 
-                        <span class="font-green cnm-s-float-right" id="emProgressPctText"><?php echo (int)($checklistData['completedCount'] ?? 0); ?> of <?php echo (int)($checklistData['totalCount'] ?? 0); ?> Tasks Done (<?php echo (int) $progressPct; ?>%)</span>
+                        <span class="font-green cnm-float-right" id="emProgressPctText"><?php echo (int)($checklistData['completedCount'] ?? 0); ?> of <?php echo (int)($checklistData['totalCount'] ?? 0); ?> Tasks Done (<?php echo (int) $progressPct; ?>%)</span>
                     </div>
                     <div class="cnm-em-progress-bar">
                         <div class="cnm-em-progress-fill" id="emProgressFill" style="width: <?php echo (int) $progressPct; ?>%;"></div>
@@ -470,7 +470,7 @@ $studentName = (string) $rawName;
 <div id="emTaskModal" class="cnm-em-modal-backdrop cnm-u-hidden">
     <div class="cnm-card cnm-glass-card cnm-em-modal-card">
         <div class="cnm-em-modal-header">
-            <span class="cnm-s-fs-18px">🎯</span>
+            <span class="cnm-fs-xl">🎯</span>
             <span class="cnm-em-modal-title" id="emTaskModalTitle">Add Minimum Viable Task</span>
             <button type="button" class="cnm-em-modal-close" id="btnCloseEmTaskModal">✕</button>
         </div>
@@ -482,7 +482,7 @@ $studentName = (string) $rawName;
                 <input type="text" id="emTaskTitle" class="cnm-em-form-input" required placeholder="e.g. Formula Revision" />
             </div>
 
-            <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-s-g-10px">
+            <div class="cnm-u-grid cnm-grid-2 cnm-gap-2">
                 <div>
                     <label class="cnm-em-form-lbl">Subject</label>
                     <select id="emTaskSubject" class="cnm-em-form-input">
@@ -499,7 +499,7 @@ $studentName = (string) $rawName;
                 </div>
             </div>
 
-            <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-s-g-10px">
+            <div class="cnm-u-grid cnm-grid-2 cnm-gap-2">
                 <div>
                     <label class="cnm-em-form-lbl">Estimated Minutes</label>
                     <input type="number" id="emTaskMinutes" class="cnm-em-form-input" min="1" max="180" value="15" />
@@ -535,7 +535,7 @@ $studentName = (string) $rawName;
 <div id="emBreathingModal" class="cnm-em-modal-backdrop cnm-u-hidden">
     <div class="cnm-card cnm-glass-card cnm-em-modal-card">
         <div class="cnm-em-modal-header">
-            <span class="cnm-s-fs-20px">💨</span>
+            <span class="cnm-fs-2xl">💨</span>
             <span class="cnm-em-modal-title">Box Breathing Reset (4-4-4-4)</span>
             <button type="button" class="cnm-em-modal-close" id="btnCloseBreathing">✕</button>
         </div>
@@ -559,10 +559,10 @@ $studentName = (string) $rawName;
 
 <!-- 3. CNM NOTICE MODAL (ZERO ALERT/CONFIRM/PROMPT) -->
 <div id="emNoticeModal" class="cnm-em-modal-backdrop cnm-u-hidden">
-    <div class="cnm-card cnm-glass-card cnm-em-modal-card cnm-s-w-320px cnm-u-text-center">
-        <div id="emNoticeIcon" class="cnm-s-fs-28px cnm-u-mb-2">ℹ️</div>
-        <div id="emNoticeTitle" class="cnm-s-fs-14px cnm-s-fw-800 cnm-s-c-white cnm-s-mb-6px">Notice</div>
-        <div id="emNoticeMsg" class="cnm-s-fs-12px cnm-u-color-secondary cnm-u-leading-14 cnm-u-mb-4">Message</div>
+    <div class="cnm-card cnm-glass-card cnm-em-modal-card cnm-w-lg cnm-u-text-center">
+        <div id="emNoticeIcon" class="cnm-fs-4xl cnm-u-mb-2">ℹ️</div>
+        <div id="emNoticeTitle" class="cnm-fs-base cnm-fw-extrabold cnm-text-white cnm-mb-2">Notice</div>
+        <div id="emNoticeMsg" class="cnm-fs-sm cnm-u-color-secondary cnm-u-leading-14 cnm-u-mb-4">Message</div>
         <button type="button" class="cnm-em-btn-sm btn-gold cnm-u-w-full" id="btnNoticeOk">OK</button>
     </div>
 </div>
@@ -1211,16 +1211,16 @@ function render() {
     if (scoreSub) {
         let helperMsgHtml = '';
         if (scoreDetails.completionScore === 15) {
-            helperMsgHtml = `<div class="cnm-u-text-10 cnm-u-color-emerald cnm-s-mb-6px cnm-u-font-bold cnm-u-leading-14">Recovery Complete.<br>Your Minimum Viable Day has been successfully completed and today's momentum is protected.</div>`;
+            helperMsgHtml = `<div class="cnm-u-text-10 cnm-u-color-emerald cnm-mb-2 cnm-u-font-bold cnm-u-leading-14">Recovery Complete.<br>Your Minimum Viable Day has been successfully completed and today's momentum is protected.</div>`;
         } else if (scoreDetails.taskScore === 65 && scoreDetails.breathingScore === 20 && scoreDetails.completionScore === 0) {
-            helperMsgHtml = `<div class="cnm-u-text-10 cnm-s-c-amber cnm-s-mb-6px cnm-u-font-bold cnm-u-leading-14">Excellent work.<br>Click 'Complete MVD' to protect today's momentum and unlock the final +15 Recovery Points.</div>`;
+            helperMsgHtml = `<div class="cnm-u-text-10 cnm-text-gold cnm-mb-2 cnm-u-font-bold cnm-u-leading-14">Excellent work.<br>Click 'Complete MVD' to protect today's momentum and unlock the final +15 Recovery Points.</div>`;
         } else if (scoreDetails.taskScore === 65 && scoreDetails.breathingScore < 20 && scoreDetails.completionScore === 0) {
-            helperMsgHtml = `<div class="cnm-u-text-10 cnm-s-c-blue-bright cnm-s-mb-6px cnm-u-font-bold cnm-u-leading-14">You've completed today's study tasks.<br>Complete Box Breathing (+20) and then Complete MVD (+15) to fully recover.</div>`;
+            helperMsgHtml = `<div class="cnm-u-text-10 cnm-text-blue cnm-mb-2 cnm-u-font-bold cnm-u-leading-14">You've completed today's study tasks.<br>Complete Box Breathing (+20) and then Complete MVD (+15) to fully recover.</div>`;
         } else {
             if (state.breathing_completed) {
-                helperMsgHtml = `<div class="cnm-u-text-10 cnm-u-color-muted cnm-s-mb-6px cnm-u-font-bold cnm-u-leading-14">Breathing reset complete (+20). Complete your study tasks (+65) to progress.</div>`;
+                helperMsgHtml = `<div class="cnm-u-text-10 cnm-u-color-muted cnm-mb-2 cnm-u-font-bold cnm-u-leading-14">Breathing reset complete (+20). Complete your study tasks (+65) to progress.</div>`;
             } else {
-                helperMsgHtml = `<div class="cnm-u-text-10 cnm-u-color-muted cnm-s-mb-6px cnm-u-font-bold cnm-u-leading-14">Complete your study tasks (+65) and Box Breathing (+20) to build momentum.</div>`;
+                helperMsgHtml = `<div class="cnm-u-text-10 cnm-u-color-muted cnm-mb-2 cnm-u-font-bold cnm-u-leading-14">Complete your study tasks (+65) and Box Breathing (+20) to build momentum.</div>`;
             }
         }
 
@@ -1244,7 +1244,7 @@ function render() {
             const sortedHistory = [...state.history].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
             historyList.innerHTML = sortedHistory.map(h => {
                 const snapshotScore = (typeof h.score === 'number') ? h.score : computeRecoveryScore(h.mvd_tasks || [], h.breathing_cycles, h.breathing_completed, h.mvd_completed);
-                const statusTag = h.status === 'Incomplete' ? ' <span class="cnm-s-c-error-text cnm-s-fs-9px cnm-s-fw-800">[Incomplete]</span>' : '';
+                const statusTag = h.status === 'Incomplete' ? ' <span class="cnm-text-error cnm-fs-2xs cnm-fw-extrabold">[Incomplete]</span>' : '';
                 return `
                     <div class="cnm-em-history-item">
                         <span class="cnm-em-history-date">📅 ${escapeHtml(h.date || 'Recent')}${statusTag}</span>
@@ -1441,7 +1441,7 @@ if (wrapper) {
                 render();
                 triggerAutosave();
 
-                const undoBtnHtml = `<button type="button" id="btnUndoDelete" class="cnm-s-bg-amber cnm-s-c-gold-ink cnm-s-fw-900 cnm-s-b-none cnm-s-rad-4px cnm-s-p-3px-10px cnm-s-ml-8px-2 cnm-u-cursor-pointer">Undo</button>`;
+                const undoBtnHtml = `<button type="button" id="btnUndoDelete" class="cnm-bg-card cnm-text-gold-ink cnm-fw-black cnm-border-none cnm-radius-xs cnm-pad-badge cnm-ml-2 cnm-u-cursor-pointer">Undo</button>`;
                 showToast(`Removed "${taskToDelete.title}".`, undoBtnHtml);
 
                 setTimeout(() => {

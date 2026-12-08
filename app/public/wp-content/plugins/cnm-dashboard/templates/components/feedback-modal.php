@@ -9,7 +9,7 @@ $feedbackNonce = wp_create_nonce('wp_rest');
 ?>
 <!-- Floating Trigger Button -->
 <button type="button" class="cnm-feedback-trigger-btn" id="cnmFeedbackTrigger" aria-label="Submit Beta Feedback">
-    <span class="cnm-s-fs-16px">💬</span>
+    <span class="cnm-fs-lg">💬</span>
     <span class="cnm-feedback-trigger-text">Beta Feedback</span>
 </button>
 
@@ -19,16 +19,16 @@ $feedbackNonce = wp_create_nonce('wp_rest');
         <!-- Modal Header -->
         <div class="cnm-modal-header">
             <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2">
-                <span class="cnm-s-fs-20px">🚀</span>
+                <span class="cnm-fs-2xl">🚀</span>
                 <span class="cnm-title-section">Closed Beta Feedback</span>
             </div>
             <button type="button" class="cnm-modal-close" id="cnmFeedbackClose" aria-label="Close modal">&times;</button>
         </div>
 
         <!-- Form Body -->
-        <form id="cnmFeedbackForm" class="cnm-u-flex cnm-u-flex-col cnm-s-g-14px cnm-u-mt-3">
+        <form id="cnmFeedbackForm" class="cnm-u-flex cnm-u-flex-col cnm-gap-3 cnm-u-mt-3">
             <div>
-                <label class="cnm-label-small cnm-u-block cnm-s-mb-6px">FEEDBACK TYPE</label>
+                <label class="cnm-label-small cnm-u-block cnm-mb-2">FEEDBACK TYPE</label>
                 <select id="cnmFeedbackType" class="cnm-select cnm-u-w-full">
                     <option value="suggestion">💡 Feature Suggestion</option>
                     <option value="bug">🐛 Bug Report</option>
@@ -39,27 +39,27 @@ $feedbackNonce = wp_create_nonce('wp_rest');
             </div>
 
             <div>
-                <label class="cnm-label-small cnm-u-block cnm-s-mb-6px">YOUR COMMENTS / OBSERVATIONS</label>
-                <textarea id="cnmFeedbackComment" class="cnm-input cnm-s-h-110px cnm-s-resize-vertical" placeholder="Tell us how we can make your study dashboard better..." required></textarea>
+                <label class="cnm-label-small cnm-u-block cnm-mb-2">YOUR COMMENTS / OBSERVATIONS</label>
+                <textarea id="cnmFeedbackComment" class="cnm-input cnm-h-chart-sm cnm-resize-y" placeholder="Tell us how we can make your study dashboard better..." required></textarea>
             </div>
 
             <!-- Auto-captured Context Notice -->
-            <div class="cnm-s-fs-11px cnm-s-c-text-muted cnm-s-bg-sidebar-bg cnm-s-p-8px-12px cnm-s-rad-6px cnm-s-b-1px-solid-border-color">
+            <div class="cnm-fs-xs cnm-text-muted cnm-bg-rail cnm-pad-btn-sm cnm-radius-sm cnm-border">
                 🔒 Auto-capturing page context: <strong id="cnmFeedbackPageContext">Dashboard Overview</strong> (v2.0.0 Beta)
             </div>
 
             <!-- Submit Buttons -->
-            <div class="cnm-u-flex cnm-u-justify-end cnm-s-g-10px cnm-s-mt-6px">
+            <div class="cnm-u-flex cnm-u-justify-end cnm-gap-2 cnm-mt-2">
                 <button type="button" class="cnm-btn cnm-btn--secondary" id="cnmFeedbackCancel">Cancel</button>
                 <button type="submit" class="cnm-btn cnm-btn--primary" id="cnmFeedbackSubmit">Submit Feedback</button>
             </div>
         </form>
 
         <!-- Success Message -->
-        <div id="cnmFeedbackSuccess" class="cnm-u-hidden cnm-u-text-center cnm-s-p-30px-10px">
-            <div class="cnm-s-fs-36px cnm-u-mb-2">🎉</div>
-            <h4 class="cnm-s-c-text-primary cnm-s-m-0-0-6px-0">Thank You!</h4>
-            <p class="cnm-s-c-text-secondary cnm-s-fs-13px cnm-s-m-0-0-16px-0">Your feedback was logged successfully and sent directly to our product engineering team.</p>
+        <div id="cnmFeedbackSuccess" class="cnm-u-hidden cnm-u-text-center cnm-pad-card-lg">
+            <div class="cnm-fs-hero cnm-u-mb-2">🎉</div>
+            <h4 class="cnm-text-primary cnm-mb-2">Thank You!</h4>
+            <p class="cnm-text-secondary cnm-fs-md cnm-mb-4">Your feedback was logged successfully and sent directly to our product engineering team.</p>
             <button type="button" class="cnm-btn cnm-btn--primary" id="cnmFeedbackDone">Close</button>
         </div>
     </div>

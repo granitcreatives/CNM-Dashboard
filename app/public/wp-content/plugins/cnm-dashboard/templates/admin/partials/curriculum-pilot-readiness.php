@@ -44,10 +44,10 @@
                 </p>
             </div>
             <div class="cnm-pr-actions">
-                <button type="button" id="cnm-btn-provision-pilot-packs" class="cnm-cur-btn-primary cnm-u-minh-44 cnm-s-fs-12p5px">
+                <button type="button" id="cnm-btn-provision-pilot-packs" class="cnm-cur-btn-primary cnm-u-minh-44 cnm-fs-sm">
                     Provision 35 Pilot Study PDFs &amp; Formulas
                 </button>
-                <button type="button" id="cnm-btn-refresh-pilot-readiness" class="cnm-cur-btn-secondary cnm-u-minh-44 cnm-s-fs-12px">
+                <button type="button" id="cnm-btn-refresh-pilot-readiness" class="cnm-cur-btn-secondary cnm-u-minh-44 cnm-fs-sm">
                     Refresh Audit
                 </button>
             </div>
@@ -118,7 +118,7 @@
 
             <div class="cnm-pr-hls-row">
                 <label for="cnm-pilot-hls-lesson-select" class="screen-reader-text">Select Pilot Chapter for Direct Cloud HLS Upload</label>
-                <select id="cnm-pilot-hls-lesson-select" class="cnm-adm-select cnm-u-minh-44 cnm-s-maxw-260px cnm-s-fs-12px">
+                <select id="cnm-pilot-hls-lesson-select" class="cnm-adm-select cnm-u-minh-44 cnm-max-w-xs cnm-fs-sm">
                     <?php if (!empty($prLessons)): ?>
                         <?php foreach ($prLessons as $pl): ?>
                             <option value="<?php echo (int) ($pl['lesson_id'] ?? 0); ?>">
@@ -129,7 +129,7 @@
                         <option value="0">No pilot lessons loaded</option>
                     <?php endif; ?>
                 </select>
-                <button type="button" id="cnm-btn-pilot-cloud-hls-upload" class="cnm-cur-btn-secondary cnm-u-minh-44 cnm-s-fs-12p5px">
+                <button type="button" id="cnm-btn-pilot-cloud-hls-upload" class="cnm-cur-btn-secondary cnm-u-minh-44 cnm-fs-sm">
                     Direct Cloud HLS Upload
                 </button>
             </div>

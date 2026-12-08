@@ -4,7 +4,7 @@
         'badge' => $badge ?? null
     ]); ?>
     
-    <div class="cnm-u-flex cnm-u-justify-center cnm-u-items-center cnm-s-m-24px-0 cnm-s-pos-relative">
+    <div class="cnm-u-flex cnm-u-justify-center cnm-u-items-center cnm-my-6 cnm-relative">
         <svg width="120" height="120" viewBox="0 0 120 120" class="cnm-u-rot-neg90">
             <!-- Background track -->
             <circle cx="60" cy="60" r="52" fill="none" stroke="var(--border-color)" stroke-width="8"></circle>
@@ -26,6 +26,6 @@
     </div>
     
     <?php if (isset($footer_text)): ?>
-        <p class="cnm-text-body cnm-s-fs-13px cnm-u-text-center cnm-s-c-text-secondary"><?php echo esc_html($footer_text); ?></p>
+        <p class="cnm-text-body cnm-fs-md cnm-u-text-center cnm-text-secondary"><?php echo esc_html($footer_text); ?></p>
     <?php endif; ?>
 </div>

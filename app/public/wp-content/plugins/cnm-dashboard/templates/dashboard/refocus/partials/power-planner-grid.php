@@ -7,11 +7,11 @@ if (!defined('ABSPATH')) {
 }
 ?>
 <!-- Return to Plan & REFOCUS Navigation -->
-<div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-mb-4 cnm-s-pb-12px cnm-s-bb-1px-solid-line cnm-u-flex-wrap cnm-u-gap-2">
+<div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-mb-4 cnm-pb-3 cnm-border-b cnm-u-flex-wrap cnm-u-gap-2">
     <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-3 cnm-u-flex-wrap">
-        <a class="btn text cnm-u-font-semi cnm-u-iflex cnm-u-items-center cnm-s-g-6px cnm-s-fs-13px" href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>">← REFOCUS Overview</a>
-        <a class="btn text cnm-u-font-semi cnm-u-iflex cnm-u-items-center cnm-s-g-6px cnm-s-fs-13px" href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-planner')); ?>">← Weekly Planner Hub</a>
-        <a class="btn text cnm-u-font-semi cnm-u-iflex cnm-u-items-center cnm-s-g-6px cnm-s-fs-13px cnm-s-c-gold" href="<?php echo esc_url(site_url('/dashboard/refocus/blueprint')); ?>">90-Day Blueprint ↗</a>
+        <a class="btn text cnm-u-font-semi cnm-u-iflex cnm-u-items-center cnm-gap-2 cnm-fs-md" href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>">← REFOCUS Overview</a>
+        <a class="btn text cnm-u-font-semi cnm-u-iflex cnm-u-items-center cnm-gap-2 cnm-fs-md" href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-planner')); ?>">← Weekly Planner Hub</a>
+        <a class="btn text cnm-u-font-semi cnm-u-iflex cnm-u-items-center cnm-gap-2 cnm-fs-md cnm-text-gold" href="<?php echo esc_url(site_url('/dashboard/refocus/blueprint')); ?>">90-Day Blueprint ↗</a>
     </div>
     <span class="tag gold">REFOCUS · POWER PLANNER</span>
 </div>
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
 <!-- 1. Hero Header Bar -->
 <div class="cnm-planner-header-bar">
     <div class="cnm-planner-title-block">
-        <div class="cnm-u-flex cnm-u-items-center cnm-s-g-14px">
+        <div class="cnm-u-flex cnm-u-items-center cnm-gap-3">
             <div class="cnm-planner-icon-badge">⚡</div>
             <div>
                 <h2 class="cnm-planner-main-title">WEEKLY POWER PLANNER</h2>
@@ -29,18 +29,18 @@ if (!defined('ABSPATH')) {
     </div>
 
     <div class="cnm-planner-header-nav cnm-u-flex cnm-u-items-center cnm-u-gap-2">
-        <div class="cnm-date-display-box cnm-u-flex cnm-u-items-center cnm-s-g-10px cnm-s-bg-rgba-0-0-0-0p5 cnm-s-b-1px-solid-rgba-255-255-255-0p15 cnm-s-rad-10px cnm-s-p-5px-10px">
-            <button type="button" class="cnm-date-arrow-btn cnm-s-bg-rgba-255-255-255-0p06 cnm-s-b-1px-solid-rgba-255-255-255-0p1 cnm-s-c-primary-gold cnm-u-cursor-pointer cnm-s-fs-16px cnm-s-fw-800 cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-s-w-28px cnm-s-h-28px cnm-s-rad-6px cnm-s-tr-all-0p2s-ease" id="prevDayBtn" title="Previous Day">‹</button>
-            <span id="selectedDateTitle" class="cnm-s-fs-13p5px cnm-s-fw-800 cnm-s-c-primary-gold">Monday, 3 Aug 2026</span>
-            <span class="today-badge cnm-u-hidden cnm-s-bg-primary-gold cnm-s-c-gold-ink cnm-u-text-95 cnm-s-fw-900 cnm-s-p-2px-7px cnm-s-rad-4px cnm-s-tt-uppercase" id="selectedTodayBadge">TODAY</span>
-            <button type="button" class="cnm-date-arrow-btn cnm-s-bg-rgba-255-255-255-0p06 cnm-s-b-1px-solid-rgba-255-255-255-0p1 cnm-s-c-primary-gold cnm-u-cursor-pointer cnm-s-fs-16px cnm-s-fw-800 cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-s-w-28px cnm-s-h-28px cnm-s-rad-6px cnm-s-tr-all-0p2s-ease" id="nextDayBtn" title="Next Day">›</button>
+        <div class="cnm-date-display-box cnm-u-flex cnm-u-items-center cnm-gap-2 cnm-bg-inset cnm-border cnm-radius-md cnm-pad-chip">
+            <button type="button" class="cnm-date-arrow-btn cnm-bg-subtle cnm-border cnm-text-gold cnm-u-cursor-pointer cnm-fs-lg cnm-fw-extrabold cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-w-icon-lg cnm-h-icon-lg cnm-radius-sm cnm-transition" id="prevDayBtn" title="Previous Day">‹</button>
+            <span id="selectedDateTitle" class="cnm-fs-md cnm-fw-extrabold cnm-text-gold">Monday, 3 Aug 2026</span>
+            <span class="today-badge cnm-u-hidden cnm-bg-gold cnm-text-gold-ink cnm-u-text-95 cnm-fw-black cnm-pad-badge cnm-radius-xs cnm-uppercase" id="selectedTodayBadge">TODAY</span>
+            <button type="button" class="cnm-date-arrow-btn cnm-bg-subtle cnm-border cnm-text-gold cnm-u-cursor-pointer cnm-fs-lg cnm-fw-extrabold cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-w-icon-lg cnm-h-icon-lg cnm-radius-sm cnm-transition" id="nextDayBtn" title="Next Day">›</button>
         </div>
     </div>
 </div>
 
 <!-- 2. Top Controls Bar & Legend -->
 <div class="cnm-planner-controls-bar">
-    <div class="cnm-u-flex cnm-s-g-14px cnm-u-items-center cnm-u-flex-wrap">
+    <div class="cnm-u-flex cnm-gap-3 cnm-u-items-center cnm-u-flex-wrap">
         <div class="cnm-planner-legend">
             <span class="cnm-legend-item tag-physics">Physics</span>
             <span class="cnm-legend-item tag-chemistry"><?php echo $showBio ? 'Biology' : 'Chemistry'; ?></span>
@@ -51,42 +51,42 @@ if (!defined('ABSPATH')) {
             <span class="cnm-legend-item tag-revision">Revision</span>
         </div>
     </div>
-    <button type="button" class="cnm-btn-theme-gold cnm-s-bg-grad-135deg-gold-deep-0pct-gold-deep-100 cnm-s-c-black cnm-s-fw-900 cnm-s-b-none cnm-s-rad-8px cnm-s-p-9px-22px cnm-s-fs-13px cnm-u-cursor-pointer cnm-s-sh-0-4px-14px-rgba-212-175-55-0p35 cnm-s-tr-all-0p2s-ease" id="openAddBlockModalBtn">+ Add Task</button>
+    <button type="button" class="cnm-btn-theme-gold cnm-bg-gold-soft cnm-text-gold-ink cnm-fw-black cnm-border-none cnm-radius-ctrl cnm-pad-btn-lg cnm-fs-md cnm-u-cursor-pointer cnm-shadow-sm cnm-transition" id="openAddBlockModalBtn">+ Add Task</button>
 </div>
 
 <!-- 2b. ACTIVE RECALL REVIEW QUEUE (COLLAPSIBLE) -->
-<div class="cnm-review-queue-section cnm-card cnm-glass-card cnm-u-mb-5 cnm-s-p-16px-20px cnm-s-b-1px-solid-rgba-212-175-55-0p25 cnm-s-bg-grad-180deg-rgba-20-20-20-0p75-0pct-rgba cnm-s-rad-12px cnm-s-sh-0-8px-24px-rgba-0-0-0-0p45" id="cnmReviewQueueSection">
-    <div class="cnm-rq-header cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-s-g-14px cnm-u-cursor-pointer" id="cnmRqToggleHeader">
+<div class="cnm-review-queue-section cnm-card cnm-glass-card cnm-u-mb-5 cnm-pad-card cnm-border-gold cnm-bg-hero-gradient cnm-radius-md cnm-shadow-lg" id="cnmReviewQueueSection">
+    <div class="cnm-rq-header cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-gap-3 cnm-u-cursor-pointer" id="cnmRqToggleHeader">
         <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-3">
-            <div class="cnm-s-w-34px cnm-s-h-34px cnm-s-rad-8px cnm-s-bg-rgba-212-175-55-0p15 cnm-s-b-1px-solid-rgba-212-175-55-0p35 cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-s-fs-17px cnm-s-c-primary-gold">⚡</div>
+            <div class="cnm-w-icon-lg cnm-h-icon-lg cnm-radius-ctrl cnm-bg-gold-soft cnm-border-gold cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-fs-lg cnm-text-gold">⚡</div>
             <div>
-                <div class="cnm-u-flex cnm-u-items-center cnm-s-g-10px cnm-u-flex-wrap">
-                    <h3 class="cnm-u-m-0 cnm-s-fs-14px cnm-s-fw-900 cnm-s-ls-0p6px cnm-s-c-white cnm-s-tt-uppercase">Active Recall Review Queue</h3>
-                    <div id="cnmRqBadgesRow" class="cnm-u-flex cnm-s-g-6px cnm-u-items-center">
-                        <span class="cnm-rq-badge cnm-rq-badge-overdue cnm-u-hidden cnm-s-bg-rgba-239-68-68-0p2 cnm-s-c-error-text cnm-s-b-1px-solid-rgba-239-68-68-0p4 cnm-s-fs-10p5px cnm-s-fw-800 cnm-s-p-2px-8px cnm-s-rad-12px" id="rqBadgeOverdue">Overdue: <strong id="rqCountOverdue">0</strong></span>
-                        <span class="cnm-rq-badge cnm-rq-badge-today cnm-u-hidden cnm-s-bg-rgba-212-175-55-0p2 cnm-s-c-amber-bright cnm-s-b-1px-solid-rgba-212-175-55-0p4 cnm-s-fs-10p5px cnm-s-fw-800 cnm-s-p-2px-8px cnm-s-rad-12px" id="rqBadgeToday">Due Today: <strong id="rqCountToday">0</strong></span>
-                        <span class="cnm-rq-badge cnm-rq-badge-upcoming cnm-s-bg-rgba-59-130-246-0p15 cnm-s-c-status-info-text cnm-s-b-1px-solid-rgba-59-130-246-0p3 cnm-s-fs-10p5px cnm-s-fw-800 cnm-s-p-2px-8px cnm-s-rad-12px" id="rqBadgeUpcoming">Upcoming (7d): <strong id="rqCountUpcoming">0</strong></span>
+                <div class="cnm-u-flex cnm-u-items-center cnm-gap-2 cnm-u-flex-wrap">
+                    <h3 class="cnm-u-m-0 cnm-fs-base cnm-fw-black cnm-tracking-wide cnm-text-white cnm-uppercase">Active Recall Review Queue</h3>
+                    <div id="cnmRqBadgesRow" class="cnm-u-flex cnm-gap-2 cnm-u-items-center">
+                        <span class="cnm-rq-badge cnm-rq-badge-overdue cnm-u-hidden cnm-bg-error-soft cnm-text-error cnm-border-error cnm-fs-2xs cnm-fw-extrabold cnm-pad-badge cnm-radius-md" id="rqBadgeOverdue">Overdue: <strong id="rqCountOverdue">0</strong></span>
+                        <span class="cnm-rq-badge cnm-rq-badge-today cnm-u-hidden cnm-bg-gold-soft cnm-text-gold-strong cnm-border-gold cnm-fs-2xs cnm-fw-extrabold cnm-pad-badge cnm-radius-md" id="rqBadgeToday">Due Today: <strong id="rqCountToday">0</strong></span>
+                        <span class="cnm-rq-badge cnm-rq-badge-upcoming cnm-bg-info-soft cnm-text-info cnm-border-info cnm-fs-2xs cnm-fw-extrabold cnm-pad-badge cnm-radius-md" id="rqBadgeUpcoming">Upcoming (7d): <strong id="rqCountUpcoming">0</strong></span>
                     </div>
                 </div>
-                <p class="cnm-s-m-3px-0-0-0 cnm-s-fs-11p5px cnm-s-c-text-muted">Spaced retrieval with transparent interval defaults (1, 3, 7, 14, 30 days). Student-reported recall outcomes.</p>
+                <p class="cnm-mt-1 cnm-fs-xs cnm-text-muted">Spaced retrieval with transparent interval defaults (1, 3, 7, 14, 30 days). Student-reported recall outcomes.</p>
             </div>
         </div>
-        <div onclick="event.stopPropagation();" class="cnm-u-flex cnm-u-items-center cnm-s-g-10px">
-            <button type="button" class="cnm-btn-theme-gold cnm-s-bg-grad-135deg-gold-deep-0pct-gold-deep-100 cnm-s-c-black cnm-s-fw-900 cnm-s-b-none cnm-s-rad-7px cnm-s-p-7px-16px cnm-s-fs-12px cnm-u-cursor-pointer cnm-u-flex cnm-u-items-center cnm-s-g-6px cnm-s-sh-0-4px-12px-rgba-212-175-55-0p3 cnm-s-tr-all-0p2s-ease" id="openAddReviewItemBtn"><span>+</span> Add Review Item</button>
-            <button type="button" class="cnm-rq-toggle-btn cnm-s-bg-rgba-255-255-255-0p06 cnm-s-b-1px-solid-rgba-255-255-255-0p12 cnm-s-c-primary-gold cnm-s-w-30px cnm-s-h-30px cnm-s-rad-6px cnm-u-cursor-pointer cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-s-fs-15px cnm-s-tr-transform-0p2s-ease" id="cnmRqToggleBtn" title="Toggle Review Queue">▾</button>
+        <div onclick="event.stopPropagation();" class="cnm-u-flex cnm-u-items-center cnm-gap-2">
+            <button type="button" class="cnm-btn-theme-gold cnm-bg-gold-soft cnm-text-gold-ink cnm-fw-black cnm-border-none cnm-radius-sm cnm-pad-btn cnm-fs-sm cnm-u-cursor-pointer cnm-u-flex cnm-u-items-center cnm-gap-2 cnm-shadow-md cnm-transition" id="openAddReviewItemBtn"><span>+</span> Add Review Item</button>
+            <button type="button" class="cnm-rq-toggle-btn cnm-bg-subtle cnm-border cnm-text-gold cnm-w-icon-lg cnm-h-icon-lg cnm-radius-sm cnm-u-cursor-pointer cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-fs-body cnm-transition-transform" id="cnmRqToggleBtn" title="Toggle Review Queue">▾</button>
         </div>
     </div>
 
-    <div class="cnm-rq-body cnm-s-mt-14px cnm-s-bt-1px-solid-rgba-255-255-255-0p08 cnm-s-pt-14px" id="cnmRqBody">
-        <div class="cnm-u-flex cnm-u-gap-2 cnm-s-mb-14px cnm-u-flex-wrap cnm-u-items-center">
-            <button type="button" class="cnm-rq-tab-btn active cnm-s-bg-rgba-212-175-55-0p2 cnm-s-c-primary-gold cnm-s-b-1px-solid-rgba-212-175-55-0p4 cnm-s-p-5px-12px cnm-s-fs-11p5px cnm-s-fw-800 cnm-s-rad-6px cnm-u-cursor-pointer" data-tab="all">All (Due &amp; Upcoming)</button>
-            <button type="button" class="cnm-rq-tab-btn cnm-s-bg-rgba-255-255-255-0p05 cnm-u-color-primary cnm-s-b-1px-solid-rgba-255-255-255-0p1 cnm-s-p-5px-12px cnm-s-fs-11p5px cnm-u-font-bold cnm-s-rad-6px cnm-u-cursor-pointer" data-tab="overdue">Overdue (<span id="rqTabCountOverdue">0</span>)</button>
-            <button type="button" class="cnm-rq-tab-btn cnm-s-bg-rgba-255-255-255-0p05 cnm-u-color-primary cnm-s-b-1px-solid-rgba-255-255-255-0p1 cnm-s-p-5px-12px cnm-s-fs-11p5px cnm-u-font-bold cnm-s-rad-6px cnm-u-cursor-pointer" data-tab="today">Due Today (<span id="rqTabCountToday">0</span>)</button>
-            <button type="button" class="cnm-rq-tab-btn cnm-s-bg-rgba-255-255-255-0p05 cnm-u-color-primary cnm-s-b-1px-solid-rgba-255-255-255-0p1 cnm-s-p-5px-12px cnm-s-fs-11p5px cnm-u-font-bold cnm-s-rad-6px cnm-u-cursor-pointer" data-tab="upcoming">Upcoming 7 Days (<span id="rqTabCountUpcoming">0</span>)</button>
-            <button type="button" class="cnm-rq-tab-btn cnm-s-bg-rgba-255-255-255-0p05 cnm-s-c-text-muted cnm-s-b-1px-solid-rgba-255-255-255-0p1 cnm-s-p-5px-12px cnm-s-fs-11p5px cnm-u-font-bold cnm-s-rad-6px cnm-u-cursor-pointer cnm-u-ml-auto" data-tab="archived">Archived (<span id="rqCountArchived">0</span>)</button>
+    <div class="cnm-rq-body cnm-mt-3 cnm-border-t cnm-pt-3" id="cnmRqBody">
+        <div class="cnm-u-flex cnm-u-gap-2 cnm-mb-3 cnm-u-flex-wrap cnm-u-items-center">
+            <button type="button" class="cnm-rq-tab-btn active cnm-bg-gold-soft cnm-text-gold cnm-border-gold cnm-pad-chip cnm-fs-xs cnm-fw-extrabold cnm-radius-sm cnm-u-cursor-pointer" data-tab="all">All (Due &amp; Upcoming)</button>
+            <button type="button" class="cnm-rq-tab-btn cnm-bg-subtle cnm-u-color-primary cnm-border cnm-pad-chip cnm-fs-xs cnm-u-font-bold cnm-radius-sm cnm-u-cursor-pointer" data-tab="overdue">Overdue (<span id="rqTabCountOverdue">0</span>)</button>
+            <button type="button" class="cnm-rq-tab-btn cnm-bg-subtle cnm-u-color-primary cnm-border cnm-pad-chip cnm-fs-xs cnm-u-font-bold cnm-radius-sm cnm-u-cursor-pointer" data-tab="today">Due Today (<span id="rqTabCountToday">0</span>)</button>
+            <button type="button" class="cnm-rq-tab-btn cnm-bg-subtle cnm-u-color-primary cnm-border cnm-pad-chip cnm-fs-xs cnm-u-font-bold cnm-radius-sm cnm-u-cursor-pointer" data-tab="upcoming">Upcoming 7 Days (<span id="rqTabCountUpcoming">0</span>)</button>
+            <button type="button" class="cnm-rq-tab-btn cnm-bg-subtle cnm-text-muted cnm-border cnm-pad-chip cnm-fs-xs cnm-u-font-bold cnm-radius-sm cnm-u-cursor-pointer cnm-u-ml-auto" data-tab="archived">Archived (<span id="rqCountArchived">0</span>)</button>
         </div>
-        <div id="cnmRqItemsContainer" class="cnm-u-flex cnm-u-flex-col cnm-s-g-10px">
-            <div class="cnm-u-text-center cnm-u-py-5 cnm-s-c-text-muted cnm-s-fs-12px">Loading review queue... ⏳</div>
+        <div id="cnmRqItemsContainer" class="cnm-u-flex cnm-u-flex-col cnm-gap-2">
+            <div class="cnm-u-text-center cnm-u-py-5 cnm-text-muted cnm-fs-sm">Loading review queue... ⏳</div>
         </div>
     </div>
 </div>
@@ -94,16 +94,16 @@ if (!defined('ABSPATH')) {
 <!-- 3. Main Workspace Grid Layout -->
 <div class="cnm-planner-grid-layout">
     <div class="cnm-planner-grid-container">
-        <div class="cnm-card cnm-glass-card cnm-s-p-16px cnm-s-sh-0-12px-32px-rgba-0-0-0-0p4">
+        <div class="cnm-card cnm-glass-card cnm-p-4 cnm-shadow-lg">
             <table class="cnm-planner-table">
                 <thead>
                     <tr>
-                        <th class="cnm-s-w-110px">Time Block</th>
+                        <th class="cnm-w-sm">Time Block</th>
                         <?php foreach ($daysOfWeek as $day): ?>
                         <th class="day-col-header" data-day="<?php echo esc_attr($day); ?>">
-                            <div class="cnm-s-fs-12px cnm-s-fw-800 cnm-s-ls-0p5px-2"><?php echo strtoupper(substr($day, 0, 3)); ?></div>
-                            <div class="cnm-u-text-10 cnm-s-op-0p7 cnm-u-font-semi cnm-s-tt-none cnm-s-mt-2px"><?php echo esc_html((string) $day); ?></div>
-                            <span class="today-badge col-badge cnm-u-hidden cnm-s-mt-2px">TODAY</span>
+                            <div class="cnm-fs-sm cnm-fw-extrabold cnm-tracking-wide"><?php echo strtoupper(substr($day, 0, 3)); ?></div>
+                            <div class="cnm-u-text-10 cnm-opacity-75 cnm-u-font-semi cnm-normal-case cnm-mt-1"><?php echo esc_html((string) $day); ?></div>
+                            <span class="today-badge col-badge cnm-u-hidden cnm-mt-1">TODAY</span>
                         </th>
                         <?php endforeach; ?>
                     </tr>
@@ -112,7 +112,7 @@ if (!defined('ABSPATH')) {
                     <?php foreach ($timeBlocks as $blockName => $bMeta): ?>
                     <tr>
                         <td class="time-block-label">
-                            <div class="cnm-s-fs-16px cnm-s-mb-2px"><?php echo esc_html((string) $bMeta['icon']); ?></div>
+                            <div class="cnm-fs-lg cnm-mb-1"><?php echo esc_html((string) $bMeta['icon']); ?></div>
                             <strong><?php echo esc_html($blockName); ?></strong>
                             <span><?php echo esc_html($bMeta['time']); ?></span>
                         </td>
@@ -126,36 +126,36 @@ if (!defined('ABSPATH')) {
                 </tbody>
             </table>
 
-            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mt-4 cnm-s-pt-12px cnm-s-bt-1px-solid-rgba-255-255-255-0p08 cnm-u-flex-wrap cnm-u-gap-3">
-                <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-3 cnm-s-fx-1 cnm-s-maxw-400px">
-                    <span class="cnm-s-fs-12px cnm-u-font-bold cnm-s-c-text-secondary cnm-s-ws-nowrap">Progress this Week</span>
-                    <div class="cnm-s-fx-1 cnm-s-h-6px cnm-s-bg-rgba-255-255-255-0p08 cnm-s-rad-3px cnm-s-ov-hidden">
-                        <div id="tableBottomProgressFill" class="cnm-s-w-0pct cnm-s-h-100pct cnm-s-bg-grad-90deg-primary-gold-0pct-primary-eme cnm-s-tr-width-0p3s-ease"></div>
+            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mt-4 cnm-pt-3 cnm-border-t cnm-u-flex-wrap cnm-u-gap-3">
+                <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-3 cnm-flex-1 cnm-max-w-sm">
+                    <span class="cnm-fs-sm cnm-u-font-bold cnm-text-secondary cnm-nowrap">Progress this Week</span>
+                    <div class="cnm-flex-1 cnm-h-bar-sm cnm-bg-subtle cnm-radius-xs cnm-overflow-hidden">
+                        <div id="tableBottomProgressFill" class="cnm-w-0 cnm-h-full cnm-bg-gold-soft cnm-transition-width"></div>
                     </div>
-                    <span id="tableBottomProgressText" class="cnm-s-fs-12px cnm-s-fw-800 cnm-s-c-primary-gold">0%</span>
+                    <span id="tableBottomProgressText" class="cnm-fs-sm cnm-fw-extrabold cnm-text-gold">0%</span>
                 </div>
-                <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-4 cnm-s-fs-11p5px cnm-s-c-text-secondary">
-                    <span class="cnm-u-flex cnm-u-items-center cnm-u-gap-1"><span class="cnm-u-color-emerald cnm-s-fw-800">✓</span> Completed</span>
-                    <span class="cnm-u-flex cnm-u-items-center cnm-u-gap-1"><span class="cnm-s-c-amber cnm-s-fw-800">○</span> Pending</span>
-                    <span class="cnm-u-flex cnm-u-items-center cnm-u-gap-1"><span class="cnm-s-c-blue-bright cnm-s-fw-800">⚡</span> In Progress</span>
+                <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-4 cnm-fs-xs cnm-text-secondary">
+                    <span class="cnm-u-flex cnm-u-items-center cnm-u-gap-1"><span class="cnm-u-color-emerald cnm-fw-extrabold">✓</span> Completed</span>
+                    <span class="cnm-u-flex cnm-u-items-center cnm-u-gap-1"><span class="cnm-text-gold cnm-fw-extrabold">○</span> Pending</span>
+                    <span class="cnm-u-flex cnm-u-items-center cnm-u-gap-1"><span class="cnm-text-blue cnm-fw-extrabold">⚡</span> In Progress</span>
                 </div>
             </div>
         </div>
     </div>
 
     <div class="cnm-planner-sidebar">
-        <div class="cnm-card cnm-glass-card cnm-s-p-18px cnm-s-bl-4px-solid-primary-gold">
-            <div class="cnm-card-header cnm-s-bb-1px-solid-border-color cnm-s-pb-8px">
+        <div class="cnm-card cnm-glass-card cnm-p-4 cnm-border-l-gold">
+            <div class="cnm-card-header cnm-border-b cnm-pb-2">
                 <div>
-                    <h3 class="cnm-title-section cnm-s-fs-13px cnm-s-c-primary-gold">AI RECOMMENDED FOCUS</h3>
-                    <span class="cnm-u-text-10 cnm-s-c-text-muted cnm-u-block cnm-s-mt-2px">Rank Snapshot + Exam Weightage</span>
+                    <h3 class="cnm-title-section cnm-fs-md cnm-text-gold">AI RECOMMENDED FOCUS</h3>
+                    <span class="cnm-u-text-10 cnm-text-muted cnm-u-block cnm-mt-1">Rank Snapshot + Exam Weightage</span>
                 </div>
                 <span class="cnm-label-small cnm-badge-gold">Rank Engine</span>
             </div>
 
             <div id="aiRecContainer" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3 cnm-u-mt-3">
                 <?php if (empty($aiRecommendations)): ?>
-                    <div class="cnm-s-fs-12px cnm-s-c-text-secondary cnm-u-text-center cnm-s-p-14px-10px cnm-s-bg-rgba-0-0-0-0p25 cnm-s-rad-8px cnm-s-b-1px-dashed-rgba-255-255-255-0p1">
+                    <div class="cnm-fs-sm cnm-text-secondary cnm-u-text-center cnm-pad-card-sm cnm-bg-inset cnm-radius-ctrl cnm-border-dashed">
                         <?php echo !empty($hasBcCandidates)
                             ? 'All current high-priority chapters have been allocated to this week\'s planner.'
                             : 'You\'re currently in maintenance mode. No high-priority B/C chapters require immediate planner allocation.'; ?>
@@ -165,18 +165,18 @@ if (!defined('ABSPATH')) {
                         $pLevel = strtolower((string) ($rec['priority_level'] ?? 'high'));
                         $pScore = $rec['priority_score'] ?? 0;
                     ?>
-                        <div class="cnm-rec-item cnm-s-bg-rgba-0-0-0-0p35 cnm-s-b-1px-solid-rgba-255-255-255-0p08 cnm-s-rad-10px cnm-s-p-12px cnm-u-flex cnm-u-flex-col cnm-s-g-6px">
+                        <div class="cnm-rec-item cnm-bg-inset cnm-border cnm-radius-md cnm-p-3 cnm-u-flex cnm-u-flex-col cnm-gap-2">
                             <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start cnm-u-gap-2">
                                 <div>
-                                    <div class="cnm-s-fs-12p5px cnm-s-fw-800 cnm-s-c-white cnm-s-lh-1p3"><?php echo ($rIdx + 1) . '. ' . esc_html($rec['chapter']); ?></div>
-                                    <div class="cnm-s-fs-11px cnm-s-c-text-secondary cnm-s-mt-2px"><?php echo esc_html($rec['subject']); ?> • <?php echo esc_html($rec['class_level']); ?> • Grade <?php echo esc_html($rec['grade']); ?> • <?php echo esc_html($rec['weightage_label']); ?> • Score <?php echo number_format((float) $pScore, 2); ?></div>
+                                    <div class="cnm-fs-sm cnm-fw-extrabold cnm-text-white cnm-leading-tight"><?php echo ($rIdx + 1) . '. ' . esc_html($rec['chapter']); ?></div>
+                                    <div class="cnm-fs-xs cnm-text-secondary cnm-mt-1"><?php echo esc_html($rec['subject']); ?> • <?php echo esc_html($rec['class_level']); ?> • Grade <?php echo esc_html($rec['grade']); ?> • <?php echo esc_html($rec['weightage_label']); ?> • Score <?php echo number_format((float) $pScore, 2); ?></div>
                                 </div>
                                 <span class="cnm-pp-priority-badge cnm-pp-priority--<?php echo esc_attr($pLevel); ?>"><?php echo esc_html($rec['priority_level']); ?></span>
                             </div>
                             <div class="cnm-pp-priority-reason cnm-pp-priority--<?php echo esc_attr($pLevel); ?>">"<?php echo esc_html($rec['reason']); ?>"</div>
-                            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-mt-2px">
-                                <span class="cnm-s-fs-10p5px cnm-s-c-text-muted">Rec: <?php echo (int) $rec['recommended_blocks']; ?> Focus Block<?php echo $rec['recommended_blocks'] > 1 ? 's' : ''; ?></span>
-                                <button type="button" class="cnm-btn-schedule-block cnm-s-bg-rgba-212-175-55-0p15 cnm-s-b-1px-solid-primary-gold cnm-s-c-primary-gold cnm-s-fs-10p5px cnm-u-font-bold cnm-s-p-4px-10px cnm-s-rad-6px cnm-u-cursor-pointer cnm-s-tr-all-0p2s-ease" data-chap-name="<?php echo esc_attr($rec['chapter']); ?>" data-subject="<?php echo esc_attr($rec['subject']); ?>" data-class="<?php echo esc_attr($rec['class_level']); ?>">+ Schedule Block</button>
+                            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-mt-1">
+                                <span class="cnm-fs-2xs cnm-text-muted">Rec: <?php echo (int) $rec['recommended_blocks']; ?> Focus Block<?php echo $rec['recommended_blocks'] > 1 ? 's' : ''; ?></span>
+                                <button type="button" class="cnm-btn-schedule-block cnm-bg-gold-soft cnm-border-gold cnm-text-gold cnm-fs-2xs cnm-u-font-bold cnm-pad-chip cnm-radius-sm cnm-u-cursor-pointer cnm-transition" data-chap-name="<?php echo esc_attr($rec['chapter']); ?>" data-subject="<?php echo esc_attr($rec['subject']); ?>" data-class="<?php echo esc_attr($rec['class_level']); ?>">+ Schedule Block</button>
                             </div>
                         </div>
                     <?php endforeach; ?>
@@ -184,47 +184,47 @@ if (!defined('ABSPATH')) {
             </div>
         </div>
 
-        <div class="cnm-card cnm-glass-card cnm-s-p-18px">
-            <div class="cnm-card-header cnm-s-bb-1px-solid-border-color cnm-s-pb-8px"><h3 class="cnm-title-section cnm-s-fs-13px">WEEK SUMMARY</h3><span class="cnm-label-small cnm-badge-gold">Execution</span></div>
-            <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-s-g-10px cnm-s-mt-14px">
-                <div class="cnm-s-bg-rgba-0-0-0-0p3 cnm-s-b-1px-solid-rgba-255-255-255-0p06 cnm-s-rad-8px cnm-s-p-10px cnm-u-text-center"><span id="sidebarTotalTasks" class="cnm-s-fs-20px cnm-s-fw-900 cnm-s-c-white cnm-u-block">0</span><span class="cnm-s-fs-10p5px cnm-s-c-text-muted">Total Tasks</span></div>
-                <div class="cnm-s-bg-rgba-0-0-0-0p3 cnm-s-b-1px-solid-rgba-255-255-255-0p06 cnm-s-rad-8px cnm-s-p-10px cnm-u-text-center"><span id="sidebarCompTasks" class="cnm-s-fs-20px cnm-s-fw-900 cnm-u-color-emerald cnm-u-block">0</span><span class="cnm-s-fs-10p5px cnm-s-c-text-muted">Completed</span></div>
-                <div class="cnm-s-bg-rgba-0-0-0-0p3 cnm-s-b-1px-solid-rgba-255-255-255-0p06 cnm-s-rad-8px cnm-s-p-10px cnm-u-text-center"><span id="sidebarProgTasks" class="cnm-s-fs-20px cnm-s-fw-900 cnm-s-c-blue-bright cnm-u-block">0</span><span class="cnm-s-fs-10p5px cnm-s-c-text-muted">In Progress</span></div>
-                <div class="cnm-s-bg-rgba-0-0-0-0p3 cnm-s-b-1px-solid-rgba-255-255-255-0p06 cnm-s-rad-8px cnm-s-p-10px cnm-u-text-center"><span id="sidebarPendTasks" class="cnm-s-fs-20px cnm-s-fw-900 cnm-s-c-amber cnm-u-block">0</span><span class="cnm-s-fs-10p5px cnm-s-c-text-muted">Pending</span></div>
+        <div class="cnm-card cnm-glass-card cnm-p-4">
+            <div class="cnm-card-header cnm-border-b cnm-pb-2"><h3 class="cnm-title-section cnm-fs-md">WEEK SUMMARY</h3><span class="cnm-label-small cnm-badge-gold">Execution</span></div>
+            <div class="cnm-u-grid cnm-grid-2 cnm-gap-2 cnm-mt-3">
+                <div class="cnm-bg-inset cnm-border cnm-radius-ctrl cnm-p-2 cnm-u-text-center"><span id="sidebarTotalTasks" class="cnm-fs-2xl cnm-fw-black cnm-text-white cnm-u-block">0</span><span class="cnm-fs-2xs cnm-text-muted">Total Tasks</span></div>
+                <div class="cnm-bg-inset cnm-border cnm-radius-ctrl cnm-p-2 cnm-u-text-center"><span id="sidebarCompTasks" class="cnm-fs-2xl cnm-fw-black cnm-u-color-emerald cnm-u-block">0</span><span class="cnm-fs-2xs cnm-text-muted">Completed</span></div>
+                <div class="cnm-bg-inset cnm-border cnm-radius-ctrl cnm-p-2 cnm-u-text-center"><span id="sidebarProgTasks" class="cnm-fs-2xl cnm-fw-black cnm-text-blue cnm-u-block">0</span><span class="cnm-fs-2xs cnm-text-muted">In Progress</span></div>
+                <div class="cnm-bg-inset cnm-border cnm-radius-ctrl cnm-p-2 cnm-u-text-center"><span id="sidebarPendTasks" class="cnm-fs-2xl cnm-fw-black cnm-text-gold cnm-u-block">0</span><span class="cnm-fs-2xs cnm-text-muted">Pending</span></div>
             </div>
-            <div class="cnm-s-mt-14px">
-                <div class="cnm-u-flex cnm-u-justify-between cnm-s-fs-11p5px cnm-u-font-bold cnm-s-mb-6px"><span>Completion Rate</span><span id="sidebarCompRateText" class="cnm-s-c-primary-gold">0%</span></div>
-                <div class="cnm-s-h-6px cnm-s-bg-rgba-255-255-255-0p06 cnm-s-rad-3px cnm-s-ov-hidden"><div id="sidebarCompRateBar" class="cnm-s-w-0pct cnm-s-h-100pct cnm-s-bg-emerald cnm-s-tr-width-0p3s-ease"></div></div>
+            <div class="cnm-mt-3">
+                <div class="cnm-u-flex cnm-u-justify-between cnm-fs-xs cnm-u-font-bold cnm-mb-2"><span>Completion Rate</span><span id="sidebarCompRateText" class="cnm-text-gold">0%</span></div>
+                <div class="cnm-h-bar-sm cnm-bg-subtle cnm-radius-xs cnm-overflow-hidden"><div id="sidebarCompRateBar" class="cnm-w-0 cnm-h-full cnm-bg-success-cta cnm-transition-width"></div></div>
             </div>
         </div>
 
-        <div class="cnm-card cnm-glass-card cnm-s-p-18px">
-            <div class="cnm-card-header cnm-s-bb-1px-solid-border-color cnm-s-pb-8px"><h3 class="cnm-title-section cnm-s-fs-13px">FOCUS SUBJECTS</h3><span class="cnm-label-small cnm-badge-purple"><?php echo esc_html($targetExam); ?></span></div>
+        <div class="cnm-card cnm-glass-card cnm-p-4">
+            <div class="cnm-card-header cnm-border-b cnm-pb-2"><h3 class="cnm-title-section cnm-fs-md">FOCUS SUBJECTS</h3><span class="cnm-label-small cnm-badge-purple"><?php echo esc_html($targetExam); ?></span></div>
             <div id="subjectDistributionWrap" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-2 cnm-u-mt-3"></div>
         </div>
 
-        <div class="cnm-card cnm-glass-card cnm-s-p-16px cnm-s-bl-4px-solid-primary-purple">
-            <div class="cnm-s-fs-11px cnm-s-fw-800 cnm-s-c-violet cnm-s-tt-uppercase cnm-u-mb-1">AI Weekly Strategy</div>
-            <div id="plannerIntelligenceList" class="cnm-s-fs-12px cnm-s-c-text-primary cnm-u-leading-14">Maintain balanced focus distribution across Physics, Chemistry, and <?php echo $showBio ? 'Biology' : 'Math'; ?> throughout this week.</div>
+        <div class="cnm-card cnm-glass-card cnm-p-4 cnm-border-l-purple">
+            <div class="cnm-fs-xs cnm-fw-extrabold cnm-text-purple cnm-uppercase cnm-u-mb-1">AI Weekly Strategy</div>
+            <div id="plannerIntelligenceList" class="cnm-fs-sm cnm-text-primary cnm-u-leading-14">Maintain balanced focus distribution across Physics, Chemistry, and <?php echo $showBio ? 'Biology' : 'Math'; ?> throughout this week.</div>
         </div>
     </div>
 </div>
 
 <!-- 4. Bottom Coaching Tip Strip -->
-<div class="cnm-card cnm-glass-card cnm-s-mt-18px cnm-s-p-16px-22px cnm-s-bl-4px-solid-primary-gold">
-    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-s-g-14px">
+<div class="cnm-card cnm-glass-card cnm-mt-4 cnm-pad-card cnm-border-l-gold">
+    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-gap-3">
         <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-3">
-            <div class="cnm-s-fs-22px">💡</div>
+            <div class="cnm-fs-2xl">💡</div>
             <div>
-                <h4 class="cnm-s-m-0-0-2px-0 cnm-s-fs-13p5px cnm-s-fw-800 cnm-s-c-primary-gold">Planner Tip</h4>
-                <p class="cnm-u-m-0 cnm-s-fs-12p5px cnm-s-c-text-secondary">Plan your week on Sunday. Follow the plan with discipline. Review &amp; improve every week.</p>
+                <h4 class="cnm-mb-1 cnm-fs-md cnm-fw-extrabold cnm-text-gold">Planner Tip</h4>
+                <p class="cnm-u-m-0 cnm-fs-sm cnm-text-secondary">Plan your week on Sunday. Follow the plan with discipline. Review &amp; improve every week.</p>
             </div>
         </div>
-        <div class="cnm-s-fs-12px cnm-s-fst-italic cnm-s-c-rgba-255-255-255-0p7 cnm-u-text-right">“A good plan today is a great rank tomorrow.” — <strong class="cnm-s-c-primary-gold cnm-s-fst-normal">CNM System Labs</strong></div>
+        <div class="cnm-fs-sm cnm-italic cnm-text-primary cnm-u-text-right">“A good plan today is a great rank tomorrow.” — <strong class="cnm-text-gold cnm-not-italic">CNM System Labs</strong></div>
     </div>
 </div>
 
-<div class="cnm-planner-next-step-footer cnm-s-mt-18px cnm-u-flex cnm-u-items-center cnm-u-gap-4 cnm-u-flex-wrap cnm-s-bg-rgba-255-255-255-0p03 cnm-s-b-1px-solid-border-color cnm-s-rad-12px cnm-s-p-16px-22px">
-    <span class="cnm-s-fs-13px cnm-s-c-text-muted cnm-s-fx-1">Ready to execute? Start your deep work session:</span>
-    <a href="<?php echo esc_url(site_url('/dashboard/refocus/focus-blocks')); ?>" class="cnm-nav-link cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-s-fs-14px cnm-u-font-bold cnm-s-c-primary-gold cnm-s-td-none cnm-s-p-8px-16px cnm-s-b-1px-solid-rgba-245-158-11-0p35 cnm-s-rad-8px"><span>→</span> Start Focus Block</a>
+<div class="cnm-planner-next-step-footer cnm-mt-4 cnm-u-flex cnm-u-items-center cnm-u-gap-4 cnm-u-flex-wrap cnm-bg-subtle cnm-border cnm-radius-md cnm-pad-card">
+    <span class="cnm-fs-md cnm-text-muted cnm-flex-1">Ready to execute? Start your deep work session:</span>
+    <a href="<?php echo esc_url(site_url('/dashboard/refocus/focus-blocks')); ?>" class="cnm-nav-link cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-fs-base cnm-u-font-bold cnm-text-gold cnm-no-underline cnm-pad-btn cnm-border-warning cnm-radius-ctrl"><span>→</span> Start Focus Block</a>
 </div>

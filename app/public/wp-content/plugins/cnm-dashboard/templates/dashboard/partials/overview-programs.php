@@ -9,9 +9,9 @@ if (!defined('ABSPATH')) {
 <div class="cnm-content-page" id="page-programs">
     <div class="cnm-programs-os-hero">
         <div>
-            <div class="eyebrow cnm-u-text-gold cnm-s-fw-800">YOUR 5 STUDY PROGRAMS</div>
-            <h1 class="cnm-s-m-6px-0-8px cnm-u-color-primary">Your CNM 5-Program Operating System</h1>
-            <p class="cnm-u-m-0 cnm-s-c-ink-soft cnm-s-maxw-720px">Every concept learned, problem solved, focus block executed, mindset pattern rewired, and mock rehearsed feeds a single connected intelligence spine.</p>
+            <div class="eyebrow cnm-u-text-gold cnm-fw-extrabold">YOUR 5 STUDY PROGRAMS</div>
+            <h1 class="cnm-mt-2 cnm-mb-2 cnm-u-color-primary">Your CNM 5-Program Operating System</h1>
+            <p class="cnm-u-m-0 cnm-text-secondary cnm-max-w-lg">Every concept learned, problem solved, focus block executed, mindset pattern rewired, and mock rehearsed feeds a single connected intelligence spine.</p>
         </div>
         <div class="cnm-programs-os-status-pill"><span class="cnm-programs-os-dot" aria-hidden="true"></span><span><strong><?php echo (int) ($dto->entitledCount ?? 5); ?> / 5</strong> Programs Active</span></div>
     </div>
@@ -62,7 +62,7 @@ if (!defined('ABSPATH')) {
                 'telemetry' => (int) $streakDays . 'd Streak · LVL ' . (int) $currentLevel . ' · Vibe: ' . strtoupper($activeVibeMode),
                 'title' => 'REFOCUS — Execution Command Deck, Zen Focus & 90-Day Blueprint',
                 'desc' => 'Translate syllabus goals into daily missions, sustainable weekly blocks, ambient Zen focus sprints, and high-ROI mock autopsies.',
-                'ctaLabel' => 'Open REFOCUS Overview ↗', 'ctaUrl' => site_url('/dashboard/refocus'), 'ctaId' => 'cnm-btn-open-refocus-overview', 'ctaClass' => 'btn primary cnm-s-fs-12p5px cnm-s-p-9px-16px',
+                'ctaLabel' => 'Open REFOCUS Overview ↗', 'ctaUrl' => site_url('/dashboard/refocus'), 'ctaId' => 'cnm-btn-open-refocus-overview', 'ctaClass' => 'btn primary cnm-fs-sm cnm-pad-btn',
                 'proLabel' => 'Explore REFOCUS Pro →', 'proUrl' => site_url('/dashboard/upgrade/refocus'),
                 'tiles' => [
                     ['Overview & Rank Snapshot', site_url('/dashboard/refocus'), 'Your next mission, priority reason, weekly capacity, and A/B/C syllabus confidence.'],
@@ -116,7 +116,7 @@ if (!defined('ABSPATH')) {
                             <a class="<?php echo esc_attr($pc['ctaClass']); ?>" <?php if ($pc['ctaId'] !== ''): ?>id="<?php echo esc_attr($pc['ctaId']); ?>"<?php endif; ?> href="<?php echo esc_url($pc['ctaUrl']); ?>"><?php echo esc_html($pc['ctaLabel']); ?></a>
                             <span class="tag">Active</span>
                         <?php else: ?>
-                            <a class="cnm-upg-btn-primary cnm-s-p-8px-14px cnm-s-fs-12p5px" href="<?php echo esc_url($pc['proUrl']); ?>"><?php echo esc_html($pc['proLabel']); ?></a> <span class="tag gold">Restricted</span>
+                            <a class="cnm-upg-btn-primary cnm-pad-btn-sm cnm-fs-sm" href="<?php echo esc_url($pc['proUrl']); ?>"><?php echo esc_html($pc['proLabel']); ?></a> <span class="tag gold">Restricted</span>
                         <?php endif; ?>
                     </div>
                 </div>

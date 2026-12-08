@@ -180,7 +180,7 @@ window.CNM_I18N_CONFIG = window.CNM_LANG_CONFIG;
                 <div class="status-icon status-admitted" aria-hidden="true">
                     <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"/></svg>
                 </div>
-                <h1 class="cnm-s-c-success">Admission Confirmed &amp; Verified</h1>
+                <h1 class="cnm-text-success">Admission Confirmed &amp; Verified</h1>
                 <p class="desc">
                     Your payment has been cryptographically verified and your Pro access is active immediately. All your existing study progress has been preserved.
                 </p>
@@ -204,7 +204,7 @@ window.CNM_I18N_CONFIG = window.CNM_LANG_CONFIG;
                     </div>
                     <div class="detail-row">
                         <span class="detail-label">Status</span>
-                        <span class="detail-val cnm-s-c-success">Admitted &amp; Active</span>
+                        <span class="detail-val cnm-text-success">Admitted &amp; Active</span>
                     </div>
                     <?php if (!empty($gstInvoice['invoice_number'])): ?>
                     <div class="detail-row">
@@ -218,10 +218,10 @@ window.CNM_I18N_CONFIG = window.CNM_LANG_CONFIG;
                     <a href="<?php echo esc_url(site_url($dest['url'])); ?>" class="btn-action">
                         <?php echo esc_html($dest['label']); ?>
                     </a>
-                    <a href="<?php echo esc_url(home_url('/checkout/invoice/' . rawurlencode((string) $order['order_number']))); ?>" class="btn-secondary cnm-s-ml-0" id="cnmBtnDownloadTaxInvoice">
+                    <a href="<?php echo esc_url(home_url('/checkout/invoice/' . rawurlencode((string) $order['order_number']))); ?>" class="btn-secondary cnm-ml-1" id="cnmBtnDownloadTaxInvoice">
                         Download Tax Invoice
                     </a>
-                    <a href="<?php echo esc_url(site_url('/dashboard/profile?tab=programs')); ?>" class="btn-secondary cnm-s-ml-0">
+                    <a href="<?php echo esc_url(site_url('/dashboard/profile?tab=programs')); ?>" class="btn-secondary cnm-ml-1">
                         View My Programs
                     </a>
                 </div>
@@ -230,7 +230,7 @@ window.CNM_I18N_CONFIG = window.CNM_LANG_CONFIG;
                 <div class="status-icon status-failed" aria-hidden="true">
                     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
                 </div>
-                <h1 class="cnm-s-c-danger">Order Refunded / Access Revoked</h1>
+                <h1 class="cnm-text-error">Order Refunded / Access Revoked</h1>
                 <p class="desc">
                     This order has been refunded or disputed and the associated program entitlement has been revoked. Your GST Tax Invoice and Credit Note remain accessible below.
                 </p>
@@ -254,14 +254,14 @@ window.CNM_I18N_CONFIG = window.CNM_LANG_CONFIG;
                     <a href="<?php echo esc_url(home_url('/checkout/invoice/' . rawurlencode((string) $order['order_number']))); ?>" class="btn-action" id="cnmBtnDownloadTaxInvoice">
                         View GST Invoice &amp; Credit Note
                     </a>
-                    <a href="<?php echo esc_url(home_url('/refund-policy')); ?>" class="btn-secondary cnm-s-ml-0">Refund Policy</a>
+                    <a href="<?php echo esc_url(home_url('/refund-policy')); ?>" class="btn-secondary cnm-ml-1">Refund Policy</a>
                 </div>
 
             <?php elseif ($admissionStatus === 'failed'): ?>
                 <div class="status-icon status-failed" aria-hidden="true">
                     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                 </div>
-                <h1 class="cnm-s-c-danger">Admission Processing Pending Review</h1>
+                <h1 class="cnm-text-error">Admission Processing Pending Review</h1>
                 <p class="desc">
                     Your payment was received, and our team has been alerted to finalize your entitlement activation shortly.
                 </p>
@@ -277,7 +277,7 @@ window.CNM_I18N_CONFIG = window.CNM_LANG_CONFIG;
                     </div>
                     <div class="detail-row">
                         <span class="detail-label">Notice</span>
-                        <span class="detail-val cnm-s-c-error-text"><?php echo esc_html((string) ($order['admission_error'] ?: 'Automated sync pending admin retry')); ?></span>
+                        <span class="detail-val cnm-text-error"><?php echo esc_html((string) ($order['admission_error'] ?: 'Automated sync pending admin retry')); ?></span>
                     </div>
                 </div>
 
@@ -288,7 +288,7 @@ window.CNM_I18N_CONFIG = window.CNM_LANG_CONFIG;
                 <div class="status-icon status-pending" aria-hidden="true">
                     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                 </div>
-                <h1 class="cnm-s-c-warning">Payment Awaiting Confirmation</h1>
+                <h1 class="cnm-text-warning">Payment Awaiting Confirmation</h1>
                 <p class="desc">
                     We are waiting for payment gateway confirmation. If you have already completed the transaction, access will activate momentarily.
                 </p>

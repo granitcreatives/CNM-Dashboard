@@ -119,10 +119,10 @@
                     <?php endif; ?>
 
                     <?php if (!empty($les['linked_practice_lesson_id'])): ?>
-                        <span class="cnm-adm-inline-badge cnm-s-c-cur-sky-fg">&bull; <?php echo $adminSvgIcon('link-2', 12); ?><span>Linked Practice: Lesson #<?php echo esc_html($les['linked_practice_lesson_id']); ?></span></span>
+                        <span class="cnm-adm-inline-badge cnm-text-info">&bull; <?php echo $adminSvgIcon('link-2', 12); ?><span>Linked Practice: Lesson #<?php echo esc_html($les['linked_practice_lesson_id']); ?></span></span>
                     <?php endif; ?>
                     <?php if (!empty($les['linked_concept_lesson_id'])): ?>
-                        <span class="cnm-adm-inline-badge cnm-s-c-cur-accent">&bull; <?php echo $adminSvgIcon('link-2', 12); ?><span>Linked Concept: Lesson #<?php echo esc_html($les['linked_concept_lesson_id']); ?></span></span>
+                        <span class="cnm-adm-inline-badge cnm-text-gold">&bull; <?php echo $adminSvgIcon('link-2', 12); ?><span>Linked Concept: Lesson #<?php echo esc_html($les['linked_concept_lesson_id']); ?></span></span>
                     <?php endif; ?>
                 </div>
             </div>

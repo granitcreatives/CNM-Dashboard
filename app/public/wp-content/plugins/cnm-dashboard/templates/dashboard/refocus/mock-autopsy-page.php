@@ -185,7 +185,7 @@ $bootPayload = [
                     <div class="cnm-ma-state-actions">
                         <a class="cnm-ma-btn cnm-ma-btn-gold" href="<?php echo esc_url(site_url('/dashboard#programs')); ?>">View Programs</a>
                     
-                <div class="cnm-u-flex cnm-s-g-10px cnm-u-flex-wrap cnm-s-mt-14px">
+                <div class="cnm-u-flex cnm-gap-2 cnm-u-flex-wrap cnm-mt-3">
                     <?php $rfTr = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTr['can_start_trial'])): ?>
                         <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="refocus_gate">Start 7-Day Free Trial</button>
                     <?php endif; ?>
@@ -299,7 +299,7 @@ $bootPayload = [
                                 <h2 class="cnm-micro-entry-title" id="cnmAutopsyQuickTriageTitle">2-Minute Quick Triage &middot; Start With Just 1 Mistake</h2>
                             </div>
                             <button type="button"
-                                    class="cnm-ma-btn cnm-ma-btn-gold cnm-u-minh-44 cnm-s-ws-nowrap"
+                                    class="cnm-ma-btn cnm-ma-btn-gold cnm-u-minh-44 cnm-nowrap"
                                     id="cnmAutopsyStartQuickTriageBtn"
                                    
                                     onclick="(function(){ var t = document.querySelector('#cnmMaMainContent .cnm-ma-test-card button, #cnmMaMainContent .cnm-ma-question-card, #cnmMaWorkspaceRoot, #cnmMaHomeView'); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'start' }); if (typeof t.focus === 'function') { t.focus(); } } })();">

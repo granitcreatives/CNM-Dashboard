@@ -28,7 +28,7 @@ if (!defined('ABSPATH')) {
                         <h2 id="cnm-360-student-name" class="cnm-os-drawer-title">Scholar 360&deg; Dossier</h2>
                         <span id="cnm-360-student-id" class="cnm-student-id-pill cnm-adm-tabular">#0</span>
                     </div>
-                    <div id="cnm-360-badges" class="cnm-student-name-row cnm-s-mt-5px"></div>
+                    <div id="cnm-360-badges" class="cnm-student-name-row cnm-mt-1"></div>
                     <div id="cnm-360-meta" class="cnm-os-drawer-sub"></div>
                 </div>
             </div>
@@ -91,7 +91,7 @@ if (!defined('ABSPATH')) {
                                     >
                                     <span>
                                         <strong><?php echo esc_html($pLabel); ?></strong>
-                                        <span class="cnm-student-meta-line cnm-u-block cnm-s-fw-500"><?php echo esc_html($programDescriptions[$pKey] ?? ''); ?></span>
+                                        <span class="cnm-student-meta-line cnm-u-block cnm-fw-medium"><?php echo esc_html($programDescriptions[$pKey] ?? ''); ?></span>
                                     </span>
                                 </span>
                                 <span id="cnm-360-term-<?php echo esc_attr($pKey); ?>" class="cnm-ent-pill is-none cnm-adm-tabular">Not granted</span>
@@ -112,14 +112,14 @@ if (!defined('ABSPATH')) {
                                 >
                                 <span>
                                     <strong>FULL CNM (All 5 Programs)</strong>
-                                    <span class="cnm-student-meta-line cnm-u-block cnm-s-fw-500">Two-way sync across all 5 canonical programs</span>
+                                    <span class="cnm-student-meta-line cnm-u-block cnm-fw-medium">Two-way sync across all 5 canonical programs</span>
                                 </span>
                             </span>
                             <span id="cnm-360-term-full_cnm" class="cnm-ent-pill is-none cnm-adm-tabular">Bundle</span>
                         </label>
                     </div>
 
-                    <div class="cnm-grant-terms-bar cnm-s-mt-14px">
+                    <div class="cnm-grant-terms-bar cnm-mt-3">
                         <label for="cnm-360-duration-type">Grant Terms (for newly enabled programs):</label>
                         <select id="cnm-360-duration-type" name="default_duration_type" class="cnm-adm-ov-select duration-type-select" onchange="toggleStudentExpiry(this)">
                             <option value="" selected>Preserve existing terms / choose for new access</option>
@@ -131,7 +131,7 @@ if (!defined('ABSPATH')) {
                             <input type="date" id="cnm-360-expires-at" name="default_expires_at" class="cnm-adm-ov-input">
                         </div>
                     </div>
-                    <div class="cnm-inline-error student-term-error cnm-s-mt-10px" role="alert" hidden></div>
+                    <div class="cnm-inline-error student-term-error cnm-mt-2" role="alert" hidden></div>
                 </div>
 
                 <!-- SUB-TAB B: 360° Cognitive & Lab Telemetry -->
@@ -148,7 +148,7 @@ if (!defined('ABSPATH')) {
                         </div>
                     </div>
 
-                    <span class="cnm-360-section-label cnm-s-mt-14px cnm-u-block">360&deg; Cognitive &amp; Lab Telemetry (6-Pod Matrix)</span>
+                    <span class="cnm-360-section-label cnm-mt-3 cnm-u-block">360&deg; Cognitive &amp; Lab Telemetry (6-Pod Matrix)</span>
                     <div class="cnm-360-pulse-grid" id="cnm-360-telemetry-grid">
                         <div class="cnm-360-stat-card cnm-360-telemetry-pod">
                             <span class="cnm-adm-ov-kpi-eyebrow">Deep-Work Focus &middot; REFOCUS</span>
@@ -247,14 +247,14 @@ if (!defined('ABSPATH')) {
                         <div class="cnm-inline-error student-pwd-error" role="alert" hidden></div>
                     </div>
 
-                    <div class="cnm-grant-terms-bar cnm-s-mt-14px">
+                    <div class="cnm-grant-terms-bar cnm-mt-3">
                         <span class="cnm-360-section-label cnm-u-mb-0">Account Login Status</span>
                         <label class="cnm-access-check-pill is-danger-soft">
                             <span class="cnm-access-check-left">
                                 <input type="checkbox" id="cnm-360-account-disabled" name="account_disabled" value="1" data-initial-disabled="0">
                                 <span>
                                     <strong>Disable Account</strong>
-                                    <span class="cnm-student-meta-line cnm-u-block cnm-s-fw-500">Blocks student dashboard login while preserving academic data</span>
+                                    <span class="cnm-student-meta-line cnm-u-block cnm-fw-medium">Blocks student dashboard login while preserving academic data</span>
                                 </span>
                             </span>
                         </label>

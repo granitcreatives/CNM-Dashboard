@@ -163,11 +163,11 @@ $overviewBoot = [
 <div class="cnm-app-wrapper">
     <a href="#main-content" class="cnm-skip-link">Skip to main content</a>
     <?php if (current_user_can('manage_options') && $switchedStudentId): ?>
-        <div class="cnm-s-bg-rgba-255-193-7-0p15 cnm-s-bb-1px-solid-primary-gold cnm-s-p-10px-20px cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-w-full cnm-s-pos-absolute cnm-s-top-0 cnm-s-left-0 cnm-s-right-0 cnm-s-z-9999 cnm-s-bf-blur-10px">
-            <p class="cnm-u-m-0 cnm-s-c-primary-gold cnm-s-fs-12px cnm-u-font-bold cnm-s-ff-monospace">ADMIN VIEWING: <?php echo esc_html($dto->userName); ?>'S STUDENT PROFILE</p>
+        <div class="cnm-bg-gold-soft cnm-border-b-gold cnm-pad-btn cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-w-full cnm-absolute cnm-top-0 cnm-left-0 cnm-right-0 cnm-z-modal cnm-blur-md">
+            <p class="cnm-u-m-0 cnm-text-gold cnm-fs-sm cnm-u-font-bold cnm-font-mono">ADMIN VIEWING: <?php echo esc_html($dto->userName); ?>'S STUDENT PROFILE</p>
             <form method="POST" action="<?php echo esc_url(home_url('/admin/switch')); ?>" class="cnm-u-m-0">
                 <input type="hidden" name="student_id" value="0">
-                <button type="submit" class="cnm-btn cnm-s-h-26px cnm-s-p-0-12px cnm-u-text-10 cnm-s-bg-primary-gold cnm-s-c-gold-ink cnm-s-b-none cnm-u-font-bold cnm-s-rad-4px cnm-u-cursor-pointer">Exit Switched View</button>
+                <button type="submit" class="cnm-btn cnm-h-icon cnm-px-3 cnm-u-text-10 cnm-bg-gold cnm-text-gold-ink cnm-border-none cnm-u-font-bold cnm-radius-xs cnm-u-cursor-pointer">Exit Switched View</button>
             </form>
         </div>
     <?php endif; ?>

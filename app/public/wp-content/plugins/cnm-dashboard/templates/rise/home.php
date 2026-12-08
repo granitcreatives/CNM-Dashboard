@@ -187,7 +187,7 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
         </div>
 
         <?php if ($isParent): ?>
-            <div class="cnm-rise-notice-strip cnm-rise-notice-parent cnm-u-mt-3 cnm-s-bg-rgba-78-205-196-0p1 cnm-s-bc-rgba-78-205-196-0p3" role="note">
+            <div class="cnm-rise-notice-strip cnm-rise-notice-parent cnm-u-mt-3 cnm-bg-inset cnm-bc-strong" role="note">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ECDC4" stroke-width="2" aria-hidden="true">
                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                     <circle cx="12" cy="12" r="3"></circle>
@@ -198,18 +198,18 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
     </div>
 
     <!-- Prominent NTA 3-Hr CBT Mock Series Launcher Card -->
-    <section class="cnm-rise-card cnm-s-mt-18px cnm-u-flex cnm-u-flex-wrap cnm-u-items-center cnm-u-justify-between cnm-u-gap-4 cnm-s-b-1px-solid-rgba-56-189-248-0p42 cnm-s-bg-grad-135deg-rgba-37-99-235-0p16-0pct-rgb" id="cnmNtaCbtLauncherCard" aria-label="NTA 3-Hr CBT Mock Series"
+    <section class="cnm-rise-card cnm-mt-4 cnm-u-flex cnm-u-flex-wrap cnm-u-items-center cnm-u-justify-between cnm-u-gap-4 cnm-border-info cnm-bg-hero-gradient" id="cnmNtaCbtLauncherCard" aria-label="NTA 3-Hr CBT Mock Series"
             >
-        <div class="cnm-s-fx-1 cnm-s-minw-260px">
-            <span class="cnm-rise-badge cnm-s-bg-rgba-56-189-248-0p18 cnm-u-text-info cnm-s-bc-rgba-56-189-248-0p4">NEW · OFFICIAL NTA PATTERN SIMULATOR</span>
-            <h2 class="cnm-rise-section-title cnm-s-m-8px-0-6px cnm-s-fs-1p2rem">NTA 3-Hr CBT Mock Series (JEE Main · JEE Advanced · NEET UG)</h2>
-            <p class="cnm-rise-lead cnm-u-m-0 cnm-s-fs-0p92rem">
+        <div class="cnm-flex-1 cnm-min-w-md">
+            <span class="cnm-rise-badge cnm-bg-info-soft cnm-u-text-info cnm-bc-info">NEW · OFFICIAL NTA PATTERN SIMULATOR</span>
+            <h2 class="cnm-rise-section-title cnm-mt-2 cnm-mb-2 cnm-fs-2xl">NTA 3-Hr CBT Mock Series (JEE Main · JEE Advanced · NEET UG)</h2>
+            <p class="cnm-rise-lead cnm-u-m-0 cnm-fs-body">
                 Full-pattern subject tabs, 5-state NTA palette, Section B on-screen numeric keypad, JEE Advanced +4/+3/+2/+1/-2 partial marking, and exam-calibrated percentile curves.
             </p>
         </div>
-        <div class="cnm-u-flex cnm-u-items-center cnm-s-g-10px">
+        <div class="cnm-u-flex cnm-u-items-center cnm-gap-2">
             <a href="<?php echo esc_url(site_url('/dashboard/rise/cbt')); ?>"
-               class="cnm-rise-btn cnm-rise-btn-primary cnm-u-minh-44 cnm-s-p-0-22px cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-s-td-none cnm-s-fw-800"
+               class="cnm-rise-btn cnm-rise-btn-primary cnm-u-minh-44 cnm-px-6 cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-no-underline cnm-fw-extrabold"
                id="cnmLaunchNtaCbtBtn"
               >
                 Open NTA 3-Hr CBT Mock Series &rarr;
@@ -374,7 +374,7 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
                 </div>
             </div>
 
-            <p class="cnm-next-step-guidance cnm-s-fs-13p5px cnm-u-color-muted cnm-u-mt-2">
+            <p class="cnm-next-step-guidance cnm-fs-md cnm-u-color-muted cnm-u-mt-2">
                 Timed practice builds authentic pacing and helps you practice skipping traps without pressure.
             </p>
 
@@ -393,13 +393,13 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
         <div class="cnm-rise-card cnm-rise-setup-card" id="cnmRehearsalSetupCard">
             <div class="cnm-rise-card-header">
                 <div>
-                    <span class="cnm-rise-badge cnm-s-mb-6px">🎯 YOUR #1 EXAM REHEARSAL STEP RIGHT NOW</span>
+                    <span class="cnm-rise-badge cnm-mb-2">🎯 YOUR #1 EXAM REHEARSAL STEP RIGHT NOW</span>
                     <h2 class="cnm-rise-section-title">Configure New Timed Rehearsal</h2>
                 </div>
                 <span class="cnm-rise-subtle-hint">Choose a sectional syllabus or rapid sprint to begin</span>
             </div>
 
-            <p class="cnm-next-step-guidance cnm-s-fs-13p5px cnm-u-color-muted cnm-u-mt-2">
+            <p class="cnm-next-step-guidance cnm-fs-md cnm-u-color-muted cnm-u-mt-2">
                 Timed practice builds authentic pacing and helps you practice skipping traps without pressure.
             </p>
 
@@ -407,7 +407,7 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
                 <!-- Selected Blueprint Summary Pill -->
                 <div class="cnm-rise-selected-blueprint-summary" id="cnmRiseSelectedBlueprintSummary">
                     <div>
-                        <span class="cnm-s-fs-11p5px cnm-u-font-bold cnm-s-c-teal cnm-s-tt-uppercase">Active Rehearsal Target</span>
+                        <span class="cnm-fs-xs cnm-u-font-bold cnm-text-teal cnm-uppercase">Active Rehearsal Target</span>
                         <div class="cnm-rise-selected-blueprint-title" id="cnmSelectedBlueprintTitle"><?php echo esc_html($templates[$defaultTemplateIdx]['title'] ?? 'Sectional Rehearsal'); ?></div>
                     </div>
                     <div class="cnm-rise-selected-blueprint-meta" id="cnmSelectedBlueprintMeta">
@@ -419,7 +419,7 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
 
                 <!-- Action Button (Promoted for instant one-click launch) -->
                 <div class="cnm-rise-form-actions cnm-u-mb-5">
-                    <button type="button" id="cnmStartRehearsalBtn" class="cnm-rise-btn cnm-rise-btn-primary cnm-s-fs-15px cnm-s-p-12px-28px cnm-u-minh-44 cnm-s-minw-44px">
+                    <button type="button" id="cnmStartRehearsalBtn" class="cnm-rise-btn cnm-rise-btn-primary cnm-fs-body cnm-pad-btn-lg cnm-u-minh-44 cnm-min-w-touch">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <polygon points="5 3 19 12 5 21 5 3"></polygon>
                         </svg>
@@ -532,19 +532,19 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
                         </div>
 
                         <!-- Wave 3: Pre-Exam 60s Calm Breathing Prompt (Configurable via Student Settings) -->
-                        <div id="cnmRisePreExamBreathPrompt" class="cnm-u-hidden cnm-s-bg-rgba-78-205-196-0p08 cnm-s-b-1px-solid-rgba-78-205-196-0p28 cnm-s-rad-12px cnm-s-p-16px cnm-u-mt-4">
+                        <div id="cnmRisePreExamBreathPrompt" class="cnm-u-hidden cnm-bg-inset cnm-border cnm-radius-md cnm-p-4 cnm-u-mt-4">
                             <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-u-flex-wrap">
                                 <div>
-                                    <div class="cnm-u-font-bold cnm-s-c-teal cnm-s-fs-14px cnm-u-mb-1">🧘 Pre-Exam Reset: Calm 60s Breathing Cue</div>
-                                    <div class="cnm-s-fs-12px cnm-u-color-muted">Lower pre-mock cortisol before the timer begins. Deep belly breaths steady adrenaline.</div>
+                                    <div class="cnm-u-font-bold cnm-text-teal cnm-fs-base cnm-u-mb-1">🧘 Pre-Exam Reset: Calm 60s Breathing Cue</div>
+                                    <div class="cnm-fs-sm cnm-u-color-muted">Lower pre-mock cortisol before the timer begins. Deep belly breaths steady adrenaline.</div>
                                 </div>
                                 <div class="cnm-u-flex cnm-u-gap-2">
-                                    <button type="button" class="btn sm cnm-s-bg-rgba-78-205-196-0p16 cnm-s-b-1px-solid-teal cnm-s-c-teal cnm-u-minh-44 cnm-s-p-0-14px cnm-u-font-semi" id="cnmBtnRiseStartBreath">60s Calm Breath</button>
-                                    <button type="button" class="btn sm cnm-s-bg-transparent cnm-s-b-1px-solid-surface-border cnm-u-color-muted cnm-u-minh-44 cnm-s-p-0-14px" id="cnmBtnRiseSkipBreath">Start Rehearsal Now &rarr;</button>
+                                    <button type="button" class="btn sm cnm-bg-inset cnm-border-success cnm-text-teal cnm-u-minh-44 cnm-px-3 cnm-u-font-semi" id="cnmBtnRiseStartBreath">60s Calm Breath</button>
+                                    <button type="button" class="btn sm cnm-bg-transparent cnm-border cnm-u-color-muted cnm-u-minh-44 cnm-px-3" id="cnmBtnRiseSkipBreath">Start Rehearsal Now &rarr;</button>
                                 </div>
                             </div>
-                            <div id="cnmRiseBreathCountdown" class="cnm-u-hidden cnm-u-mt-3 cnm-u-text-center cnm-s-fs-14px cnm-s-c-ink-bright">
-                                Breathe smoothly: Inhale (4s) &middot; Hold (4s) &middot; Exhale (4s) &middot; <strong id="cnmRiseBreathSecs" class="cnm-s-c-teal">60s</strong> remaining
+                            <div id="cnmRiseBreathCountdown" class="cnm-u-hidden cnm-u-mt-3 cnm-u-text-center cnm-fs-base cnm-text-bright">
+                                Breathe smoothly: Inhale (4s) &middot; Hold (4s) &middot; Exhale (4s) &middot; <strong id="cnmRiseBreathSecs" class="cnm-text-teal">60s</strong> remaining
                             </div>
                         </div>
                     </div>
@@ -571,7 +571,7 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
          data-confidence="<?php echo esc_attr($simConfidenceLabel); ?>">
         <div class="cnm-rise-card-header">
             <div>
-                <div class="cnm-rise-badge cnm-s-mb-6px">Projected Rehearsal Impact · What-If Simulator</div>
+                <div class="cnm-rise-badge cnm-mb-2">Projected Rehearsal Impact · What-If Simulator</div>
                 <h2 class="cnm-rise-section-title">Marks Left on the Table &amp; Rank-Jump Simulator</h2>
                 <span class="cnm-rise-subtle-hint">Model how cutting avoidable errors and converting skipped mediums shifts your heuristic rank band.</span>
             </div>
@@ -585,9 +585,9 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
         </div>
 
         <?php if ($simIsCalibration): ?>
-            <div class="cnm-rise-empty-state cnm-s-p-20px cnm-s-b-1px-dashed-rgba-148-163-184-0p28 cnm-s-rad-12px cnm-u-text-center">
-                <div class="cnm-s-fs-14px cnm-u-font-bold cnm-u-color-primary cnm-s-mb-6px">No recorded mock score yet</div>
-                <p class="cnm-s-m-0-auto-14px cnm-s-maxw-520px cnm-s-fs-13px cnm-u-color-muted cnm-s-lh-1p5">
+            <div class="cnm-rise-empty-state cnm-p-5 cnm-border-dashed cnm-radius-md cnm-u-text-center">
+                <div class="cnm-fs-base cnm-u-font-bold cnm-u-color-primary cnm-mb-2">No recorded mock score yet</div>
+                <p class="cnm-mx-auto cnm-mb-3 cnm-max-w-sm cnm-fs-md cnm-u-color-muted cnm-leading-normal">
                     Complete your first timed CBT rehearsal or log a mock test score to unlock a real baseline, avoidable slip pool, and heuristic rank-band estimate.
                 </p>
                 <div class="cnm-rise-sim-ctas cnm-u-justify-center">
@@ -603,15 +603,15 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
         <div class="cnm-rise-sim-kpis">
             <div class="cnm-rise-sim-kpi">
                 <span class="cnm-rise-sim-kpi-label">Current Baseline</span>
-                <span class="cnm-rise-sim-kpi-val"><?php echo esc_html(sprintf('%.0f / %.0f', $simBaseScore, $simMaxScore)); ?> <small class="cnm-s-fs-12px cnm-s-c-teal">(<?php echo esc_html((string)$simBasePct); ?>%)</small></span>
+                <span class="cnm-rise-sim-kpi-val"><?php echo esc_html(sprintf('%.0f / %.0f', $simBaseScore, $simMaxScore)); ?> <small class="cnm-fs-sm cnm-text-teal">(<?php echo esc_html((string)$simBasePct); ?>%)</small></span>
             </div>
             <div class="cnm-rise-sim-kpi">
                 <span class="cnm-rise-sim-kpi-label">Avoidable Slip Pool</span>
-                <span class="cnm-rise-sim-kpi-val cnm-s-c-rose-text">-<?php echo (int)$simSlipPoolMarks; ?> Marks <small class="cnm-s-fs-12px cnm-u-color-muted">(<?php echo (int)$simIncorrectCount; ?> err)</small></span>
+                <span class="cnm-rise-sim-kpi-val cnm-text-rose">-<?php echo (int)$simSlipPoolMarks; ?> Marks <small class="cnm-fs-sm cnm-u-color-muted">(<?php echo (int)$simIncorrectCount; ?> err)</small></span>
             </div>
             <div class="cnm-rise-sim-kpi">
                 <span class="cnm-rise-sim-kpi-label">Skipped Candidates</span>
-                <span class="cnm-rise-sim-kpi-val cnm-u-text-gold"><?php echo (int)$simUnattemptedCount; ?> Qs <small class="cnm-s-fs-12px cnm-u-color-muted">(+4/Q upside)</small></span>
+                <span class="cnm-rise-sim-kpi-val cnm-u-text-gold"><?php echo (int)$simUnattemptedCount; ?> Qs <small class="cnm-fs-sm cnm-u-color-muted">(+4/Q upside)</small></span>
             </div>
         </div>
 
@@ -640,7 +640,7 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
                 <div class="cnm-rise-sim-score-hero">
                     <div>
                         <span class="cnm-rise-sim-kpi-label">Simulated Rehearsal Score</span>
-                        <div id="cnmSimProjectedScore" class="cnm-s-fs-30px cnm-s-fw-900 cnm-u-color-primary cnm-s-lh-1p1 cnm-u-mt-1">
+                        <div id="cnmSimProjectedScore" class="cnm-fs-4xl cnm-fw-black cnm-u-color-primary cnm-leading-none cnm-u-mt-1">
                             <?php echo esc_html(sprintf('%.0f / %.0f', $simBaseScore, $simMaxScore)); ?>
                         </div>
                     </div>
@@ -653,17 +653,17 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
                         <div class="cnm-rise-dual-bar-base" id="cnmSimBarBase" style="width: <?php echo esc_attr((string)$simBasePct); ?>%;"></div>
                     </div>
                     <div class="cnm-rise-dual-bar-legend">
-                        <span><strong class="cnm-s-c-teal">&#9632;</strong> Current Baseline (<span id="cnmSimBasePctText"><?php echo esc_html((string)$simBasePct); ?>%</span>)</span>
+                        <span><strong class="cnm-text-teal">&#9632;</strong> Current Baseline (<span id="cnmSimBasePctText"><?php echo esc_html((string)$simBasePct); ?>%</span>)</span>
                         <span><strong class="cnm-u-text-gold">&#9632;</strong> Unlocked Potential (<span id="cnmSimPotPctText"><?php echo esc_html((string)$simBasePct); ?>%</span>)</span>
                     </div>
                 </div>
 
                 <div class="cnm-rise-rank-shift-box">
                     <div class="cnm-rise-sim-kpi-label">Heuristic Percentile &amp; Rank Band Shift</div>
-                    <div id="cnmSimRankShiftText" class="cnm-s-fs-15px cnm-s-fw-800 cnm-u-color-primary cnm-u-mt-1">
+                    <div id="cnmSimRankShiftText" class="cnm-fs-body cnm-fw-extrabold cnm-u-color-primary cnm-u-mt-1">
                         Calibrating shift...
                     </div>
-                    <div class="cnm-rise-subtle-hint cnm-s-fs-11p5px cnm-u-mt-1">
+                    <div class="cnm-rise-subtle-hint cnm-fs-xs cnm-u-mt-1">
                         <?php echo esc_html(sprintf('Estimate · based on %d %s · %s — uncalibrated heuristic bracket model, not an official NTA rank guarantee.', $simSampleSize, $simSampleSize === 1 ? 'mock' : 'mocks', $simConfidenceLabel)); ?>
                     </div>
                 </div>
@@ -685,7 +685,7 @@ $trajDelta = ($trajCount >= 2) ? round($trajPoints[$trajCount - 1]['pct'] - $tra
     <div class="cnm-rise-card cnm-rise-traj-card" id="cnmRiseTrajectoryCard">
         <div class="cnm-rise-card-header">
             <div>
-                <div class="cnm-rise-badge cnm-s-mb-6px">Score Trend</div>
+                <div class="cnm-rise-badge cnm-mb-2">Score Trend</div>
                 <h2 class="cnm-rise-section-title">Rehearsal Score Trajectory &amp; Personal Best</h2>
                 <span class="cnm-rise-subtle-hint">Chronological score rate (%) across completed RISE rehearsals &amp; logged mock tests</span>
             </div>

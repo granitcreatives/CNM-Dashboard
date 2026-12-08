@@ -304,31 +304,31 @@ html[data-cnm-theme="light"] #cnmResetSuccessBanner {
 <a href="#main-content" class="cnm-skip-link">Skip to main content</a>
 <main id="main-content" class="cnm-auth-stage" tabindex="-1">
     <div class="cnm-auth-shell">
-        <div class="cnm-card cnm-glass-card cnm-auth-card cnm-s-p-40px cnm-s-rad-16px">
+        <div class="cnm-card cnm-glass-card cnm-auth-card cnm-p-10 cnm-radius-lg">
             <?php if (function_exists('cnm_render_lang_toggle_html')): ?>
                 <div class="cnm-auth-lang-bar cnm-auth-card-topbar">
                     <?php echo cnm_render_lang_toggle_html($cnmAuthLang, 'auth'); ?>
                 </div>
             <?php endif; ?>
             <div class="cnm-u-text-center cnm-u-mb-6">
-                <h1 class="cnm-title-page cnm-text-gradient cnm-s-fs-32px cnm-u-mb-2">CNM Student Portal</h1>
-                <p class="cnm-text-body cnm-s-c-text-secondary">Sign in to your study workspace</p>
+                <h1 class="cnm-title-page cnm-text-gradient cnm-fs-4xl cnm-u-mb-2">CNM Student Portal</h1>
+                <p class="cnm-text-body cnm-text-secondary">Sign in to your study workspace</p>
             </div>
 
             <?php if (!empty($resetSuccess)): ?>
-                <div id="cnmResetSuccessBanner" role="status" aria-live="polite" class="cnm-s-bg-rgba-74-222-128-0p14 cnm-s-b-1px-solid-green cnm-u-color-emerald cnm-s-p-12px-14px cnm-s-rad-8px cnm-s-fs-14px cnm-u-font-semi cnm-u-mb-5">
+                <div id="cnmResetSuccessBanner" role="status" aria-live="polite" class="cnm-bg-success-soft cnm-border-success cnm-u-color-emerald cnm-pad-card-sm cnm-radius-ctrl cnm-fs-base cnm-u-font-semi cnm-u-mb-5">
                     Password updated. Sign in with your new password.
                 </div>
             <?php endif; ?>
 
             <?php if (!empty($error)): ?>
-                <div role="alert" aria-live="assertive" class="cnm-s-bg-rgba-220-53-69-0p1 cnm-s-b-1px-solid-color-danger cnm-s-c-color-danger cnm-s-p-12px cnm-s-rad-8px cnm-s-fs-14px cnm-u-mb-5">
+                <div role="alert" aria-live="assertive" class="cnm-bg-error-soft cnm-border-error cnm-text-error cnm-p-3 cnm-radius-ctrl cnm-fs-base cnm-u-mb-5">
                     <?php echo esc_html($error); ?>
                 </div>
             <?php endif; ?>
 
             <?php if (!empty($success)): ?>
-                <div role="status" aria-live="polite" class="cnm-s-bg-rgba-40-167-69-0p1 cnm-s-b-1px-solid-primary-emerald cnm-s-c-primary-emerald cnm-s-p-12px cnm-s-rad-8px cnm-s-fs-14px cnm-u-mb-5">
+                <div role="status" aria-live="polite" class="cnm-bg-success-soft cnm-border-success cnm-text-success cnm-p-3 cnm-radius-ctrl cnm-fs-base cnm-u-mb-5">
                     <?php echo esc_html($success); ?>
                 </div>
             <?php endif; ?>
@@ -365,13 +365,13 @@ html[data-cnm-theme="light"] #cnmResetSuccessBanner {
                     <div>
                         <label for="login-email" class="cnm-label-small cnm-u-block cnm-u-mb-2">Email Address</label>
                         <input type="email" name="log" id="login-email" autocomplete="email" class="cnm-input cnm-u-w-full" placeholder="Enter Email Address" required>
-                        <div class="cnm-inline-error cnm-s-c-color-danger cnm-s-fs-12px cnm-u-mt-1 cnm-u-hidden" id="error-login-email" role="alert" aria-live="assertive"></div>
+                        <div class="cnm-inline-error cnm-text-error cnm-fs-sm cnm-u-mt-1 cnm-u-hidden" id="error-login-email" role="alert" aria-live="assertive"></div>
                     </div>
 
                     <div>
                         <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-2">
                             <label for="login-pwd" class="cnm-label-small">Password</label>
-                            <a href="<?php echo esc_url(home_url('/forgot-password')); ?>" class="cnm-text-body cnm-s-fs-12px cnm-s-c-primary-gold cnm-s-td-none">Forgot password?</a>
+                            <a href="<?php echo esc_url(home_url('/forgot-password')); ?>" class="cnm-text-body cnm-fs-sm cnm-text-gold cnm-no-underline">Forgot password?</a>
                         </div>
                         <div class="cnm-auth-pwd-wrap">
                             <input type="password" name="pwd" id="login-pwd" autocomplete="current-password" class="cnm-input cnm-auth-pwd-input" placeholder="••••••••" required>
@@ -386,16 +386,16 @@ html[data-cnm-theme="light"] #cnmResetSuccessBanner {
                                 </svg>
                             </button>
                         </div>
-                        <div class="cnm-inline-error cnm-s-c-color-danger cnm-s-fs-12px cnm-u-mt-1 cnm-u-hidden" id="error-login-pwd" role="alert" aria-live="assertive"></div>
+                        <div class="cnm-inline-error cnm-text-error cnm-fs-sm cnm-u-mt-1 cnm-u-hidden" id="error-login-pwd" role="alert" aria-live="assertive"></div>
                     </div>
 
-                    <button type="submit" class="cnm-btn cnm-btn-primary cnm-u-w-full cnm-s-h-46px cnm-s-fs-15px cnm-u-mt-2">Sign In</button>
+                    <button type="submit" class="cnm-btn cnm-btn-primary cnm-u-w-full cnm-h-avatar cnm-fs-body cnm-u-mt-2">Sign In</button>
                 </form>
             </div>
 
             <!-- Panel 2: Indian Mobile OTP Sign-In -->
             <div id="panel-auth-otp" role="tabpanel" aria-labelledby="tab-auth-otp" hidden>
-                <form id="otp-login-form" novalidate class="cnm-u-flex cnm-u-flex-col cnm-s-g-18px">
+                <form id="otp-login-form" novalidate class="cnm-u-flex cnm-u-flex-col cnm-gap-4">
                     <div id="otp-status-banner" class="cnm-otp-status" role="status" aria-live="polite"></div>
 
                     <div>
@@ -413,11 +413,11 @@ html[data-cnm-theme="light"] #cnmResetSuccessBanner {
                            
                         >
                         <p class="cnm-otp-helper">Enter the 10-digit mobile number linked to your CNM account. Accepts +91 or 10 digits.</p>
-                        <div class="cnm-inline-error cnm-s-c-color-danger cnm-s-fs-12px cnm-u-mt-1 cnm-u-hidden" id="error-otp-mobile" role="alert" aria-live="assertive"></div>
+                        <div class="cnm-inline-error cnm-text-error cnm-fs-sm cnm-u-mt-1 cnm-u-hidden" id="error-otp-mobile" role="alert" aria-live="assertive"></div>
                     </div>
 
                     <div id="otp-send-step">
-                        <button type="button" id="btn-send-otp" class="cnm-btn cnm-btn-primary cnm-u-w-full cnm-s-minh-46px cnm-s-fs-15px">Send 6-Digit OTP</button>
+                        <button type="button" id="btn-send-otp" class="cnm-btn cnm-btn-primary cnm-u-w-full cnm-min-h-touch cnm-fs-body">Send 6-Digit OTP</button>
                     </div>
 
                     <div id="otp-code-step" class="cnm-otp-code-step" hidden>
@@ -435,10 +435,10 @@ html[data-cnm-theme="light"] #cnmResetSuccessBanner {
                                 placeholder="••••••"
                                
                             >
-                            <div class="cnm-inline-error cnm-s-c-color-danger cnm-s-fs-12px cnm-u-mt-1 cnm-u-hidden" id="error-otp-code" role="alert" aria-live="assertive"></div>
+                            <div class="cnm-inline-error cnm-text-error cnm-fs-sm cnm-u-mt-1 cnm-u-hidden" id="error-otp-code" role="alert" aria-live="assertive"></div>
                         </div>
 
-                        <button type="submit" id="btn-verify-otp" class="cnm-btn cnm-btn-primary cnm-u-w-full cnm-s-minh-46px cnm-s-fs-15px">Verify &amp; Sign In</button>
+                        <button type="submit" id="btn-verify-otp" class="cnm-btn cnm-btn-primary cnm-u-w-full cnm-min-h-touch cnm-fs-body">Verify &amp; Sign In</button>
 
                         <div class="cnm-otp-actions-row">
                             <button type="button" id="btn-resend-otp" class="cnm-otp-resend-btn" disabled>Resend OTP (60s)</button>
@@ -476,7 +476,7 @@ html[data-cnm-theme="light"] #cnmResetSuccessBanner {
             <?php endif; ?>
 
             <div class="cnm-u-text-center cnm-u-mt-4">
-                <a href="<?php echo esc_url(home_url('/parent/signup')); ?>" class="cnm-text-body cnm-u-font-semi cnm-s-c-primary-gold cnm-s-td-none">
+                <a href="<?php echo esc_url(home_url('/parent/signup')); ?>" class="cnm-text-body cnm-u-font-semi cnm-text-gold cnm-no-underline">
                     Are you a Parent? Sign up / Sign in with Mobile OTP &rarr;
                 </a>
             </div>
@@ -806,8 +806,8 @@ html[data-cnm-theme="light"] #cnmResetSuccessBanner {
             })();
             </script>
 
-            <div class="cnm-u-text-center cnm-s-mt-28px cnm-s-bt-1px-solid-border-color cnm-s-pt-24px">
-                <p class="cnm-text-body cnm-s-fs-14px">Don't have an account? <a href="<?php echo esc_url(home_url('/register')); ?>" class="cnm-auth-link-hit cnm-s-c-primary-gold cnm-s-td-none cnm-u-font-semi">Create an account</a></p>
+            <div class="cnm-u-text-center cnm-mt-6 cnm-border-t cnm-pt-6">
+                <p class="cnm-text-body cnm-fs-base">Don't have an account? <a href="<?php echo esc_url(home_url('/register')); ?>" class="cnm-auth-link-hit cnm-text-gold cnm-no-underline cnm-u-font-semi">Create an account</a></p>
             </div>
         </div>
 
@@ -848,8 +848,8 @@ html[data-cnm-theme="light"] #cnmResetSuccessBanner {
                 <span>·</span>
                 <span>Zero Distraction Feed</span>
             </div>
-            <div class="cnm-s-mt-14px">
-                <a href="<?php echo esc_url(home_url('/plans')); ?>" class="cnm-auth-trial-explore-link cnm-u-iflex cnm-u-items-center cnm-u-minh-44 cnm-s-p-8px-14px cnm-s-rad-10px cnm-s-fs-13px cnm-u-font-bold cnm-s-td-none">
+            <div class="cnm-mt-3">
+                <a href="<?php echo esc_url(home_url('/plans')); ?>" class="cnm-auth-trial-explore-link cnm-u-iflex cnm-u-items-center cnm-u-minh-44 cnm-pad-btn-sm cnm-radius-md cnm-fs-md cnm-u-font-bold cnm-no-underline">
                     Explore 7-Day Free Trial &amp; Pro Plans &rarr;
                 </a>
             </div>

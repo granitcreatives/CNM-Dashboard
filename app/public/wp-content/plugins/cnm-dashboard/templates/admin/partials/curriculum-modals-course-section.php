@@ -8,10 +8,10 @@
             </div>
             <button type="button" id="cnm-btn-close-inspector" class="cnm-cur-modal-close" aria-label="Close Student Inspector">&times;</button>
         </div>
-        <div class="cnm-u-flex cnm-s-g-10px cnm-u-items-center cnm-u-mb-4 cnm-u-flex-wrap">
-            <input type="search" id="cnm-inspector-student-search" class="cnm-cur-input cnm-s-fx-1-1-220px cnm-s-w-auto" placeholder="Search any student by name, email, or #ID..." aria-label="Filter students">
+        <div class="cnm-u-flex cnm-gap-2 cnm-u-items-center cnm-u-mb-4 cnm-u-flex-wrap">
+            <input type="search" id="cnm-inspector-student-search" class="cnm-cur-input cnm-flex-min-md cnm-w-auto" placeholder="Search any student by name, email, or #ID..." aria-label="Filter students">
             <label for="cnm-inspector-student-select" class="cnm-cur-label cnm-u-mb-0">Select Student:</label>
-            <select id="cnm-inspector-student-select" class="cnm-cur-select cnm-s-fx-1-1-260px cnm-s-w-auto cnm-s-maxw-100pct">
+            <select id="cnm-inspector-student-select" class="cnm-cur-select cnm-flex-min-md cnm-w-auto cnm-max-w-full">
                 <option value="">-- Choose a student --</option>
                 <?php foreach ($students as $student): ?>
                     <option value="<?php echo esc_attr($student->ID); ?>">
@@ -93,7 +93,7 @@
                 <label class="cnm-cur-label" for="cnm-course-field-sort">Sort Order</label>
                 <input type="number" name="sort_order" id="cnm-course-field-sort" class="cnm-cur-input" value="1">
             </div>
-            <div class="cnm-cur-span-full cnm-u-flex cnm-u-justify-end cnm-s-g-10px cnm-u-mt-1">
+            <div class="cnm-cur-span-full cnm-u-flex cnm-u-justify-end cnm-gap-2 cnm-u-mt-1">
                 <button type="button" id="cnm-btn-cancel-create-course" class="cnm-cur-btn-secondary">Cancel</button>
                 <button type="submit" id="cnm-btn-save-course-submit" class="cnm-cur-btn-primary">Save Course</button>
             </div>
@@ -139,7 +139,7 @@
                     </div>
                 </div>
                 <div class="cnm-cur-subpanel is-gold">
-                    <div class="cnm-s-fs-12px cnm-s-c-cur-accent cnm-u-font-bold cnm-u-mb-2">Canonical Chapter Taxonomy (Optional while drafting &mdash; shows "Mapping pending" if omitted)</div>
+                    <div class="cnm-fs-sm cnm-text-gold cnm-u-font-bold cnm-u-mb-2">Canonical Chapter Taxonomy (Optional while drafting &mdash; shows "Mapping pending" if omitted)</div>
                     <div class="cnm-cur-grid-2 cnm-u-mb-0">
                         <div>
                             <label class="cnm-cur-label" for="cnm-section-subject-id">Subject</label>
@@ -159,8 +159,8 @@
                     </div>
                 </div>
                 <div class="cnm-cur-subpanel is-sky">
-                    <div class="cnm-s-fs-12px cnm-s-c-cur-sky-fg cnm-u-font-bold cnm-u-mb-2">Guided Prerequisite Concept (Guides students without locking lessons)</div>
-                    <div class="cnm-s-mb-10px">
+                    <div class="cnm-fs-sm cnm-text-info cnm-u-font-bold cnm-u-mb-2">Guided Prerequisite Concept (Guides students without locking lessons)</div>
+                    <div class="cnm-mb-2">
                         <label class="cnm-cur-label" for="cnm-section-prereq-lesson-id">Prerequisite Lesson</label>
                         <select id="cnm-section-prereq-lesson-id" class="cnm-cur-select">
                             <option value="">-- None --</option>
@@ -174,7 +174,7 @@
                         <input type="text" id="cnm-section-prereq-note" class="cnm-cur-input" placeholder="e.g. Before torque: review vectors and force components">
                     </div>
                 </div>
-                <div class="cnm-u-flex cnm-u-justify-end cnm-s-g-10px cnm-s-mt-18px">
+                <div class="cnm-u-flex cnm-u-justify-end cnm-gap-2 cnm-mt-4">
                     <button type="button" id="cnm-btn-cancel-section" class="cnm-cur-btn-secondary">Cancel</button>
                     <button type="submit" id="cnm-btn-save-section-submit" class="cnm-cur-btn-info">Save Chapter</button>
                 </div>

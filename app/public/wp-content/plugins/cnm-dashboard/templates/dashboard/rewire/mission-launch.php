@@ -225,13 +225,13 @@ $goalState = cnm_resolve_daily_goal( $studentId );
         <div class="cnm-main-workspace">
             
             <!-- 1. PRIMARY WORKSPACE CARD: WHAT WILL YOU STUDY TODAY? -->
-            <div class="cnm-workspace-card cnm-s-bt-3px-solid-status-warning" id="create-plan-form">
+            <div class="cnm-workspace-card cnm-border-t-warning" id="create-plan-form">
                 <div class="cnm-card-section-title cnm-u-text-warning">
                     <span>🚀</span> WHAT WILL YOU STUDY TODAY?
                 </div>
 
                 <!-- Form Controls -->
-                <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-u-gap-4">
+                <div class="cnm-u-grid cnm-grid-2 cnm-u-gap-4">
                     <div class="cnm-form-group">
                         <label class="cnm-form-label">Subject</label>
                         <select class="cnm-select-field" id="mission-subject-select">
@@ -257,14 +257,14 @@ $goalState = cnm_resolve_daily_goal( $studentId );
                     </div>
                 </div>
 
-                <div class="cnm-form-group cnm-s-mt-14px">
+                <div class="cnm-form-group cnm-mt-3">
                     <label class="cnm-form-label">What topic will you study?</label>
                     <input type="text" class="cnm-text-input" id="mission-topic-input" placeholder="e.g. Electrostatics PYQs 1–15, or Thermodynamics Ch. 4">
-                    <span id="topic-error-msg" class="cnm-s-fs-11px cnm-s-c-error-text cnm-u-hidden cnm-u-mt-1">⚠️ Please write your topic before saving.</span>
+                    <span id="topic-error-msg" class="cnm-fs-xs cnm-text-error cnm-u-hidden cnm-u-mt-1">⚠️ Please write your topic before saving.</span>
                 </div>
 
                 <!-- Chips: Mood & Challenge -->
-                <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-u-gap-4 cnm-s-mt-14px">
+                <div class="cnm-u-grid cnm-grid-2 cnm-u-gap-4 cnm-mt-3">
                     <div class="cnm-form-group">
                         <label class="cnm-form-label">How are you feeling?</label>
                         <div class="cnm-chip-group" id="mood-chips">
@@ -311,57 +311,57 @@ $goalState = cnm_resolve_daily_goal( $studentId );
                 $coachAdviceNote = ($pMood && $pChallenge) ? $insights->getCoachNote($pMood, $pChallenge) : '';
                 ?>
 
-                <div class="cnm-s-bg-rgba-255-255-255-0p03 cnm-s-b-1px-solid-rgba-255-255-255-0p08 cnm-s-rad-12px cnm-s-p-20px cnm-u-mb-5">
-                    <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-u-gap-4 cnm-s-mb-14px">
+                <div class="cnm-bg-subtle cnm-border cnm-radius-md cnm-p-5 cnm-u-mb-5">
+                    <div class="cnm-u-grid cnm-grid-2 cnm-u-gap-4 cnm-mb-3">
                         <div>
-                            <span class="cnm-s-fs-11px cnm-u-color-muted cnm-u-font-bold cnm-s-tt-uppercase">Subject</span>
-                            <div id="saved-plan-subj" class="cnm-s-fs-18px cnm-s-fw-800 cnm-s-c-white"><?php echo esc_html($pSubj); ?></div>
+                            <span class="cnm-fs-xs cnm-u-color-muted cnm-u-font-bold cnm-uppercase">Subject</span>
+                            <div id="saved-plan-subj" class="cnm-fs-xl cnm-fw-extrabold cnm-text-white"><?php echo esc_html($pSubj); ?></div>
                         </div>
                         <div>
-                            <span class="cnm-s-fs-11px cnm-u-color-muted cnm-u-font-bold cnm-s-tt-uppercase">Duration</span>
-                            <div id="saved-plan-dur" class="cnm-s-fs-18px cnm-s-fw-800 cnm-u-text-warning"><?php echo (int)$pDur; ?> Minutes</div>
+                            <span class="cnm-fs-xs cnm-u-color-muted cnm-u-font-bold cnm-uppercase">Duration</span>
+                            <div id="saved-plan-dur" class="cnm-fs-xl cnm-fw-extrabold cnm-u-text-warning"><?php echo (int)$pDur; ?> Minutes</div>
                         </div>
                     </div>
                     <div>
-                        <span class="cnm-s-fs-11px cnm-u-color-muted cnm-u-font-bold cnm-s-tt-uppercase">Topic</span>
-                        <div id="saved-plan-topic" class="cnm-s-fs-15px cnm-u-font-bold cnm-u-color-secondary"><?php echo esc_html($pTopic); ?></div>
+                        <span class="cnm-fs-xs cnm-u-color-muted cnm-u-font-bold cnm-uppercase">Topic</span>
+                        <div id="saved-plan-topic" class="cnm-fs-body cnm-u-font-bold cnm-u-color-secondary"><?php echo esc_html($pTopic); ?></div>
                     </div>
-                    <div class="cnm-u-mt-3 cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-bt-1px-solid-rgba-255-255-255-0p06 cnm-s-pt-12px">
-                        <span class="cnm-s-fs-12px cnm-u-color-muted">Status</span>
-                        <span id="saved-plan-status" class="cnm-s-bg-rgba-251-191-36-0p2 cnm-u-text-warning cnm-s-b-1px-solid-rgba-251-191-36-0p4 cnm-s-p-3px-10px cnm-s-rad-99px cnm-s-fs-11px cnm-s-fw-800"><?php echo esc_html($pStatus); ?></span>
+                    <div class="cnm-u-mt-3 cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-border-t cnm-pt-3">
+                        <span class="cnm-fs-sm cnm-u-color-muted">Status</span>
+                        <span id="saved-plan-status" class="cnm-bg-gold-soft cnm-u-text-warning cnm-border cnm-pad-badge cnm-radius-pill cnm-fs-xs cnm-fw-extrabold"><?php echo esc_html($pStatus); ?></span>
                     </div>
                 </div>
 
                 <!-- COACH ADVICE CARD -->
-                <div id="today-coach-note-card" class="cnm-s-bg-rgba-251-191-36-0p04 cnm-s-b-1px-solid-rgba-251-191-36-0p25 cnm-s-rad-12px cnm-s-p-18px cnm-u-mb-5">
-                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-bb-1px-dashed-rgba-251-191-36-0p3 cnm-s-pb-10px cnm-u-mb-3">
-                        <span class="cnm-s-fs-13px cnm-s-fw-800 cnm-u-text-warning cnm-u-flex cnm-u-items-center cnm-s-g-6px">
+                <div id="today-coach-note-card" class="cnm-bg-gold-tint cnm-border cnm-radius-md cnm-p-4 cnm-u-mb-5">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-border-b cnm-pb-2 cnm-u-mb-3">
+                        <span class="cnm-fs-md cnm-fw-extrabold cnm-u-text-warning cnm-u-flex cnm-u-items-center cnm-gap-2">
                             <span>💡</span> COACH'S ADVICE
                         </span>
                     </div>
                     
-                    <div class="cnm-u-flex cnm-u-gap-5 cnm-s-fs-12px cnm-u-color-muted cnm-u-mb-3">
-                        <div>How you're feeling: <strong id="note-feeling-val" class="cnm-s-c-white"><?php echo esc_html($pMood); ?></strong></div>
+                    <div class="cnm-u-flex cnm-u-gap-5 cnm-fs-sm cnm-u-color-muted cnm-u-mb-3">
+                        <div>How you're feeling: <strong id="note-feeling-val" class="cnm-text-white"><?php echo esc_html($pMood); ?></strong></div>
                         <div>Today's challenge: <strong id="note-challenge-val" class="cnm-u-text-warning"><?php echo esc_html($pChallenge); ?></strong></div>
                     </div>
 
-                    <div class="cnm-s-bt-1px-solid-rgba-255-255-255-0p06 cnm-s-pt-12px">
-                        <p id="note-text-val" class="cnm-s-fs-14px cnm-s-lh-1p5 cnm-s-c-ink-bright cnm-u-font-semi cnm-u-m-0">
+                    <div class="cnm-border-t cnm-pt-3">
+                        <p id="note-text-val" class="cnm-fs-base cnm-leading-normal cnm-text-bright cnm-u-font-semi cnm-u-m-0">
                             "<?php echo esc_html($coachAdviceNote); ?>"
                         </p>
-                        <span class="cnm-s-fs-11px cnm-u-color-muted cnm-s-mt-6px cnm-u-block">Small actions today build tomorrow's confidence.</span>
+                        <span class="cnm-fs-xs cnm-u-color-muted cnm-mt-2 cnm-u-block">Small actions today build tomorrow's confidence.</span>
                     </div>
                 </div>
 
-                <div class="cnm-s-bg-rgba-56-189-248-0p06 cnm-s-b-1px-solid-rgba-56-189-248-0p2 cnm-s-rad-10px cnm-s-p-14px cnm-u-mb-5">
-                    <div class="cnm-s-fs-11px cnm-u-text-info cnm-u-font-bold cnm-s-tt-uppercase">WHAT'S NEXT</div>
-                    <p class="cnm-s-fs-13px cnm-u-color-secondary cnm-s-m-4px-0-0-0">
+                <div class="cnm-bg-info-tint cnm-border-info cnm-radius-md cnm-p-3 cnm-u-mb-5">
+                    <div class="cnm-fs-xs cnm-u-text-info cnm-u-font-bold cnm-uppercase">WHAT'S NEXT</div>
+                    <p class="cnm-fs-md cnm-u-color-secondary cnm-mt-1">
                         Your plan is saved. Now start your <strong>Focus Block</strong> and begin studying.
                     </p>
                 </div>
 
                 <div>
-                    <button class="cnm-btn-primary-action cnm-s-bg-status-info cnm-s-c-gold-ink cnm-u-w-full" id="start-focus-block-btn">
+                    <button class="cnm-btn-primary-action cnm-bg-card cnm-text-gold-ink cnm-u-w-full" id="start-focus-block-btn">
                         ▶ Start Focus Block
                     </button>
                 </div>
@@ -375,22 +375,22 @@ $goalState = cnm_resolve_daily_goal( $studentId );
             <!-- 1. THIS WEEK Summary Stats -->
             <div class="cnm-sidebar-card">
                 <div class="cnm-card-section-title">THIS WEEK</div>
-                <div class="cnm-u-flex cnm-u-flex-col cnm-s-g-10px cnm-s-mt-10px">
-                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-p-10px-14px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-rgba-255-255-255-0p06 cnm-s-rad-8px">
-                        <span class="cnm-s-fs-12px cnm-u-color-muted cnm-u-font-bold cnm-s-tt-uppercase">Study Plans</span>
-                        <strong id="mission-count-val" class="cnm-s-fs-20px cnm-u-text-warning"><?php echo (int)($weekStats['plans'] ?? 0); ?></strong>
+                <div class="cnm-u-flex cnm-u-flex-col cnm-gap-2 cnm-mt-2">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-pad-input cnm-bg-subtle cnm-border cnm-radius-ctrl">
+                        <span class="cnm-fs-sm cnm-u-color-muted cnm-u-font-bold cnm-uppercase">Study Plans</span>
+                        <strong id="mission-count-val" class="cnm-fs-2xl cnm-u-text-warning"><?php echo (int)($weekStats['plans'] ?? 0); ?></strong>
                     </div>
-                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-p-10px-14px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-rgba-255-255-255-0p06 cnm-s-rad-8px">
-                        <span class="cnm-s-fs-12px cnm-u-color-muted cnm-u-font-bold cnm-s-tt-uppercase">Completed</span>
-                        <strong id="completed-sessions-val" class="cnm-s-fs-20px cnm-u-color-emerald"><?php echo (int)($weekStats['completed'] ?? 0); ?> / <?php echo (int)($weekStats['plans'] ?? 0); ?></strong>
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-pad-input cnm-bg-subtle cnm-border cnm-radius-ctrl">
+                        <span class="cnm-fs-sm cnm-u-color-muted cnm-u-font-bold cnm-uppercase">Completed</span>
+                        <strong id="completed-sessions-val" class="cnm-fs-2xl cnm-u-color-emerald"><?php echo (int)($weekStats['completed'] ?? 0); ?> / <?php echo (int)($weekStats['plans'] ?? 0); ?></strong>
                     </div>
-                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-p-10px-14px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-rgba-255-255-255-0p06 cnm-s-rad-8px">
-                        <span class="cnm-s-fs-12px cnm-u-color-muted cnm-u-font-bold cnm-s-tt-uppercase">Completion Rate</span>
-                        <strong id="completion-rate-val" class="cnm-s-fs-20px cnm-u-text-info"><?php echo (int)($weekStats['completion_rate'] ?? 0); ?>%</strong>
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-pad-input cnm-bg-subtle cnm-border cnm-radius-ctrl">
+                        <span class="cnm-fs-sm cnm-u-color-muted cnm-u-font-bold cnm-uppercase">Completion Rate</span>
+                        <strong id="completion-rate-val" class="cnm-fs-2xl cnm-u-text-info"><?php echo (int)($weekStats['completion_rate'] ?? 0); ?>%</strong>
                     </div>
-                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-p-10px-14px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-rgba-255-255-255-0p06 cnm-s-rad-8px">
-                        <span class="cnm-s-fs-12px cnm-u-color-muted cnm-u-font-bold cnm-s-tt-uppercase">Current Streak</span>
-                        <strong id="current-streak-val" class="cnm-s-fs-20px cnm-s-c-purple-bright"><?php echo (int)($streak['current'] ?? 0); ?> Days</strong>
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-pad-input cnm-bg-subtle cnm-border cnm-radius-ctrl">
+                        <span class="cnm-fs-sm cnm-u-color-muted cnm-u-font-bold cnm-uppercase">Current Streak</span>
+                        <strong id="current-streak-val" class="cnm-fs-2xl cnm-text-purple"><?php echo (int)($streak['current'] ?? 0); ?> Days</strong>
                     </div>
                 </div>
             </div>
@@ -399,7 +399,7 @@ $goalState = cnm_resolve_daily_goal( $studentId );
             <div class="cnm-sidebar-card">
                 <div class="cnm-card-section-title">TODAY'S JOURNEY</div>
                 <?php $curStatus = $todayPlan ? ($todayPlan->status ?? 'planned') : null; ?>
-                <div id="todays-journey-items" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3 cnm-s-mt-10px">
+                <div id="todays-journey-items" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3 cnm-mt-2">
                     <div style="display:flex; align-items:center; gap:10px; color:<?php echo $todayPlan ? '#10b981' : '#cbd5e1'; ?>; font-weight:700; font-size:13px;">
                         <span><?php echo $todayPlan ? '✔' : '○'; ?></span> <span>Study Plan Created</span>
                     </div>
@@ -445,33 +445,33 @@ $goalState = cnm_resolve_daily_goal( $studentId );
                 $nextGoalColor = '#fbbf24';
             }
             ?>
-            <div class="cnm-sidebar-card cnm-s-bl-3px-solid-status-warning cnm-s-bg-grad-135deg-rgba-251-191-36-0p04-0pct-rg">
-                <div class="cnm-card-section-title cnm-u-text-warning cnm-u-flex cnm-u-items-center cnm-s-g-6px">🎯 TODAY'S MISSION</div>
+            <div class="cnm-sidebar-card cnm-border-l-warning cnm-bg-hero-gradient">
+                <div class="cnm-card-section-title cnm-u-text-warning cnm-u-flex cnm-u-items-center cnm-gap-2">🎯 TODAY'S MISSION</div>
 
                 <!-- Progress bar (capped at 3/3) -->
-                <div class="cnm-s-mt-14px">
-                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-mb-6px">
-                        <span class="cnm-s-fs-11px cnm-u-color-muted cnm-u-font-bold cnm-s-tt-uppercase">Focus Blocks Today</span>
-                        <strong id="tm-done-label" class="cnm-s-fs-14px cnm-u-text-warning"><?php echo (int) $cappedDone; ?> / <?php echo (int) $DAILY_TARGET; ?></strong>
+                <div class="cnm-mt-3">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-mb-2">
+                        <span class="cnm-fs-xs cnm-u-color-muted cnm-u-font-bold cnm-uppercase">Focus Blocks Today</span>
+                        <strong id="tm-done-label" class="cnm-fs-base cnm-u-text-warning"><?php echo (int) $cappedDone; ?> / <?php echo (int) $DAILY_TARGET; ?></strong>
                     </div>
-                    <div class="cnm-s-h-6px cnm-s-bg-rgba-255-255-255-0p06 cnm-s-rad-3px cnm-s-ov-hidden">
+                    <div class="cnm-h-bar-sm cnm-bg-subtle cnm-radius-xs cnm-overflow-hidden">
                         <div id="tm-progress-bar" style="height:100%; width:<?php echo (int) $progressPct; ?>%; background: linear-gradient(90deg, #fbbf24, #f59e0b); border-radius:3px; transition: width 0.5s ease;"></div>
                     </div>
                 </div>
 
                 <!-- Streak -->
-                <div class="cnm-u-flex cnm-u-items-center cnm-s-g-10px cnm-s-mt-14px cnm-s-p-10px-12px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-rgba-255-255-255-0p06 cnm-s-rad-8px">
-                    <span class="cnm-s-fs-18px">🔥</span>
+                <div class="cnm-u-flex cnm-u-items-center cnm-gap-2 cnm-mt-3 cnm-pad-input cnm-bg-subtle cnm-border cnm-radius-ctrl">
+                    <span class="cnm-fs-xl">🔥</span>
                     <div>
-                        <div class="cnm-u-text-10 cnm-u-color-muted cnm-u-font-bold cnm-s-tt-uppercase">Current Streak</div>
-                        <div id="tm-streak-val" class="cnm-s-fs-16px cnm-s-fw-800 cnm-s-c-white"><?php echo (int) $todayStreak; ?> Days</div>
+                        <div class="cnm-u-text-10 cnm-u-color-muted cnm-u-font-bold cnm-uppercase">Current Streak</div>
+                        <div id="tm-streak-val" class="cnm-fs-lg cnm-fw-extrabold cnm-text-white"><?php echo (int) $todayStreak; ?> Days</div>
                     </div>
                 </div>
 
                 <!-- Next Goal / Achievement panel -->
                 <div id="tm-goal-panel" style="margin-top:12px; padding:10px 12px; background:<?php echo esc_attr($nextGoalBg); ?>; border:1px solid <?php echo esc_attr($nextGoalBorder); ?>; border-radius:8px;">
                     <div style="font-size:10px; color:<?php echo esc_attr($nextGoalColor); ?>; font-weight:700; text-transform:uppercase; margin-bottom:4px;" id="tm-goal-label"><?php echo esc_html($nextGoalLabel); ?></div>
-                    <div id="tm-next-goal" class="cnm-s-fs-12px cnm-u-color-secondary cnm-s-lh-1p5"><?php echo esc_html($nextGoalText); ?></div>
+                    <div id="tm-next-goal" class="cnm-fs-sm cnm-u-color-secondary cnm-leading-normal"><?php echo esc_html($nextGoalText); ?></div>
                 </div>
             </div>
 
@@ -486,35 +486,35 @@ $goalState = cnm_resolve_daily_goal( $studentId );
             elseif ($weekConsistency < 40) { $momentum = 'Needs Attention'; $momentumColor = '#f87171'; $momentumIcon = '↓'; }
             $readinessPct = (int)($personalBests['avg_progress'] ?? $weekConsistency);
             ?>
-            <div class="cnm-sidebar-card cnm-s-bl-3px-solid-purple-bright cnm-s-bg-grad-135deg-rgba-168-85-247-0p04-0pct-rg">
-                <div class="cnm-card-section-title cnm-s-c-purple-bright cnm-u-flex cnm-u-items-center cnm-s-g-6px">🏆 RANK MOMENTUM</div>
+            <div class="cnm-sidebar-card cnm-border-l-purple cnm-bg-hero-gradient">
+                <div class="cnm-card-section-title cnm-text-purple cnm-u-flex cnm-u-items-center cnm-gap-2">🏆 RANK MOMENTUM</div>
 
-                <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-2 cnm-s-mt-14px cnm-s-fs-12px">
-                    <div onmouseover="this.style.background='rgba(255,255,255,0.04)'" onmouseout="this.style.background='rgba(255,255,255,0.02)'" class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-p-8px-12px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-rgba-255-255-255-0p06 cnm-s-rad-8px cnm-s-tr-background-0p2s">
+                <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-2 cnm-mt-3 cnm-fs-sm">
+                    <div onmouseover="this.style.background='rgba(255,255,255,0.04)'" onmouseout="this.style.background='rgba(255,255,255,0.02)'" class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-pad-btn-sm cnm-bg-subtle cnm-border cnm-radius-ctrl cnm-transition-colors">
                         <span class="cnm-u-color-muted cnm-u-font-bold">Readiness</span>
                         <strong class="cnm-u-text-info"><?php echo (int) $readinessPct; ?>%</strong>
                     </div>
-                    <div onmouseover="this.style.background='rgba(255,255,255,0.04)'" onmouseout="this.style.background='rgba(255,255,255,0.02)'" class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-p-8px-12px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-rgba-255-255-255-0p06 cnm-s-rad-8px cnm-s-tr-background-0p2s">
+                    <div onmouseover="this.style.background='rgba(255,255,255,0.04)'" onmouseout="this.style.background='rgba(255,255,255,0.02)'" class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-pad-btn-sm cnm-bg-subtle cnm-border cnm-radius-ctrl cnm-transition-colors">
                         <span class="cnm-u-color-muted cnm-u-font-bold">XP Earned Today</span>
-                        <strong id="rm-xp-today" class="cnm-s-c-purple-bright">+<?php echo (int) $xpToday; ?> XP</strong>
+                        <strong id="rm-xp-today" class="cnm-text-purple">+<?php echo (int) $xpToday; ?> XP</strong>
                     </div>
-                    <div onmouseover="this.style.background='rgba(255,255,255,0.04)'" onmouseout="this.style.background='rgba(255,255,255,0.02)'" class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-p-8px-12px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-rgba-255-255-255-0p06 cnm-s-rad-8px cnm-s-tr-background-0p2s">
+                    <div onmouseover="this.style.background='rgba(255,255,255,0.04)'" onmouseout="this.style.background='rgba(255,255,255,0.02)'" class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-pad-btn-sm cnm-bg-subtle cnm-border cnm-radius-ctrl cnm-transition-colors">
                         <span class="cnm-u-color-muted cnm-u-font-bold">Weekly Consistency</span>
                         <strong class="cnm-u-text-warning"><?php echo (int) $weekConsistency; ?>%</strong>
                     </div>
                     <div style="padding:10px 12px; background:rgba(<?php echo $momentum==='Improving' ? '16,185,129' : ($momentum==='Needs Attention' ? '248,113,113' : '251,191,36'); ?>,0.07); border:1px solid rgba(<?php echo $momentum==='Improving' ? '16,185,129' : ($momentum==='Needs Attention' ? '248,113,113' : '251,191,36'); ?>,0.25); border-radius:8px; text-align:center;">
-                        <div class="cnm-s-fs-11px cnm-u-color-muted cnm-u-font-bold cnm-s-tt-uppercase cnm-u-mb-1">Momentum</div>
+                        <div class="cnm-fs-xs cnm-u-color-muted cnm-u-font-bold cnm-uppercase cnm-u-mb-1">Momentum</div>
                         <div style="font-size:15px; font-weight:800; color:<?php echo esc_attr($momentumColor); ?>;" id="rm-momentum-val"><?php echo esc_html((string) $momentumIcon); ?> <?php echo esc_html($momentum); ?></div>
                     </div>
                 </div>
             </div>
 
             <!-- 5. AI COACH ASSISTANT -->
-            <div class="cnm-sidebar-card cnm-s-bl-3px-solid-status-warning cnm-s-bg-rgba-251-191-36-0p03">
-                <div class="cnm-card-section-title cnm-u-text-warning cnm-u-flex cnm-u-items-center cnm-s-g-6px">
+            <div class="cnm-sidebar-card cnm-border-l-warning cnm-bg-gold-tint">
+                <div class="cnm-card-section-title cnm-u-text-warning cnm-u-flex cnm-u-items-center cnm-gap-2">
                     <span>💡</span> TODAY'S COACH
                 </div>
-                <p id="ai-coach-text" class="cnm-s-fs-13px cnm-s-lh-1p5 cnm-u-color-secondary cnm-u-m-0">
+                <p id="ai-coach-text" class="cnm-fs-md cnm-leading-normal cnm-u-color-secondary cnm-u-m-0">
                     "<?php echo esc_html($aiInsight); ?>"
                 </p>
             </div>
@@ -527,9 +527,9 @@ $goalState = cnm_resolve_daily_goal( $studentId );
     <div class="cnm-bottom-history-section">
         <div class="cnm-workspace-card" id="mission-history-card">
             <div class="cnm-card-section-title">STUDY HISTORY (PERMANENT RECORD)</div>
-            <div class="cnm-s-maxh-380px cnm-s-ovy-auto cnm-s-b-1px-solid-rgba-255-255-255-0p06 cnm-s-rad-10px cnm-s-bg-rgba-0-0-0-0p2">
+            <div class="cnm-max-h-md cnm-overflow-y-auto cnm-border cnm-radius-md cnm-bg-inset">
                 <table class="cnm-history-table cnm-u-m-0 cnm-u-w-full">
-                    <thead class="cnm-s-pos-sticky cnm-s-top-0 cnm-s-bg-surface-card cnm-s-z-2">
+                    <thead class="cnm-sticky cnm-top-0 cnm-bg-card cnm-z-1">
                         <tr>
                             <th>Date</th>
                             <th>Subject</th>
@@ -561,9 +561,9 @@ $goalState = cnm_resolve_daily_goal( $studentId );
                                 }
                                 $dateStr = wp_date('M d, Y', strtotime($row->created_at));
                             ?>
-                            <tr data-uuid="<?php echo esc_attr($d['entry_uuid'] ?? ''); ?>" class="cnm-s-tr-background-0p15s-ease">
-                                <td class="cnm-u-color-muted cnm-s-fs-12px"><?php echo esc_html($dateStr); ?></td>
-                                <td><strong class="cnm-s-c-white"><?php echo esc_html($subj); ?></strong></td>
+                            <tr data-uuid="<?php echo esc_attr($d['entry_uuid'] ?? ''); ?>" class="cnm-transition-colors">
+                                <td class="cnm-u-color-muted cnm-fs-sm"><?php echo esc_html($dateStr); ?></td>
+                                <td><strong class="cnm-text-white"><?php echo esc_html($subj); ?></strong></td>
                                 <td class="cnm-u-color-secondary"><?php echo esc_html($topic); ?></td>
                                 <td class="cnm-u-text-warning cnm-u-font-bold"><?php echo (int)$dur; ?> Mins</td>
                                 <td><span style="background:rgba(255,255,255,0.03); color:<?php echo esc_attr($statusColor); ?>; border:1px solid <?php echo esc_attr($statusColor); ?>; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:800;"><?php echo esc_html((string) $statusIcon); ?> <?php echo esc_html($statusLbl); ?></span></td>
@@ -571,7 +571,7 @@ $goalState = cnm_resolve_daily_goal( $studentId );
                             <?php endforeach; ?>
                         <?php else: ?>
                             <tr id="no-sessions-row">
-                                <td colspan="5" class="cnm-u-color-muted cnm-s-fs-13px cnm-u-text-center cnm-s-p-24px">No study sessions yet. Create your first plan above to get started.</td>
+                                <td colspan="5" class="cnm-u-color-muted cnm-fs-md cnm-u-text-center cnm-p-6">No study sessions yet. Create your first plan above to get started.</td>
                             </tr>
                         <?php endif; ?>
                     </tbody>

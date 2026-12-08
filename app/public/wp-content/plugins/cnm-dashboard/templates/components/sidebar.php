@@ -260,7 +260,7 @@ if ($sidebarDisplayName === '') {
             </div>
         <?php endif; ?>
 
-        <a href="<?php echo esc_url(site_url('/dashboard/profile')); ?>" class="profile cnm-s-td-none cnm-s-c-inherit" title="<?php echo esc_attr($studentName); ?>">
+        <a href="<?php echo esc_url(site_url('/dashboard/profile')); ?>" class="profile cnm-no-underline cnm-text-inherit" title="<?php echo esc_attr($studentName); ?>">
             <span class="avatar"><?php echo esc_html($initials); ?></span>
             <div class="profile-details">
                 <span class="profile-name"><?php echo esc_html($sidebarDisplayName); ?></span>

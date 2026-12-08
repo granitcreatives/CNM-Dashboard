@@ -82,7 +82,7 @@ $splitFormulaExpression = static function (string $expr, string $fallbackName = 
      data-filtered-count="<?php echo esc_attr((string) $filteredCount); ?>">
 
     <?php if ($isPreviewMode): ?>
-        <div class="card cnm-s-bg-rgba-242-184-75-0p12 cnm-s-b-1px-solid-rgba-242-184-75-0p45 cnm-s-p-12px-18px cnm-u-mb-4 cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-s-g-10px" id="cnm-library-preview-banner">
+        <div class="card cnm-bg-gold-soft cnm-border-gold cnm-pad-card-sm cnm-u-mb-4 cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-gap-2" id="cnm-library-preview-banner">
             <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap">
                 <strong class="cnm-u-text-gold">Admin Preview Mode (?preview=1)</strong>
                 <span class="mini cnm-u-color-primary">Previewing Concept Library resources across curriculum lessons.</span>
@@ -93,23 +93,23 @@ $splitFormulaExpression = static function (string $expr, string $fallbackName = 
 
     <!-- Top Header Card -->
     <section class="cnm-library-header-card" aria-labelledby="cnm-library-page-title">
-        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start cnm-s-g-14px cnm-u-flex-wrap">
-            <div class="cnm-s-minw-0 cnm-s-fx-1-1-280px">
-                <div class="eyebrow cnm-u-text-gold cnm-s-fw-800 cnm-s-ls-0p06em cnm-s-fs-12px cnm-s-mb-6px">
+        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start cnm-gap-3 cnm-u-flex-wrap">
+            <div class="cnm-min-w-0 cnm-flex-min-md">
+                <div class="eyebrow cnm-u-text-gold cnm-fw-extrabold cnm-tracking-wider cnm-fs-sm cnm-mb-2">
                     CNM RECONNECT · CONCEPT LIBRARY
                 </div>
-                <h1 id="cnm-library-page-title" class="cnm-s-m-0-0-6px-0 cnm-s-fs-24px cnm-s-fw-800 cnm-u-color-primary cnm-s-lh-1p25">
+                <h1 id="cnm-library-page-title" class="cnm-mb-2 cnm-fs-3xl cnm-fw-extrabold cnm-u-color-primary cnm-leading-tight">
                     Concept Library
                 </h1>
-                <p class="cnm-u-m-0 cnm-s-c-ink-soft cnm-s-fs-14px cnm-s-lh-1p5 cnm-s-maxw-72ch">
+                <p class="cnm-u-m-0 cnm-text-secondary cnm-fs-base cnm-leading-normal cnm-max-w-md">
                     Search and filter published Concept Visuals, Formula Charts, and Handbook Sections across your entitled RECONNECT chapters. Open any reference directly in its lesson workspace or save it to your canonical bookmarks.
                 </p>
             </div>
-            <div class="cnm-u-flex cnm-u-items-center cnm-s-g-10px cnm-u-flex-wrap">
-                <span id="cnm-library-published-summary-pill" class="tag gold cnm-s-fs-12p5px cnm-s-p-6px-12px">
+            <div class="cnm-u-flex cnm-u-items-center cnm-gap-2 cnm-u-flex-wrap">
+                <span id="cnm-library-published-summary-pill" class="tag gold cnm-fs-sm cnm-pad-btn-sm">
                     <?php echo esc_html((string) $totalPublished); ?> published <?php echo $totalPublished === 1 ? 'resource' : 'resources'; ?>
                 </span>
-                <a href="<?php echo esc_url(site_url('/dashboard/courses')); ?>" class="btn cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-s-g-6px" id="cnm-library-back-home-btn">
+                <a href="<?php echo esc_url(site_url('/dashboard/courses')); ?>" class="btn cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-gap-2" id="cnm-library-back-home-btn">
                     &larr; RECONNECT Home
                 </a>
             </div>
@@ -122,13 +122,13 @@ $splitFormulaExpression = static function (string $expr, string $fallbackName = 
             <div class="cnm-library-search-row">
 <?php if (!empty($is_trial_expired_readonly) || !empty($viewModel['is_trial_expired_readonly']) || !empty($payload['is_trial_expired_readonly'])) { if (function_exists('cnm_render_pro_upgrade_gate_html')) { echo cnm_render_pro_upgrade_gate_html(['program' => 'reconnect', 'is_readonly_banner' => true]); } } ?>
                 <div class="cnm-library-search-input-wrap">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9FB0C7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="cnm-s-pos-absolute cnm-s-left-13px cnm-s-top-50pct cnm-s-tf-translatey-50pct cnm-s-pe-none">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9FB0C7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="cnm-absolute cnm-left-sm cnm-top-0 cnm-transition-transform cnm-pointer-none">
                         <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
                     </svg>
                     <input type="search"
                            id="cnm-library-search-input"
                            name="q"
-                           class="cnm-library-search-input cnm-s-pl-38px"
+                           class="cnm-library-search-input cnm-pl-9"
                           
                            value="<?php echo esc_attr($activeQuery); ?>"
                            placeholder="Search concepts, formulas (e.g. I = M R²), diagrams, or handbook topics..."
@@ -136,7 +136,7 @@ $splitFormulaExpression = static function (string $expr, string $fallbackName = 
                            maxlength="100">
                 </div>
                 <div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center cnm-u-flex-wrap">
-                    <button type="submit" id="cnm-btn-library-search" class="btn primary cnm-u-minh-44 cnm-s-p-8px-16px cnm-u-font-bold">
+                    <button type="submit" id="cnm-btn-library-search" class="btn primary cnm-u-minh-44 cnm-pad-btn cnm-u-font-bold">
                         Search
                     </button>
                     <button type="button"
@@ -221,8 +221,8 @@ $splitFormulaExpression = static function (string $expr, string $fallbackName = 
             </div>
 
             <!-- Active Filter Status Bar -->
-            <div id="cnm-library-active-summary-bar" class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-g-10px cnm-u-flex-wrap cnm-s-mt-14px cnm-s-pt-12px cnm-s-bt-1px-solid-rgba-43-59-82-0p7">
-                <div id="cnm-library-results-summary-text" class="mini cnm-s-c-ink-soft cnm-s-fs-13px">
+            <div id="cnm-library-active-summary-bar" class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-gap-2 cnm-u-flex-wrap cnm-mt-3 cnm-pt-3 cnm-border-t">
+                <div id="cnm-library-results-summary-text" class="mini cnm-text-secondary cnm-fs-md">
                     <?php if ($libStatus === 'query_failure'): ?>
                         <span class="cnm-u-text-error">Query failed — your search and filter selections are preserved above.</span>
                     <?php else: ?>
@@ -247,7 +247,7 @@ $splitFormulaExpression = static function (string $expr, string $fallbackName = 
 
     <!-- Active-Recall Formula Quick-Flip Occlusion Bar -->
     <section id="cnm-library-occlusion-bar" class="cnm-rcx-occlusion-bar" aria-label="Self-Test Active-Recall Occlusion Mode">
-        <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-3 cnm-u-flex-wrap cnm-s-minw-0">
+        <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-3 cnm-u-flex-wrap cnm-min-w-0">
             <button type="button"
                     id="cnm-btn-toggle-occlusion"
                     class="cnm-rcx-occlusion-toggle-btn"
@@ -256,14 +256,14 @@ $splitFormulaExpression = static function (string $expr, string $fallbackName = 
                 <span>🧠 Self-Test Occlusion Mode</span>
                 <span id="cnm-occlusion-state-pill" class="cnm-rcx-roi-badge is-cyan">OFF</span>
             </button>
-            <span class="mini cnm-s-c-ink-subtle cnm-s-fs-12p5px">
+            <span class="mini cnm-text-muted cnm-fs-sm">
                 Occludes formula RHS &amp; derivations into instant flashcards — tap to reveal and rate recall.
             </span>
         </div>
         <div class="cnm-rcx-occlusion-counters">
             <span class="cnm-rcx-counter-pill is-got-it">Got It ✓: <strong id="cnm-occlusion-got-it-count">0</strong></span>
             <span class="cnm-rcx-counter-pill is-review-again">Review Again ↻: <strong id="cnm-occlusion-review-again-count">0</strong></span>
-            <button type="button" id="cnm-btn-reset-occlusion" class="btn cnm-u-minh-44 cnm-s-p-6px-12px cnm-s-fs-12px">Reset Deck</button>
+            <button type="button" id="cnm-btn-reset-occlusion" class="btn cnm-u-minh-44 cnm-pad-btn-sm cnm-fs-sm">Reset Deck</button>
         </div>
     </section>
 
@@ -273,17 +273,17 @@ $splitFormulaExpression = static function (string $expr, string $fallbackName = 
          aria-live="polite"
          style="display: <?php echo $restoredItem !== '' ? 'flex' : 'none'; ?>; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; color: #F4F7FC; font-size: 13.5px;">
         <span>Returned from lesson workspace · Restored your Concept Library search, filters, and list position.</span>
-        <button type="button" id="cnm-btn-dismiss-restored-banner" class="btn cnm-s-minh-36px cnm-s-p-4px-10px cnm-s-fs-12p5px">Dismiss</button>
+        <button type="button" id="cnm-btn-dismiss-restored-banner" class="btn cnm-min-h-touch cnm-pad-chip cnm-fs-sm">Dismiss</button>
     </div>
 
     <!-- 1. Loading State (Neutral indicator while querying) -->
     <div id="cnm-library-loading-state"
          role="status"
          aria-live="polite"
-         data-state="loading" class="cnm-u-hidden cnm-s-bg-surface-card cnm-s-b-1px-solid-surface-border-mid cnm-s-rad-14px cnm-s-p-36px-20px cnm-u-text-center cnm-s-mb-18px">
-        <div class="cnm-u-ib cnm-s-w-28px cnm-s-h-28px cnm-s-b-3px-solid-rgba-242-184-75-0p25 cnm-s-border-top-color-gold cnm-s-rad-50pct cnm-s-mb-10px"></div>
-        <strong class="cnm-u-block cnm-u-color-primary cnm-s-fs-15px cnm-u-mb-1">Loading Concept Library resources…</strong>
-        <p class="mini cnm-u-m-0 cnm-s-c-ink-subtle cnm-s-fs-13p5px">Checking published visuals, formula charts, and handbook sections across your entitled chapters.</p>
+         data-state="loading" class="cnm-u-hidden cnm-bg-card cnm-border cnm-radius-lg cnm-pad-card-lg cnm-u-text-center cnm-mb-4">
+        <div class="cnm-u-ib cnm-w-icon-lg cnm-h-icon-lg cnm-border-gold cnm-btc-gold cnm-radius-full cnm-mb-2"></div>
+        <strong class="cnm-u-block cnm-u-color-primary cnm-fs-body cnm-u-mb-1">Loading Concept Library resources…</strong>
+        <p class="mini cnm-u-m-0 cnm-text-muted cnm-fs-md">Checking published visuals, formula charts, and handbook sections across your entitled chapters.</p>
     </div>
 
     <!-- 2. Query Failure State (Retryable while keeping search and filters intact) -->
@@ -291,13 +291,13 @@ $splitFormulaExpression = static function (string $expr, string $fallbackName = 
          role="alert"
          data-state="query_failure"
          style="display: <?php echo ($libStatus === 'query_failure') ? 'block' : 'none'; ?>; background: rgba(248, 113, 113, 0.09); border: 1px solid rgba(248, 113, 113, 0.45); border-radius: 14px; padding: 28px 20px; text-align: center; margin-bottom: 18px;">
-        <strong class="cnm-u-block cnm-u-text-error cnm-s-fs-16px cnm-s-mb-6px">
+        <strong class="cnm-u-block cnm-u-text-error cnm-fs-lg cnm-mb-2">
             Concept Library resources could not be loaded right now.
         </strong>
-        <p class="cnm-s-m-0-auto-16px-auto cnm-s-c-ink-soft cnm-s-fs-14px cnm-s-maxw-58ch">
+        <p class="cnm-mx-auto cnm-mb-4 cnm-text-secondary cnm-fs-base cnm-max-w-md">
             A temporary query error prevented loading library results. Your current search query and selected filters remain intact above so you can retry without losing your place.
         </p>
-        <div class="cnm-u-flex cnm-u-justify-center cnm-s-g-10px cnm-u-flex-wrap">
+        <div class="cnm-u-flex cnm-u-justify-center cnm-gap-2 cnm-u-flex-wrap">
             <button type="button" id="cnm-btn-library-retry-query" class="btn primary cnm-u-minh-44 cnm-u-font-bold">
                 Retry loading library
             </button>
@@ -312,21 +312,21 @@ $splitFormulaExpression = static function (string $expr, string $fallbackName = 
          data-state="no_matches"
          style="display: <?php echo $showEmptyState ? 'block' : 'none'; ?>; background: #111A2B; border: 1px solid #2B3B52; border-radius: 14px; padding: 32px 20px; text-align: center; margin-bottom: 18px;">
         <?php if ($totalPublished === 0 && !$hasSearchQuery && !$hasActiveFilters): ?>
-            <strong id="cnm-library-empty-heading" class="cnm-u-block cnm-u-color-primary cnm-s-fs-16px cnm-s-mb-6px">
+            <strong id="cnm-library-empty-heading" class="cnm-u-block cnm-u-color-primary cnm-fs-lg cnm-mb-2">
                 No Concept Library resources are published for your entitled chapters yet.
             </strong>
-            <p id="cnm-library-empty-desc" class="cnm-s-m-0-auto-16px-auto cnm-s-c-ink-soft cnm-s-fs-14px cnm-s-maxw-56ch">
+            <p id="cnm-library-empty-desc" class="cnm-mx-auto cnm-mb-4 cnm-text-secondary cnm-fs-base cnm-max-w-md">
                 Published Concept Visuals, Formula Charts, and Handbook Sections will appear here automatically as chapters are released.
             </p>
         <?php else: ?>
-            <strong id="cnm-library-empty-heading" class="cnm-u-block cnm-u-color-primary cnm-s-fs-16px cnm-s-mb-6px">
+            <strong id="cnm-library-empty-heading" class="cnm-u-block cnm-u-color-primary cnm-fs-lg cnm-mb-2">
                 <?php if ($hasSearchQuery): ?>
                     No Concept Library resources match "<span id="cnm-library-empty-query-text" class="cnm-u-text-gold"><?php echo esc_html($activeQuery); ?></span>".
                 <?php else: ?>
                     No Concept Library resources match your selected filters.
                 <?php endif; ?>
             </strong>
-            <p id="cnm-library-empty-desc" class="cnm-s-m-0-auto-16px-auto cnm-s-c-ink-soft cnm-s-fs-14px cnm-s-maxw-56ch">
+            <p id="cnm-library-empty-desc" class="cnm-mx-auto cnm-mb-4 cnm-text-secondary cnm-fs-base cnm-max-w-md">
                 <?php if ($hasSearchQuery && !$hasActiveFilters): ?>
                     Your search term is kept in the search box above so you can edit or refine it directly.
                 <?php elseif ($hasSearchQuery && $hasActiveFilters): ?>
@@ -335,7 +335,7 @@ $splitFormulaExpression = static function (string $expr, string $fallbackName = 
                     Try clearing your Subject, Chapter, or Resource Type filters to view all published references.
                 <?php endif; ?>
             </p>
-            <div class="cnm-u-flex cnm-u-justify-center cnm-s-g-10px cnm-u-flex-wrap">
+            <div class="cnm-u-flex cnm-u-justify-center cnm-gap-2 cnm-u-flex-wrap">
                 <button type="button"
                         id="cnm-btn-library-edit-search"
                         class="btn <?php echo (!$hasActiveFilters) ? 'primary' : ''; ?>"
@@ -411,31 +411,31 @@ $splitFormulaExpression = static function (string $expr, string $fallbackName = 
 
                 <div>
                     <!-- Top Meta Row: Type Badge & Subject / Chapter Breadcrumb -->
-                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap cnm-s-mb-10px">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap cnm-mb-2">
                         <span class="tag cnm-library-type-badge" style="<?php echo esc_attr($typeBadgeStyle); ?> font-weight: 700; font-size: 12px;">
                             <?php echo esc_html($resTypeLabel); ?>
                         </span>
-                        <span class="mini cnm-s-c-ink-subtle cnm-s-fs-12p5px cnm-u-font-semi">
+                        <span class="mini cnm-text-muted cnm-fs-sm cnm-u-font-semi">
                             <?php echo esc_html($subjName . ' · ' . $chapTitle); ?>
                         </span>
                     </div>
 
                     <!-- Resource Title & Lesson Context -->
-                    <h2 class="cnm-library-card-title cnm-s-m-0-0-4px-0 cnm-s-fs-16p5px cnm-u-font-bold cnm-u-color-primary cnm-s-lh-1p35" data-no-i18n="1">
+                    <h2 class="cnm-library-card-title cnm-mb-1 cnm-fs-lg cnm-u-font-bold cnm-u-color-primary cnm-leading-snug" data-no-i18n="1">
                         <?php echo esc_html($resTitle); ?>
                     </h2>
-                    <div class="mini cnm-u-text-gold cnm-s-fs-12p5px cnm-s-mb-10px cnm-u-font-semi" data-no-i18n="1">
+                    <div class="mini cnm-u-text-gold cnm-fs-sm cnm-mb-2 cnm-u-font-semi" data-no-i18n="1">
                         Lesson: <?php echo esc_html($lessonTitle); ?>
                     </div>
 
                     <!-- Type-Specific Preview Box -->
                     <div class="cnm-library-card-preview" data-no-i18n="1">
                         <?php if ($resType === 'visual'): ?>
-                            <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-2 cnm-s-mb-6px">
-                                <span class="mini cnm-u-text-info cnm-u-font-bold cnm-s-fs-12px">
+                            <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-2 cnm-mb-2">
+                                <span class="mini cnm-u-text-info cnm-u-font-bold cnm-fs-sm">
                                     <?php echo esc_html((string) ($res['badge_label'] ?? 'Concept Diagram')); ?>
                                 </span>
-                                <span class="mini cnm-s-c-ink-subtle cnm-s-fs-12px">Interactive SVG Zoom &amp; Pan</span>
+                                <span class="mini cnm-text-muted cnm-fs-sm">Interactive SVG Zoom &amp; Pan</span>
                             </div>
                             <?php if ($resSummary !== ''): ?>
                                 <div class="cnm-rcx-recall-item" data-recall-key="<?php echo esc_attr($itemKey . '::sum'); ?>">
@@ -454,25 +454,25 @@ $splitFormulaExpression = static function (string $expr, string $fallbackName = 
                             $formulaCount = (int) ($res['formula_count'] ?? count($previewFormulas));
                         ?>
                             <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-2 cnm-u-mb-2">
-                                <span class="mini cnm-u-text-gold cnm-u-font-bold cnm-s-fs-12px">
+                                <span class="mini cnm-u-text-gold cnm-u-font-bold cnm-fs-sm">
                                     <?php echo esc_html((string) $formulaCount); ?> <?php echo $formulaCount === 1 ? 'Formula Relation' : 'Formula Relations'; ?>
                                 </span>
                             </div>
                             <?php if (!empty($previewFormulas)): ?>
-                                <div class="cnm-u-flex cnm-u-flex-col cnm-s-g-6px cnm-s-mb-6px">
+                                <div class="cnm-u-flex cnm-u-flex-col cnm-gap-2 cnm-mb-2">
                                     <?php foreach ($previewFormulas as $pfIdx => $pf):
                                         $fSplit = $splitFormulaExpression((string) ($pf['expression'] ?? ''), (string) ($pf['name'] ?? ''));
                                     ?>
                                         <div class="cnm-rcx-recall-item" data-recall-key="<?php echo esc_attr($itemKey . '::f' . $pfIdx); ?>">
                                             <div class="cnm-rcx-recall-expr-line">
-                                                <code class="cnm-s-fs-13px">
+                                                <code class="cnm-fs-md">
                                                     <?php if ($fSplit['lhs'] !== ''): ?>
                                                         <span class="cnm-rcx-formula-lhs"><?php echo esc_html($fSplit['lhs']); ?></span>
                                                     <?php endif; ?>
                                                     <span class="cnm-rcx-occludable-rhs"><?php echo esc_html($fSplit['rhs']); ?></span>
                                                 </code>
                                                 <?php if (!empty($pf['units'])): ?>
-                                                    <span class="mini cnm-s-c-ink-subtle cnm-s-fs-11p5px">SI: <?php echo esc_html((string) $pf['units']); ?></span>
+                                                    <span class="mini cnm-text-muted cnm-fs-xs">SI: <?php echo esc_html((string) $pf['units']); ?></span>
                                                 <?php endif; ?>
                                             </div>
                                             <button type="button" class="cnm-rcx-reveal-pill">✨ Tap to Reveal Formula</button>
@@ -485,17 +485,17 @@ $splitFormulaExpression = static function (string $expr, string $fallbackName = 
                                 </div>
                             <?php endif; ?>
                             <?php if ($resSummary !== ''): ?>
-                                <p class="mini cnm-u-m-0 cnm-s-c-ink-soft cnm-s-fs-12p5px cnm-u-leading-14">
+                                <p class="mini cnm-u-m-0 cnm-text-secondary cnm-fs-sm cnm-u-leading-14">
                                     <?php echo esc_html($resSummary); ?>
                                 </p>
                             <?php endif; ?>
                         <?php else: ?>
-                            <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-2 cnm-s-mb-6px cnm-u-flex-wrap">
-                                <span class="mini cnm-u-text-success cnm-u-font-bold cnm-s-fs-12px">
+                            <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-2 cnm-mb-2 cnm-u-flex-wrap">
+                                <span class="mini cnm-u-text-success cnm-u-font-bold cnm-fs-sm">
                                     <?php echo esc_html((string) ($res['badge_label'] ?? 'Handbook Section')); ?>
                                 </span>
                                 <?php if (!empty($res['has_pdf'])): ?>
-                                    <span class="mini cnm-u-text-gold cnm-s-fs-12px">PDF available</span>
+                                    <span class="mini cnm-u-text-gold cnm-fs-sm">PDF available</span>
                                 <?php endif; ?>
                             </div>
                             <?php if ($resSummary !== ''): ?>
@@ -543,12 +543,12 @@ $splitFormulaExpression = static function (string $expr, string $fallbackName = 
                     <div class="cnm-library-card-recovery"
                          role="alert"
                          style="display: <?php echo $isUnknownStatus ? 'block' : 'none'; ?>; margin-top: 10px; background: rgba(242, 184, 75, 0.1); border: 1px solid rgba(242, 184, 75, 0.45); border-radius: 8px; padding: 10px 12px;">
-                        <div class="cnm-library-recovery-msg mini cnm-u-color-primary cnm-s-fs-12p5px cnm-u-mb-2"><?php echo $isUnknownStatus ? 'Saved status could not be verified. Reconcile status to check.' : ''; ?></div>
+                        <div class="cnm-library-recovery-msg mini cnm-u-color-primary cnm-fs-sm cnm-u-mb-2"><?php echo $isUnknownStatus ? 'Saved status could not be verified. Reconcile status to check.' : ''; ?></div>
                         <div class="cnm-u-flex cnm-u-gap-2 cnm-u-flex-wrap">
                             <button type="button" class="btn primary cnm-btn-library-retry-bookmark" style="min-height: 38px; padding: 6px 12px; font-size: 12.5px; font-weight: 700; display: <?php echo $isUnknownStatus ? 'none' : 'inline-flex'; ?>;">
                                 Retry
                             </button>
-                            <button type="button" class="btn cnm-btn-library-reconcile-bookmark cnm-s-minh-38px cnm-s-p-6px-12px cnm-s-fs-12p5px">
+                            <button type="button" class="btn cnm-btn-library-reconcile-bookmark cnm-min-h-touch cnm-pad-btn-sm cnm-fs-sm">
                                 Reconcile status
                             </button>
                         </div>
@@ -562,12 +562,12 @@ $splitFormulaExpression = static function (string $expr, string $fallbackName = 
     <section id="cnm-library-unavailable-section"
              aria-label="Unavailable lesson resources"
              style="display: <?php echo ($libStatus === 'ok' && $unavailableCount > 0) ? 'block' : 'none'; ?>; margin-top: 22px; background: rgba(242, 184, 75, 0.07); border: 1px solid rgba(242, 184, 75, 0.38); border-radius: 14px; padding: 16px 18px;">
-        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-g-10px cnm-u-flex-wrap cnm-s-mb-10px">
+        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-gap-2 cnm-u-flex-wrap cnm-mb-2">
             <div>
-                <strong class="cnm-u-text-gold cnm-s-fs-14p5px cnm-u-block">
+                <strong class="cnm-u-text-gold cnm-fs-base cnm-u-block">
                     Temporarily Unavailable Resources (<span id="cnm-library-unavailable-count"><?php echo esc_html((string) $unavailableCount); ?></span>)
                 </strong>
-                <span class="mini cnm-s-c-ink-soft cnm-s-fs-13px">
+                <span class="mini cnm-text-secondary cnm-fs-md">
                     These references are registered on published lessons, but their underlying media or document file is currently unavailable.
                 </span>
             </div>
@@ -585,19 +585,19 @@ $splitFormulaExpression = static function (string $expr, string $fallbackName = 
                 $uOpenTab = (string) ($unav['open_tab'] ?? 'visuals');
                 $uOpenUrl = add_query_arg(['tab' => $uOpenTab, 'return_to' => 'library'], site_url('/dashboard/courses/lesson/' . $uLessonId));
             ?>
-                <div class="cnm-library-card-unavailable cnm-s-bg-surface-page cnm-s-b-1px-solid-surface-border-mid cnm-s-rad-10px cnm-s-p-12px-14px cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-3 cnm-u-flex-wrap"
+                <div class="cnm-library-card-unavailable cnm-bg-page cnm-border cnm-radius-md cnm-pad-card-sm cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-3 cnm-u-flex-wrap"
                      data-item-key="<?php echo esc_attr($uKey); ?>"
                      data-resource-state="unavailable"
                     >
-                    <div class="cnm-s-minw-0 cnm-s-fx-1-1-240px">
+                    <div class="cnm-min-w-0 cnm-flex-min-md">
                         <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap cnm-u-mb-1">
-                            <span class="tag cnm-u-text-gold cnm-s-bc-rgba-242-184-75-0p4">Unavailable · <?php echo esc_html($uTypeLabel); ?></span>
-                            <span class="mini cnm-s-c-ink-subtle cnm-s-fs-12px"><?php echo esc_html($uSubj . ' · ' . $uChap . ' · ' . $uLessonTitle); ?></span>
+                            <span class="tag cnm-u-text-gold cnm-bc-gold">Unavailable · <?php echo esc_html($uTypeLabel); ?></span>
+                            <span class="mini cnm-text-muted cnm-fs-sm"><?php echo esc_html($uSubj . ' · ' . $uChap . ' · ' . $uLessonTitle); ?></span>
                         </div>
-                        <strong class="cnm-u-block cnm-u-color-primary cnm-s-fs-14px cnm-s-mb-2px"><?php echo esc_html($uTitle); ?></strong>
-                        <span class="mini cnm-s-c-ink-soft cnm-s-fs-12p5px"><?php echo esc_html($uReason); ?></span>
+                        <strong class="cnm-u-block cnm-u-color-primary cnm-fs-base cnm-mb-1"><?php echo esc_html($uTitle); ?></strong>
+                        <span class="mini cnm-text-secondary cnm-fs-sm"><?php echo esc_html($uReason); ?></span>
                     </div>
-                    <a href="<?php echo esc_url($uOpenUrl); ?>" class="btn cnm-s-minh-40px cnm-s-fs-13px">
+                    <a href="<?php echo esc_url($uOpenUrl); ?>" class="btn cnm-min-h-touch cnm-fs-md">
                         Open lesson workspace &rarr;
                     </a>
                 </div>
@@ -900,9 +900,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
         if (resType === 'visual') {
             previewInner =
-                '<div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-2 cnm-s-mb-6px">' +
-                    '<span class="mini cnm-u-text-info cnm-u-font-bold cnm-s-fs-12px">' + escapeHtml(res.badge_label || 'Concept Diagram') + '</span>' +
-                    '<span class="mini cnm-s-c-ink-subtle cnm-s-fs-12px">Interactive SVG Zoom &amp; Pan</span>' +
+                '<div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-2 cnm-mb-2">' +
+                    '<span class="mini cnm-u-text-info cnm-u-font-bold cnm-fs-sm">' + escapeHtml(res.badge_label || 'Concept Diagram') + '</span>' +
+                    '<span class="mini cnm-text-muted cnm-fs-sm">Interactive SVG Zoom &amp; Pan</span>' +
                 '</div>' +
                 (resSummary ? (
                     '<div class="cnm-rcx-recall-item" data-recall-key="' + escapeHtml(itemKey + '::sum') + '">' +
@@ -923,11 +923,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 fRows +=
                     '<div class="cnm-rcx-recall-item" data-recall-key="' + escapeHtml(itemKey + '::f' + pfIdx) + '">' +
                         '<div class="cnm-rcx-recall-expr-line">' +
-                            '<code class="cnm-s-fs-13px">' +
+                            '<code class="cnm-fs-md">' +
                                 (sp.lhs ? '<span class="cnm-rcx-formula-lhs">' + escapeHtml(sp.lhs) + '</span>' : '') +
                                 '<span class="cnm-rcx-occludable-rhs">' + escapeHtml(sp.rhs) + '</span>' +
                             '</code>' +
-                            (pf.units ? '<span class="mini cnm-s-c-ink-subtle cnm-s-fs-11p5px">SI: ' + escapeHtml(pf.units) + '</span>' : '') +
+                            (pf.units ? '<span class="mini cnm-text-muted cnm-fs-xs">SI: ' + escapeHtml(pf.units) + '</span>' : '') +
                         '</div>' +
                         '<button type="button" class="cnm-rcx-reveal-pill">✨ Tap to Reveal Formula</button>' +
                         '<div class="cnm-rcx-verdict-actions">' +
@@ -938,15 +938,15 @@ document.addEventListener('DOMContentLoaded', function() {
             });
             previewInner =
                 '<div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-2 cnm-u-mb-2">' +
-                    '<span class="mini cnm-u-text-gold cnm-u-font-bold cnm-s-fs-12px">' + fCount + ' ' + (fCount === 1 ? 'Formula Relation' : 'Formula Relations') + '</span>' +
+                    '<span class="mini cnm-u-text-gold cnm-u-font-bold cnm-fs-sm">' + fCount + ' ' + (fCount === 1 ? 'Formula Relation' : 'Formula Relations') + '</span>' +
                 '</div>' +
-                (fRows ? '<div class="cnm-u-flex cnm-u-flex-col cnm-s-g-6px cnm-s-mb-6px">' + fRows + '</div>' : '') +
-                (resSummary ? '<p class="mini cnm-u-m-0 cnm-s-c-ink-soft cnm-s-fs-12p5px cnm-u-leading-14">' + escapeHtml(resSummary) + '</p>' : '');
+                (fRows ? '<div class="cnm-u-flex cnm-u-flex-col cnm-gap-2 cnm-mb-2">' + fRows + '</div>' : '') +
+                (resSummary ? '<p class="mini cnm-u-m-0 cnm-text-secondary cnm-fs-sm cnm-u-leading-14">' + escapeHtml(resSummary) + '</p>' : '');
         } else {
             previewInner =
-                '<div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-2 cnm-s-mb-6px cnm-u-flex-wrap">' +
-                    '<span class="mini cnm-u-text-success cnm-u-font-bold cnm-s-fs-12px">' + escapeHtml(res.badge_label || 'Handbook Section') + '</span>' +
-                    (res.has_pdf ? '<span class="mini cnm-u-text-gold cnm-s-fs-12px">PDF available</span>' : '') +
+                '<div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-2 cnm-mb-2 cnm-u-flex-wrap">' +
+                    '<span class="mini cnm-u-text-success cnm-u-font-bold cnm-fs-sm">' + escapeHtml(res.badge_label || 'Handbook Section') + '</span>' +
+                    (res.has_pdf ? '<span class="mini cnm-u-text-gold cnm-fs-sm">PDF available</span>' : '') +
                 '</div>' +
                 (resSummary ? (
                     '<div class="cnm-rcx-recall-item" data-recall-key="' + escapeHtml(itemKey + '::sum') + '">' +
@@ -985,12 +985,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 'data-is-saved="' + dataIsSavedAttr + '" ' +
                 'data-bookmark-id="' + bookmarkId + '">' +
                 '<div>' +
-                    '<div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap cnm-s-mb-10px">' +
+                    '<div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap cnm-mb-2">' +
                         '<span class="tag cnm-library-type-badge" style="' + typeBadgeStyle + ' font-weight: 700; font-size: 12px;">' + escapeHtml(resTypeLabel) + '</span>' +
-                        '<span class="mini cnm-s-c-ink-subtle cnm-s-fs-12p5px cnm-u-font-semi">' + escapeHtml(subjName + ' · ' + chapTitle) + '</span>' +
+                        '<span class="mini cnm-text-muted cnm-fs-sm cnm-u-font-semi">' + escapeHtml(subjName + ' · ' + chapTitle) + '</span>' +
                     '</div>' +
-                    '<h2 class="cnm-library-card-title cnm-s-m-0-0-4px-0 cnm-s-fs-16p5px cnm-u-font-bold cnm-u-color-primary cnm-s-lh-1p35" data-no-i18n="1">' + escapeHtml(resTitle) + '</h2>' +
-                    '<div class="mini cnm-u-text-gold cnm-s-fs-12p5px cnm-s-mb-10px cnm-u-font-semi" data-no-i18n="1">Lesson: ' + escapeHtml(lessonTitle) + '</div>' +
+                    '<h2 class="cnm-library-card-title cnm-mb-1 cnm-fs-lg cnm-u-font-bold cnm-u-color-primary cnm-leading-snug" data-no-i18n="1">' + escapeHtml(resTitle) + '</h2>' +
+                    '<div class="mini cnm-u-text-gold cnm-fs-sm cnm-mb-2 cnm-u-font-semi" data-no-i18n="1">Lesson: ' + escapeHtml(lessonTitle) + '</div>' +
                     '<div class="cnm-library-card-preview" data-no-i18n="1">' + previewInner + '</div>' +
                 '</div>' +
                 '<div>' +
@@ -1011,10 +1011,10 @@ document.addEventListener('DOMContentLoaded', function() {
                         '</button>' +
                     '</div>' +
                     '<div class="cnm-library-card-recovery" role="alert" style="display: ' + (isUnknown ? 'block' : 'none') + '; margin-top: 10px; background: rgba(242, 184, 75, 0.1); border: 1px solid rgba(242, 184, 75, 0.45); border-radius: 8px; padding: 10px 12px;">' +
-                        '<div class="cnm-library-recovery-msg mini cnm-u-color-primary cnm-s-fs-12p5px cnm-u-mb-2">' + (isUnknown ? 'Saved status could not be verified. Reconcile status to check.' : '') + '</div>' +
+                        '<div class="cnm-library-recovery-msg mini cnm-u-color-primary cnm-fs-sm cnm-u-mb-2">' + (isUnknown ? 'Saved status could not be verified. Reconcile status to check.' : '') + '</div>' +
                         '<div class="cnm-u-flex cnm-u-gap-2 cnm-u-flex-wrap">' +
                             '<button type="button" class="btn primary cnm-btn-library-retry-bookmark" style="min-height: 38px; padding: 6px 12px; font-size: 12.5px; font-weight: 700; display: ' + (isUnknown ? 'none' : 'inline-flex') + ';">Retry</button>' +
-                            '<button type="button" class="btn cnm-btn-library-reconcile-bookmark cnm-s-minh-38px cnm-s-p-6px-12px cnm-s-fs-12p5px">Reconcile status</button>' +
+                            '<button type="button" class="btn cnm-btn-library-reconcile-bookmark cnm-min-h-touch cnm-pad-btn-sm cnm-fs-sm">Reconcile status</button>' +
                         '</div>' +
                     '</div>' +
                 '</div>' +
@@ -1199,16 +1199,16 @@ document.addEventListener('DOMContentLoaded', function() {
                     unavList.forEach(function(u) {
                         var uLessonUrl = window.location.origin + '/dashboard/courses/lesson/' + parseInt(u.lesson_id || 0, 10) + '?tab=' + encodeURIComponent(u.open_tab || 'visuals') + '&return_to=library';
                         uHtml +=
-                            '<div class="cnm-library-card-unavailable cnm-s-bg-surface-page cnm-s-b-1px-solid-surface-border-mid cnm-s-rad-10px cnm-s-p-12px-14px cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-3 cnm-u-flex-wrap" data-item-key="' + escapeHtml(u.item_key || '') + '" data-resource-state="unavailable">' +
-                                '<div class="cnm-s-minw-0 cnm-s-fx-1-1-240px">' +
+                            '<div class="cnm-library-card-unavailable cnm-bg-page cnm-border cnm-radius-md cnm-pad-card-sm cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-3 cnm-u-flex-wrap" data-item-key="' + escapeHtml(u.item_key || '') + '" data-resource-state="unavailable">' +
+                                '<div class="cnm-min-w-0 cnm-flex-min-md">' +
                                     '<div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap cnm-u-mb-1">' +
-                                        '<span class="tag cnm-u-text-gold cnm-s-bc-rgba-242-184-75-0p4">Unavailable · ' + escapeHtml(u.type_label || 'Resource') + '</span>' +
-                                        '<span class="mini cnm-s-c-ink-subtle cnm-s-fs-12px">' + escapeHtml((u.subject_name || '') + ' · ' + (u.chapter_title || '') + ' · ' + (u.lesson_title || '')) + '</span>' +
+                                        '<span class="tag cnm-u-text-gold cnm-bc-gold">Unavailable · ' + escapeHtml(u.type_label || 'Resource') + '</span>' +
+                                        '<span class="mini cnm-text-muted cnm-fs-sm">' + escapeHtml((u.subject_name || '') + ' · ' + (u.chapter_title || '') + ' · ' + (u.lesson_title || '')) + '</span>' +
                                     '</div>' +
-                                    '<strong class="cnm-u-block cnm-u-color-primary cnm-s-fs-14px cnm-s-mb-2px">' + escapeHtml(u.title || 'Unavailable Resource') + '</strong>' +
-                                    '<span class="mini cnm-s-c-ink-soft cnm-s-fs-12p5px">' + escapeHtml(u.reason || 'Resource file is currently unavailable.') + '</span>' +
+                                    '<strong class="cnm-u-block cnm-u-color-primary cnm-fs-base cnm-mb-1">' + escapeHtml(u.title || 'Unavailable Resource') + '</strong>' +
+                                    '<span class="mini cnm-text-secondary cnm-fs-sm">' + escapeHtml(u.reason || 'Resource file is currently unavailable.') + '</span>' +
                                 '</div>' +
-                                '<a href="' + escapeHtml(uLessonUrl) + '" class="btn cnm-s-minh-40px cnm-s-fs-13px">Open lesson workspace &rarr;</a>' +
+                                '<a href="' + escapeHtml(uLessonUrl) + '" class="btn cnm-min-h-touch cnm-fs-md">Open lesson workspace &rarr;</a>' +
                             '</div>';
                     });
                     unavailableListEl.innerHTML = uHtml;

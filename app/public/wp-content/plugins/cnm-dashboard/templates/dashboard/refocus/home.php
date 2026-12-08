@@ -1472,7 +1472,7 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
             <!-- Distinct Loading & Non-Destructive Error Recovery Banner -->
             <div class="cnm-rh-status-banner" id="cnmRhStatusBanner" role="status" aria-live="polite">
                 <span id="cnmRhStatusText"></span>
-                <button type="button" class="cnm-rh-btn cnm-rh-btn-secondary cnm-s-fx-0-0-auto cnm-u-hidden" id="cnmRhBannerRetryBtn">
+                <button type="button" class="cnm-rh-btn cnm-rh-btn-secondary cnm-flex-none cnm-u-hidden" id="cnmRhBannerRetryBtn">
                     Try again
                 </button>
             </div>
@@ -1482,10 +1482,10 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
                 <section class="cnm-rh-card" id="cnmRhRestrictedCard" aria-labelledby="cnmRhRestrictedTitle">
                     <div class="cnm-rh-card-eyebrow">PROGRAM ACCESS</div>
                     <h2 class="cnm-rh-card-title" id="cnmRhRestrictedTitle">REFOCUS entitlement required</h2>
-                    <p class="cnm-s-m-0-0-16px cnm-s-c-rh-muted">
+                    <p class="cnm-mb-4 cnm-text-muted">
                         <?php echo esc_html((string) ($home['error_message'] ?? 'Active REFOCUS program entitlement is required.')); ?>
                     </p>
-                    <div class="cnm-rh-actions cnm-u-flex cnm-s-g-10px cnm-u-flex-wrap cnm-u-items-center">
+                    <div class="cnm-rh-actions cnm-u-flex cnm-gap-2 cnm-u-flex-wrap cnm-u-items-center">
                         <?php $rfTr = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTr['can_start_trial'])): ?>
                             <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="refocus_gate">Start 7-Day Free Trial</button>
                         <?php endif; ?>
@@ -1502,7 +1502,7 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
                 <section class="cnm-rh-card" id="cnmRhUnavailableCard" role="alert" aria-labelledby="cnmRhUnavailableTitle">
                     <div class="cnm-rh-card-eyebrow">DATA TEMPORARILY UNAVAILABLE</div>
                     <h2 class="cnm-rh-card-title" id="cnmRhUnavailableTitle">Unable to load your REFOCUS plan right now</h2>
-                    <p id="cnmRhUnavailableMessage" class="cnm-s-m-0-0-16px cnm-s-c-rh-muted">
+                    <p id="cnmRhUnavailableMessage" class="cnm-mb-4 cnm-text-muted">
                         <?php echo esc_html((string) ($home['error_message'] ?? 'Your saved plan, ratings, and study records are preserved. Try reloading in a moment.')); ?>
                     </p>
                     <div class="cnm-rh-actions">
@@ -1660,7 +1660,7 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
                             <!-- STATE B: First visit, no ratings and no plan -->
                             <section class="cnm-rh-card" id="cnmRhFirstVisitCard" aria-labelledby="cnmRhFirstVisitTitle">
                                 <h2 class="cnm-rh-card-title" id="cnmRhFirstVisitTitle"><?php echo esc_html((string) $stateCard['heading']); ?></h2>
-                                <p class="cnm-s-m-0-0-16px cnm-s-c-rh-muted">
+                                <p class="cnm-mb-4 cnm-text-muted">
                                     <?php echo esc_html((string) $stateCard['copy']); ?>
                                 </p>
 
@@ -1804,7 +1804,7 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
                                      aria-labelledby="cnmRhDayStatusTitle">
                                 <div class="cnm-rh-card-eyebrow"><?php echo esc_html((string) ($stateCard['eyebrow'] ?? 'TODAY\'S SCHEDULE')); ?></div>
                                 <h2 class="cnm-rh-card-title" id="cnmRhDayStatusTitle"><?php echo esc_html((string) $stateCard['heading']); ?></h2>
-                                <p class="cnm-s-m-0-0-12px cnm-s-c-rh-muted">
+                                <p class="cnm-mb-3 cnm-text-muted">
                                     <?php echo esc_html((string) $stateCard['copy']); ?>
                                 </p>
 
@@ -1816,7 +1816,7 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
                                 <?php endif; ?>
 
                                 <?php if (!empty($stateCard['self_reported_note'])): ?>
-                                    <p class="cnm-s-m-0-0-12px cnm-s-fs-14px cnm-s-c-rh-subtle">
+                                    <p class="cnm-mb-3 cnm-fs-base cnm-text-muted">
                                         <?php echo esc_html((string) $stateCard['self_reported_note']); ?>
                                     </p>
                                 <?php endif; ?>
@@ -2076,7 +2076,7 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
                             <?php if (!empty($momentum['has_evidence'])): ?>
                                 <?php if (!empty($momentum['streak_label'])): ?>
                                     <div class="cnm-rh-momentum-item" id="cnmRhStreakText">
-                                        <span class="cnm-rh-momentum-icon cnm-s-c-rh-gold-text" aria-hidden="true">
+                                        <span class="cnm-rh-momentum-icon cnm-text-gold" aria-hidden="true">
                                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                                 <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
                                             </svg>
@@ -2093,7 +2093,7 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
 
                                 <?php if (!empty($momentum['recent_win']) && is_array($momentum['recent_win'])): ?>
                                     <div class="cnm-rh-momentum-item" id="cnmRhRecentWinText">
-                                        <span class="cnm-rh-momentum-icon cnm-s-c-rh-emerald" aria-hidden="true">
+                                        <span class="cnm-rh-momentum-icon cnm-text-success" aria-hidden="true">
                                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                                 <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
                                             </svg>
@@ -2108,7 +2108,7 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
                                 <?php endif; ?>
                             <?php else: ?>
                                 <div class="cnm-rh-momentum-item" id="cnmRhMomentumEmptyText">
-                                    <span class="cnm-rh-momentum-icon cnm-s-c-rh-gold-text" aria-hidden="true">
+                                    <span class="cnm-rh-momentum-icon cnm-text-gold" aria-hidden="true">
                                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                             <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
                                         </svg>
@@ -2121,7 +2121,7 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
                         </div>
 
                         <?php if (!empty($momentum['wins_link'])): ?>
-                            <a class="cnm-rh-gold-link cnm-s-mt-0"
+                            <a class="cnm-rh-gold-link cnm-mt-0"
                                id="cnmRhViewWinsLink"
                               
                                href="<?php echo esc_url((string) $momentum['wins_link']['url']); ?>">
@@ -2135,12 +2135,12 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
                 <!-- Progressively Disclosed Execution Velocity & Quick Launch Tools -->
                 <div class="cnm-progressive-drawer" id="cnmRhQuickToolsDrawer" data-drawer-id="refocus-quick-tools">
                     <button type="button"
-                            class="cnm-progressive-drawer__toggle cnm-u-minh-44 cnm-s-fs-14px"
+                            class="cnm-progressive-drawer__toggle cnm-u-minh-44 cnm-fs-base"
                             aria-expanded="false"
                             aria-controls="cnmRhQuickToolsDrawerBody"
                            >
                         <span class="cnm-progressive-drawer__label">More REFOCUS Execution Tools (25m Sprint, Daily Missions, Weekly Planner, Mock Autopsy)</span>
-                        <span class="cnm-progressive-drawer__caret cnm-s-fs-14px" aria-hidden="true">Expand &#9662;</span>
+                        <span class="cnm-progressive-drawer__caret cnm-fs-base" aria-hidden="true">Expand &#9662;</span>
                     </button>
                     <div class="cnm-progressive-drawer__body" id="cnmRhQuickToolsDrawerBody">
                         <section class="cnm-rh-velocity-strip" id="cnmRhVelocityStrip" aria-label="Execution velocity and quick launch">

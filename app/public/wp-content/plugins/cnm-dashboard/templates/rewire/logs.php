@@ -165,13 +165,13 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
     </div>
 
     <!-- Inline Conflict Banner -->
-    <div id="cnm-rewire-conflict-banner" class="cnm-rewire-conflict-banner cnm-u-hidden cnm-s-bg-status-error-bg cnm-s-b-1px-solid-danger cnm-s-rad-8px cnm-s-p-14px-18px cnm-u-mb-5 cnm-s-c-error-text cnm-s-fs-14px" role="alert">
-        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-s-g-10px">
-            <div class="cnm-u-flex cnm-u-items-center cnm-s-g-10px">
+    <div id="cnm-rewire-conflict-banner" class="cnm-rewire-conflict-banner cnm-u-hidden cnm-bg-error-soft cnm-border-error cnm-radius-ctrl cnm-pad-card-sm cnm-u-mb-5 cnm-text-error cnm-fs-base" role="alert">
+        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-gap-2">
+            <div class="cnm-u-flex cnm-u-items-center cnm-gap-2">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                 <span id="cnm-rewire-conflict-msg">Workspace was updated in another tab or session. Your local changes are preserved in draft.</span>
             </div>
-            <button type="button" class="cnm-rewire-btn cnm-rewire-btn-secondary cnm-s-bc-danger cnm-s-c-error-soft-text cnm-s-p-6px-14px cnm-s-fs-13px" onclick="window.location.reload();">
+            <button type="button" class="cnm-rewire-btn cnm-rewire-btn-secondary cnm-bc-error cnm-text-error cnm-pad-btn-sm cnm-fs-md" onclick="window.location.reload();">
                 Reload &amp; Reconcile
             </button>
         </div>
@@ -235,20 +235,20 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
                         <div>
                             <label for="critic-trigger-input" class="cnm-rewire-label">When Did It Appear (Trigger)?</label>
                             <input type="text" id="critic-trigger-input" class="cnm-rewire-input cnm-u-minh-44" placeholder="e.g. Before starting mock or hard chapter">
-                            <span class="cnm-draft-indicator cnm-u-hidden cnm-s-fs-11p5px cnm-u-text-gold cnm-u-mt-1" id="draft-ind-critic-trigger-input">Draft recovered</span>
+                            <span class="cnm-draft-indicator cnm-u-hidden cnm-fs-xs cnm-u-text-gold cnm-u-mt-1" id="draft-ind-critic-trigger-input">Draft recovered</span>
                         </div>
                     </div>
 
                     <div class="cnm-rewire-form-group">
                         <label for="critic-phrase-input" class="cnm-rewire-label">The Critic's Exact Phrase (Negative Script):</label>
                         <input type="text" id="critic-phrase-input" class="cnm-rewire-input cnm-u-minh-44" required placeholder="e.g. 'You are going to run out of time and fail.'">
-                        <span class="cnm-draft-indicator cnm-u-hidden cnm-s-fs-11p5px cnm-u-text-gold cnm-u-mt-1" id="draft-ind-critic-phrase-input">Draft recovered</span>
+                        <span class="cnm-draft-indicator cnm-u-hidden cnm-fs-xs cnm-u-text-gold cnm-u-mt-1" id="draft-ind-critic-phrase-input">Draft recovered</span>
                     </div>
 
                     <div class="cnm-rewire-form-group">
                         <label for="critic-reframe-input" class="cnm-rewire-label">Anti-Critic Protocol Reframe (Acknowledge &rarr; Externalize &rarr; Refocus):</label>
                         <textarea id="critic-reframe-input" class="cnm-rewire-textarea" placeholder="e.g. 'Thanks for the feedback, Pappu, but that is not helpful right now. I am focusing on Question 1.'"></textarea>
-                        <span class="cnm-draft-indicator cnm-u-hidden cnm-s-fs-11p5px cnm-u-text-gold cnm-u-mt-1" id="draft-ind-critic-reframe-input">Draft recovered</span>
+                        <span class="cnm-draft-indicator cnm-u-hidden cnm-fs-xs cnm-u-text-gold cnm-u-mt-1" id="draft-ind-critic-reframe-input">Draft recovered</span>
                     </div>
 
                     <div id="critic-inline-error" class="cnm-rw-inline-error" role="alert"></div>
@@ -266,11 +266,11 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
                             <span class="cnm-rw-win-cap">Moments Externalized</span>
                         </div>
                         <div class="cnm-rw-win-stat">
-                            <span class="cnm-rw-win-num cnm-s-c-green" id="cnmRwCriticReframed"><?php echo (int) $criticReframed; ?></span>
+                            <span class="cnm-rw-win-num cnm-text-success" id="cnmRwCriticReframed"><?php echo (int) $criticReframed; ?></span>
                             <span class="cnm-rw-win-cap">Reframed into Action</span>
                         </div>
                         <div class="cnm-rw-win-stat">
-                            <span class="cnm-rw-win-num cnm-s-fs-17px cnm-u-leading-14" id="cnmRwCriticLatest"><?php echo esc_html($latestCriticName); ?></span>
+                            <span class="cnm-rw-win-num cnm-fs-lg cnm-u-leading-14" id="cnmRwCriticLatest"><?php echo esc_html($latestCriticName); ?></span>
                             <span class="cnm-rw-win-cap">Latest Named Voice</span>
                         </div>
                     </div>
@@ -284,7 +284,7 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
 
                     <div id="critic-entries-list" class="cnm-rewire-entry-list" data-no-i18n="1">
                         <?php if (empty($criticLogs)): ?>
-                            <p id="empty-critic-msg" class="cnm-u-color-muted cnm-s-fs-13p5px">No critic moments logged yet. Tap a thinking-trap starter on the left whenever exam anxiety arises.</p>
+                            <p id="empty-critic-msg" class="cnm-u-color-muted cnm-fs-md">No critic moments logged yet. Tap a thinking-trap starter on the left whenever exam anxiety arises.</p>
                         <?php else: ?>
                             <?php foreach ($criticLogs as $c): ?>
                                 <div class="cnm-rewire-entry-card" data-critic-card="1">
@@ -292,16 +292,16 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
                                         <span class="cnm-rewire-badge cnm-rewire-badge-critic"><?php echo esc_html($c['critic_name'] ?? 'The Critic'); ?></span>
                                         <span class="cnm-rewire-entry-date"><?php echo esc_html($c['logged_at'] ?? ''); ?></span>
                                     </div>
-                                    <div class="cnm-u-text-error cnm-u-font-semi cnm-s-fs-14p5px cnm-s-mb-6px">
+                                    <div class="cnm-u-text-error cnm-u-font-semi cnm-fs-base cnm-mb-2">
                                         &ldquo;<?php echo esc_html($c['phrase'] ?? ''); ?>&rdquo;
                                     </div>
                                     <?php if (!empty($c['trigger'])): ?>
-                                        <div class="cnm-u-color-muted cnm-s-fs-12p5px cnm-u-mb-2">
+                                        <div class="cnm-u-color-muted cnm-fs-sm cnm-u-mb-2">
                                             <strong>Trigger:</strong> <?php echo esc_html($c['trigger']); ?>
                                         </div>
                                     <?php endif; ?>
                                     <?php if (!empty($c['reframe'])): ?>
-                                        <div class="cnm-s-bg-rgba-16-185-129-0p08 cnm-s-bl-3px-solid-emerald cnm-s-p-8px-12px cnm-s-rad-0-6px-6px-0 cnm-u-color-emerald cnm-s-fs-13px">
+                                        <div class="cnm-bg-success-soft cnm-border-l-success cnm-pad-btn-sm cnm-radius-md cnm-u-color-emerald cnm-fs-md">
                                             <strong>Reframe:</strong> <?php echo esc_html($c['reframe']); ?>
                                         </div>
                                     <?php endif; ?>
@@ -437,19 +437,19 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
                     <div class="cnm-rewire-form-group">
                         <label for="ledger-root-cause" class="cnm-rewire-label">Root Cause Analysis (Why did this error happen?):</label>
                         <textarea id="ledger-root-cause" class="cnm-rewire-textarea" rows="2" required placeholder="e.g. Rushed the algebra and used the wrong sign; skipped writing the intermediate step."></textarea>
-                        <span class="cnm-draft-indicator cnm-u-hidden cnm-s-fs-11p5px cnm-u-text-gold cnm-u-mt-1" id="draft-ind-ledger-root-cause">Draft recovered</span>
+                        <span class="cnm-draft-indicator cnm-u-hidden cnm-fs-xs cnm-u-text-gold cnm-u-mt-1" id="draft-ind-ledger-root-cause">Draft recovered</span>
                     </div>
 
                     <div class="cnm-rewire-form-group">
                         <label for="ledger-corrective-action" class="cnm-rewire-label">Corrective Action (What will I do to close this gap?):</label>
                         <input type="text" id="ledger-corrective-action" class="cnm-rewire-input cnm-u-minh-44" required placeholder="e.g. Solve 5 torque balance problems with step-by-step sign checks.">
-                        <span class="cnm-draft-indicator cnm-u-hidden cnm-s-fs-11p5px cnm-u-text-gold cnm-u-mt-1" id="draft-ind-ledger-corrective-action">Draft recovered</span>
+                        <span class="cnm-draft-indicator cnm-u-hidden cnm-fs-xs cnm-u-text-gold cnm-u-mt-1" id="draft-ind-ledger-corrective-action">Draft recovered</span>
                     </div>
 
                     <div class="cnm-rewire-form-group">
-                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap cnm-s-mb-6px">
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap cnm-mb-2">
                             <label for="ledger-review-date" class="cnm-rewire-label cnm-u-mb-0">Spaced Review Date:</label>
-                            <div class="cnm-u-flex cnm-s-g-6px cnm-u-flex-wrap">
+                            <div class="cnm-u-flex cnm-gap-2 cnm-u-flex-wrap">
                                 <button type="button" class="cnm-rw-preset-btn" data-review-offset="1">+1d Tomorrow</button>
                                 <button type="button" class="cnm-rw-preset-btn is-active" data-review-offset="3">+3d Standard</button>
                                 <button type="button" class="cnm-rw-preset-btn" data-review-offset="7">+7d Weekly</button>
@@ -477,7 +477,7 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
                             <span class="cnm-rw-win-cap">Open for Review (<?php echo (int) $ledgerDueNow; ?> Due)</span>
                         </div>
                         <div class="cnm-rw-win-stat">
-                            <span class="cnm-rw-win-num cnm-s-c-green" id="cnmRwLedgerReviewed"><?php echo (int) $ledgerReviewed; ?></span>
+                            <span class="cnm-rw-win-num cnm-text-success" id="cnmRwLedgerReviewed"><?php echo (int) $ledgerReviewed; ?></span>
                             <span class="cnm-rw-win-cap">Gaps Permanently Closed</span>
                         </div>
                     </div>
@@ -501,7 +501,7 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
 
                     <div id="ledger-entries-list" class="cnm-rewire-entry-list" data-no-i18n="1">
                         <?php if (empty($mistakes)): ?>
-                            <p id="empty-ledger-msg" class="cnm-u-color-muted cnm-s-fs-13p5px">No mistakes logged yet. Every mistake logged on the left is a gap permanently closed.</p>
+                            <p id="empty-ledger-msg" class="cnm-u-color-muted cnm-fs-md">No mistakes logged yet. Every mistake logged on the left is a gap permanently closed.</p>
                         <?php else: ?>
                             <?php foreach ($mistakes as $m):
                                 $typeCode = strtoupper((string) ($m['error_type'] ?? 'A'));
@@ -519,22 +519,22 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
                                             <span class="cnm-rewire-badge cnm-rewire-badge-error-<?php echo esc_attr(strtolower($typeCode)); ?>">
                                                 Type <?php echo esc_html($typeCode); ?>
                                             </span>
-                                            <strong class="cnm-u-color-primary cnm-s-fs-14px"><?php echo esc_html($m['subject'] ?? ''); ?></strong>
+                                            <strong class="cnm-u-color-primary cnm-fs-base"><?php echo esc_html($m['subject'] ?? ''); ?></strong>
                                             <?php if (!empty($m['source_name'])): ?>
-                                                <span class="cnm-u-color-muted cnm-s-fs-12p5px">(<?php echo esc_html($m['source_name']); ?>)</span>
+                                                <span class="cnm-u-color-muted cnm-fs-sm">(<?php echo esc_html($m['source_name']); ?>)</span>
                                             <?php endif; ?>
                                         </div>
-                                        <div class="cnm-u-flex cnm-s-g-10px cnm-u-items-center cnm-u-flex-wrap">
+                                        <div class="cnm-u-flex cnm-gap-2 cnm-u-items-center cnm-u-flex-wrap">
                                             <span class="cnm-rewire-entry-date">Review: <?php echo esc_html($revDateStr !== '' ? $revDateStr : 'Not set'); ?></span>
-                                            <button type="button" class="cnm-rewire-btn <?php echo $isReviewed ? 'cnm-rewire-btn-ghost' : 'cnm-rewire-btn-secondary'; ?> btn-toggle-ledger-status cnm-u-minh-44 cnm-s-minw-44px cnm-s-p-6px-14px cnm-s-fs-13px" data-id="<?php echo esc_attr($m['id'] ?? ''); ?>" data-status="<?php echo $isReviewed ? 'pending_review' : 'reviewed'; ?>">
+                                            <button type="button" class="cnm-rewire-btn <?php echo $isReviewed ? 'cnm-rewire-btn-ghost' : 'cnm-rewire-btn-secondary'; ?> btn-toggle-ledger-status cnm-u-minh-44 cnm-min-w-touch cnm-pad-btn-sm cnm-fs-md" data-id="<?php echo esc_attr($m['id'] ?? ''); ?>" data-status="<?php echo $isReviewed ? 'pending_review' : 'reviewed'; ?>">
                                                 <?php echo $isReviewed ? '✓ Reviewed' : 'Mark Reviewed'; ?>
                                             </button>
                                         </div>
                                     </div>
-                                    <div class="cnm-s-fs-13p5px cnm-s-c-ink-soft cnm-s-mb-6px">
+                                    <div class="cnm-fs-md cnm-text-secondary cnm-mb-2">
                                         <strong>Root Cause:</strong> <?php echo esc_html($m['root_cause'] ?? ''); ?>
                                     </div>
-                                    <div class="cnm-s-bg-rgba-242-184-75-0p08 cnm-s-bl-3px-solid-gold cnm-s-p-8px-12px cnm-s-rad-0-6px-6px-0 cnm-s-c-gold-text-strong cnm-s-fs-13px">
+                                    <div class="cnm-bg-gold-tint cnm-border-l-gold cnm-pad-btn-sm cnm-radius-md cnm-text-gold-strong cnm-fs-md">
                                         <strong>Corrective Action:</strong> <?php echo esc_html($m['corrective_action'] ?? ''); ?>
                                     </div>
                                 </div>
@@ -591,26 +591,26 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
                     <div class="cnm-rewire-form-group">
                         <label for="win-effort" class="cnm-rewire-label">Primary Win #1 (Effort &middot; Required):</label>
                         <input type="text" id="win-effort" class="cnm-rewire-input cnm-u-minh-44" required placeholder="e.g. Completed full study block for Math without phone checks.">
-                        <span class="cnm-draft-indicator cnm-u-hidden cnm-s-fs-11p5px cnm-u-text-gold cnm-u-mt-1" id="draft-ind-win-effort">Draft recovered</span>
+                        <span class="cnm-draft-indicator cnm-u-hidden cnm-fs-xs cnm-u-text-gold cnm-u-mt-1" id="draft-ind-win-effort">Draft recovered</span>
                     </div>
 
                     <div class="cnm-rw-2col-grid">
                         <div>
                             <label for="win-discipline" class="cnm-rewire-label">Win #2 (Discipline &middot; Optional):</label>
                             <input type="text" id="win-discipline" class="cnm-rewire-input cnm-u-minh-44" placeholder="e.g. Started morning session on time.">
-                            <span class="cnm-draft-indicator cnm-u-hidden cnm-s-fs-11p5px cnm-u-text-gold cnm-u-mt-1" id="draft-ind-win-discipline">Draft recovered</span>
+                            <span class="cnm-draft-indicator cnm-u-hidden cnm-fs-xs cnm-u-text-gold cnm-u-mt-1" id="draft-ind-win-discipline">Draft recovered</span>
                         </div>
                         <div>
                             <label for="win-learning" class="cnm-rewire-label">Win #3 (Learning &middot; Optional):</label>
                             <input type="text" id="win-learning" class="cnm-rewire-input cnm-u-minh-44" placeholder="e.g. Fixed wave optics error.">
-                            <span class="cnm-draft-indicator cnm-u-hidden cnm-s-fs-11p5px cnm-u-text-gold cnm-u-mt-1" id="draft-ind-win-learning">Draft recovered</span>
+                            <span class="cnm-draft-indicator cnm-u-hidden cnm-fs-xs cnm-u-text-gold cnm-u-mt-1" id="draft-ind-win-learning">Draft recovered</span>
                         </div>
                     </div>
 
                     <div class="cnm-rewire-form-group">
                         <label for="win-persistence" class="cnm-rewire-label">Proof of Persistence (Optional):</label>
                         <input type="text" id="win-persistence" class="cnm-rewire-input cnm-u-minh-44" placeholder="e.g. Showed up and completed my chosen MVD with patience.">
-                        <span class="cnm-draft-indicator cnm-u-hidden cnm-s-fs-11p5px cnm-u-text-gold cnm-u-mt-1" id="draft-ind-win-persistence">Draft recovered</span>
+                        <span class="cnm-draft-indicator cnm-u-hidden cnm-fs-xs cnm-u-text-gold cnm-u-mt-1" id="draft-ind-win-persistence">Draft recovered</span>
                     </div>
 
                     <div id="win-inline-error" class="cnm-rw-inline-error" role="alert"></div>
@@ -647,7 +647,7 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
 
                     <div id="win-entries-list" class="cnm-rewire-entry-list" data-no-i18n="1">
                         <?php if (empty($dailyWins)): ?>
-                            <p id="empty-win-msg" class="cnm-u-color-muted cnm-s-fs-13p5px">No wins logged yet. Tap a 1-tap starter on the left or record your proof of persistence at the end of every study block.</p>
+                            <p id="empty-win-msg" class="cnm-u-color-muted cnm-fs-md">No wins logged yet. Tap a 1-tap starter on the left or record your proof of persistence at the end of every study block.</p>
                         <?php else: ?>
                             <?php foreach ($dailyWins as $w): ?>
                                 <div class="cnm-rewire-entry-card" data-win-card="1" data-win-date="<?php echo esc_attr((string) ($w['date'] ?? '')); ?>">
@@ -655,7 +655,7 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
                                         <span class="cnm-rewire-badge cnm-rewire-badge-win">★ Win</span>
                                         <span class="cnm-rewire-entry-date"><?php echo esc_html(($w['day'] ?? '') . ' · ' . ($w['date'] ?? '')); ?></span>
                                     </div>
-                                    <div class="cnm-s-fs-13p5px cnm-s-lh-1p5 cnm-s-c-ink-soft">
+                                    <div class="cnm-fs-md cnm-leading-normal cnm-text-secondary">
                                         <div><strong>Effort:</strong> <?php echo esc_html($w['win_effort'] ?? ''); ?></div>
                                         <?php if (!empty($w['win_discipline'])): ?>
                                             <div><strong>Discipline:</strong> <?php echo esc_html($w['win_discipline']); ?></div>
@@ -1008,11 +1008,11 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
                             <span class="cnm-rewire-badge cnm-rewire-badge-critic">${escHtml(d.data.critic_name)}</span>
                             <span class="cnm-rewire-entry-date">${escHtml(d.data.logged_at)}</span>
                         </div>
-                        <div class="cnm-u-text-error cnm-u-font-semi cnm-s-fs-14p5px cnm-s-mb-6px">
+                        <div class="cnm-u-text-error cnm-u-font-semi cnm-fs-base cnm-mb-2">
                             &ldquo;${escHtml(d.data.phrase)}&rdquo;
                         </div>
-                        ${d.data.trigger ? `<div class="cnm-u-color-muted cnm-s-fs-12p5px cnm-u-mb-2"><strong>Trigger:</strong> ${escHtml(d.data.trigger)}</div>` : ''}
-                        ${d.data.reframe ? `<div class="cnm-s-bg-rgba-16-185-129-0p08 cnm-s-bl-3px-solid-emerald cnm-s-p-8px-12px cnm-s-rad-0-6px-6px-0 cnm-u-color-emerald cnm-s-fs-13px"><strong>Reframe:</strong> ${escHtml(d.data.reframe)}</div>` : ''}
+                        ${d.data.trigger ? `<div class="cnm-u-color-muted cnm-fs-sm cnm-u-mb-2"><strong>Trigger:</strong> ${escHtml(d.data.trigger)}</div>` : ''}
+                        ${d.data.reframe ? `<div class="cnm-bg-success-soft cnm-border-l-success cnm-pad-btn-sm cnm-radius-md cnm-u-color-emerald cnm-fs-md"><strong>Reframe:</strong> ${escHtml(d.data.reframe)}</div>` : ''}
                     `;
                     list.insertBefore(card, list.firstChild);
                     updateCriticCounters();
@@ -1203,18 +1203,18 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
                         <div class="cnm-rewire-entry-header">
                             <div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center cnm-u-flex-wrap">
                                 <span class="cnm-rewire-badge cnm-rewire-badge-error-${escHtml(typeLower)}">Type ${escHtml(d.data.error_type)}</span>
-                                <strong class="cnm-u-color-primary cnm-s-fs-14px">${escHtml(d.data.subject)}</strong>
-                                ${d.data.source_name ? `<span class="cnm-u-color-muted cnm-s-fs-12p5px">(${escHtml(d.data.source_name)})</span>` : ''}
+                                <strong class="cnm-u-color-primary cnm-fs-base">${escHtml(d.data.subject)}</strong>
+                                ${d.data.source_name ? `<span class="cnm-u-color-muted cnm-fs-sm">(${escHtml(d.data.source_name)})</span>` : ''}
                             </div>
-                            <div class="cnm-u-flex cnm-s-g-10px cnm-u-items-center cnm-u-flex-wrap">
+                            <div class="cnm-u-flex cnm-gap-2 cnm-u-items-center cnm-u-flex-wrap">
                                 <span class="cnm-rewire-entry-date">Review: ${escHtml(d.data.review_date)}</span>
-                                <button type="button" class="cnm-rewire-btn cnm-rewire-btn-secondary btn-toggle-ledger-status cnm-u-minh-44 cnm-s-minw-44px cnm-s-p-6px-14px cnm-s-fs-13px" data-id="${escHtml(d.data.id)}" data-status="reviewed">Mark Reviewed</button>
+                                <button type="button" class="cnm-rewire-btn cnm-rewire-btn-secondary btn-toggle-ledger-status cnm-u-minh-44 cnm-min-w-touch cnm-pad-btn-sm cnm-fs-md" data-id="${escHtml(d.data.id)}" data-status="reviewed">Mark Reviewed</button>
                             </div>
                         </div>
-                        <div class="cnm-s-fs-13p5px cnm-s-c-ink-soft cnm-s-mb-6px">
+                        <div class="cnm-fs-md cnm-text-secondary cnm-mb-2">
                             <strong>Root Cause:</strong> ${escHtml(d.data.root_cause)}
                         </div>
-                        <div class="cnm-s-bg-rgba-242-184-75-0p08 cnm-s-bl-3px-solid-gold cnm-s-p-8px-12px cnm-s-rad-0-6px-6px-0 cnm-s-c-gold-text-strong cnm-s-fs-13px">
+                        <div class="cnm-bg-gold-tint cnm-border-l-gold cnm-pad-btn-sm cnm-radius-md cnm-text-gold-strong cnm-fs-md">
                             <strong>Corrective Action:</strong> ${escHtml(d.data.corrective_action)}
                         </div>
                     `;
@@ -1357,7 +1357,7 @@ $latestCriticName = !empty($criticLogs[0]['critic_name']) ? (string) $criticLogs
                             <span class="cnm-rewire-badge cnm-rewire-badge-win">★ Win</span>
                             <span class="cnm-rewire-entry-date">${escHtml(d.data.day)} · ${escHtml(d.data.date)}</span>
                         </div>
-                        <div class="cnm-s-fs-13p5px cnm-s-lh-1p5 cnm-s-c-ink-soft">
+                        <div class="cnm-fs-md cnm-leading-normal cnm-text-secondary">
                             <div><strong>Effort:</strong> ${escHtml(d.data.win_effort)}</div>
                             ${d.data.win_discipline ? `<div><strong>Discipline:</strong> ${escHtml(d.data.win_discipline)}</div>` : ''}
                             ${d.data.win_learning ? `<div><strong>Learning:</strong> ${escHtml(d.data.win_learning)}</div>` : ''}

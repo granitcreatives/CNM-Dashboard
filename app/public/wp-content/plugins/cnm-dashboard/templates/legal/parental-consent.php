@@ -44,8 +44,8 @@ $status = is_array($record ?? null) ? (string) ($record['status'] ?? '') : 'inva
     <a href="#main-content" class="cnm-skip-link">Skip to main content</a>
     <main id="main-content" class="cnm-pc-card" tabindex="-1">
         <span class="cnm-pc-badge">India DPDP Act 2023 &middot; Section 9</span>
-        <h1 class="cnm-s-m-0-0-8px cnm-s-fs-24px">Verifiable Parental Consent</h1>
-        <p class="cnm-s-m-0-0-18px cnm-u-color-secondary cnm-s-fs-14p5px">
+        <h1 class="cnm-mb-2 cnm-fs-3xl">Verifiable Parental Consent</h1>
+        <p class="cnm-mb-4 cnm-u-color-secondary cnm-fs-base">
             CNM Student Dashboard requires explicit consent from a Parent or Lawful Guardian before processing personal academic data of learners under 18 years of age.
         </p>
 
@@ -74,7 +74,7 @@ $status = is_array($record ?? null) ? (string) ($record['status'] ?? '') : 'inva
                 </div>
                 <div class="cnm-pc-row">
                     <span class="cnm-u-color-muted">Consent Status</span>
-                    <strong class="cnm-s-tt-uppercase"><?php echo esc_html($status); ?></strong>
+                    <strong class="cnm-uppercase"><?php echo esc_html($status); ?></strong>
                 </div>
                 <div class="cnm-pc-row">
                     <span class="cnm-u-color-muted">Link Validity (UTC)</span>
@@ -96,7 +96,7 @@ $status = is_array($record ?? null) ? (string) ($record['status'] ?? '') : 'inva
                 </form>
             <?php elseif ($status === 'revoked'): ?>
                 <div class="cnm-pc-alert cnm-pc-alert-warn" role="status">
-                    <strong>Consent Declined / Revoked:</strong> Parental consent has been recorded as revoked. To re-enable later, the student may issue a fresh parental consent request from <a href="<?php echo esc_url(home_url('/dashboard/privacy')); ?>" class="cnm-s-c-inherit">/dashboard/privacy</a>.
+                    <strong>Consent Declined / Revoked:</strong> Parental consent has been recorded as revoked. To re-enable later, the student may issue a fresh parental consent request from <a href="<?php echo esc_url(home_url('/dashboard/privacy')); ?>" class="cnm-text-inherit">/dashboard/privacy</a>.
                 </div>
             <?php elseif ($status === 'expired'): ?>
                 <div class="cnm-pc-alert cnm-pc-alert-warn" role="alert">
@@ -105,8 +105,8 @@ $status = is_array($record ?? null) ? (string) ($record['status'] ?? '') : 'inva
             <?php else: ?>
                 <form method="POST" action="<?php echo esc_url(home_url('/parental-consent/' . rawurlencode((string) $rawToken))); ?>">
                     <?php wp_nonce_field('cnm_parental_consent_action', 'cnm_parental_consent_nonce'); ?>
-                    <label for="guardian-confirm-box" class="cnm-u-flex cnm-u-items-start cnm-s-g-10px cnm-s-fs-13p5px cnm-u-color-secondary cnm-s-m-12px-0 cnm-u-cursor-pointer">
-                        <input type="checkbox" id="guardian-confirm-box" name="guardian_confirm" value="1" required class="cnm-s-mt-3px cnm-s-w-18px cnm-s-h-18px cnm-u-shrink-0">
+                    <label for="guardian-confirm-box" class="cnm-u-flex cnm-u-items-start cnm-gap-2 cnm-fs-md cnm-u-color-secondary cnm-my-3 cnm-u-cursor-pointer">
+                        <input type="checkbox" id="guardian-confirm-box" name="guardian_confirm" value="1" required class="cnm-mt-1 cnm-w-icon-sm cnm-h-icon-sm cnm-u-shrink-0">
                         <span>
                             I confirm that I am the Parent or Lawful Guardian of <strong><?php echo esc_html((string) $studentName); ?></strong> and grant verifiable consent under the India DPDP Act, 2023 for their educational use of CNM Student Dashboard in accordance with the
                             <a href="<?php echo esc_url(home_url('/privacy-policy')); ?>" target="_blank" rel="noopener noreferrer" class="cnm-u-text-gold">Privacy Policy</a>.

@@ -86,7 +86,7 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
         <!-- Unentitled State -->
         <div class="cnm-reinforce-unentitled-card" id="cnm-reinforce-unentitled-card">
             <div class="cnm-unentitled-badge">REINFORCE PROGRAMME</div>
-            <div class="cnm-unentitled-actions cnm-u-flex cnm-s-g-10px cnm-u-flex-wrap cnm-u-justify-center cnm-u-mt-4">
+            <div class="cnm-unentitled-actions cnm-u-flex cnm-gap-2 cnm-u-flex-wrap cnm-u-justify-center cnm-u-mt-4">
                 <?php $rfTrial = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTrial['can_start_trial'])): ?>
                     <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="reinforce_gate">Start 7-Day Free Trial</button>
                 <?php endif; ?>
@@ -226,7 +226,7 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
                     <div class="cnm-practice-header-actions">
                         <?php if (!$isParentView): ?>
                             <a href="<?php echo esc_url(site_url('/dashboard/reinforce/doubts?lesson_id=' . (int)($lessonId ?? 0) . '&topic=' . rawurlencode($taxonomy['topic_name'] ?? $taxonomy['subject_name'] ?? 'Practice'))); ?>"
-                               class="cnm-btn cnm-btn-outline cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-s-g-6px cnm-s-td-none"
+                               class="cnm-btn cnm-btn-outline cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-gap-2 cnm-no-underline"
                                id="cnmBtnWorkspaceDoubt"
                               
                                title="Ask an Execution Doubt on this problem set">
@@ -258,15 +258,15 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
                         <div class="cnm-rough-pad-toolbar" role="toolbar" aria-label="Scratchpad Drawing Tools">
                             <div class="cnm-rough-swatches" role="group" aria-label="Neon Ink Colors">
                                 <button type="button" class="cnm-rough-swatch-btn is-active" data-ink-color="#F2B84B" aria-pressed="true" aria-label="Gold neon ink" title="Gold (#F2B84B)">
-                                    <span class="cnm-rough-dot cnm-s-bg-gold" aria-hidden="true"></span>
+                                    <span class="cnm-rough-dot cnm-bg-gold" aria-hidden="true"></span>
                                     <span class="cnm-rough-swatch-lbl">Gold</span>
                                 </button>
                                 <button type="button" class="cnm-rough-swatch-btn" data-ink-color="#38BDF8" aria-pressed="false" aria-label="Cyan neon ink" title="Cyan (#38BDF8)">
-                                    <span class="cnm-rough-dot cnm-s-bg-status-info" aria-hidden="true"></span>
+                                    <span class="cnm-rough-dot cnm-bg-card" aria-hidden="true"></span>
                                     <span class="cnm-rough-swatch-lbl">Cyan</span>
                                 </button>
                                 <button type="button" class="cnm-rough-swatch-btn" data-ink-color="#F4F7FC" aria-pressed="false" aria-label="White neon ink" title="White (#F4F7FC)">
-                                    <span class="cnm-rough-dot cnm-s-bg-surface-card" aria-hidden="true"></span>
+                                    <span class="cnm-rough-dot cnm-bg-card" aria-hidden="true"></span>
                                     <span class="cnm-rough-swatch-lbl">White</span>
                                 </button>
                             </div>
@@ -444,11 +444,11 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
                                     <span>Score: <?php echo esc_html((string) ($attempt['score_percentage'] ?? 0)); ?>%</span>
                                     <span>Status: <?php echo !empty($attempt['is_passed']) ? '✅ Passed' : '⚠️ Keep Practising'; ?></span>
                                 </div>
-                                <div class="cnm-closed-loop-actions cnm-s-mt-14px cnm-u-flex cnm-u-flex-wrap cnm-u-gap-2">
-                                    <a href="<?php echo esc_url(site_url('/dashboard/courses/lesson/' . (int)($lesson['id'] ?? 0))); ?>" class="cnm-btn cnm-btn-sm cnm-s-bg-rgba-255-255-255-0p06 cnm-s-b-1px-solid-rgba-255-255-255-0p15 cnm-u-color-primary">📖 Source Lesson</a>
-                                    <a href="<?php echo esc_url(site_url('/dashboard/reinforce/reassessments')); ?>" class="cnm-btn cnm-btn-sm cnm-s-bg-rgba-239-68-68-0p15 cnm-s-b-1px-solid-rgba-239-68-68-0p3 cnm-s-c-error-text">🎯 Mistake Queue</a>
-                                    <a href="<?php echo esc_url(site_url('/dashboard/refocus/mock-autopsy')); ?>" class="cnm-btn cnm-btn-sm cnm-s-bg-rgba-245-158-11-0p15 cnm-s-b-1px-solid-rgba-245-158-11-0p3 cnm-s-c-amber-bright">🔬 Mock Autopsy</a>
-                                    <a href="<?php echo esc_url(site_url('/dashboard/reinforce/map')); ?>" class="cnm-btn cnm-btn-sm cnm-s-bg-rgba-78-205-196-0p15 cnm-s-b-1px-solid-rgba-78-205-196-0p3 cnm-s-c-teal">🗺️ Practice Map</a>
+                                <div class="cnm-closed-loop-actions cnm-mt-3 cnm-u-flex cnm-u-flex-wrap cnm-u-gap-2">
+                                    <a href="<?php echo esc_url(site_url('/dashboard/courses/lesson/' . (int)($lesson['id'] ?? 0))); ?>" class="cnm-btn cnm-btn-sm cnm-bg-subtle cnm-border cnm-u-color-primary">📖 Source Lesson</a>
+                                    <a href="<?php echo esc_url(site_url('/dashboard/reinforce/reassessments')); ?>" class="cnm-btn cnm-btn-sm cnm-bg-error-soft cnm-border-error cnm-text-error">🎯 Mistake Queue</a>
+                                    <a href="<?php echo esc_url(site_url('/dashboard/refocus/mock-autopsy')); ?>" class="cnm-btn cnm-btn-sm cnm-bg-gold-soft cnm-border-warning cnm-text-gold-strong">🔬 Mock Autopsy</a>
+                                    <a href="<?php echo esc_url(site_url('/dashboard/reinforce/map')); ?>" class="cnm-btn cnm-btn-sm cnm-bg-inset cnm-border cnm-text-teal">🗺️ Practice Map</a>
                                 </div>
                             </div>
                         <?php endif; ?>
@@ -866,11 +866,11 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
                                 '<span>Score: ' + scorePct + '%</span>' +
                                 '<span>Status: ' + (isPassed ? '✅ Passed' : '⚠️ Keep Practising') + '</span>' +
                             '</div>' +
-                            '<div class="cnm-closed-loop-actions cnm-s-mt-14px cnm-u-flex cnm-u-flex-wrap cnm-u-gap-2">' +
-                                '<a href="' + lessonUrl + '" class="cnm-btn cnm-btn-sm cnm-s-bg-rgba-255-255-255-0p06 cnm-s-b-1px-solid-rgba-255-255-255-0p15 cnm-u-color-primary">📖 Source Lesson</a>' +
-                                '<a href="/dashboard/reinforce/reassessments" class="cnm-btn cnm-btn-sm cnm-s-bg-rgba-239-68-68-0p15 cnm-s-b-1px-solid-rgba-239-68-68-0p3 cnm-s-c-error-text">🎯 Mistake Queue</a>' +
-                                '<a href="/dashboard/refocus/mock-autopsy" class="cnm-btn cnm-btn-sm cnm-s-bg-rgba-245-158-11-0p15 cnm-s-b-1px-solid-rgba-245-158-11-0p3 cnm-s-c-amber-bright">🔬 Mock Autopsy</a>' +
-                                '<a href="/dashboard/reinforce/map" class="cnm-btn cnm-btn-sm cnm-s-bg-rgba-78-205-196-0p15 cnm-s-b-1px-solid-rgba-78-205-196-0p3 cnm-s-c-teal">🗺️ Practice Map</a>' +
+                            '<div class="cnm-closed-loop-actions cnm-mt-3 cnm-u-flex cnm-u-flex-wrap cnm-u-gap-2">' +
+                                '<a href="' + lessonUrl + '" class="cnm-btn cnm-btn-sm cnm-bg-subtle cnm-border cnm-u-color-primary">📖 Source Lesson</a>' +
+                                '<a href="/dashboard/reinforce/reassessments" class="cnm-btn cnm-btn-sm cnm-bg-error-soft cnm-border-error cnm-text-error">🎯 Mistake Queue</a>' +
+                                '<a href="/dashboard/refocus/mock-autopsy" class="cnm-btn cnm-btn-sm cnm-bg-gold-soft cnm-border-warning cnm-text-gold-strong">🔬 Mock Autopsy</a>' +
+                                '<a href="/dashboard/reinforce/map" class="cnm-btn cnm-btn-sm cnm-bg-inset cnm-border cnm-text-teal">🗺️ Practice Map</a>' +
                             '</div>' +
                         '</div>';
                         submitBar.outerHTML = completedHtml;
