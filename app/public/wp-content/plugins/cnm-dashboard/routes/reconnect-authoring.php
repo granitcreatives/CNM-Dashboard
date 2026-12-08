@@ -9,22 +9,22 @@ if (!defined('ABSPATH')) {
 }
 
 use CNM\Dashboard\Routing\Middleware\LoginMiddleware;
-use CNM\Dashboard\Routing\Middleware\AdminRoleMiddleware;
+use CNM\Dashboard\Routing\Middleware\ContentEditorRoleMiddleware;
 use CNM\Dashboard\App\Controllers\Reconnect\ReconnectAuthoringController;
 
-// 1. Web Page Routes (strictly guarded by LoginMiddleware & AdminRoleMiddleware)
+// 1. Web Page Routes (strictly guarded by LoginMiddleware & ContentEditorRoleMiddleware)
 if (isset($router)) {
     $router->web('/admin/reconnect-authoring', ReconnectAuthoringController::class . '@index', [
         LoginMiddleware::class,
-        AdminRoleMiddleware::class,
+        ContentEditorRoleMiddleware::class,
     ]);
     $router->web('/admin/reconnect-authoring/{id}', ReconnectAuthoringController::class . '@index', [
         LoginMiddleware::class,
-        AdminRoleMiddleware::class,
+        ContentEditorRoleMiddleware::class,
     ]);
     $router->web('/admin/reconnect-authoring/preview/{id}', ReconnectAuthoringController::class . '@preview', [
         LoginMiddleware::class,
-        AdminRoleMiddleware::class,
+        ContentEditorRoleMiddleware::class,
     ]);
 }
 

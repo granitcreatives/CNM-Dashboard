@@ -68,6 +68,7 @@ register_deactivation_hook( __FILE__, function() {
 // Auto-upgrade schema on plugins_loaded when version is behind target (Priority 5, before Application::boot at Priority 10)
 add_action( 'plugins_loaded', function() {
     cnm_ensure_parent_roles_registered();
+    cnm_ensure_staff_roles_registered();
     try {
         $versionManager = new \CNM\Dashboard\Database\VersionManager();
         $targetVersion = \CNM\Dashboard\Database\TableInstaller::TARGET_SCHEMA_VERSION;
@@ -131,8 +132,8 @@ add_action( 'template_redirect', function() {
             $target = home_url( '/admin' );
         } elseif ( cnm_user_has_parent_role( $user ) ) {
             $target = home_url( '/parent' );
-        } elseif ( ! empty( array_intersect( $roles, [ 'mentor', 'tutor', 'cnm_tutor', 'instructor' ] ) ) ) {
-            $target = home_url( '/admin/mentoring' );
+        } elseif ( \CNM\Dashboard\Services\Auth\AuthorizationService::isAnyStaffUser( $user ) ) {
+            $target = \CNM\Dashboard\Services\Auth\AuthorizationService::getStaffPrimaryAdminUrl( $user );
         } else {
             $target = home_url( '/dashboard' );
         }

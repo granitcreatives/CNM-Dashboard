@@ -1529,3 +1529,130 @@ html[data-cnm-theme="dark"] .cnm-live-admin-wrap .wrap {
     color: var(--cnm-error-text);
     border: 1px solid var(--cnm-status-error-border);
 }
+
+/* Unified OS Shell Parity across standalone admin pages (including live-sessions.php) */
+html.has-cnm-admin-os body.cnm-admin-page {
+    background: var(--cnm-os-canvas);
+    color: var(--cnm-os-text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    min-height: 100vh;
+}
+
+.cnm-live-admin-wrap {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 24px 24px 48px;
+    color: var(--cnm-os-text);
+    box-sizing: border-box;
+}
+
+.cnm-live-admin-wrap input:not([type="checkbox"]):not([type="radio"]),
+.cnm-live-admin-wrap select,
+.cnm-live-admin-wrap textarea {
+    background: var(--cnm-os-input-bg);
+    border: 1px solid var(--cnm-os-border-strong);
+    color: var(--cnm-os-text);
+    border-radius: 8px;
+}
+
+html[data-cnm-admin-theme="light"] .cnm-live-admin-wrap,
+html[data-cnm-theme="light"] .cnm-live-admin-wrap {
+    background: var(--cnm-os-canvas);
+    color: var(--cnm-os-text);
+}
+
+html[data-cnm-admin-theme="light"] .cnm-live-admin-wrap table th,
+html[data-cnm-theme="light"] .cnm-live-admin-wrap table th {
+    color: var(--cnm-os-text-secondary);
+    background: var(--cnm-os-surface-subtle);
+}
+
+html[data-cnm-admin-theme="light"] .cnm-live-admin-wrap table td,
+html[data-cnm-theme="light"] .cnm-live-admin-wrap table td {
+    color: var(--cnm-os-text);
+    border-color: var(--cnm-os-border);
+}
+
+/* Automated Ops Alert Strip surfaced on /admin */
+.cnm-os-ops-alert-strip {
+    max-width: 1360px;
+    margin: 16px auto 0;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--cnm-status-warning-border);
+    background: var(--cnm-status-warning-bg);
+    color: var(--cnm-os-text);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-sizing: border-box;
+}
+
+.cnm-os-ops-alert-strip-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.cnm-os-ops-alert-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    border: 1px solid var(--cnm-status-warning-border);
+    color: var(--cnm-status-warning);
+    background: var(--cnm-os-surface);
+}
+
+.cnm-os-ops-alert-badge.is-critical {
+    border-color: var(--cnm-status-error-border);
+    color: var(--cnm-status-error);
+}
+
+.cnm-os-ops-alert-summary {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--cnm-os-text);
+}
+
+.cnm-os-ops-alert-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.cnm-os-ops-alert-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--cnm-os-surface);
+    border: 1px solid var(--cnm-os-border);
+    font-size: 12px;
+}
+
+.cnm-os-ops-alert-item.is-critical {
+    border-color: var(--cnm-status-error-border);
+}
+
+.cnm-os-ops-alert-title {
+    font-weight: 600;
+    color: var(--cnm-os-text);
+}
+
+.cnm-os-ops-alert-link {
+    font-weight: 700;
+    color: var(--cnm-os-accent);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.cnm-os-ops-alert-link:hover,
+.cnm-os-ops-alert-link:focus-visible {
+    text-decoration: underline;
+}

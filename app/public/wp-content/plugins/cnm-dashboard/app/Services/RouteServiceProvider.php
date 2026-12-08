@@ -35,6 +35,7 @@ class RouteServiceProvider extends ServiceProvider {
             'cbt-engine.php',
             'media-parent-ops.php',
             'ops-health.php',
+            'admin-governance.php',
             'auth-pwa.php',
             'starter-pyq.php',
             'admin-core.php',

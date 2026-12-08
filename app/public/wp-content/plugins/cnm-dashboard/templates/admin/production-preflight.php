@@ -22,13 +22,22 @@ if (!defined('ABSPATH')) {
 
 use CNM\Dashboard\App\Controllers\OpsHealthController;
 use CNM\Dashboard\Services\Assets\AssetManifest;
+use CNM\Dashboard\Services\Ops\ErrorReportingService;
+use CNM\Dashboard\Services\Ops\OpsAlertService;
 use CNM\Dashboard\Services\Ops\ProductionPreflightService;
 
 $activeTab = 'preflight';
 include __DIR__ . '/nav-header.php';
+cnm_enqueue_print_style('css/admin-governance.css', 'cnm-admin-governance');
 
 if (empty($scorecard) || !is_array($scorecard)) {
     $scorecard = (new ProductionPreflightService())->evaluatePreflight();
+}
+if (!isset($opsAlerts) || !is_array($opsAlerts)) {
+    $opsAlerts = (new OpsAlertService())->evaluateAlerts();
+}
+if (!isset($errorMonitor) || !is_array($errorMonitor)) {
+    $errorMonitor = (new ErrorReportingService())->getDiagnosticsSummary(5);
 }
 if (!isset($assetStats)) {
     $assetStats = class_exists(AssetManifest::class) ? AssetManifest::getStats() : null;
@@ -529,6 +538,52 @@ html[data-cnm-admin-theme="light"] .cnm-pf-live-meta {
                 <div class="cnm-pf-kpi-sub">Run <code>npm run build</code> for esbuild dist</div>
             <?php endif; ?>
         </div>
+    </section>
+
+    <!-- Automated Ops Alerts & Sentry Error Hook Telemetry -->
+    <?php
+    $pfAlertsList = is_array($opsAlerts['alerts'] ?? null) ? $opsAlerts['alerts'] : [];
+    $pfAlertTone  = ($opsAlerts['status'] ?? 'healthy') === 'critical' ? 'crit' : (($opsAlerts['status'] ?? 'healthy') === 'warning' ? 'warn' : 'ok');
+    ?>
+    <section class="cnm-gov-card" id="cnmPreflightOpsAlerts" aria-label="Automated Ops Alerts and Error Monitor">
+        <div class="cnm-gov-card-head">
+            <div>
+                <h2 class="cnm-gov-card-title">Automated Ops Alerts &amp; Error Diagnostics</h2>
+                <p class="cnm-gov-card-sub">
+                    Sentry Hook: <?php echo !empty($errorMonitor['sentry_configured']) ? 'Active (' . esc_html((string) ($errorMonitor['sentry_host'] ?? '')) . ')' : 'Local Fallback (set CNM_SENTRY_DSN)'; ?>
+                    &middot; Errors (24h): <?php echo (int) ($errorMonitor['error_count_24h'] ?? 0); ?>
+                </p>
+            </div>
+            <div class="cnm-gov-actions">
+                <span class="cnm-gov-pill cnm-gov-pill--<?php echo esc_attr($pfAlertTone); ?>">
+                    <?php echo esc_html(strtoupper((string) ($opsAlerts['status'] ?? 'healthy'))); ?>
+                </span>
+                <a href="<?php echo esc_url(home_url('/admin/queues')); ?>" class="cnm-gov-btn cnm-gov-btn--sm">Open Queues &amp; Alerts</a>
+                <a href="<?php echo esc_url(home_url('/admin/audit')); ?>" class="cnm-gov-btn cnm-gov-btn--sm">Open Audit Trail</a>
+            </div>
+        </div>
+        <?php if (empty($pfAlertsList)): ?>
+            <div class="cnm-gov-empty">All automated operational thresholds (outbox dead-letter, payment failures, cron freshness, error rate) are nominal.</div>
+        <?php else: ?>
+            <div class="cnm-gov-alerts-list">
+                <?php foreach ($pfAlertsList as $pfAlert): ?>
+                    <article class="cnm-gov-alert-item <?php echo ($pfAlert['severity'] ?? '') === 'critical' ? 'is-critical' : ''; ?>">
+                        <div class="cnm-gov-alert-item-head">
+                            <h3 class="cnm-gov-alert-title"><?php echo esc_html((string) ($pfAlert['title'] ?? '')); ?></h3>
+                            <span class="cnm-gov-pill cnm-gov-pill--<?php echo ($pfAlert['severity'] ?? '') === 'critical' ? 'crit' : 'warn'; ?>">
+                                <?php echo esc_html(strtoupper((string) ($pfAlert['severity'] ?? 'warning'))); ?>
+                            </span>
+                        </div>
+                        <p class="cnm-gov-alert-detail"><?php echo esc_html((string) ($pfAlert['detail'] ?? '')); ?></p>
+                        <div>
+                            <a href="<?php echo esc_url((string) ($pfAlert['action_url'] ?? home_url('/admin/queues'))); ?>" class="cnm-gov-btn cnm-gov-btn--sm">
+                                <?php echo esc_html((string) ($pfAlert['action_label'] ?? 'Inspect')); ?>
+                            </a>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
     </section>
 
     <!-- Filter & Live Status Toolbar -->

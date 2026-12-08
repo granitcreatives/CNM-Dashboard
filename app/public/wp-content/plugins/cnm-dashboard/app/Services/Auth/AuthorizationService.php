@@ -127,10 +127,8 @@ class AuthorizationService {
      * Check whether a WordPress user holds an eligible mentor/tutor/staff role.
      */
     public static function isMentorUser(?\WP_User $user = null): bool {
-        if ($user === null && function_exists('wp_get_current_user')) {
-            $user = wp_get_current_user();
-        }
-        if (!$user || !$user->exists()) {
+        $user = self::resolveUser($user);
+        if (!$user) {
             return false;
         }
         if (class_exists(\CNM\Dashboard\Services\Onboarding\OnboardingJourneyService::class)) {
@@ -138,6 +136,219 @@ class AuthorizationService {
         }
         $roles = (array) $user->roles;
         return !empty(array_intersect($roles, ['mentor', 'tutor', 'cnm_tutor', 'instructor', 'administrator']));
+    }
+
+    /**
+     * Resolve a non-empty WP_User from an optional argument or current WordPress session.
+     */
+    protected static function resolveUser(?\WP_User $user = null): ?\WP_User {
+        if ($user === null && function_exists('wp_get_current_user')) {
+            $user = wp_get_current_user();
+        }
+        if (!$user || !$user->exists()) {
+            return null;
+        }
+        return $user;
+    }
+
+    /**
+     * Check whether a user holds administrator authority or any of the given capabilities/roles.
+     *
+     * @param \WP_User|null      $user
+     * @param array<int, string> $capabilities
+     * @param array<int, string> $roles
+     */
+    protected static function hasAnyStaffPrivilege(?\WP_User $user, array $capabilities, array $roles = []): bool {
+        $resolved = self::resolveUser($user);
+        if (!$resolved) {
+            return false;
+        }
+        if (self::isAdminUser($resolved)) {
+            return true;
+        }
+        $uid = (int) $resolved->ID;
+        if (function_exists('user_can')) {
+            foreach ($capabilities as $cap) {
+                if ($cap !== '' && user_can($uid, $cap)) {
+                    return true;
+                }
+            }
+        }
+        if (!empty($roles)) {
+            $userRoles = (array) $resolved->roles;
+            if (!empty(array_intersect($userRoles, $roles))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Content Editor (`cnm_content_editor` / `manage_cnm_curriculum`).
+     */
+    public static function canManageCurriculum(?\WP_User $user = null): bool {
+        return self::hasAnyStaffPrivilege($user, ['manage_cnm_curriculum'], ['cnm_content_editor']);
+    }
+
+    /**
+     * Finance (`cnm_finance` / `manage_cnm_commerce`).
+     */
+    public static function canManageCommerce(?\WP_User $user = null): bool {
+        return self::hasAnyStaffPrivilege($user, ['manage_cnm_commerce'], ['cnm_finance']);
+    }
+
+    /**
+     * Counsellor (`cnm_counsellor` / `manage_cnm_counselling`).
+     */
+    public static function canManageCounselling(?\WP_User $user = null): bool {
+        return self::hasAnyStaffPrivilege($user, ['manage_cnm_counselling'], ['cnm_counsellor']);
+    }
+
+    /**
+     * Batch Manager (`cnm_batch_manager` / `manage_cnm_batches`).
+     */
+    public static function canManageBatches(?\WP_User $user = null): bool {
+        return self::hasAnyStaffPrivilege($user, ['manage_cnm_batches'], ['cnm_batch_manager']);
+    }
+
+    /**
+     * CRM / Identity management (`manage_cnm_crm` or Counsellor).
+     */
+    public static function canManageCrm(?\WP_User $user = null): bool {
+        return self::hasAnyStaffPrivilege($user, ['manage_cnm_crm', 'manage_cnm_counselling'], ['cnm_counsellor']);
+    }
+
+    /**
+     * Doubt Desk (`manage_cnm_doubts` / `cnm_respond_doubts` / `tutor` / `cnm_tutor`).
+     */
+    public static function canManageDoubts(?\WP_User $user = null): bool {
+        return self::hasAnyStaffPrivilege($user, ['manage_cnm_doubts', 'cnm_respond_doubts'], ['tutor', 'cnm_tutor']);
+    }
+
+    /**
+     * Broadcast & Communications Centre (`manage_cnm_comms` / `manage_cnm_counselling`).
+     */
+    public static function canManageComms(?\WP_User $user = null): bool {
+        return self::hasAnyStaffPrivilege($user, ['manage_cnm_comms', 'manage_cnm_counselling'], ['cnm_counsellor']);
+    }
+
+    /**
+     * Analytics & Scheduled Reports (`manage_cnm_reports` / `manage_cnm_commerce`).
+     */
+    public static function canManageReports(?\WP_User $user = null): bool {
+        return self::hasAnyStaffPrivilege($user, ['manage_cnm_reports', 'manage_cnm_commerce'], ['cnm_finance']);
+    }
+
+    /**
+     * Admin Audit Trail (`manage_options` or `manage_cnm_audit`).
+     */
+    public static function canViewAuditLog(?\WP_User $user = null): bool {
+        return self::hasAnyStaffPrivilege($user, ['manage_cnm_audit']);
+    }
+
+    /**
+     * Outbox/Cron Queue Monitor & Ops (`manage_options` or `manage_cnm_ops`).
+     */
+    public static function canManageQueues(?\WP_User $user = null): bool {
+        return self::hasAnyStaffPrivilege($user, ['manage_cnm_ops']);
+    }
+
+    /**
+     * Determine whether a user holds any CNM operational staff/mentor/admin role.
+     */
+    public static function isAnyStaffUser(?\WP_User $user = null): bool {
+        $resolved = self::resolveUser($user);
+        if (!$resolved) {
+            return false;
+        }
+        return self::isAdminUser($resolved)
+            || self::canManageCurriculum($resolved)
+            || self::canManageCommerce($resolved)
+            || self::canManageCounselling($resolved)
+            || self::canManageBatches($resolved)
+            || self::canManageCrm($resolved)
+            || self::canManageDoubts($resolved)
+            || self::isMentorUser($resolved)
+            || self::canManageComms($resolved)
+            || self::canManageReports($resolved)
+            || self::canViewAuditLog($resolved)
+            || self::canManageQueues($resolved);
+    }
+
+    /**
+     * Human-readable operator role badge for Admin OS shell.
+     */
+    public static function getStaffRoleBadge(?\WP_User $user = null): string {
+        $resolved = self::resolveUser($user);
+        if (!$resolved) {
+            return 'STAFF';
+        }
+        if (self::isAdminUser($resolved)) {
+            return 'ADMINISTRATOR';
+        }
+        if (self::canManageFinanceOnly($resolved)) {
+            return 'FINANCE';
+        }
+        if (self::canManageCurriculum($resolved)) {
+            return 'CONTENT EDITOR';
+        }
+        if (self::canManageCounselling($resolved)) {
+            return 'COUNSELLOR';
+        }
+        if (self::canManageBatches($resolved)) {
+            return 'BATCH MANAGER';
+        }
+        if (self::canManageDoubts($resolved) || self::isMentorUser($resolved)) {
+            return 'TUTOR / MENTOR';
+        }
+        if (self::canManageCrm($resolved)) {
+            return 'CRM OPERATOR';
+        }
+        return 'STAFF';
+    }
+
+    /**
+     * Helper to distinguish Finance role badge accurately.
+     */
+    protected static function canManageFinanceOnly(\WP_User $user): bool {
+        $roles = (array) $user->roles;
+        return in_array('cnm_finance', $roles, true)
+            || (function_exists('user_can') && user_can((int) $user->ID, 'manage_cnm_commerce'));
+    }
+
+    /**
+     * Resolve the default landing Admin console URL for a given staff/admin user.
+     */
+    public static function getStaffPrimaryAdminUrl(?\WP_User $user = null): string {
+        $resolved = self::resolveUser($user);
+        if (!$resolved || self::isAdminUser($resolved)) {
+            return home_url('/admin');
+        }
+        if (self::canManageCurriculum($resolved)) {
+            return home_url('/admin/courses');
+        }
+        if (self::canManageCommerce($resolved)) {
+            return home_url('/admin/orders');
+        }
+        if (self::canManageBatches($resolved)) {
+            return home_url('/admin/live-sessions');
+        }
+        if (self::canManageCounselling($resolved) || self::canManageCrm($resolved)) {
+            return home_url('/admin/identities');
+        }
+        if (self::canManageDoubts($resolved)) {
+            return home_url('/admin/doubts');
+        }
+        if (self::isMentorUser($resolved)) {
+            return home_url('/admin/mentoring');
+        }
+        if (self::canViewAuditLog($resolved)) {
+            return home_url('/admin/audit');
+        }
+        if (self::canManageQueues($resolved)) {
+            return home_url('/admin/queues');
+        }
+        return home_url('/admin');
     }
 
     /**
