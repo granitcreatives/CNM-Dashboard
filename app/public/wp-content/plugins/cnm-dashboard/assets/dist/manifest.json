@@ -2,26 +2,26 @@
   "version": 1,
   "builder": "esbuild",
   "esbuild_version": "0.28.2",
-  "built_at": "2026-12-08T16:52:33.461Z",
-  "source_bytes": 4908685,
-  "dist_bytes": 2960230,
-  "saved_bytes": 1948455,
-  "savings_pct": 39.69,
+  "built_at": "2026-12-08T16:56:50.738Z",
+  "source_bytes": 5595257,
+  "dist_bytes": 3356482,
+  "saved_bytes": 2238775,
+  "savings_pct": 40.01,
   "stats": {
-    "files_count": 87,
-    "js_count": 53,
-    "css_count": 34,
-    "source_bytes": 4908685,
-    "dist_bytes": 2960230,
-    "saved_bytes": 1948455,
-    "savings_pct": 39.69,
-    "js_source_bytes": 3333738,
-    "js_dist_bytes": 1823705,
-    "js_savings_pct": 45.3,
-    "css_source_bytes": 1574947,
-    "css_dist_bytes": 1136525,
-    "css_savings_pct": 27.84,
-    "duration_ms": 1792
+    "files_count": 96,
+    "js_count": 58,
+    "css_count": 38,
+    "source_bytes": 5595257,
+    "dist_bytes": 3356482,
+    "saved_bytes": 2238775,
+    "savings_pct": 40.01,
+    "js_source_bytes": 3881696,
+    "js_dist_bytes": 2111652,
+    "js_savings_pct": 45.6,
+    "css_source_bytes": 1713561,
+    "css_dist_bytes": 1244830,
+    "css_savings_pct": 27.35,
+    "duration_ms": 2215
   },
   "assets": {
     "js/admin-audit.js": "dist/js/admin-audit.807b5c9f.min.js",
@@ -36,6 +36,7 @@
     "js/admin-queues.js": "dist/js/admin-queues.c11af489.min.js",
     "js/admin-reports.js": "dist/js/admin-reports.3df02bd6.min.js",
     "js/app.js": "dist/js/app.68ac31ef.min.js",
+    "js/arena-widgets.js": "dist/js/arena-widgets.487d0963.min.js",
     "js/cnm-audio-engine.js": "dist/js/cnm-audio-engine.ae40c8d9.min.js",
     "js/cnm-datetime-field.js": "dist/js/cnm-datetime-field.d7e0bbc5.min.js",
     "js/cnm-gamified-charts.js": "dist/js/cnm-gamified-charts.0161d929.min.js",
@@ -74,7 +75,11 @@
     "js/refocus-weekly-planner.js": "dist/js/refocus-weekly-planner.7388e3f6.min.js",
     "js/refocus-weekly-review.js": "dist/js/refocus-weekly-review.e5c29595.min.js",
     "js/refocus-widgets.js": "dist/js/refocus-widgets.49de6367.min.js",
+    "js/rewire-rise-legacy.js": "dist/js/rewire-rise-legacy.fa7b9676.min.js",
+    "js/rewire-widgets.js": "dist/js/rewire-widgets.1d2e1844.min.js",
+    "js/rise-widgets.js": "dist/js/rise-widgets.a91be33d.min.js",
     "js/student-parent-privacy.js": "dist/js/student-parent-privacy.67572ed9.min.js",
+    "js/study-planner-widgets.js": "dist/js/study-planner-widgets.aa973f86.min.js",
     "js/study-planner.js": "dist/js/study-planner.8a0673b6.min.js",
     "js/universal-tool-framework.js": "dist/js/universal-tool-framework.e66dd92b.min.js",
     "css/admin-curriculum.css": "dist/css/admin-curriculum.4b002624.min.css",
@@ -84,6 +89,7 @@
     "css/admin-os-shell.css": "dist/css/admin-os-shell.5c12fa64.min.css",
     "css/admin-overview.css": "dist/css/admin-overview.6007ce9c.min.css",
     "css/app.css": "dist/css/app.bf5587b0.min.css",
+    "css/arena-widgets.css": "dist/css/arena-widgets.38412178.min.css",
     "css/cnm-design-tokens.css": "dist/css/cnm-design-tokens.e274cc0d.min.css",
     "css/cnm-gamified-charts.css": "dist/css/cnm-gamified-charts.87aa3af5.min.css",
     "css/cnm-mode-gamified.css": "dist/css/cnm-mode-gamified.708ccbfd.min.css",
@@ -105,12 +111,15 @@
     "css/refocus-widgets.css": "dist/css/refocus-widgets.4ad2d414.min.css",
     "css/refocus-zen.css": "dist/css/refocus-zen.78ef1206.min.css",
     "css/reinforce.css": "dist/css/reinforce.5fe62b8b.min.css",
+    "css/rewire-rise-legacy.css": "dist/css/rewire-rise-legacy.3e83420a.min.css",
     "css/rewire.css": "dist/css/rewire.51350bb6.min.css",
+    "css/rise-widgets.css": "dist/css/rise-widgets.688a341f.min.css",
     "css/rise.css": "dist/css/rise.3af92768.min.css",
     "css/student-account.css": "dist/css/student-account.5b8d6637.min.css",
     "css/student-learning.css": "dist/css/student-learning.eba5d6f2.min.css",
     "css/student-settings.css": "dist/css/student-settings.2b770476.min.css",
-    "css/student-upgrade.css": "dist/css/student-upgrade.013dde8a.min.css"
+    "css/student-upgrade.css": "dist/css/student-upgrade.013dde8a.min.css",
+    "css/study-planner-widgets.css": "dist/css/study-planner-widgets.9c5e3747.min.css"
   },
   "files": {
     "js/admin-audit.js": {
@@ -196,6 +205,13 @@
       "source_bytes": 79725,
       "dist_bytes": 49712,
       "savings_pct": 37.65
+    },
+    "js/arena-widgets.js": {
+      "dist": "dist/js/arena-widgets.487d0963.min.js",
+      "hash": "487d0963",
+      "source_bytes": 10077,
+      "dist_bytes": 5691,
+      "savings_pct": 43.52
     },
     "js/cnm-audio-engine.js": {
       "dist": "dist/js/cnm-audio-engine.ae40c8d9.min.js",
@@ -463,12 +479,40 @@
       "dist_bytes": 95746,
       "savings_pct": 45.05
     },
+    "js/rewire-rise-legacy.js": {
+      "dist": "dist/js/rewire-rise-legacy.fa7b9676.min.js",
+      "hash": "fa7b9676",
+      "source_bytes": 263634,
+      "dist_bytes": 143481,
+      "savings_pct": 45.58
+    },
+    "js/rewire-widgets.js": {
+      "dist": "dist/js/rewire-widgets.1d2e1844.min.js",
+      "hash": "1d2e1844",
+      "source_bytes": 141289,
+      "dist_bytes": 75699,
+      "savings_pct": 46.42
+    },
+    "js/rise-widgets.js": {
+      "dist": "dist/js/rise-widgets.a91be33d.min.js",
+      "hash": "a91be33d",
+      "source_bytes": 132308,
+      "dist_bytes": 62755,
+      "savings_pct": 52.57
+    },
     "js/student-parent-privacy.js": {
       "dist": "dist/js/student-parent-privacy.67572ed9.min.js",
       "hash": "67572ed9",
       "source_bytes": 5660,
       "dist_bytes": 2631,
       "savings_pct": 53.52
+    },
+    "js/study-planner-widgets.js": {
+      "dist": "dist/js/study-planner-widgets.aa973f86.min.js",
+      "hash": "aa973f86",
+      "source_bytes": 650,
+      "dist_bytes": 321,
+      "savings_pct": 50.62
     },
     "js/study-planner.js": {
       "dist": "dist/js/study-planner.8a0673b6.min.js",
@@ -532,6 +576,13 @@
       "source_bytes": 86801,
       "dist_bytes": 58156,
       "savings_pct": 33
+    },
+    "css/arena-widgets.css": {
+      "dist": "dist/css/arena-widgets.38412178.min.css",
+      "hash": "38412178",
+      "source_bytes": 7763,
+      "dist_bytes": 6672,
+      "savings_pct": 14.05
     },
     "css/cnm-design-tokens.css": {
       "dist": "dist/css/cnm-design-tokens.e274cc0d.min.css",
@@ -680,12 +731,26 @@
       "dist_bytes": 81357,
       "savings_pct": 29.17
     },
+    "css/rewire-rise-legacy.css": {
+      "dist": "dist/css/rewire-rise-legacy.3e83420a.min.css",
+      "hash": "3e83420a",
+      "source_bytes": 113557,
+      "dist_bytes": 87384,
+      "savings_pct": 23.05
+    },
     "css/rewire.css": {
       "dist": "dist/css/rewire.51350bb6.min.css",
       "hash": "51350bb6",
       "source_bytes": 61432,
       "dist_bytes": 44737,
       "savings_pct": 27.18
+    },
+    "css/rise-widgets.css": {
+      "dist": "dist/css/rise-widgets.688a341f.min.css",
+      "hash": "688a341f",
+      "source_bytes": 12466,
+      "dist_bytes": 10819,
+      "savings_pct": 13.21
     },
     "css/rise.css": {
       "dist": "dist/css/rise.3af92768.min.css",
@@ -721,6 +786,13 @@
       "source_bytes": 24421,
       "dist_bytes": 18332,
       "savings_pct": 24.93
+    },
+    "css/study-planner-widgets.css": {
+      "dist": "dist/css/study-planner-widgets.9c5e3747.min.css",
+      "hash": "9c5e3747",
+      "source_bytes": 4828,
+      "dist_bytes": 3430,
+      "savings_pct": 28.96
     }
   }
 }
