@@ -251,7 +251,7 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
                         <div class="cnm-rough-pad-head">
                             <div class="cnm-rough-pad-title-wrap">
                                 <span class="cnm-rough-pad-title">✏️ Rough-Work Scratchpad</span>
-                                <span class="cnm-rough-pad-hint">HiDPI grid · local only</span>
+                                <span class="cnm-rough-pad-hint" id="cnmRoughPadSyncStatus">HiDPI grid · Synced to account</span>
                             </div>
                             <button type="button" class="cnm-rough-tool-btn cnm-rough-close-btn" id="cnmRoughPadCloseBtn" aria-label="Hide Rough Pad">✕ Hide</button>
                         </div>
@@ -919,7 +919,7 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
         }
     });
 
-    // ---- Client-side Rough-Work / Calculation Scratchpad Canvas ----
+    // ---- Server-Persisted Rough-Work / Calculation Scratchpad Canvas ----
     if (!isParentView) {
         var rpToggleBtn = document.getElementById('cnmRoughPadToggleBtn');
         var rpCloseBtn = document.getElementById('cnmRoughPadCloseBtn');
@@ -930,7 +930,9 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
         var rpUndoBtn = document.getElementById('cnmRoughPadUndoBtn');
         var rpUndoCount = document.getElementById('cnmRoughUndoCount');
         var rpClearBtn = document.getElementById('cnmRoughPadClearBtn');
+        var rpSyncStatusEl = document.getElementById('cnmRoughPadSyncStatus');
         var rpSwatchBtns = rpDrawer ? Array.prototype.slice.call(rpDrawer.querySelectorAll('.cnm-rough-swatch-btn[data-ink-color]')) : [];
+        var rpInitialData = <?php echo wp_json_encode(!$isParentView ? ($rough_pad ?? ['strokes' => [], 'base_image' => '']) : ['strokes' => [], 'base_image' => '']); ?>;
 
         if (rpToggleBtn && rpDrawer && rpWrap && rpCanvas && rpCanvas.getContext) {
             var rpCtx = rpCanvas.getContext('2d');
@@ -939,13 +941,129 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
             var rpIsEraser = false;
             var rpIsDrawing = false;
             var rpActivePointerId = null;
-            var rpUndoStrokes = [];
+            var rpUndoStrokes = Array.isArray(rpInitialData && rpInitialData.strokes) ? rpInitialData.strokes.slice() : [];
             var rpCurrentStroke = null;
             var rpCssWidth = 0;
             var rpCssHeight = 0;
             var rpBaseCanvas = document.createElement('canvas');
             var rpBaseCtx = rpBaseCanvas.getContext('2d');
             var rpHasBase = false;
+            var rpPendingBaseUrl = (rpInitialData && typeof rpInitialData.base_image === 'string' && rpInitialData.base_image.indexOf('data:image/png;base64,') === 0) ? rpInitialData.base_image : '';
+            var rpSaveTimer = null;
+            var rpIsDirty = false;
+            var rpSaveSeq = 0;
+
+            function setRoughSyncStatus(label) {
+                if (rpSyncStatusEl) {
+                    rpSyncStatusEl.textContent = 'HiDPI grid · ' + label;
+                }
+            }
+
+            function buildRoughPadPayload() {
+                var baseImg = '';
+                if (rpPendingBaseUrl) {
+                    baseImg = rpPendingBaseUrl;
+                } else if (rpHasBase && rpBaseCanvas.width > 0 && rpBaseCanvas.height > 0) {
+                    try {
+                        baseImg = rpBaseCanvas.toDataURL('image/png');
+                    } catch (_) {
+                        baseImg = '';
+                    }
+                }
+                return {
+                    strokes: rpUndoStrokes.slice(),
+                    base_image: baseImg
+                };
+            }
+
+            function saveRoughPadToServer(keepAlive) {
+                if (!rpIsDirty && !keepAlive) return;
+                rpSaveSeq++;
+                var mySeq = rpSaveSeq;
+                rpIsDirty = false;
+                setRoughSyncStatus('Saving…');
+                var payload = buildRoughPadPayload();
+                fetch('/wp-json/cnm-dashboard/v1/reinforce/workspace/' + lessonId + '/rough-pad', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    keepalive: !!keepAlive,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-WP-Nonce': restNonce
+                    },
+                    body: JSON.stringify(payload)
+                }).then(function(r) {
+                    if (mySeq !== rpSaveSeq) return;
+                    if (r.ok) {
+                        setRoughSyncStatus('Saved to account');
+                    } else {
+                        rpIsDirty = true;
+                        setRoughSyncStatus('Save failed — local draft kept');
+                    }
+                }).catch(function() {
+                    if (mySeq !== rpSaveSeq) return;
+                    rpIsDirty = true;
+                    setRoughSyncStatus('Offline — local draft kept');
+                });
+            }
+
+            function scheduleRoughPadSave() {
+                rpIsDirty = true;
+                setRoughSyncStatus('Unsaved…');
+                if (rpSaveTimer) clearTimeout(rpSaveTimer);
+                rpSaveTimer = setTimeout(function() {
+                    rpSaveTimer = null;
+                    saveRoughPadToServer(false);
+                }, 450);
+            }
+
+            function clearRoughPadOnServer() {
+                if (rpSaveTimer) {
+                    clearTimeout(rpSaveTimer);
+                    rpSaveTimer = null;
+                }
+                rpSaveSeq++;
+                var mySeq = rpSaveSeq;
+                rpIsDirty = false;
+                setRoughSyncStatus('Clearing…');
+                fetch('/wp-json/cnm-dashboard/v1/reinforce/workspace/' + lessonId + '/rough-pad', {
+                    method: 'DELETE',
+                    credentials: 'same-origin',
+                    headers: {
+                        'X-WP-Nonce': restNonce
+                    }
+                }).then(function(r) {
+                    if (mySeq !== rpSaveSeq) return;
+                    setRoughSyncStatus(r.ok ? 'Cleared' : 'Clear failed');
+                }).catch(function() {
+                    if (mySeq !== rpSaveSeq) return;
+                    setRoughSyncStatus('Offline — clear pending');
+                });
+            }
+
+            function hydratePendingBaseImage() {
+                if (!rpPendingBaseUrl || !rpBaseCtx || !rpCssWidth || !rpCssHeight) return;
+                var url = rpPendingBaseUrl;
+                var img = new Image();
+                img.onload = function() {
+                    if (!rpBaseCtx || !rpCssWidth || !rpCssHeight) return;
+                    rpBaseCtx.save();
+                    rpBaseCtx.globalCompositeOperation = 'source-over';
+                    rpBaseCtx.clearRect(0, 0, rpCssWidth, rpCssHeight);
+                    rpBaseCtx.drawImage(img, 0, 0, rpCssWidth, rpCssHeight);
+                    rpBaseCtx.restore();
+                    rpHasBase = true;
+                    rpPendingBaseUrl = '';
+                    redrawRoughCanvas();
+                };
+                img.src = url;
+            }
+
+            window.addEventListener('pagehide', function() {
+                if (rpIsDirty) {
+                    saveRoughPadToServer(true);
+                }
+            });
 
             function syncUndoState() {
                 if (rpUndoBtn) {
@@ -1043,6 +1161,7 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
                     }
                 }
                 redrawRoughCanvas();
+                hydratePendingBaseImage();
             }
 
             function bakeOldestStrokeIfNeeded() {
@@ -1128,6 +1247,7 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
                     rpUndoStrokes.pop();
                     syncUndoState();
                     redrawRoughCanvas();
+                    scheduleRoughPadSave();
                 });
             }
 
@@ -1136,11 +1256,13 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
                     rpUndoStrokes = [];
                     rpCurrentStroke = null;
                     rpHasBase = false;
+                    rpPendingBaseUrl = '';
                     if (rpBaseCtx && rpCssWidth && rpCssHeight) {
                         rpBaseCtx.clearRect(0, 0, rpCssWidth, rpCssHeight);
                     }
                     syncUndoState();
                     redrawRoughCanvas();
+                    clearRoughPadOnServer();
                 });
             }
 
@@ -1174,7 +1296,8 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
             function finishRoughStroke(e) {
                 if (!rpIsDrawing) return;
                 if (e && rpActivePointerId !== null && e.pointerId !== undefined && e.pointerId !== rpActivePointerId) return;
-                if (rpCurrentStroke && rpCurrentStroke.points.length > 0) {
+                var hadStroke = !!(rpCurrentStroke && rpCurrentStroke.points.length > 0);
+                if (hadStroke) {
                     rpUndoStrokes.push(rpCurrentStroke);
                     bakeOldestStrokeIfNeeded();
                 }
@@ -1183,6 +1306,9 @@ $avgPaceSec = isset($pulseVelocity['avg_seconds_per_q']) && $pulseVelocity['avg_
                 rpActivePointerId = null;
                 syncUndoState();
                 redrawRoughCanvas();
+                if (hadStroke) {
+                    scheduleRoughPadSave();
+                }
             }
 
             rpCanvas.addEventListener('pointerup', finishRoughStroke);

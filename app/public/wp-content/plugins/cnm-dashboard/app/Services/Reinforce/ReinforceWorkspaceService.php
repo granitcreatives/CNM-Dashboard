@@ -357,6 +357,7 @@ class ReinforceWorkspaceService {
             'return_to_label'      => $returnLabel,
             'return_to_url'        => $returnUrl,
             'is_parent_view'       => $isParentView,
+            'rough_pad'            => $isParentView ? null : $this->getRoughPadState($lessonId, $studentId),
         ];
     }
 
@@ -953,5 +954,205 @@ class ReinforceWorkspaceService {
             return is_array($decoded) ? $decoded : [];
         }
         return [];
+    }
+
+    /**
+     * Read persisted server-side Rough-Work Scratchpad state for a student and lesson.
+     */
+    public function getRoughPadState(int $lessonId, int $studentId): array {
+        if ($lessonId <= 0 || $studentId <= 0) {
+            return ['lesson_id' => $lessonId, 'strokes' => [], 'base_image' => '', 'updated_at' => null];
+        }
+
+        $table = $this->wpdb->prefix . 'cnm_universal_tool_states';
+        $toolKey = 'lesson_' . $lessonId;
+        $row = $this->wpdb->get_row($this->wpdb->prepare(
+            "SELECT data, updated_at FROM `{$table}` WHERE student_id = %d AND tool_type = %s AND tool_key = %s LIMIT 1",
+            $studentId,
+            'reinforce_rough_pad',
+            $toolKey
+        ), ARRAY_A);
+
+        if (!empty($this->wpdb->last_error)) {
+            throw new RuntimeException('Unable to read rough pad state.', 503);
+        }
+
+        if (!$row || empty($row['data'])) {
+            return ['lesson_id' => $lessonId, 'strokes' => [], 'base_image' => '', 'updated_at' => null];
+        }
+
+        $decoded = json_decode((string) $row['data'], true);
+        if (!is_array($decoded)) {
+            return ['lesson_id' => $lessonId, 'strokes' => [], 'base_image' => '', 'updated_at' => $row['updated_at'] ?? null];
+        }
+
+        return [
+            'lesson_id'  => $lessonId,
+            'strokes'    => $this->sanitizeRoughPadStrokes(is_array($decoded['strokes'] ?? null) ? $decoded['strokes'] : []),
+            'base_image' => $this->sanitizeRoughPadBaseImage((string) ($decoded['base_image'] ?? '')),
+            'updated_at' => (string) ($decoded['updated_at'] ?? ($row['updated_at'] ?? '')),
+        ];
+    }
+
+    /**
+     * Persist server-side Rough-Work Scratchpad strokes and optional baked base image.
+     */
+    public function saveRoughPadState(int $lessonId, int $studentId, array $rawStrokes, string $rawBaseImage = ''): array {
+        $this->getPublishedLesson($lessonId);
+        if (!$this->hasWorkspaceAccess($studentId, $lessonId, true)) {
+            throw new RuntimeException('Active REINFORCE entitlement required.', 403);
+        }
+
+        $strokes = $this->sanitizeRoughPadStrokes($rawStrokes);
+        $baseImage = $this->sanitizeRoughPadBaseImage($rawBaseImage);
+        $nowIso = gmdate('c');
+        $nowMysql = current_time('mysql');
+
+        $payload = [
+            'lesson_id'  => $lessonId,
+            'strokes'    => $strokes,
+            'base_image' => $baseImage,
+            'updated_at' => $nowIso,
+        ];
+        $encoded = wp_json_encode($payload);
+        if ($encoded === false) {
+            throw new RuntimeException('Failed to encode rough pad data.', 500);
+        }
+
+        $table = $this->wpdb->prefix . 'cnm_universal_tool_states';
+        $toolKey = 'lesson_' . $lessonId;
+        $existingId = $this->wpdb->get_var($this->wpdb->prepare(
+            "SELECT id FROM `{$table}` WHERE student_id = %d AND tool_type = %s AND tool_key = %s LIMIT 1",
+            $studentId,
+            'reinforce_rough_pad',
+            $toolKey
+        ));
+
+        if (!empty($this->wpdb->last_error)) {
+            throw new RuntimeException('Database error reading rough pad state.', 503);
+        }
+
+        if ($existingId) {
+            $ok = $this->wpdb->update(
+                $table,
+                ['data' => $encoded, 'status' => 'active', 'updated_at' => $nowMysql],
+                ['id' => (int) $existingId, 'student_id' => $studentId],
+                ['%s', '%s', '%s'],
+                ['%d', '%d']
+            );
+        } else {
+            $ok = $this->wpdb->insert(
+                $table,
+                [
+                    'student_id' => $studentId,
+                    'tool_type'  => 'reinforce_rough_pad',
+                    'tool_key'   => $toolKey,
+                    'status'     => 'active',
+                    'progress'   => 0.0,
+                    'data'       => $encoded,
+                    'created_at' => $nowMysql,
+                    'updated_at' => $nowMysql,
+                ],
+                ['%d', '%s', '%s', '%s', '%f', '%s', '%s', '%s']
+            );
+        }
+
+        if ($ok === false || !empty($this->wpdb->last_error)) {
+            throw new RuntimeException('Failed to persist rough pad state.', 503);
+        }
+
+        return array_merge(['success' => true], $payload);
+    }
+
+    /**
+     * Clear server-persisted Rough-Work Scratchpad state for a student and lesson.
+     */
+    public function clearRoughPadState(int $lessonId, int $studentId): array {
+        $this->getPublishedLesson($lessonId);
+        if (!$this->hasWorkspaceAccess($studentId, $lessonId, true)) {
+            throw new RuntimeException('Active REINFORCE entitlement required.', 403);
+        }
+
+        $table = $this->wpdb->prefix . 'cnm_universal_tool_states';
+        $toolKey = 'lesson_' . $lessonId;
+        $res = $this->wpdb->delete(
+            $table,
+            [
+                'student_id' => $studentId,
+                'tool_type'  => 'reinforce_rough_pad',
+                'tool_key'   => $toolKey,
+            ],
+            ['%d', '%s', '%s']
+        );
+
+        if ($res === false || !empty($this->wpdb->last_error)) {
+            throw new RuntimeException('Failed to clear rough pad state.', 503);
+        }
+
+        return [
+            'success'    => true,
+            'lesson_id'  => $lessonId,
+            'strokes'    => [],
+            'base_image' => '',
+            'updated_at' => null,
+        ];
+    }
+
+    protected function sanitizeRoughPadStrokes(array $rawStrokes): array {
+        $allowedColors = ['#F2B84B', '#38BDF8', '#F4F7FC'];
+        $clean = [];
+        $count = 0;
+
+        foreach ($rawStrokes as $stroke) {
+            if (!is_array($stroke)) {
+                continue;
+            }
+            $ptsRaw = is_array($stroke['points'] ?? null) ? $stroke['points'] : [];
+            $pts = [];
+            foreach ($ptsRaw as $pt) {
+                if (!is_array($pt) || !isset($pt['x'], $pt['y'])) {
+                    continue;
+                }
+                $pts[] = [
+                    'x' => round(max(0.0, min(1.0, (float) $pt['x'])), 4),
+                    'y' => round(max(0.0, min(1.0, (float) $pt['y'])), 4),
+                ];
+                if (count($pts) >= 500) {
+                    break;
+                }
+            }
+            if (empty($pts)) {
+                continue;
+            }
+            $color = strtoupper(trim((string) ($stroke['color'] ?? '#F2B84B')));
+            if (!in_array($color, $allowedColors, true)) {
+                $color = '#F2B84B';
+            }
+            $eraser = !empty($stroke['eraser']);
+            $width = max(1.0, min(32.0, (float) ($stroke['width'] ?? ($eraser ? 18.0 : 2.6))));
+            $clean[] = [
+                'color'  => $color,
+                'eraser' => $eraser,
+                'width'  => round($width, 2),
+                'points' => $pts,
+            ];
+            $count++;
+            if ($count >= 150) {
+                break;
+            }
+        }
+
+        return $clean;
+    }
+
+    protected function sanitizeRoughPadBaseImage(string $rawBaseImage): string {
+        $trimmed = trim($rawBaseImage);
+        if ($trimmed === '' || strlen($trimmed) > 350000) {
+            return '';
+        }
+        if (!preg_match('/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/', $trimmed)) {
+            return '';
+        }
+        return $trimmed;
     }
 }

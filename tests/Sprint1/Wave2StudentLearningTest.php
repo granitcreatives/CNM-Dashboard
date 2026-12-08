@@ -12,6 +12,7 @@ require_once __DIR__ . '/../../app/public/wp-load.php';
 use CNM\Dashboard\App\Controllers\DoubtController;
 use CNM\Dashboard\App\Controllers\LearningFlashcardController;
 use CNM\Dashboard\App\Controllers\PwaController;
+use CNM\Dashboard\App\Controllers\Reinforce\ReinforceWorkspaceController;
 use CNM\Dashboard\Database\CourseRepository;
 use CNM\Dashboard\App\Database\DoubtRepository;
 use CNM\Dashboard\App\Database\Learning\StudentNotesRepository;
@@ -397,11 +398,70 @@ try {
         sl_ok(true, 'Canonical course 1908 check skipped (fixture DB missing 1908)');
     }
 
+    echo "\n[7] REINFORCE Rough Pad Server Persistence & RBAC\n";
+    $rfLessonId = (int) $wpdb->get_var(
+        "SELECT l.id FROM {$wpdb->prefix}cnm_course_lessons l
+         INNER JOIN {$wpdb->prefix}cnm_courses c ON c.id = l.course_id
+         WHERE LOWER(c.product_code) = 'reinforce' AND l.status = 'published'
+         ORDER BY l.id ASC LIMIT 1"
+    );
+    if ($rfLessonId > 0) {
+        $rfStudent = sl_mk_user('rf_stu', 'student', $suffix);
+        $rfStudentB = sl_mk_user('rf_stu_b', 'student', $suffix);
+        $entRepo->grantEntitlement($rfStudent, 'reinforce', ['reference_id' => 'test_w2_rf_' . $suffix, 'source' => 'test', 'is_unlimited' => true]);
+        $rfCtrl = new ReinforceWorkspaceController();
+
+        wp_set_current_user(0);
+        $guestRpRes = $rfCtrl->getRoughPad(sl_req('GET', "/reinforce/workspace/{$rfLessonId}/rough-pad", ['id' => $rfLessonId]));
+        sl_ok($guestRpRes->get_status() === 401, 'Rough pad GET blocks guest (401)');
+
+        wp_set_current_user($parentU);
+        $parentReadRp = $rfCtrl->getRoughPad(sl_req('GET', "/reinforce/workspace/{$rfLessonId}/rough-pad", ['id' => $rfLessonId, 'student_id' => $rfStudent]));
+        sl_ok($parentReadRp->get_status() === 403, 'Rough pad GET blocks parent access (403)');
+        $parentWriteRp = $rfCtrl->saveRoughPad(sl_req('POST', "/reinforce/workspace/{$rfLessonId}/rough-pad", ['id' => $rfLessonId, 'student_id' => $rfStudent, 'strokes' => []]));
+        sl_ok($parentWriteRp->get_status() === 403, 'Rough pad POST blocks parent write (403)');
+
+        wp_set_current_user($rfStudent);
+        $saveRpReq = sl_req('POST', "/reinforce/workspace/{$rfLessonId}/rough-pad", [
+            'id'         => $rfLessonId,
+            'strokes'    => [
+                ['color' => '#38BDF8', 'eraser' => false, 'width' => 2.6, 'points' => [['x' => 0.12345, 'y' => 0.5], ['x' => 1.5, 'y' => -0.2]]],
+                ['color' => '#INVALID', 'eraser' => false, 'width' => 3.0, 'points' => [['x' => 0.25, 'y' => 0.75]]],
+            ],
+            'base_image' => 'javascript:alert(1)',
+        ]);
+        $saveRpRes = $rfCtrl->saveRoughPad($saveRpReq);
+        $saveRpData = $saveRpRes->get_data();
+        sl_ok($saveRpRes->get_status() === 200 && count($saveRpData['strokes'] ?? []) === 2 && ($saveRpData['base_image'] ?? 'x') === '', 'Rough pad POST saves sanitized strokes and rejects invalid base_image');
+
+        $readRpRes = $rfCtrl->getRoughPad(sl_req('GET', "/reinforce/workspace/{$rfLessonId}/rough-pad", ['id' => $rfLessonId]));
+        $readRpData = $readRpRes->get_data();
+        sl_ok(
+            $readRpRes->get_status() === 200
+            && ($readRpData['strokes'][0]['color'] ?? '') === '#38BDF8'
+            && ($readRpData['strokes'][0]['points'][1]['x'] ?? 0) === 1.0
+            && ($readRpData['strokes'][1]['color'] ?? '') === '#F2B84B',
+            'Rough pad GET restores persisted sanitized strokes across reload'
+        );
+
+        wp_set_current_user($rfStudentB);
+        $crossRpRes = $rfCtrl->saveRoughPad(sl_req('POST', "/reinforce/workspace/{$rfLessonId}/rough-pad", ['id' => $rfLessonId, 'student_id' => $rfStudent, 'strokes' => []]));
+        sl_ok($crossRpRes->get_status() === 403, 'Cross-student rough pad write blocked (403)');
+
+        wp_set_current_user($rfStudent);
+        $clrRpRes = $rfCtrl->clearRoughPad(sl_req('DELETE', "/reinforce/workspace/{$rfLessonId}/rough-pad", ['id' => $rfLessonId]));
+        $afterClrRes = $rfCtrl->getRoughPad(sl_req('GET', "/reinforce/workspace/{$rfLessonId}/rough-pad", ['id' => $rfLessonId]));
+        sl_ok($clrRpRes->get_status() === 200 && empty($afterClrRes->get_data()['strokes']), 'Rough pad DELETE clears persisted strokes');
+    } else {
+        sl_ok(true, 'Rough pad live lesson test skipped (no published REINFORCE lesson)');
+    }
+
     echo "\nSummary: {$pass} PASSED, {$fail} FAILED\n";
 } finally {
     // Cleanup synthetic test records so DB invariants & data stay clean
     if (!empty($createdUsers)) {
         $in = implode(',', array_map('intval', $createdUsers));
+        $wpdb->query("DELETE FROM {$wpdb->prefix}cnm_universal_tool_states WHERE student_id IN ({$in})");
         $wpdb->query("DELETE FROM {$wpdb->prefix}cnm_student_notes WHERE student_id IN ({$in})");
         $wpdb->query("DELETE FROM {$wpdb->prefix}cnm_review_history WHERE student_id IN ({$in})");
         $wpdb->query("DELETE FROM {$wpdb->prefix}cnm_review_items WHERE student_id IN ({$in})");

@@ -514,4 +514,114 @@ class ReinforceWorkspaceController {
             ], $code);
         }
     }
+
+    /**
+     * REST endpoint: GET /wp-json/cnm-dashboard/v1/reinforce/workspace/{id}/rough-pad
+     */
+    public function getRoughPad(WP_REST_Request $request): WP_REST_Response {
+        [$targetStudentId, $err, $isParentViewer] = $this->authorizeAccess($request, false);
+        if ($err !== null) {
+            return $err;
+        }
+        if ($isParentViewer) {
+            return new WP_REST_Response([
+                'status'     => 'error',
+                'error_code' => 'parent_access_forbidden',
+                'message'    => 'Rough-work scratchpad is private to the student.',
+            ], 403);
+        }
+
+        $lessonId = (int) ($request->get_param('id') ?: $request->get_param('lesson_id') ?: 0);
+        if ($lessonId <= 0) {
+            return new WP_REST_Response([
+                'status'     => 'error',
+                'error_code' => 'invalid_lesson_id',
+                'message'    => 'A valid lesson ID is required.',
+            ], 400);
+        }
+
+        try {
+            $state = $this->workspaceService->getRoughPadState($lessonId, $targetStudentId);
+            return new WP_REST_Response(array_merge(['success' => true], $state), 200);
+        } catch (Throwable $e) {
+            error_log('[REINFORCE Rough Pad Read Error] ' . $e->getMessage());
+            $code = ($e->getCode() >= 400 && $e->getCode() < 600) ? (int) $e->getCode() : 500;
+            $msg = $code >= 500 ? 'An unexpected server error occurred. Please try again.' : $e->getMessage();
+            return new WP_REST_Response([
+                'status'     => 'error',
+                'error_code' => 'rough_pad_read_error',
+                'message'    => $msg,
+            ], $code);
+        }
+    }
+
+    /**
+     * REST endpoint: POST /wp-json/cnm-dashboard/v1/reinforce/workspace/{id}/rough-pad
+     */
+    public function saveRoughPad(WP_REST_Request $request): WP_REST_Response {
+        [$targetStudentId, $err, $isParentViewer] = $this->authorizeAccess($request, true);
+        if ($err !== null) {
+            return $err;
+        }
+
+        $lessonId = (int) ($request->get_param('id') ?: $request->get_param('lesson_id') ?: 0);
+        if ($lessonId <= 0) {
+            return new WP_REST_Response([
+                'status'     => 'error',
+                'error_code' => 'invalid_lesson_id',
+                'message'    => 'A valid lesson ID is required.',
+            ], 400);
+        }
+
+        $strokes = $request->get_param('strokes');
+        $strokesArr = is_array($strokes) ? $strokes : [];
+        $baseImage = (string) ($request->get_param('base_image') ?: '');
+
+        try {
+            $res = $this->workspaceService->saveRoughPadState($lessonId, $targetStudentId, $strokesArr, $baseImage);
+            return new WP_REST_Response($res, 200);
+        } catch (Throwable $e) {
+            error_log('[REINFORCE Rough Pad Save Error] ' . $e->getMessage());
+            $code = ($e->getCode() >= 400 && $e->getCode() < 600) ? (int) $e->getCode() : 500;
+            $msg = $code >= 500 ? 'An unexpected server error occurred. Please try again.' : $e->getMessage();
+            return new WP_REST_Response([
+                'status'     => 'error',
+                'error_code' => 'rough_pad_save_error',
+                'message'    => $msg,
+            ], $code);
+        }
+    }
+
+    /**
+     * REST endpoint: DELETE /wp-json/cnm-dashboard/v1/reinforce/workspace/{id}/rough-pad
+     */
+    public function clearRoughPad(WP_REST_Request $request): WP_REST_Response {
+        [$targetStudentId, $err, $isParentViewer] = $this->authorizeAccess($request, true);
+        if ($err !== null) {
+            return $err;
+        }
+
+        $lessonId = (int) ($request->get_param('id') ?: $request->get_param('lesson_id') ?: 0);
+        if ($lessonId <= 0) {
+            return new WP_REST_Response([
+                'status'     => 'error',
+                'error_code' => 'invalid_lesson_id',
+                'message'    => 'A valid lesson ID is required.',
+            ], 400);
+        }
+
+        try {
+            $res = $this->workspaceService->clearRoughPadState($lessonId, $targetStudentId);
+            return new WP_REST_Response($res, 200);
+        } catch (Throwable $e) {
+            error_log('[REINFORCE Rough Pad Clear Error] ' . $e->getMessage());
+            $code = ($e->getCode() >= 400 && $e->getCode() < 600) ? (int) $e->getCode() : 500;
+            $msg = $code >= 500 ? 'An unexpected server error occurred. Please try again.' : $e->getMessage();
+            return new WP_REST_Response([
+                'status'     => 'error',
+                'error_code' => 'rough_pad_clear_error',
+                'message'    => $msg,
+            ], $code);
+        }
+    }
 }

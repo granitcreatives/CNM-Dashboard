@@ -53,6 +53,9 @@ $router->post('/reinforce/workspace/{id}/hint', ReinforceWorkspaceController::cl
 $router->post('/reinforce/workspace/{id}/solution', ReinforceWorkspaceController::class . '@revealSolution');
 $router->post('/reinforce/workspace/{id}/answer', ReinforceWorkspaceController::class . '@recordAnswer');
 $router->post('/reinforce/workspace/{id}/submit', ReinforceWorkspaceController::class . '@submitPracticeSet');
+$router->get('/reinforce/workspace/{id}/rough-pad', ReinforceWorkspaceController::class . '@getRoughPad');
+$router->post('/reinforce/workspace/{id}/rough-pad', ReinforceWorkspaceController::class . '@saveRoughPad');
+$router->delete('/reinforce/workspace/{id}/rough-pad', ReinforceWorkspaceController::class . '@clearRoughPad');
 
 
 // -----------------------------------------------------------------------------
