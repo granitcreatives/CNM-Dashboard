@@ -181,8 +181,12 @@
             var val = normalizeMode(btn.getAttribute('data-cnm-mode-btn'));
             var active = (val === norm);
             btn.classList.toggle('is-active', active);
-            btn.setAttribute('aria-checked', active ? 'true' : 'false');
-            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            if (btn.getAttribute('role') === 'radio') {
+                btn.setAttribute('aria-checked', active ? 'true' : 'false');
+                btn.removeAttribute('aria-pressed');
+            } else {
+                btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            }
         }
 
         var radios = doc.querySelectorAll('input[name="cnm_dashboard_mode"], input[name="dashboard_mode"]');
