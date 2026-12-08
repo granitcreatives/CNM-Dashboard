@@ -6,6 +6,7 @@ use CNM\Dashboard\App\AssetManager;
 use CNM\Dashboard\Services\Admin\AdminSchemaDiscoveryService;
 use CNM\Dashboard\Services\Admin\AdminOverviewService;
 use CNM\Dashboard\Services\Admin\AdminCrmService;
+use CNM\Dashboard\Services\Admin\AdminStudentProvisioningService;
 
 /**
  * Controller managing administrative switcher dashboards, SQL-paginated CRM directory,
@@ -17,6 +18,7 @@ class AdminController {
     protected AdminSchemaDiscoveryService $schemaDiscovery;
     protected AdminOverviewService $overviewService;
     protected AdminCrmService $crmService;
+    protected AdminStudentProvisioningService $provisioningService;
 
     /**
      * Constructor.
@@ -26,13 +28,15 @@ class AdminController {
         AssetManager $assets,
         ?AdminOverviewService $overviewService = null,
         ?AdminCrmService $crmService = null,
-        ?AdminSchemaDiscoveryService $schemaDiscovery = null
+        ?AdminSchemaDiscoveryService $schemaDiscovery = null,
+        ?AdminStudentProvisioningService $provisioningService = null
     ) {
         $this->view = $view;
         $this->assets = $assets;
         $this->schemaDiscovery = $schemaDiscovery ?? (cnm_app(AdminSchemaDiscoveryService::class) ?: new AdminSchemaDiscoveryService());
         $this->overviewService = $overviewService ?? (cnm_app(AdminOverviewService::class) ?: new AdminOverviewService($this->schemaDiscovery));
         $this->crmService = $crmService ?? (cnm_app(AdminCrmService::class) ?: new AdminCrmService($this->schemaDiscovery));
+        $this->provisioningService = $provisioningService ?? (cnm_app(AdminStudentProvisioningService::class) ?: new AdminStudentProvisioningService());
     }
 
     /**
@@ -56,36 +60,7 @@ class AdminController {
      * Evaluate fixture classification from raw user identity fields without extra user queries.
      */
     public static function isFixtureIdentity(int $userId, string $userLogin, string $userEmail): bool {
-        if ($userId === 95 || $userId === 1) {
-            return false;
-        }
-
-        $login = strtolower(trim($userLogin));
-        $email = strtolower(trim($userEmail));
-
-        $prefixes = [
-            'demo_', 'test_', 'stud_', 'vcb_', 'p2_', 'rf_', 'rcx_', 'rw_', 'rise_', 'f2f3_',
-            'mock_', 'wk_', 'sp_', 'sponsor_', 'qa_', 'fixture_', 'adm_nav_', 'tut_nav_',
-            'crm_nav_', 'stu_nav_', 'par_nav_', 'audit_', 'ent_', 'tmp_', 'e2e_', 'bench_', 'exploit_',
-            'cnm_scale_stu_',
-        ];
-        foreach ($prefixes as $prefix) {
-            if (str_starts_with($login, $prefix) || str_starts_with($email, $prefix)) {
-                return true;
-            }
-        }
-
-        if (str_contains($login, 'demo') || str_contains($login, 'test')) {
-            return true;
-        }
-
-        foreach (['@example.com', '@test.', '.internal', '.local', '@invalid'] as $marker) {
-            if (str_contains($email, $marker) || str_ends_with($email, $marker)) {
-                return true;
-            }
-        }
-
-        return false;
+        return AdminStudentProvisioningService::isFixtureIdentity($userId, $userLogin, $userEmail);
     }
 
     /**
@@ -94,59 +69,7 @@ class AdminController {
      * @return array{class_label: string, exam_label: string, exam_stream: string}
      */
     public static function resolveStudentAcademicMetaForUser(int $userId): array {
-        $rawClass = get_user_meta($userId, 'cnm_class', true);
-        if ($rawClass === '' || $rawClass === null || $rawClass === false) {
-            $rawClass = get_user_meta($userId, 'class_level', true);
-        }
-
-        $classStr = is_scalar($rawClass) ? trim((string) $rawClass) : '';
-        $classLower = strtolower($classStr);
-        if ($classLower === '' || in_array($classLower, ['unset', 'n/a', 'na', 'none', 'null'], true)) {
-            $classLabel = 'Unset';
-        } elseif (in_array($classLower, ['11', 'class 11', '11th', 'xi'], true)) {
-            $classLabel = 'Class 11';
-        } elseif (in_array($classLower, ['12', 'class 12', '12th', 'xii'], true)) {
-            $classLabel = 'Class 12';
-        } elseif (in_array($classLower, ['dropper', '13', 'class 13', 'repeater', 'dropper / repeater'], true)) {
-            $classLabel = 'Dropper';
-        } elseif (in_array($classLower, ['9', 'class 9', '9th'], true)) {
-            $classLabel = 'Class 9';
-        } elseif (in_array($classLower, ['10', 'class 10', '10th'], true)) {
-            $classLabel = 'Class 10';
-        } else {
-            $classLabel = sanitize_text_field($classStr);
-        }
-
-        $examSources = [
-            get_user_meta($userId, 'cnm_dream_target', true),
-            get_user_meta($userId, 'cnm_target_exam', true),
-            get_user_meta($userId, 'target_exam', true),
-        ];
-
-        $examLabel = 'Unset';
-        $streamCorpus = '';
-        foreach ($examSources as $src) {
-            $candidate = self::extractReadableExamLabelStatic($src);
-            if ($candidate !== '') {
-                $streamCorpus .= ' ' . $candidate;
-                if ($examLabel === 'Unset') {
-                    $examLabel = $candidate;
-                }
-            }
-        }
-
-        $examStream = '';
-        if (stripos($streamCorpus, 'neet') !== false) {
-            $examStream = 'NEET';
-        } elseif (stripos($streamCorpus, 'jee') !== false) {
-            $examStream = 'JEE';
-        }
-
-        return [
-            'class_label' => $classLabel,
-            'exam_label'  => $examLabel,
-            'exam_stream' => $examStream,
-        ];
+        return AdminStudentProvisioningService::resolveStudentAcademicMetaForUser($userId);
     }
 
     protected function resolveStudentAcademicMeta(int $userId): array {
@@ -154,68 +77,7 @@ class AdminController {
     }
 
     protected static function extractReadableExamLabelStatic($rawValue): string {
-        if ($rawValue === null || $rawValue === false || $rawValue === '') {
-            return '';
-        }
-
-        $data = $rawValue;
-        if (is_string($rawValue)) {
-            $trimmed = trim($rawValue);
-            if ($trimmed === '') {
-                return '';
-            }
-            if (($trimmed[0] === '{' || $trimmed[0] === '[')) {
-                $decoded = json_decode($trimmed, true);
-                if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
-                    $data = $decoded;
-                }
-            }
-        }
-
-        $extracted = '';
-        if (is_array($data)) {
-            foreach (['exam_label', 'target_exam', 'exam', 'stream', 'goal', 'title', 'name'] as $key) {
-                if (!empty($data[$key]) && is_scalar($data[$key])) {
-                    $extracted = trim((string) $data[$key]);
-                    break;
-                }
-            }
-            $year = '';
-            foreach (['year', 'target_year', 'exam_year'] as $yKey) {
-                if (!empty($data[$yKey]) && is_scalar($data[$yKey])) {
-                    $year = trim((string) $data[$yKey]);
-                    break;
-                }
-            }
-            if ($extracted !== '' && $year !== '' && !str_contains($extracted, $year)) {
-                $extracted .= ' ' . $year;
-            }
-        } elseif (is_scalar($data)) {
-            $extracted = trim((string) $data);
-        }
-
-        if ($extracted === '') {
-            return '';
-        }
-
-        $lower = strtolower($extracted);
-        if (in_array($lower, ['unset', 'n/a', 'na', 'none', 'null'], true)) {
-            return '';
-        }
-        if ($lower === 'neet') {
-            return 'NEET';
-        }
-        if ($lower === 'neet ug' || $lower === 'neet_ug') {
-            return 'NEET UG';
-        }
-        if ($lower === 'jee') {
-            return 'JEE';
-        }
-        if (in_array($lower, ['jee main & advanced', 'jee_main_advanced', 'jee main and advanced'], true)) {
-            return 'JEE Main & Advanced';
-        }
-
-        return sanitize_text_field($extracted);
+        return AdminStudentProvisioningService::extractReadableExamLabel($rawValue);
     }
 
     /**
@@ -235,131 +97,13 @@ class AdminController {
         int $nowUtcTs,
         ?\CNM\Dashboard\Database\EntitlementRepository $verifyRepo = null
     ): array {
-        $isValidActiveRow = static function (object $row) use ($nowUtc): bool {
-            if (($row->status ?? '') !== 'active') {
-                return false;
-            }
-            $startsAt = (string) ($row->starts_at ?? '');
-            if ($startsAt === '' || $startsAt > $nowUtc) {
-                return false;
-            }
-            if ((int) ($row->is_unlimited ?? 0) === 1) {
-                return true;
-            }
-            $expiresAt = (string) ($row->expires_at ?? '');
-            return $expiresAt !== '' && $expiresAt >= $nowUtc;
-        };
-
-        $isExpiredRow = static function (object $row) use ($nowUtc): bool {
-            $status = (string) ($row->status ?? '');
-            if ($status === 'expired') {
-                return true;
-            }
-            if ($status === 'active' && (int) ($row->is_unlimited ?? 0) === 0) {
-                $expiresAt = (string) ($row->expires_at ?? '');
-                return $expiresAt !== '' && $expiresAt < $nowUtc;
-            }
-            return false;
-        };
-
-        $pickBestActive = static function (array $candidates): ?object {
-            $best = null;
-            foreach ($candidates as $cand) {
-                if ((int) ($cand->is_unlimited ?? 0) === 1) {
-                    return $cand;
-                }
-                if ($best === null || (string) ($cand->expires_at ?? '') > (string) ($best->expires_at ?? '')) {
-                    $best = $cand;
-                }
-            }
-            return $best;
-        };
-
-        $activeByProduct = [];
-        $expiredByProduct = [];
-        foreach ($studentEntRows as $row) {
-            $prod = strtolower((string) ($row->product_code ?? ''));
-            if ($prod === '') {
-                continue;
-            }
-            if ($isValidActiveRow($row)) {
-                $activeByProduct[$prod][] = $row;
-            } elseif ($isExpiredRow($row) && !isset($expiredByProduct[$prod])) {
-                $expiredByProduct[$prod] = $row;
-            }
-        }
-
-        $bestFullActive = $pickBestActive($activeByProduct['full_cnm'] ?? []);
-        $latestFullExpired = $expiredByProduct['full_cnm'] ?? null;
-
-        $entitlements = [];
-        foreach (self::ALL_ENTITLEMENT_KEYS as $prod) {
-            $bestDirect = $pickBestActive($activeByProduct[$prod] ?? []);
-            if ($prod === 'full_cnm') {
-                $effectiveRow = $bestDirect;
-            } elseif ($bestDirect !== null && (int) ($bestDirect->is_unlimited ?? 0) === 1) {
-                $effectiveRow = $bestDirect;
-            } elseif ($bestFullActive !== null && (int) ($bestFullActive->is_unlimited ?? 0) === 1) {
-                $effectiveRow = $bestFullActive;
-            } elseif ($bestDirect !== null && $bestFullActive !== null) {
-                $effectiveRow = ((string) ($bestDirect->expires_at ?? '') >= (string) ($bestFullActive->expires_at ?? ''))
-                    ? $bestDirect
-                    : $bestFullActive;
-            } else {
-                $effectiveRow = $bestDirect ?? $bestFullActive;
-            }
-
-            $isActive = $verifyRepo !== null
-                ? $verifyRepo->hasAccess($studentId, $prod)
-                : ($effectiveRow !== null);
-
-            if ($isActive) {
-                $isUnlimited = $effectiveRow ? ((int) ($effectiveRow->is_unlimited ?? 0) === 1) : false;
-                $expiresAt = (!$isUnlimited && $effectiveRow && !empty($effectiveRow->expires_at))
-                    ? (string) $effectiveRow->expires_at
-                    : null;
-                $source = $effectiveRow ? (string) ($effectiveRow->source ?? 'admin_grant') : 'admin_grant';
-                $expTs = $expiresAt !== null ? strtotime($expiresAt . ' UTC') : false;
-                $expiringSoon = (!$isUnlimited && $expTs !== false && ($expTs - $nowUtcTs) >= 0 && ($expTs - $nowUtcTs) <= (14 * 86400));
-                $expiresLabel = $isUnlimited
-                    ? 'Unlimited'
-                    : ($expTs !== false ? 'Exp ' . wp_date('M j, Y', $expTs) : '');
-
-                $entitlements[$prod] = [
-                    'active'        => true,
-                    'is_unlimited'  => $isUnlimited,
-                    'expires_at'    => $expiresAt,
-                    'expires_label' => $expiresLabel,
-                    'source'        => $source,
-                    'expiring_soon' => $expiringSoon,
-                    'is_expired'    => false,
-                ];
-            } else {
-                $expRow = $expiredByProduct[$prod] ?? ($prod !== 'full_cnm' ? $latestFullExpired : null);
-                $isExpired = ($expRow !== null);
-                $entitlements[$prod] = [
-                    'active'        => false,
-                    'is_unlimited'  => false,
-                    'expires_at'    => ($expRow && !empty($expRow->expires_at)) ? (string) $expRow->expires_at : null,
-                    'expires_label' => $isExpired ? 'Expired' : '',
-                    'source'        => $expRow ? (string) ($expRow->source ?? '') : '',
-                    'expiring_soon' => false,
-                    'is_expired'    => $isExpired,
-                ];
-            }
-        }
-
-        $activeProgramCount = 0;
-        foreach (self::CANONICAL_PROGRAMS as $canonProd) {
-            if (!empty($entitlements[$canonProd]['active'])) {
-                $activeProgramCount++;
-            }
-        }
-
-        return [
-            'entitlements'         => $entitlements,
-            'active_program_count' => $activeProgramCount,
-        ];
+        return AdminStudentProvisioningService::buildEntitlementSummaryForStudent(
+            $studentId,
+            $studentEntRows,
+            $nowUtc,
+            $nowUtcTs,
+            $verifyRepo
+        );
     }
 
     /**
@@ -616,77 +360,7 @@ class AdminController {
 
         $studentsPayload = $this->crmService->omnibarSearchStudents($wpdb, $q, 8);
         $existingTables = $this->schemaDiscovery->getExistingCnmTables($wpdb);
-
-        $coursesPayload = [];
-        $tableCourses = $wpdb->prefix . 'cnm_courses';
-        try {
-            if (isset($existingTables[$tableCourses])) {
-                if ($q === '') {
-                    $rawCourseRows = $wpdb->get_results(
-                        "SELECT id, title, slug, product_code, status, is_test_fixture
-                         FROM {$tableCourses}
-                         WHERE is_test_fixture = 0
-                         ORDER BY CASE WHEN status = 'published' THEN 0 ELSE 1 END, sort_order ASC, id DESC
-                         LIMIT 40",
-                        ARRAY_A
-                    ) ?: [];
-                    $courseRows = [];
-                    foreach ($rawCourseRows as $cr) {
-                        if (\CNM\Dashboard\Database\CourseRepository::isFixtureLikeCourseRow($cr)) {
-                            continue;
-                        }
-                        $courseRows[] = $cr;
-                        if (count($courseRows) >= 4) {
-                            break;
-                        }
-                    }
-                } else {
-                    $likeQ = '%' . $wpdb->esc_like($q) . '%';
-                    if ($exactId > 0) {
-                        $courseRows = $wpdb->get_results($wpdb->prepare(
-                            "SELECT id, title, slug, product_code, status, is_test_fixture
-                             FROM {$tableCourses}
-                             WHERE id = %d OR title LIKE %s OR slug LIKE %s
-                             ORDER BY is_test_fixture ASC, CASE WHEN id = %d THEN 0 ELSE 1 END, CASE WHEN status = 'published' THEN 0 ELSE 1 END, id DESC
-                             LIMIT 6",
-                            $exactId,
-                            $likeQ,
-                            $likeQ,
-                            $exactId
-                        ), ARRAY_A) ?: [];
-                    } else {
-                        $courseRows = $wpdb->get_results($wpdb->prepare(
-                            "SELECT id, title, slug, product_code, status, is_test_fixture
-                             FROM {$tableCourses}
-                             WHERE title LIKE %s OR slug LIKE %s
-                             ORDER BY is_test_fixture ASC, CASE WHEN status = 'published' THEN 0 ELSE 1 END, id DESC
-                             LIMIT 6",
-                            $likeQ,
-                            $likeQ
-                        ), ARRAY_A) ?: [];
-                    }
-                }
-
-                foreach ($courseRows as $c) {
-                    $cid = (int) ($c['id'] ?? 0);
-                    $prodLower = strtolower((string) ($c['product_code'] ?? ''));
-                    $coursesPayload[] = [
-                        'id'             => $cid,
-                        'title'          => (string) ($c['title'] ?? ''),
-                        'slug'           => (string) ($c['slug'] ?? ''),
-                        'product_code'   => strtoupper($prodLower),
-                        'status'         => (string) ($c['status'] ?? 'draft'),
-                        'is_fixture'     => \CNM\Dashboard\Database\CourseRepository::isFixtureLikeCourseRow($c),
-                        'curriculum_url' => home_url('/admin/courses?search=' . rawurlencode('#' . $cid)),
-                        'studio_url'     => $prodLower === 'reconnect'
-                            ? home_url('/admin/reconnect-authoring')
-                            : home_url('/admin/courses'),
-                    ];
-                }
-            }
-        } catch (\Throwable $e) {
-            // Fail safely without interrupting student omnibar search
-        }
+        $coursesPayload = $this->provisioningService->searchOmnibarCourses($wpdb, $existingTables, $q, $exactId);
 
         $response = new \WP_REST_Response([
             'success'           => true,
@@ -1087,207 +761,13 @@ class AdminController {
             exit;
         }
 
-        $name = isset($_POST['name']) ? sanitize_text_field(wp_unslash($_POST['name'])) : '';
-        $email = isset($_POST['email']) ? sanitize_email(wp_unslash($_POST['email'])) : '';
-        $password = isset($_POST['password']) ? (string) wp_unslash($_POST['password']) : '';
-
-        if (empty($name) || empty($email) || empty($password)) {
-            wp_redirect(home_url('/admin?error_msg=' . urlencode('Name, email and password are required fields.')));
+        $result = $this->provisioningService->provisionStudent($_POST, get_current_user_id());
+        if (empty($result['ok'])) {
+            wp_redirect(home_url('/admin?error_msg=' . urlencode((string) ($result['error'] ?? 'Unable to provision student.'))));
             exit;
         }
 
-        if (strlen($name) < 2 || strlen($name) > 100) {
-            wp_redirect(home_url('/admin?error_msg=' . urlencode('Full Name must be between 2 and 100 characters.')));
-            exit;
-        }
-
-        if (!preg_match('/^[a-zA-Z\s\-\'\.]+$/', $name)) {
-            wp_redirect(home_url('/admin?error_msg=' . urlencode('Full Name can only contain letters, spaces, hyphens, periods, and apostrophes.')));
-            exit;
-        }
-
-        if (!is_email($email)) {
-            wp_redirect(home_url('/admin?error_msg=' . urlencode('Please enter a valid email address.')));
-            exit;
-        }
-
-        if (email_exists($email)) {
-            wp_redirect(home_url('/admin?error_msg=' . urlencode('User with this email already exists.')));
-            exit;
-        }
-
-        if (strlen($password) < 8) {
-            wp_redirect(home_url('/admin?error_msg=' . urlencode('Password must be at least 8 characters long.')));
-            exit;
-        }
-
-        $postedPrograms = (isset($_POST['access_programs']) && is_array($_POST['access_programs']))
-            ? array_values(array_intersect(
-                array_map('sanitize_key', wp_unslash($_POST['access_programs'])),
-                self::ALL_ENTITLEMENT_KEYS
-            ))
-            : [];
-        $legacyLevel = isset($_POST['access_level']) ? sanitize_key(wp_unslash($_POST['access_level'])) : '';
-
-        if (!empty($postedPrograms)) {
-            $hasFull = in_array('full_cnm', $postedPrograms, true)
-                || count(array_intersect(self::CANONICAL_PROGRAMS, $postedPrograms)) === 5;
-            $reconnect = ($hasFull || in_array('reconnect', $postedPrograms, true)) ? 1 : 0;
-            $reinforce = ($hasFull || in_array('reinforce', $postedPrograms, true)) ? 1 : 0;
-            $refocus   = ($hasFull || in_array('refocus', $postedPrograms, true)) ? 1 : 0;
-            $rewire    = ($hasFull || in_array('rewire', $postedPrograms, true)) ? 1 : 0;
-            $rise      = ($hasFull || in_array('rise', $postedPrograms, true)) ? 1 : 0;
-            $full      = ($reconnect && $reinforce && $refocus && $rewire && $rise) ? 1 : 0;
-        } elseif ($legacyLevel !== '' && in_array($legacyLevel, ['rewire', 'refocus', 'rise', 'reconnect', 'reinforce', 'full', 'full_cnm'], true)) {
-            $full      = ($legacyLevel === 'full' || $legacyLevel === 'full_cnm') ? 1 : 0;
-            $reconnect = ($legacyLevel === 'reconnect' || $full) ? 1 : 0;
-            $reinforce = ($legacyLevel === 'reinforce' || $full) ? 1 : 0;
-            $refocus   = ($legacyLevel === 'refocus'   || $full) ? 1 : 0;
-            $rewire    = ($legacyLevel === 'rewire'    || $full) ? 1 : 0;
-            $rise      = ($legacyLevel === 'rise'      || $full) ? 1 : 0;
-        } else {
-            wp_redirect(home_url('/admin?error_msg=' . urlencode('Please select at least one program entitlement for student provisioning.')));
-            exit;
-        }
-
-        if (!$reconnect && !$reinforce && !$refocus && !$rewire && !$rise) {
-            wp_redirect(home_url('/admin?error_msg=' . urlencode('Please select at least one program entitlement for student provisioning.')));
-            exit;
-        }
-
-        $duration_type = isset($_POST['duration_type']) ? sanitize_text_field(wp_unslash($_POST['duration_type'])) : '';
-        $expires_at = !empty($_POST['expires_at']) ? sanitize_text_field(wp_unslash($_POST['expires_at'])) : '';
-
-        if (empty($duration_type)) {
-            wp_redirect(home_url('/admin?error_msg=' . urlencode('Explicit duration choice (Lifetime/Unlimited or Finite Expiry) is required for student provisioning.')));
-            exit;
-        }
-
-        if ($duration_type === 'finite') {
-            if (empty($expires_at)) {
-                wp_redirect(home_url('/admin?error_msg=' . urlencode('Finite access requires an explicit expiration date.')));
-                exit;
-            }
-            $ts = strtotime($expires_at);
-            if ($ts === false || $ts <= time()) {
-                wp_redirect(home_url('/admin?error_msg=' . urlencode('Expiration date must be a valid future date.')));
-                exit;
-            }
-            $is_unlimited = false;
-            $normalized_expiry = gmdate('Y-m-d H:i:s', $ts);
-        } elseif ($duration_type === 'unlimited') {
-            $is_unlimited = true;
-            $normalized_expiry = null;
-        } else {
-            wp_redirect(home_url('/admin?error_msg=' . urlencode('Invalid duration choice selected.')));
-            exit;
-        }
-
-        $username = sanitize_user(current(explode('@', $email)));
-        if ($username === '' || username_exists($username)) {
-            $base = $username !== '' ? $username : 'student';
-            $username = $base . '_' . wp_rand(100, 999);
-            while (username_exists($username)) {
-                $username = $base . '_' . wp_rand(1000, 9999);
-            }
-        }
-
-        $userId = wp_insert_user([
-            'user_login'   => $username,
-            'user_email'   => $email,
-            'display_name' => $name,
-            'user_pass'    => $password,
-            'role'         => 'student',
-        ]);
-
-        if (is_wp_error($userId)) {
-            error_log('[CNM AdminController::createStudent] ' . $userId->get_error_message());
-            wp_redirect(home_url('/admin?error_msg=' . urlencode('Unable to create student user account. Please verify the submitted details and try again.')));
-            exit;
-        }
-
-        $rawPhone = isset($_POST['phone']) ? trim(sanitize_text_field(wp_unslash($_POST['phone']))) : '';
-        if ($rawPhone !== '') {
-            update_user_meta($userId, 'cnm_mobile_number', $rawPhone);
-        }
-
-        $rawTargetExam = isset($_POST['target_exam']) ? trim(sanitize_text_field(wp_unslash($_POST['target_exam']))) : '';
-        if ($rawTargetExam !== '' && !in_array(strtolower($rawTargetExam), ['unset', 'none', 'n/a'], true)) {
-            $canonicalStream = stripos($rawTargetExam, 'neet') !== false
-                ? 'NEET'
-                : (stripos($rawTargetExam, 'jee') !== false ? 'JEE' : $rawTargetExam);
-            update_user_meta($userId, 'cnm_target_exam', $canonicalStream);
-            update_user_meta($userId, 'cnm_dream_target', $rawTargetExam);
-        }
-
-        $rawClassLevel = isset($_POST['class_level']) ? trim(sanitize_text_field(wp_unslash($_POST['class_level']))) : '';
-        if ($rawClassLevel !== '' && !in_array(strtolower($rawClassLevel), ['unset', 'none', 'n/a'], true)) {
-            $clLower = strtolower($rawClassLevel);
-            if (in_array($clLower, ['11', 'class 11', '11th'], true)) {
-                $normalizedClass = '11';
-            } elseif (in_array($clLower, ['12', 'class 12', '12th'], true)) {
-                $normalizedClass = '12';
-            } elseif (in_array($clLower, ['dropper', '13', 'class 13', 'repeater', 'dropper / repeater'], true)) {
-                $normalizedClass = 'Dropper';
-            } else {
-                $normalizedClass = $rawClassLevel;
-            }
-            update_user_meta($userId, 'cnm_class', $normalizedClass);
-        }
-
-        $entitlementRepo = cnm_app(\CNM\Dashboard\Database\EntitlementRepository::class) ?: new \CNM\Dashboard\Database\EntitlementRepository();
-        $actorId = get_current_user_id();
-
-        $grantOpts = [
-            'source'       => 'admin_grant',
-            'is_unlimited' => $is_unlimited,
-            'actor_id'     => $actorId,
-            'reason'       => 'Initial student provisioning',
-        ];
-        if (!$is_unlimited) {
-            $grantOpts['expires_at'] = $normalized_expiry;
-        }
-
-        $acquiredLock = $entitlementRepo->acquireLock($userId, 5);
-        $entitlementRepo->beginTransaction();
-        try {
-            if ($full) {
-                $entitlementRepo->grantEntitlement($userId, 'full_cnm', $grantOpts);
-            }
-            if ($reconnect) {
-                $entitlementRepo->grantEntitlement($userId, 'reconnect', $grantOpts);
-            }
-            if ($reinforce) {
-                $entitlementRepo->grantEntitlement($userId, 'reinforce', $grantOpts);
-            }
-            if ($refocus) {
-                $entitlementRepo->grantEntitlement($userId, 'refocus', $grantOpts);
-            }
-            if ($rewire) {
-                $entitlementRepo->grantEntitlement($userId, 'rewire', $grantOpts);
-            }
-            if ($rise) {
-                $entitlementRepo->grantEntitlement($userId, 'rise', $grantOpts);
-            }
-            $entitlementRepo->commitTransaction();
-        } catch (\Throwable $e) {
-            $entitlementRepo->rollbackTransaction();
-            error_log('[CNM AdminController::createStudent] ' . $e->getMessage());
-            wp_redirect(home_url('/admin?error_msg=' . urlencode('Failed to assign student entitlements. Please verify duration terms and try again.')));
-            exit;
-        } finally {
-            $entitlementRepo->releaseLock($acquiredLock);
-        }
-
-        update_user_meta($userId, 'cnm_access_reconnect', $reconnect);
-        update_user_meta($userId, 'cnm_access_reinforce', $reinforce);
-        update_user_meta($userId, 'cnm_access_refocus', $refocus);
-        update_user_meta($userId, 'cnm_access_rewire', $rewire);
-        update_user_meta($userId, 'cnm_access_rise', $rise);
-        update_user_meta($userId, 'cnm_access_full_cnm', $full);
-
-        AdminOverviewService::invalidateAllCaches();
-
+        $name = (string) ($result['name'] ?? 'Student');
         wp_redirect(home_url('/admin?success_msg=' . urlencode("Student account for {$name} successfully provisioned!")));
         exit;
     }
@@ -1325,78 +805,11 @@ class AdminController {
             : '';
         $returnArgs = $this->parseSafeReturnQuery($rawReturnQuery);
 
-        $new_password = isset($_POST['new_password']) ? (string) wp_unslash($_POST['new_password']) : '';
-        if ($new_password !== '' && strlen($new_password) < 8) {
+        $result = $this->provisioningService->updateStudentPermissionsFromRequest($studentId, $_POST, get_current_user_id());
+        if (empty($result['ok'])) {
             $errArgs = array_merge($returnArgs, [
                 'updated_student' => $studentId,
-                'error_msg'       => 'New password must be at least 8 characters long.',
-            ]);
-            wp_redirect(home_url('/admin?' . http_build_query($errArgs)));
-            exit;
-        }
-
-        $actorId = get_current_user_id();
-        $options = [];
-        $defaultDuration = isset($_POST['default_duration_type']) ? sanitize_text_field(wp_unslash($_POST['default_duration_type'])) : '';
-        $defaultExpires  = !empty($_POST['default_expires_at']) ? sanitize_text_field(wp_unslash($_POST['default_expires_at'])) : '';
-
-        foreach (['rewire', 'refocus', 'rise', 'reconnect', 'reinforce', 'full_cnm'] as $prod) {
-            $prodDuration = isset($_POST["access_{$prod}_duration_type"]) ? sanitize_text_field(wp_unslash($_POST["access_{$prod}_duration_type"])) : $defaultDuration;
-            $prodExpires  = !empty($_POST["access_{$prod}_expires_at"]) ? sanitize_text_field(wp_unslash($_POST["access_{$prod}_expires_at"])) : $defaultExpires;
-
-            if ($prodDuration === 'unlimited' || (isset($_POST["access_{$prod}_is_unlimited"]) && $_POST["access_{$prod}_is_unlimited"] === '1')) {
-                $options[$prod]['duration_type'] = 'unlimited';
-                $options[$prod]['is_unlimited'] = true;
-                $options[$prod]['expires_at'] = null;
-            } elseif ($prodDuration === 'finite' || (!empty($prodExpires) && $prodDuration !== 'preserve')) {
-                $options[$prod]['duration_type'] = 'finite';
-                $options[$prod]['is_unlimited'] = false;
-                $options[$prod]['expires_at'] = sanitize_text_field($prodExpires);
-            } else {
-                $options[$prod]['duration_type'] = 'preserve';
-            }
-        }
-
-        $safeErrorMsg = null;
-        try {
-            $this->syncStudentPermissions($studentId, [
-                'rewire'    => isset($_POST['access_rewire']) ? 1 : 0,
-                'refocus'   => isset($_POST['access_refocus']) ? 1 : 0,
-                'rise'      => isset($_POST['access_rise']) ? 1 : 0,
-                'reconnect' => isset($_POST['access_reconnect']) ? 1 : 0,
-                'reinforce' => isset($_POST['access_reinforce']) ? 1 : 0,
-                'full_cnm'  => isset($_POST['access_full_cnm']) ? 1 : 0,
-            ], $actorId, $options);
-
-            $disabled = isset($_POST['account_disabled']) ? 1 : 0;
-            update_user_meta($studentId, 'cnm_account_disabled', $disabled);
-            if ($disabled && class_exists('\WP_Session_Tokens')) {
-                \WP_Session_Tokens::get_instance($studentId)->destroy_all();
-            }
-
-            if ($new_password !== '') {
-                wp_set_password($new_password, $studentId);
-            }
-            AdminOverviewService::invalidateAllCaches();
-        } catch (\Throwable $e) {
-            error_log('[CNM AdminController::updatePermissions] ' . $e->getMessage());
-            $safeErrorMsg = 'Unable to update student permissions. Please verify the selected access terms and try again.';
-            if ($e instanceof \InvalidArgumentException) {
-                $msgLower = strtolower($e->getMessage());
-                if (str_contains($msgLower, 'duration') || str_contains($msgLower, 'expires_at') || str_contains($msgLower, 'unlimited')) {
-                    $safeErrorMsg = 'Explicit duration terms (Unlimited or Finite future expiry date) are required when granting new program access.';
-                } elseif (str_contains($msgLower, 'later than') || str_contains($msgLower, 'invalid date')) {
-                    $safeErrorMsg = 'Expiration date must be a valid future date.';
-                } elseif (str_contains($msgLower, 'capability') || str_contains($msgLower, 'authorized')) {
-                    $safeErrorMsg = 'Administrator privileges are required to modify student permissions.';
-                }
-            }
-        }
-
-        if ($safeErrorMsg !== null) {
-            $errArgs = array_merge($returnArgs, [
-                'updated_student' => $studentId,
-                'error_msg'       => $safeErrorMsg,
+                'error_msg'       => (string) ($result['error'] ?? 'Unable to update student permissions.'),
             ]);
             wp_redirect(home_url('/admin?' . http_build_query($errArgs)));
             exit;
@@ -1414,159 +827,6 @@ class AdminController {
      * Synchronize student permissions between legacy usermeta and authoritative entitlements.
      */
     public function syncStudentPermissions(int $studentId, array $permissions, int $actorId = 0, array $options = []): array {
-        if ($studentId <= 0) {
-            return [];
-        }
-
-        $actorId = $actorId ?: get_current_user_id();
-        if ($actorId <= 0 || !user_can($actorId, 'manage_options')) {
-            throw new \InvalidArgumentException("Actor {$actorId} lacks administrative capability (manage_options).");
-        }
-
-        $entitlementRepo = cnm_app(\CNM\Dashboard\Database\EntitlementRepository::class) ?: new \CNM\Dashboard\Database\EntitlementRepository();
-
-        $rewire = !empty($permissions['rewire']) ? 1 : 0;
-        $refocus = !empty($permissions['refocus']) ? 1 : 0;
-        $rise = !empty($permissions['rise']) ? 1 : 0;
-        $reconnect = !empty($permissions['reconnect']) ? 1 : 0;
-        $reinforce = !empty($permissions['reinforce']) ? 1 : 0;
-        $full = !empty($permissions['full_cnm']) ? 1 : 0;
-
-        if (!$rewire || !$refocus || !$rise || !$reconnect || !$reinforce) {
-            $full = 0;
-        }
-
-        $targetMap = [
-            'rewire'    => $rewire,
-            'refocus'   => $refocus,
-            'rise'      => $rise,
-            'reconnect' => $reconnect,
-            'reinforce' => $reinforce,
-            'full_cnm'  => $full,
-        ];
-
-        $acquiredLock = $entitlementRepo->acquireLock($studentId, 5);
-        $entitlementRepo->beginTransaction();
-        try {
-            $existingEntitlements = $entitlementRepo->getEntitlements($studentId);
-
-            foreach ($targetMap as $product => $targetActive) {
-                $directActive = null;
-                $directRevoked = null;
-                foreach ($existingEntitlements as $ent) {
-                    if ($ent['product_code'] === $product) {
-                        if ($ent['status'] === 'active') {
-                            $directActive = $ent;
-                        } elseif (in_array($ent['status'], ['revoked', 'suspended'], true)) {
-                            $directRevoked = $ent;
-                        }
-                    }
-                }
-
-                $productOpts = $options[$product] ?? $options ?? [];
-                $durationType = $productOpts['duration_type'] ?? '';
-                $hasDeliberateChange = ($durationType === 'unlimited' || $durationType === 'finite');
-                if (!$hasDeliberateChange && (isset($productOpts['is_unlimited']) || !empty($productOpts['expires_at']))) {
-                    if ($durationType !== 'preserve') {
-                        $hasDeliberateChange = true;
-                    }
-                }
-
-                if ($targetActive && !$directActive) {
-                    if ($directRevoked) {
-                        $entitlementRepo->reinstateEntitlement(
-                            $studentId,
-                            $product,
-                            $actorId,
-                            "Admin reinstated {$product} via switchboard",
-                            ['source' => $directRevoked['source'] ?? 'admin_grant']
-                        );
-
-                        if ($hasDeliberateChange) {
-                            $amendTerms = [];
-                            if (isset($productOpts['is_unlimited'])) {
-                                $amendTerms['is_unlimited'] = (bool) $productOpts['is_unlimited'];
-                            }
-                            if (!empty($productOpts['expires_at'])) {
-                                $amendTerms['expires_at'] = $productOpts['expires_at'];
-                            }
-                            $entitlementRepo->amendEntitlement(
-                                $studentId,
-                                $product,
-                                $amendTerms,
-                                $actorId,
-                                'Admin updated terms upon reinstatement'
-                            );
-                        }
-                    } else {
-                        if ($durationType === 'preserve' || (!isset($productOpts['is_unlimited']) && empty($productOpts['expires_at']))) {
-                            throw new \InvalidArgumentException("Explicit duration choice (finite with valid expiry or unlimited) is required when granting access to {$product}.");
-                        }
-
-                        $isUnlimited = !empty($productOpts['is_unlimited']);
-                        $expiresAt = !empty($productOpts['expires_at']) ? $productOpts['expires_at'] : null;
-
-                        if (!$isUnlimited && empty($expiresAt)) {
-                            throw new \InvalidArgumentException("Finite grant for {$product} requires an explicit expires_at.");
-                        }
-
-                        $grantData = [
-                            'source'       => 'admin_grant',
-                            'is_unlimited' => $isUnlimited,
-                            'actor_id'     => $actorId,
-                            'reason'       => "Admin granted {$product} via switchboard",
-                        ];
-                        if (!$isUnlimited) {
-                            $grantData['expires_at'] = $expiresAt;
-                        }
-                        if (!empty($productOpts['starts_at'])) {
-                            $grantData['starts_at'] = $productOpts['starts_at'];
-                        }
-
-                        $entitlementRepo->grantEntitlement($studentId, $product, $grantData);
-                    }
-                } elseif (!$targetActive && $directActive) {
-                    $entitlementRepo->revokeEntitlement($studentId, $product, $actorId, "Admin revoked {$product} via switchboard");
-                } elseif ($targetActive && $directActive && $hasDeliberateChange) {
-                    $amendTerms = [];
-                    if (isset($productOpts['is_unlimited']) && $productOpts['is_unlimited']) {
-                        $amendTerms['is_unlimited'] = true;
-                        $amendTerms['expires_at'] = null;
-                    } elseif (!empty($productOpts['expires_at'])) {
-                        $amendTerms['is_unlimited'] = false;
-                        $amendTerms['expires_at'] = $productOpts['expires_at'];
-                    }
-                    if (!empty($amendTerms)) {
-                        $entitlementRepo->amendEntitlement(
-                            $studentId,
-                            $product,
-                            $amendTerms,
-                            $actorId,
-                            'Admin updated terms via switchboard'
-                        );
-                    }
-                }
-
-                update_user_meta($studentId, 'cnm_access_' . $product, $entitlementRepo->hasAccess($studentId, $product) ? 1 : 0);
-            }
-
-            $entitlementRepo->commitTransaction();
-        } catch (\Throwable $e) {
-            $entitlementRepo->rollbackTransaction();
-            throw $e;
-        } finally {
-            $entitlementRepo->releaseLock($acquiredLock);
-        }
-
-        AdminOverviewService::invalidateAllCaches();
-
-        return [
-            'rewire'    => $entitlementRepo->hasAccess($studentId, 'rewire') ? 1 : 0,
-            'refocus'   => $entitlementRepo->hasAccess($studentId, 'refocus') ? 1 : 0,
-            'rise'      => $entitlementRepo->hasAccess($studentId, 'rise') ? 1 : 0,
-            'reconnect' => $entitlementRepo->hasAccess($studentId, 'reconnect') ? 1 : 0,
-            'reinforce' => $entitlementRepo->hasAccess($studentId, 'reinforce') ? 1 : 0,
-            'full_cnm'  => $entitlementRepo->hasAccess($studentId, 'full_cnm') ? 1 : 0,
-        ];
+        return $this->provisioningService->syncStudentPermissions($studentId, $permissions, $actorId, $options);
     }
 }
