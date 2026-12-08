@@ -2,26 +2,26 @@
   "version": 1,
   "builder": "esbuild",
   "esbuild_version": "0.28.2",
-  "built_at": "2026-12-08T07:09:27.744Z",
-  "source_bytes": 3846745,
-  "dist_bytes": 2352538,
-  "saved_bytes": 1494207,
-  "savings_pct": 38.84,
+  "built_at": "2026-12-08T07:09:52.158Z",
+  "source_bytes": 3848040,
+  "dist_bytes": 2353114,
+  "saved_bytes": 1494926,
+  "savings_pct": 38.85,
   "stats": {
     "files_count": 57,
     "js_count": 31,
     "css_count": 26,
-    "source_bytes": 3846745,
-    "dist_bytes": 2352538,
-    "saved_bytes": 1494207,
-    "savings_pct": 38.84,
-    "js_source_bytes": 2457188,
-    "js_dist_bytes": 1346665,
-    "js_savings_pct": 45.19,
+    "source_bytes": 3848040,
+    "dist_bytes": 2353114,
+    "saved_bytes": 1494926,
+    "savings_pct": 38.85,
+    "js_source_bytes": 2458483,
+    "js_dist_bytes": 1347241,
+    "js_savings_pct": 45.2,
     "css_source_bytes": 1389557,
     "css_dist_bytes": 1005873,
     "css_savings_pct": 27.61,
-    "duration_ms": 863
+    "duration_ms": 977
   },
   "assets": {
     "js/admin-os-shell.js": "dist/js/admin-os-shell.bc45b5db.min.js",
@@ -31,9 +31,9 @@
     "js/cnm-gamified-charts.js": "dist/js/cnm-gamified-charts.0161d929.min.js",
     "js/cnm-i18n-dict.js": "dist/js/cnm-i18n-dict.2bc2ad39.min.js",
     "js/cnm-i18n.js": "dist/js/cnm-i18n.c1379dc0.min.js",
-    "js/cnm-math-render.js": "dist/js/cnm-math-render.d2bdbf86.min.js",
+    "js/cnm-math-render.js": "dist/js/cnm-math-render.533d3741.min.js",
     "js/cnm-micro-rewards.js": "dist/js/cnm-micro-rewards.146cf577.min.js",
-    "js/cnm-mode-lexicon.js": "dist/js/cnm-mode-lexicon.4c616e68.min.js",
+    "js/cnm-mode-lexicon.js": "dist/js/cnm-mode-lexicon.237c4c28.min.js",
     "js/cnm-offline-pwa.js": "dist/js/cnm-offline-pwa.026c1ece.min.js",
     "js/cnm-student-account.js": "dist/js/cnm-student-account.071c559c.min.js",
     "js/cnm-student-prefs.js": "dist/js/cnm-student-prefs.b98ad770.min.js",
@@ -133,11 +133,11 @@
       "savings_pct": 60.92
     },
     "js/cnm-math-render.js": {
-      "dist": "dist/js/cnm-math-render.d2bdbf86.min.js",
-      "hash": "d2bdbf86",
-      "source_bytes": 4793,
-      "dist_bytes": 2157,
-      "savings_pct": 55
+      "dist": "dist/js/cnm-math-render.533d3741.min.js",
+      "hash": "533d3741",
+      "source_bytes": 5932,
+      "dist_bytes": 2664,
+      "savings_pct": 55.09
     },
     "js/cnm-micro-rewards.js": {
       "dist": "dist/js/cnm-micro-rewards.146cf577.min.js",
@@ -147,11 +147,11 @@
       "savings_pct": 44.31
     },
     "js/cnm-mode-lexicon.js": {
-      "dist": "dist/js/cnm-mode-lexicon.4c616e68.min.js",
-      "hash": "4c616e68",
-      "source_bytes": 16312,
-      "dist_bytes": 6848,
-      "savings_pct": 58.02
+      "dist": "dist/js/cnm-mode-lexicon.237c4c28.min.js",
+      "hash": "237c4c28",
+      "source_bytes": 16468,
+      "dist_bytes": 6917,
+      "savings_pct": 58
     },
     "js/cnm-offline-pwa.js": {
       "dist": "dist/js/cnm-offline-pwa.026c1ece.min.js",

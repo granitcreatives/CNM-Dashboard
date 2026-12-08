@@ -22,6 +22,30 @@
     const pendingTargets = [];
     let loadPromise = null;
 
+    const IGNORED_TAGS = {
+        SCRIPT: true,
+        STYLE: true,
+        NOSCRIPT: true,
+        TEXTAREA: true,
+        PRE: true,
+        CODE: true,
+        TEMPLATE: true
+    };
+
+    function isIgnoredElement(el) {
+        let cur = el;
+        while (cur && cur.nodeType === 1) {
+            if (IGNORED_TAGS[cur.tagName]) {
+                return true;
+            }
+            if (cur.classList && (cur.classList.contains('no-math') || cur.classList.contains('katex-ignore'))) {
+                return true;
+            }
+            cur = cur.parentElement;
+        }
+        return false;
+    }
+
     function hasMathDelimiters(root) {
         if (!root) {
             return false;
@@ -29,8 +53,20 @@
         if (typeof root.querySelector === 'function' && root.querySelector('.math, .cnm-math, [data-cnm-math]')) {
             return true;
         }
-        const text = root.textContent || '';
-        return MATH_PATTERN.test(text);
+        if (typeof document.createTreeWalker !== 'function') {
+            return MATH_PATTERN.test(root.textContent || '');
+        }
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+        let node = walker.nextNode();
+        while (node) {
+            if (node.nodeValue && node.nodeValue.length >= 2 && !isIgnoredElement(node.parentElement)) {
+                if (MATH_PATTERN.test(node.nodeValue)) {
+                    return true;
+                }
+            }
+            node = walker.nextNode();
+        }
+        return false;
     }
 
     function injectStylesheetOnce(href) {

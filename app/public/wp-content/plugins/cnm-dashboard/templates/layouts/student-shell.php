@@ -233,7 +233,9 @@ $cnmMathConfig = [
             'targetStudentId' => (int) $targetStudentId,
             'currentUserId'   => (int) $shellCurrentUserId,
         ]); ?>;
+        <?php if ($sidebarContext !== 'rewire'): ?>
         window.CNM_MATH_CONFIG = <?php echo wp_json_encode($cnmMathConfig); ?>;
+        <?php endif; ?>
     </script>
     <?php if (!defined('CNM_UI_PRIMITIVES_RENDERED')) { define('CNM_UI_PRIMITIVES_RENDERED', true); cnm_enqueue_print_script('js/cnm-ui-primitives.js', 'cnm-ui-primitives', [], false, false); } ?>
 </head>
@@ -446,7 +448,9 @@ $cnmMathConfig = [
     cnm_enqueue_print_script('js/cnm-student-account.js', 'cnm-student-account', [], true);
     cnm_enqueue_print_script('js/cnm-student-trial.js', 'cnm-student-trial', [], true);
     cnm_enqueue_print_script('js/cnm-micro-rewards.js', 'cnm-micro-rewards', [], true);
-    cnm_enqueue_print_script('js/cnm-math-render.js', 'cnm-math-render', [], true);
+    if ($sidebarContext !== 'rewire') {
+        cnm_enqueue_print_script('js/cnm-math-render.js', 'cnm-math-render', [], true);
+    }
     cnm_enqueue_print_script(!empty($app_js_url) ? (string) $app_js_url : 'js/app.js', 'cnm-app-js');
     if (!defined('CNM_OFFLINE_PWA_RENDERED')) { define('CNM_OFFLINE_PWA_RENDERED', true); cnm_enqueue_print_script('js/cnm-offline-pwa.js', 'cnm-offline-pwa', [], true); }
     ?>
