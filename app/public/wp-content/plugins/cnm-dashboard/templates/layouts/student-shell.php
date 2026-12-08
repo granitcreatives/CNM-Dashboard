@@ -200,6 +200,7 @@ $cnmMathConfig = [
     cnm_enqueue_print_style('css/student-settings.css', 'cnm-student-settings-css');
     cnm_enqueue_print_style('css/student-account.css', 'cnm-student-account-css');
     cnm_enqueue_print_style('css/student-upgrade.css', 'cnm-student-upgrade-css');
+    cnm_enqueue_print_style('css/public-chrome.css', 'cnm-public-chrome');
     if (function_exists('cnm_render_dual_mode_head_assets')) { echo cnm_render_dual_mode_head_assets($targetStudentId, (string) $version); }
     if ($sidebarContext === 'reinforce') {
         cnm_enqueue_print_style('css/reinforce.css', 'cnm-reinforce-css');
@@ -208,16 +209,13 @@ $cnmMathConfig = [
     } elseif ($sidebarContext === 'rise') {
         cnm_enqueue_print_style('css/rise.css', 'cnm-rise-css');
     }
-    ?>
-    <script>
-        window.wpApiSettings = window.wpApiSettings || {};
-        window.wpApiSettings.root = '<?php echo esc_url_raw(rest_url()); ?>';
-        window.wpApiSettings.nonce = '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>';
-        window.wpApiSettings.student_id = <?php echo (int) $targetStudentId; ?>;
-        window.CNM_LANG_CONFIG = <?php echo wp_json_encode($cnmLangCfg); ?>;
-        window.CNM_I18N_CONFIG = window.CNM_LANG_CONFIG;
-        window.CNM_STUDENT_PREFS = <?php echo wp_json_encode($cnmPrefsPayload); ?>;
-        window.CNM_SHELL_PULSE = <?php echo wp_json_encode([
+    $shellBootstrapPayload = [
+        'restRoot'     => esc_url_raw(rest_url()),
+        'restNonce'    => wp_create_nonce('wp_rest'),
+        'studentId'    => (int) $targetStudentId,
+        'langConfig'   => $cnmLangCfg,
+        'prefsPayload' => $cnmPrefsPayload,
+        'shellPulse'   => [
             'available'       => (bool) $shellPulse['available'],
             'studentId'       => (int) $targetStudentId,
             'streakDays'      => (int) $shellPulse['streak_days'],
@@ -225,22 +223,25 @@ $cnmMathConfig = [
             'vibeMode'        => (string) $shellPulse['vibe_mode'],
             'unlockableMarks' => (int) $shellPulse['unlockable_marks'],
             'isReadOnly'      => (bool) $shellIsReadOnly,
-        ]); ?>;
-        window.CNM_PULSE_CONFIG = window.CNM_PULSE_CONFIG || <?php echo wp_json_encode([
+        ],
+        'pulseConfig'  => [
             'restBase'        => esc_url_raw(rest_url('cnm-dashboard/v1')),
             'nonce'           => wp_create_nonce('wp_rest'),
             'isReadOnly'      => (bool) $shellIsReadOnly,
             'targetStudentId' => (int) $targetStudentId,
             'currentUserId'   => (int) $shellCurrentUserId,
-        ]); ?>;
-        <?php if ($sidebarContext !== 'rewire'): ?>
-        window.CNM_MATH_CONFIG = <?php echo wp_json_encode($cnmMathConfig); ?>;
-        <?php endif; ?>
-    </script>
+        ],
+    ];
+    if ($sidebarContext !== 'rewire') {
+        $shellBootstrapPayload['mathConfig'] = $cnmMathConfig;
+    }
+    ?>
+    <script type="application/json" id="cnmShellBootstrapConfigJson"><?php echo wp_json_encode($shellBootstrapPayload, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
+    <?php cnm_enqueue_print_script('js/public-chrome.js', 'cnm-public-chrome-js', [], false, false); ?>
     <?php if (!defined('CNM_UI_PRIMITIVES_RENDERED')) { define('CNM_UI_PRIMITIVES_RENDERED', true); cnm_enqueue_print_script('js/cnm-ui-primitives.js', 'cnm-ui-primitives', [], false, false); } ?>
 </head>
 <body class="cnm-dashboard-theme cnm-refocus-theme">
-    <a href="#main-content" class="cnm-skip-link">Skip to main content</a>
+    <a href="#main-content" class="cnm-skip-link"><?php echo esc_html(cnm_t('Skip to main content')); ?></a>
     <div class="cnm-app-wrapper">
         <!-- Sidebar Navigation -->
         <?php
@@ -270,7 +271,7 @@ $cnmMathConfig = [
             <!-- Top Navbar (Canonical Non-Overlapping Header) -->
             <header class="cnm-header-bar <?php echo ($sidebarContext === 'reconnect') ? 'cnm-header-reconnect' : ''; ?> cnm-h-avatar-lg cnm-min-h-input cnm-border-b cnm-bg-backdrop cnm-blur-sm cnm-blur-sm cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-px-6 cnm-sticky cnm-top-0 cnm-z-50">
                 <div class="cnm-header-left cnm-u-flex cnm-u-items-center cnm-gap-3 cnm-min-w-0">
-                    <button id="menu" class="hamburger cnm-min-w-touch cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-bg-transparent cnm-border-none cnm-text-secondary cnm-fs-2xl cnm-u-cursor-pointer" type="button" aria-label="Toggle navigation" aria-controls="cnmSidebar" aria-expanded="false">☰</button>
+                    <button id="menu" class="hamburger cnm-min-w-touch cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-bg-transparent cnm-border-none cnm-text-secondary cnm-fs-2xl cnm-u-cursor-pointer" type="button" aria-label="<?php echo esc_attr(cnm_t('Toggle navigation')); ?>" aria-controls="cnmSidebar" aria-expanded="false">☰</button>
                     <?php if ($sidebarContext === 'reconnect'): ?>
                         <div class="cnm-reconnect-mobile-brand cnm-u-hidden cnm-u-items-center cnm-gap-2 cnm-fw-extrabold cnm-fs-lg cnm-u-shrink-0">
                             <span class="cnm-u-color-primary">CNM</span>
@@ -280,9 +281,9 @@ $cnmMathConfig = [
                     <span id="breadcrumb" class="cnm-fs-md cnm-u-font-semi cnm-text-secondary cnm-nowrap cnm-overflow-hidden cnm-ellipsis"><?php echo esc_html($breadcrumb ?? 'Workspace / Learn'); ?></span>
                 </div>
                 <div class="header-right cnm-header-right cnm-u-flex cnm-u-items-center cnm-u-gap-3 cnm-u-shrink-0">
-                    <button type="button" class="cnm-header-search-btn cnm-u-iflex cnm-u-items-center cnm-u-gap-2 cnm-pad-btn-sm cnm-u-minh-44 cnm-bg-backdrop cnm-border cnm-radius-ctrl cnm-u-color-muted cnm-fs-md cnm-fw-medium cnm-u-cursor-pointer cnm-transition" id="cnmOpenCommandPalette" title="Search">
+                    <button type="button" class="cnm-header-search-btn cnm-u-iflex cnm-u-items-center cnm-u-gap-2 cnm-pad-btn-sm cnm-u-minh-44 cnm-bg-backdrop cnm-border cnm-radius-ctrl cnm-u-color-muted cnm-fs-md cnm-fw-medium cnm-u-cursor-pointer cnm-transition" id="cnmOpenCommandPalette" title="<?php echo esc_attr(cnm_t('Search')); ?>">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                        <span class="cnm-header-search-label">Search topics or tools...</span>
+                        <span class="cnm-header-search-label"><?php echo esc_html(cnm_t('Search topics or tools...')); ?></span>
                     </button>
                     <a href="<?php echo esc_url(site_url('/dashboard/refocus/progress-wins')); ?>"
                        id="cnmShellStreakPill"
@@ -303,84 +304,40 @@ $cnmMathConfig = [
                     <?php if (function_exists('cnm_render_lang_toggle_html')) { echo cnm_render_lang_toggle_html($cnmUiLang, 'header'); } ?>
                     <div class="cnm-header-dropdown" id="cnmHeaderProgramsDropdown">
                         <button type="button" class="cnm-header-programs-btn cnm-u-iflex cnm-u-items-center cnm-gap-2 cnm-pad-btn-sm cnm-u-minh-44 cnm-box-border cnm-bg-card cnm-border cnm-radius-ctrl cnm-text-secondary cnm-fs-md cnm-u-font-semi cnm-u-cursor-pointer cnm-transition" id="cnmHeaderProgramsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="cnmHeaderProgramsMenu">
-                            <span>Programs</span>
+                            <span><?php echo esc_html(cnm_t('Programs')); ?></span>
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"/></svg>
                         </button>
                         <div class="cnm-header-dropdown-menu" id="cnmHeaderProgramsMenu" role="menu" hidden>
-                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/courses')); ?>"><span>Learn</span><span class="cnm-header-dropdown-item-sub">RECONNECT</span></a>
-                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/reinforce')); ?>"><span>Practice</span><span class="cnm-header-dropdown-item-sub">REINFORCE</span></a>
-                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>"><span>Strategy</span><span class="cnm-header-dropdown-item-sub">REFOCUS</span></a>
-                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>"><span>Mindset</span><span class="cnm-header-dropdown-item-sub">REWIRE</span></a>
-                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/rise')); ?>"><span>Exam Testing</span><span class="cnm-header-dropdown-item-sub">RISE</span></a>
+                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/courses')); ?>"><span><?php echo esc_html(cnm_t('Learn')); ?></span><span class="cnm-header-dropdown-item-sub">RECONNECT</span></a>
+                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/reinforce')); ?>"><span><?php echo esc_html(cnm_t('Practice')); ?></span><span class="cnm-header-dropdown-item-sub">REINFORCE</span></a>
+                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>"><span><?php echo esc_html(cnm_t('Strategy')); ?></span><span class="cnm-header-dropdown-item-sub">REFOCUS</span></a>
+                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>"><span><?php echo esc_html(cnm_t('Mindset')); ?></span><span class="cnm-header-dropdown-item-sub">REWIRE</span></a>
+                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/rise')); ?>"><span><?php echo esc_html(cnm_t('Exam Testing')); ?></span><span class="cnm-header-dropdown-item-sub">RISE</span></a>
                             <div class="cnm-header-dropdown-divider" role="separator"></div>
-                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard#programs')); ?>"><span>All My Programs</span><span aria-hidden="true">&rarr;</span></a>
+                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard#programs')); ?>"><span><?php echo esc_html(cnm_t('All My Programs')); ?></span><span aria-hidden="true">&rarr;</span></a>
                         </div>
                     </div>
                     <div class="cnm-header-dropdown" id="cnmHeaderAccountDropdown">
-                        <button type="button" class="cnm-header-account-btn cnm-u-iflex cnm-u-items-center cnm-gap-2 cnm-pad-chip cnm-u-minh-44 cnm-box-border cnm-bg-card cnm-border cnm-radius-ctrl cnm-u-color-primary cnm-fs-md cnm-u-font-semi cnm-u-cursor-pointer cnm-u-shrink-0 cnm-transition" id="cnmHeaderAccountBtn" aria-haspopup="true" aria-expanded="false" aria-controls="cnmHeaderAccountMenu" aria-label="Profile" title="Profile">
+                        <button type="button" class="cnm-header-account-btn cnm-u-iflex cnm-u-items-center cnm-gap-2 cnm-pad-chip cnm-u-minh-44 cnm-box-border cnm-bg-card cnm-border cnm-radius-ctrl cnm-u-color-primary cnm-fs-md cnm-u-font-semi cnm-u-cursor-pointer cnm-u-shrink-0 cnm-transition" id="cnmHeaderAccountBtn" aria-haspopup="true" aria-expanded="false" aria-controls="cnmHeaderAccountMenu" aria-label="<?php echo esc_attr(cnm_t('Profile')); ?>" title="<?php echo esc_attr(cnm_t('Profile')); ?>">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                            <span class="cnm-header-account-label">Profile</span>
+                            <span class="cnm-header-account-label"><?php echo esc_html(cnm_t('Profile')); ?></span>
                             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"/></svg>
                         </button>
                         <div class="cnm-header-dropdown-menu" id="cnmHeaderAccountMenu" role="menu" hidden>
-                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/profile')); ?>"><span>My Profile &amp; Account</span></a>
-                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/profile?tab=programs')); ?>"><span>My 5R Programs &amp; Receipts</span></a>
-                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/upgrade')); ?>"><span>Plans &amp; Pro Upgrade</span></a>
-                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/profile?tab=overview#cnmAccountOnboardingCard')); ?>"><span>6-Step Onboarding Progress</span></a>
-                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/settings')); ?>"><span>Settings &amp; Preferences</span></a>
+                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/profile')); ?>"><span><?php echo esc_html(cnm_t('My Profile & Account')); ?></span></a>
+                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/profile?tab=programs')); ?>"><span><?php echo esc_html(cnm_t('My 5R Programs & Receipts')); ?></span></a>
+                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/upgrade')); ?>"><span><?php echo esc_html(cnm_t('Plans & Pro Upgrade')); ?></span></a>
+                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/profile?tab=overview#cnmAccountOnboardingCard')); ?>"><span><?php echo esc_html(cnm_t('6-Step Onboarding Progress')); ?></span></a>
+                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(site_url('/dashboard/settings')); ?>"><span><?php echo esc_html(cnm_t('Settings & Preferences')); ?></span></a>
                             <div class="cnm-header-dropdown-divider" role="separator"></div>
-                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(wp_logout_url(home_url('/login'))); ?>"><span>Sign Out</span></a>
+                            <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(wp_logout_url(home_url('/login'))); ?>"><span><?php echo esc_html(cnm_t('Sign Out')); ?></span></a>
                         </div>
                     </div>
-                    <a href="<?php echo esc_url(wp_logout_url(home_url('/login'))); ?>" class="cnm-header-logout-btn cnm-header-signout-btn cnm-u-iflex cnm-u-items-center cnm-gap-2 cnm-pad-chip cnm-u-minh-44 cnm-box-border cnm-bg-card cnm-border cnm-radius-ctrl cnm-text-secondary cnm-fs-sm cnm-u-font-semi cnm-no-underline cnm-transition" aria-label="Sign Out" title="Sign Out">
+                    <a href="<?php echo esc_url(wp_logout_url(home_url('/login'))); ?>" class="cnm-header-logout-btn cnm-header-signout-btn cnm-u-iflex cnm-u-items-center cnm-gap-2 cnm-pad-chip cnm-u-minh-44 cnm-box-border cnm-bg-card cnm-border cnm-radius-ctrl cnm-text-secondary cnm-fs-sm cnm-u-font-semi cnm-no-underline cnm-transition" aria-label="<?php echo esc_attr(cnm_t('Sign Out')); ?>" title="<?php echo esc_attr(cnm_t('Sign Out')); ?>">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-                        <span>Sign Out</span>
+                        <span><?php echo esc_html(cnm_t('Sign Out')); ?></span>
                     </a>
                 </div>
-                <script>
-                (function() {
-                    'use strict';
-                    var openClosers = [];
-                    function closeAllDropdowns(exceptCloser) {
-                        for (var i = 0; i < openClosers.length; i++) {
-                            if (openClosers[i] !== exceptCloser) {
-                                openClosers[i]();
-                            }
-                        }
-                    }
-                    function bindDropdown(wrapId, btnId, menuId) {
-                        var wrap = document.getElementById(wrapId);
-                        var btn = document.getElementById(btnId);
-                        var menu = document.getElementById(menuId);
-                        if (!wrap || !btn || !menu) return;
-                        function closeMenu() {
-                            menu.hidden = true;
-                            btn.setAttribute('aria-expanded', 'false');
-                        }
-                        openClosers.push(closeMenu);
-                        btn.addEventListener('click', function(e) {
-                            e.stopPropagation();
-                            var willOpen = menu.hidden;
-                            if (willOpen) {
-                                closeAllDropdowns(closeMenu);
-                            }
-                            menu.hidden = !willOpen;
-                            btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-                        });
-                        menu.addEventListener('click', function(e) {
-                            if (e.target && e.target.closest && e.target.closest('a')) { closeMenu(); }
-                        });
-                        document.addEventListener('click', function(e) {
-                            if (!wrap.contains(e.target)) { closeMenu(); }
-                        });
-                        document.addEventListener('keydown', function(e) {
-                            if (e.key === 'Escape' && !menu.hidden) { closeMenu(); btn.focus(); }
-                        });
-                    }
-                    bindDropdown('cnmHeaderProgramsDropdown', 'cnmHeaderProgramsBtn', 'cnmHeaderProgramsMenu');
-                    bindDropdown('cnmHeaderAccountDropdown', 'cnmHeaderAccountBtn', 'cnmHeaderAccountMenu');
-                })();
-                </script>
             </header>
 
             <!-- Main Content Area -->
@@ -392,42 +349,42 @@ $cnmMathConfig = [
         </div>
 
         <!-- Mobile Bottom Navigation Bar (Gen-Z Thumb Zone) -->
-        <nav class="cnm-mobile-bottom-nav cnm-overflow-x-clip" aria-label="Mobile Navigation">
-            <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>" class="cnm-mob-nav-item <?php echo ($mobActiveNav === 'today') ? 'active' : ''; ?>" aria-label="Today">
+        <nav class="cnm-mobile-bottom-nav cnm-overflow-x-clip" aria-label="<?php echo esc_attr(cnm_t('Mobile Navigation')); ?>">
+            <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>" class="cnm-mob-nav-item <?php echo ($mobActiveNav === 'today') ? 'active' : ''; ?>" aria-label="<?php echo esc_attr(cnm_t('Today')); ?>">
                 <span class="cnm-mob-nav-icon">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
                 </span>
-                <span class="cnm-mob-nav-label">Today</span>
+                <span class="cnm-mob-nav-label"><?php echo esc_html(cnm_t('Today')); ?></span>
             </a>
-            <a href="<?php echo esc_url(site_url('/dashboard/courses')); ?>" class="cnm-mob-nav-item <?php echo ($mobActiveNav === 'concepts') ? 'active' : ''; ?>" aria-label="Concepts">
+            <a href="<?php echo esc_url(site_url('/dashboard/courses')); ?>" class="cnm-mob-nav-item <?php echo ($mobActiveNav === 'concepts') ? 'active' : ''; ?>" aria-label="<?php echo esc_attr(cnm_t('Concepts')); ?>">
                 <span class="cnm-mob-nav-icon">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
                 </span>
-                <span class="cnm-mob-nav-label">Concepts</span>
+                <span class="cnm-mob-nav-label"><?php echo esc_html(cnm_t('Concepts')); ?></span>
             </a>
-            <a href="<?php echo esc_url(site_url('/dashboard/reinforce')); ?>" class="cnm-mob-nav-item <?php echo ($mobActiveNav === 'practice') ? 'active' : ''; ?>" aria-label="Practice">
+            <a href="<?php echo esc_url(site_url('/dashboard/reinforce')); ?>" class="cnm-mob-nav-item <?php echo ($mobActiveNav === 'practice') ? 'active' : ''; ?>" aria-label="<?php echo esc_attr(cnm_t('Practice')); ?>">
                 <span class="cnm-mob-nav-icon">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                 </span>
-                <span class="cnm-mob-nav-label">Practice</span>
+                <span class="cnm-mob-nav-label"><?php echo esc_html(cnm_t('Practice')); ?></span>
             </a>
-            <a href="<?php echo esc_url(site_url('/dashboard/refocus/focus-blocks')); ?>" class="cnm-mob-nav-item <?php echo ($mobActiveNav === 'deepwork') ? 'active' : ''; ?>" aria-label="Deep Work">
+            <a href="<?php echo esc_url(site_url('/dashboard/refocus/focus-blocks')); ?>" class="cnm-mob-nav-item <?php echo ($mobActiveNav === 'deepwork') ? 'active' : ''; ?>" aria-label="<?php echo esc_attr(cnm_t('Deep Work')); ?>">
                 <span class="cnm-mob-nav-icon">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                 </span>
-                <span class="cnm-mob-nav-label">Deep Work</span>
+                <span class="cnm-mob-nav-label"><?php echo esc_html(cnm_t('Deep Work')); ?></span>
             </a>
-            <a href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>" class="cnm-mob-nav-item <?php echo ($mobActiveNav === 'mindset') ? 'active' : ''; ?>" aria-label="Mindset">
+            <a href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>" class="cnm-mob-nav-item <?php echo ($mobActiveNav === 'mindset') ? 'active' : ''; ?>" aria-label="<?php echo esc_attr(cnm_t('Mindset')); ?>">
                 <span class="cnm-mob-nav-icon">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a8 8 0 0 0-8 8c0 3.31 2.02 6.16 4.9 7.37L9 22h6l.1-4.63C17.98 16.16 20 13.31 20 10a8 8 0 0 0-8-8z"/><line x1="9" y1="18" x2="15" y2="18"/></svg>
                 </span>
-                <span class="cnm-mob-nav-label">Mindset</span>
+                <span class="cnm-mob-nav-label"><?php echo esc_html(cnm_t('Mindset')); ?></span>
             </a>
-            <a href="<?php echo esc_url(site_url('/dashboard/rise')); ?>" class="cnm-mob-nav-item <?php echo ($mobActiveNav === 'rise') ? 'active' : ''; ?>" aria-label="RISE Exam Rehearsal">
+            <a href="<?php echo esc_url(site_url('/dashboard/rise')); ?>" class="cnm-mob-nav-item <?php echo ($mobActiveNav === 'rise') ? 'active' : ''; ?>" aria-label="<?php echo esc_attr(cnm_t('RISE Exam Rehearsal')); ?>">
                 <span class="cnm-mob-nav-icon">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
                 </span>
-                <span class="cnm-mob-nav-label">Mocks</span>
+                <span class="cnm-mob-nav-label"><?php echo esc_html(cnm_t('Mocks')); ?></span>
             </a>
         </nav>
 

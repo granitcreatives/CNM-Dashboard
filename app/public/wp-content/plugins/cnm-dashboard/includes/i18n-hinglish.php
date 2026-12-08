@@ -133,6 +133,158 @@ if (!function_exists('cnm_get_lang_client_config')) {
     }
 }
 
+if (!function_exists('cnm_get_chrome_i18n_overlay_hi')) {
+    /**
+     * Exact Hindi/Hinglish translations for Auth, Shell, Sidebar, Today Chrome,
+     * and Parent Portal labels rendered server-side via cnm_t().
+     *
+     * @return array<string, string>
+     */
+    function cnm_get_chrome_i18n_overlay_hi(): array {
+        return [
+            'Skip to main content' => 'मुख्य सामग्री पर जाएँ',
+            'Choose sign-in method' => 'साइन-इन तरीका चुनें',
+            'Password' => 'पासवर्ड',
+            'Mobile OTP' => 'मोबाइल OTP',
+            'Email Address' => 'ईमेल पता',
+            'Enter Email Address' => 'ईमेल पता दर्ज करें',
+            'Show password' => 'पासवर्ड दिखाएँ',
+            'Show or hide password' => 'पासवर्ड दिखाएँ या छिपाएँ',
+            'Registered Mobile Number (India +91)' => 'पंजीकृत मोबाइल नंबर (भारत +91)',
+            'Enter the 10-digit mobile number linked to your CNM account. Accepts +91 or 10 digits.' => 'अपने CNM अकाउंट से जुड़ा 10-अंकीय मोबाइल नंबर दर्ज करें। +91 या 10 अंक मान्य हैं।',
+            'Send 6-Digit OTP' => '6-अंकीय OTP भेजें',
+            '6-Digit Verification Code' => '6-अंकीय सत्यापन कोड',
+            'Verify & Sign In' => 'सत्यापित करें और साइन इन करें',
+            'Resend OTP (60s)' => 'OTP पुनः भेजें (60s)',
+            'Change Number' => 'नंबर बदलें',
+            'or' => 'या',
+            'Continue with Google' => 'Google के साथ जारी रखें',
+            'Google Sign-In coming soon in production' => 'प्रोडक्शन में Google साइन-इन जल्द उपलब्ध होगा',
+            'Are you a Parent? Sign up / Sign in with Mobile OTP' => 'क्या आप अभिभावक हैं? मोबाइल OTP से साइन अप / साइन इन करें',
+            "Don't have an account?" => 'क्या आपका अकाउंट नहीं है?',
+            'Create an account' => 'अकाउंट बनाएँ',
+            'CNM 5-Program Study System' => 'CNM 5-प्रोग्राम स्टडी सिस्टम',
+            'Build daily study momentum without burnout.' => 'बिना थकान के दैनिक पढ़ाई की गति बनाएँ।',
+            'Create your student account to access focus blocks, concept drills, private study resets, and timed mock rehearsals.' => 'फ़ोकस ब्लॉक, कॉन्सेप्ट ड्रिल्स, निजी स्टडी रीसेट और समयबद्ध मॉक अभ्यास के लिए अपना विद्यार्थी अकाउंट बनाएँ।',
+            'Focused JEE & NEET prep without burnout.' => 'बिना थकान के केंद्रित JEE और NEET तैयारी।',
+            'One calm study workspace built for clear concepts, steady daily practice, private reflections, and timed exam readiness.' => 'स्पष्ट कॉन्सेप्ट्स, नियमित दैनिक प्रैक्टिस, निजी चिंतन और समयबद्ध परीक्षा तैयारी के लिए एक शांत स्टडी वर्कस्पेस।',
+            'Master core syllabus concepts through animated video lectures, theory notes, and checkpoint understanding checks.' => 'एनिमेटेड वीडियो लेक्चर, थ्योरी नोट्स और चेकपॉइंट समझ जाँच के साथ मुख्य सिलेबस कॉन्सेप्ट्स में महारत हासिल करें।',
+            'Turn weak concepts into reliable marks via spaced retrieval and speed-accuracy drills.' => 'स्पेस्ड रिकॉल और स्पीड-सटीकता ड्रिल्स के ज़रिए कमज़ोर कॉन्सेप्ट्स को पक्के अंकों में बदलें।',
+            'Lock core concepts through spaced retrieval and high-yield PYQ checkpoints.' => 'स्पेस्ड रिकॉल और हाई-यील्ड PYQ चेकपॉइंट्स के साथ मुख्य कॉन्सेप्ट्स पक्के करें।',
+            'Run calm 25/50m focus blocks, daily missions, and weekly study reviews.' => 'शांत 25/50 मिनट के फ़ोकस ब्लॉक, दैनिक मिशन और साप्ताहिक स्टडी रिव्यू चलाएँ।',
+            'Run distraction-free focus sprints, daily missions, and calm weekly plans.' => 'बिना भटकाव के फ़ोकस स्प्रिंट्स, दैनिक मिशन और शांत साप्ताहिक योजनाएँ चलाएँ।',
+            'Private mindset reset studio and study habit tracker strictly for your eyes only.' => 'केवल आपके लिए निजी माइंडसेट रीसेट स्टूडियो और स्टडी हैबिट ट्रैकर।',
+            'Private self-reflection tools to manage exam stress, procrastination, and low-energy days.' => 'परीक्षा तनाव, टालमटोल और कम-ऊर्जा दिनों को संभालने के लिए निजी आत्म-चिंतन टूल्स।',
+            'Timed mock exam rehearsals, score trends, and exam-day pacing plans.' => 'समयबद्ध मॉक परीक्षा अभ्यास, स्कोर ट्रेंड्स और परीक्षा-दिवस पेसिंग प्लान।',
+            'Practice timed mock tests, review mistakes, and build calm exam-day pacing.' => 'समयबद्ध मॉक टेस्ट का अभ्यास करें, गलतियों की समीक्षा करें और शांत परीक्षा-दिवस गति बनाएँ।',
+            'JEE & NEET Ready' => 'JEE और NEET तैयार',
+            'Recorded Study Progress' => 'दर्ज पढ़ाई प्रगति',
+            'Private Reflections' => 'निजी विचार',
+            'Private Student Reflections' => 'निजी विद्यार्थी विचार',
+            'Recorded Mock Progress' => 'दर्ज मॉक प्रगति',
+            'Zero Distraction Feed' => 'शून्य भटकाव फ़ीड',
+            'Explore 7-Day Free Trial & Pro Plans' => '7-दिन निःशुल्क ट्रायल और Pro प्लान देखें',
+            'Join CNM Student Portal to organize and track your prep' => 'अपनी तैयारी व्यवस्थित और ट्रैक करने के लिए CNM विद्यार्थी पोर्टल से जुड़ें',
+            'Full Name' => 'पूरा नाम',
+            'Mobile Number' => 'मोबाइल नंबर',
+            'Create secure password' => 'सुरक्षित पासवर्ड बनाएँ',
+            'Min 8 characters — mix uppercase, numbers & symbols' => 'न्यूनतम 8 अक्षर — बड़े अक्षर, संख्याएँ और चिह्न मिलाएँ',
+            'Class prep' => 'कक्षा तैयारी',
+            'Class 11' => 'कक्षा 11',
+            'Class 12' => 'कक्षा 12',
+            'Dropper' => 'ड्रॉपर',
+            'Target Exam Year' => 'लक्ष्य परीक्षा वर्ष',
+            'Date of Birth' => 'जन्म तिथि',
+            'India DPDP Act 2023 age check' => 'भारत DPDP अधिनियम 2023 आयु जाँच',
+            'Under-18 Parental Consent Notice (DPDP Act 2023):' => '18 वर्ष से कम आयु अभिभावक सहमति सूचना (DPDP Act 2023):',
+            'Because you are under 18, we will email a 72-hour verifiable consent link to your Parent or Lawful Guardian.' => 'चूँकि आपकी आयु 18 वर्ष से कम है, हम आपके अभिभावक या कानूनी संरक्षक को 72 घंटे का सत्यापन लिंक ईमेल करेंगे।',
+            'Parent / Guardian Full Name' => 'अभिभावक / संरक्षक का पूरा नाम',
+            'Parent / Guardian Email Address' => 'अभिभावक / संरक्षक का ईमेल पता',
+            'I agree to the' => 'मैं सहमत हूँ',
+            'Terms of Service' => 'सेवा की शर्तें',
+            'Privacy Policy (DPDP Act 2023)' => 'गोपनीयता नीति (DPDP अधिनियम 2023)',
+            'and' => 'और',
+            'Refund Policy' => 'रिफंड नीति',
+            'Already have an account?' => 'क्या आपके पास पहले से अकाउंट है?',
+            'Focus' => 'फ़ोकस',
+            'Mocks' => 'मॉक टेस्ट',
+            'Toggle sidebar collapse' => 'साइडबार संकुचित/विस्तारित करें',
+            'Close navigation menu' => 'नेविगेशन मेन्यू बंद करें',
+            'Assigned mentor:' => 'नियुक्त मेंटर:',
+            'Contact mentor' => 'मेंटर से संपर्क करें',
+            'PARENT PORTAL' => 'अभिभावक पोर्टल',
+            'Parent Portal Navigation' => 'अभिभावक पोर्टल नेविगेशन',
+            'Weekly Overview' => 'साप्ताहिक झलक',
+            'Academic & Score Logs' => 'शैक्षणिक और स्कोर लॉग',
+            'Mentor & PTM' => 'मेंटर और PTM',
+            'Plans & GST Invoices' => 'प्लान और GST इनवॉइस',
+            'Digests & Alerts' => 'सारांश और अलर्ट',
+            'Logout' => 'लॉग आउट',
+            'Student Readiness' => 'विद्यार्थी तैयारी स्तर',
+            'Read-Only Parent Scope' => 'केवल-पठनीय अभिभावक दृश्य',
+            'Readiness' => 'तैयारी स्तर',
+            'Calibrating' => 'आकलन जारी',
+            'Mobile Parent Navigation' => 'मोबाइल अभिभावक नेविगेशन',
+            'Scores' => 'स्कोर',
+            'Mentor' => 'मेंटर',
+            'Invoices' => 'इनवॉइस',
+            'Alerts' => 'अलर्ट',
+            'Toggle navigation' => 'नेविगेशन खोलें/बंद करें',
+            'Select Child' => 'विद्यार्थी चुनें',
+            'Switch active child' => 'सक्रिय विद्यार्थी बदलें',
+            '+ Link Another Child' => '+ अन्य विद्यार्थी जोड़ें',
+            'Weekly Parent Digest' => 'साप्ताहिक अभिभावक सारांश',
+            'Parent Overview' => 'अभिभावक मुख्य झलक',
+            'Renew / Upgrade for' => 'नवीनीकरण / अपग्रेड करें:',
+            'REFOCUS / REVISION · SPACED ACTIVE RECALL DECK' => 'रीफ़ोकस / रिवीज़न · स्पेस्ड सक्रिय रिकॉल डेक',
+            'Bring it back to mind.' => 'याद करने की कोशिश करें।',
+            'Retrieve before revealing. Rate your recall honestly to lock the optimal spaced interval.' => 'उत्तर देखने से पहले याद करें। सही अंतराल तय करने के लिए अपनी याद को ईमानदारी से आंकें।',
+            'Active Recall' => 'सक्रिय रिकॉल',
+            'Reveal explanation' => 'व्याख्या दिखाएँ',
+            'How did your recall go? This is your own assessment.' => 'आपका रिकॉल कैसा रहा? यह आपका अपना मूल्यांकन है।',
+            'I recalled it' => 'मुझे पूरा याद आ गया',
+            'Partly recalled' => 'आंशिक रूप से याद आया',
+            'Needed the explanation' => 'व्याख्या देखने की ज़रूरत पड़ी',
+            '28-DAY MOMENTUM' => '28-दिन की गति',
+            'Consistency & Rhythm' => 'निरंतरता और लय',
+            'Last 28 Days' => 'अंतिम 28 दिन',
+            'Less' => 'कम',
+            'More' => 'अधिक',
+            'Tap or hover any day to see your study log.' => 'अपना स्टडी लॉग देखने के लिए किसी भी दिन पर टैप या होवर करें।',
+            'Open Weekly Planner' => 'साप्ताहिक प्लानर खोलें',
+            'done' => 'पूर्ण',
+            'NEXT MOVES' => 'अगले कदम',
+            'Start #1' => '#1 शुरू करें',
+            'Go' => 'आगे बढ़ें',
+            'After #1: Show {n} optional bonus moves' => '#1 के बाद: {n} वैकल्पिक बोनस कदम दिखाएँ',
+            'Active Focus Session in Progress' => 'सक्रिय फ़ोकस सेशन चल रहा है',
+            'Timer running in REFOCUS Cockpit' => 'रीफ़ोकस कॉकपिट में टाइमर चल रहा है',
+            'Select Focus Sprint Duration' => 'फ़ोकस स्प्रिंट अवधि चुनें',
+            'Study shortcuts' => 'पढ़ाई शॉर्टकट्स',
+            'Chapters & lessons' => 'अध्याय और पाठ',
+            'Solve topic sets' => 'टॉपिक सेट हल करें',
+            'Review wrong answers' => 'गलत उत्तरों की समीक्षा करें',
+            'Study Guide & Doubts' => 'स्टडी गाइड और डाउट्स',
+            '5R guide & mentor help' => '5R गाइड और मेंटर सहायता',
+            'Recoverable Marks & Mistake Patterns' => 'बढ़ाए जा सकने वाले अंक और गलती पैटर्न',
+            'Marks Recoverable' => 'बढ़ाए जा सकने वाले अंक',
+            'Mistake Pattern Breakdown' => 'गलती पैटर्न विश्लेषण',
+            'Concept Gap:' => 'कॉन्सेप्ट कमी:',
+            'Formula Slip:' => 'फ़ॉर्मूला चूक:',
+            'Calc Trap:' => 'गणना चूक:',
+            'Time Panic:' => 'समय दबाव:',
+            'Fix Top Mistake' => 'मुख्य गलती सुधारें',
+            'Customize Target' => 'लक्ष्य बदलें',
+            'Goal: AIR' => 'लक्ष्य: AIR',
+            'Trajectory Status' => 'प्रगति पथ स्थिति',
+            'study days logged' => 'पढ़ाई के दिन दर्ज',
+            'Consistency:' => 'निरंतरता:',
+            'Mobile Navigation' => 'मोबाइल नेविगेशन',
+            'RISE Exam Rehearsal' => 'राइज़ परीक्षा अभ्यास',
+        ];
+    }
+}
+
 if (!function_exists('cnm_load_i18n_dict')) {
     /**
      * Lazily load and statically cache per-language server-side i18n dictionary.
@@ -153,17 +305,15 @@ if (!function_exists('cnm_load_i18n_dict')) {
         }
 
         $dictFile = __DIR__ . '/i18n/' . $normLang . '.php';
-        if (!is_file($dictFile)) {
-            $cache[$normLang] = ['exact' => [], 'exactLower' => [], 'phrases' => [], 'words' => []];
-            return $cache[$normLang];
-        }
-
-        $raw = include $dictFile;
+        $raw = is_file($dictFile) ? include $dictFile : [];
         if (!is_array($raw)) {
             $raw = [];
         }
 
-        $exact = is_array($raw['exact'] ?? null) ? $raw['exact'] : [];
+        $exact = array_merge(
+            is_array($raw['exact'] ?? null) ? $raw['exact'] : [],
+            cnm_get_chrome_i18n_overlay_hi()
+        );
         $exactLower = [];
         foreach ($exact as $k => $v) {
             $nk = strtolower(trim((string) preg_replace('/\s+/', ' ', str_replace(["\u{2018}", "\u{2019}", "\u{201C}", "\u{201D}"], ["'", "'", '"', '"'], (string) $k))));

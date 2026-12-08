@@ -177,7 +177,7 @@ if ($sidebarDisplayName === '') {
 ?>
 <div class="cnm-sidebar-backdrop" id="cnmSidebarBackdrop" aria-hidden="true"></div>
 
-<aside class="cnm-sidebar cnm-sidebar--<?php echo esc_attr($sbProgramKey); ?>" id="cnmSidebar" data-program-context="<?php echo esc_attr($sbProgramKey); ?>" aria-label="<?php echo $isReconnect ? 'RECONNECT Navigation' : 'Student Navigation'; ?>">
+<aside class="cnm-sidebar cnm-sidebar--<?php echo esc_attr($sbProgramKey); ?>" id="cnmSidebar" data-program-context="<?php echo esc_attr($sbProgramKey); ?>" aria-label="<?php echo esc_attr(cnm_t($isReconnect ? 'RECONNECT Navigation' : 'Student Navigation')); ?>">
     <div class="cnm-sidebar-header">
         <a class="brand" href="<?php echo esc_url(site_url($wsMeta[2])); ?>" title="<?php echo esc_attr($wsMeta[3] . ' ' . $wsMeta[4]); ?>">
             <span class="monogram">C</span>
@@ -187,10 +187,10 @@ if ($sidebarDisplayName === '') {
             </span>
         </a>
         <div class="cnm-sidebar-actions">
-            <button type="button" class="cnm-sidebar-collapse-btn" id="cnmSidebarCollapseToggle" aria-label="Toggle sidebar collapse" title="Toggle sidebar collapse">
+            <button type="button" class="cnm-sidebar-collapse-btn" id="cnmSidebarCollapseToggle" aria-label="<?php echo esc_attr(cnm_t('Toggle sidebar collapse')); ?>" title="<?php echo esc_attr(cnm_t('Toggle sidebar collapse')); ?>">
                 <?php echo $renderSidebarSvg('collapse'); ?>
             </button>
-            <button type="button" class="cnm-sidebar-close-btn" id="cnmSidebarCloseBtn" aria-label="Close navigation menu">
+            <button type="button" class="cnm-sidebar-close-btn" id="cnmSidebarCloseBtn" aria-label="<?php echo esc_attr(cnm_t('Close navigation menu')); ?>">
                 <?php echo $renderSidebarSvg('close'); ?>
             </button>
         </div>
@@ -198,22 +198,23 @@ if ($sidebarDisplayName === '') {
 
     <div class="workspace-label">
         <span class="cnm-program-accent-dot" aria-hidden="true"></span>
-        <span data-cnm-lex="<?php echo esc_attr($wsLexKey); ?>"><?php echo esc_html($lex($wsLexKey, $wsFallback)); ?></span>
+        <span data-cnm-lex="<?php echo esc_attr($wsLexKey); ?>"><?php echo esc_html(cnm_t($lex($wsLexKey, $wsFallback))); ?></span>
     </div>
 
-    <nav id="nav" class="cnm-nav-container" aria-label="<?php echo $isReconnect ? 'RECONNECT Navigation' : 'Main Navigation'; ?>">
+    <nav id="nav" class="cnm-nav-container" aria-label="<?php echo esc_attr(cnm_t($isReconnect ? 'RECONNECT Navigation' : 'Main Navigation')); ?>">
         <?php foreach ($items as $item):
             $itemCls = 'cnm-nav-item' . (!empty($item['extraClass']) ? (' ' . $item['extraClass']) : '') . (!empty($item['active']) ? ' active' : '');
+            $itemLabel = cnm_t((string) $item['label']);
         ?>
             <a href="<?php echo esc_url($item['url']); ?>"
                <?php if (!empty($item['id'])): ?>id="<?php echo esc_attr($item['id']); ?>"<?php endif; ?>
                class="<?php echo esc_attr($itemCls); ?>"
                data-nav="<?php echo esc_attr($item['nav']); ?>"
-               title="<?php echo esc_attr($item['label']); ?>"
-               data-tooltip="<?php echo esc_attr($item['label']); ?>"
+               title="<?php echo esc_attr($itemLabel); ?>"
+               data-tooltip="<?php echo esc_attr($itemLabel); ?>"
                <?php echo !empty($item['active']) ? 'aria-current="page"' : ''; ?>>
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg($item['svg']); ?></span>
-                <span class="cnm-nav-label" data-cnm-lex="<?php echo esc_attr($item['lex']); ?>" data-cnm-lex-title="<?php echo esc_attr($item['lex']); ?>"><?php echo esc_html($item['label']); ?></span>
+                <span class="cnm-nav-label" data-cnm-lex="<?php echo esc_attr($item['lex']); ?>" data-cnm-lex-title="<?php echo esc_attr($item['lex']); ?>"><?php echo esc_html($itemLabel); ?></span>
             </a>
         <?php endforeach; ?>
 
@@ -222,10 +223,10 @@ if ($sidebarDisplayName === '') {
             <a href="<?php echo esc_url(site_url('/dashboard')); ?>"
                class="cnm-nav-item"
                data-nav="workspace"
-               title="<?php echo function_exists('cnm_esc_t') ? cnm_esc_t('Back to dashboard') : 'Back to dashboard'; ?>"
-               data-tooltip="<?php echo function_exists('cnm_esc_t') ? cnm_esc_t('Back to dashboard') : 'Back to dashboard'; ?>">
+               title="<?php echo esc_attr(cnm_t('Back to dashboard')); ?>"
+               data-tooltip="<?php echo esc_attr(cnm_t('Back to dashboard')); ?>">
                 <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('workspace'); ?></span>
-                <span class="cnm-nav-label"><?php echo function_exists('cnm_esc_t') ? cnm_esc_t('Back to dashboard') : 'Back to dashboard'; ?></span>
+                <span class="cnm-nav-label"><?php echo esc_html(cnm_t('Back to dashboard')); ?></span>
             </a>
         <?php endif; ?>
     </nav>
@@ -234,27 +235,27 @@ if ($sidebarDisplayName === '') {
         <?php if ($sbProgramKey === 'dashboard'): ?>
             <div class="cnm-sidebar-utility-links">
                 <a href="<?php echo esc_url(site_url('/dashboard/live-sessions')); ?>" class="cnm-sidebar-utility-link" data-nav="sessions">
-                    <?php echo function_exists('cnm_esc_t') ? cnm_esc_t('Live Classes') : 'Live Classes'; ?>
+                    <?php echo esc_html(cnm_t('Live Classes')); ?>
                 </a>
                 <a href="<?php echo esc_url(site_url('/dashboard/courses/doubts')); ?>" class="cnm-sidebar-utility-link" data-nav="doubts">
-                    <?php echo function_exists('cnm_esc_t') ? cnm_esc_t('Ask a Doubt') : 'Ask a Doubt'; ?>
+                    <?php echo esc_html(cnm_t('Ask a Doubt')); ?>
                 </a>
                 <?php if ($entitledCount > 0): ?>
                     <a href="<?php echo esc_url(site_url('/dashboard/profile?tab=programs')); ?>" class="cnm-sidebar-utility-link" data-nav="programs">
-                        <?php echo function_exists('cnm_esc_t') ? cnm_esc_t('My programs') : 'My programs'; ?> (<?php echo esc_html((string) $entitledCount); ?>)
+                        <?php echo esc_html(cnm_t('My programs')); ?> (<?php echo esc_html((string) $entitledCount); ?>)
                     </a>
                 <?php endif; ?>
             </div>
         <?php endif; ?>
 
         <?php if (!empty($mentorName)): ?>
-            <div class="mentor" title="Assigned mentor: <?php echo esc_attr($mentorName); ?>">
+            <div class="mentor" title="<?php echo esc_attr(cnm_t('Assigned mentor:') . ' ' . $mentorName); ?>">
                 <span class="avatar small"><?php echo esc_html(strtoupper(substr($mentorName, 0, 2))); ?></span>
                 <div class="mentor-details">
-                    <span class="mentor-role">Your mentor</span>
+                    <span class="mentor-role"><?php echo esc_html(cnm_t('Your mentor')); ?></span>
                     <small class="mentor-name"><?php echo esc_html($mentorName); ?></small>
                 </div>
-                <button type="button" data-action="mentor" aria-label="Contact mentor" class="mentor-btn">
+                <button type="button" data-action="mentor" aria-label="<?php echo esc_attr(cnm_t('Contact mentor')); ?>" class="mentor-btn">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
                 </button>
             </div>
@@ -270,9 +271,9 @@ if ($sidebarDisplayName === '') {
             </div>
         </a>
 
-        <a href="<?php echo esc_url(site_url('/logout')); ?>" class="cnm-nav-item cnm-sidebar-logout-link" data-nav="logout" title="<?php echo function_exists('cnm_esc_t') ? cnm_esc_t('Sign Out') : 'Sign Out'; ?>">
+        <a href="<?php echo esc_url(site_url('/logout')); ?>" class="cnm-nav-item cnm-sidebar-logout-link" data-nav="logout" title="<?php echo esc_attr(cnm_t('Sign Out')); ?>">
             <span class="cnm-nav-icon-wrap" aria-hidden="true"><?php echo $renderSidebarSvg('logout'); ?></span>
-            <span class="cnm-nav-label"><?php echo function_exists('cnm_esc_t') ? cnm_esc_t('Sign Out') : 'Sign Out'; ?></span>
+            <span class="cnm-nav-label"><?php echo esc_html(cnm_t('Sign Out')); ?></span>
         </a>
     </div>
 </aside>

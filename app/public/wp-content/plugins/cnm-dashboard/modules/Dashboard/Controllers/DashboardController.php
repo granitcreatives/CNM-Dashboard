@@ -5848,7 +5848,7 @@ class DashboardController {
      * Defaults to the currently authenticated user. Only allows targeting another student when:
      * - The caller holds administrator capability (`manage_options`), OR
      * - `$allowParentRead === true`, `$isPrivate === false`, HTTP method is GET, and the caller
-     *   is a verified linked parent via `cnm_parent_student_mappings`.
+     *   is a verified linked parent via `AuthorizationService::checkParentMapping()` / `AuthorizationService::isParentOf()`.
      *
      * @param int|mixed $studentId
      * @param bool      $allowParentRead

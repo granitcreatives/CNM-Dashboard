@@ -17,44 +17,9 @@ $isKeyValid    = !empty($keyValid);
 <?php
 cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens');
 cnm_enqueue_print_style('css/refocus-zen.css', 'cnm-refocus-zen');
+cnm_enqueue_print_style('css/public-chrome.css', 'cnm-public-chrome');
 ?>
-<style>
-.cnm-skip-link {
-    position: absolute;
-    top: -100px;
-    left: 12px;
-    z-index: 9999;
-    padding: 10px 16px;
-    border-radius: 8px;
-    background: #F2B84B;
-    color: #17120A;
-    font-weight: 700;
-    font-size: 14px;
-    text-decoration: none;
-}
-.cnm-skip-link:focus {
-    top: 12px;
-    outline: 2px solid #FFFFFF;
-    outline-offset: 2px;
-}
-.cnm-auth-card-topbar {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    margin-bottom: 14px;
-}
-@media (min-width: 961px) {
-    .cnm-auth-shell > .cnm-auth-arch-panel {
-        grid-column: 1;
-        grid-row: 1;
-    }
-    .cnm-auth-shell > .cnm-auth-card {
-        grid-column: 2;
-        grid-row: 1;
-    }
-}
-</style>
-<a href="#main-content" class="cnm-skip-link">Skip to main content</a>
+<a href="#main-content" class="cnm-skip-link"><?php echo esc_html(cnm_t('Skip to main content', $cnmAuthLang)); ?></a>
 <main id="main-content" class="cnm-auth-stage" tabindex="-1">
     <div class="cnm-auth-shell">
         <div class="cnm-card cnm-glass-card cnm-auth-card cnm-u-w-full cnm-max-w-sm cnm-p-10 cnm-radius-lg">
@@ -124,65 +89,7 @@ cnm_enqueue_print_style('css/refocus-zen.css', 'cnm-refocus-zen');
 
                     <button type="submit" class="cnm-btn cnm-btn-primary cnm-u-w-full cnm-min-h-touch cnm-fs-body cnm-mt-2">Update Password</button>
                 </form>
-                <script>
-                function toggleResetPasswordVisibility(fieldId, button) {
-                    var input = document.getElementById(fieldId);
-                    if (!input) return;
-                    var openIcon = button.querySelector('.eye-icon-open');
-                    var closedIcon = button.querySelector('.eye-icon-closed');
-                    if (input.type === 'password') {
-                        input.type = 'text';
-                        if (openIcon) openIcon.style.display = 'none';
-                        if (closedIcon) closedIcon.style.display = 'block';
-                        button.setAttribute('aria-pressed', 'true');
-                        button.setAttribute('aria-label', 'Hide password');
-                    } else {
-                        input.type = 'password';
-                        if (openIcon) openIcon.style.display = 'block';
-                        if (closedIcon) closedIcon.style.display = 'none';
-                        button.setAttribute('aria-pressed', 'false');
-                        button.setAttribute('aria-label', 'Show password');
-                    }
-                }
-                function validateResetPwdForm(form) {
-                    var ok = true;
-                    var firstInvalid = null;
-                    var f1 = form.password;
-                    var f2 = form.password_confirm;
-                    var e1 = document.getElementById('error-reset-pwd');
-                    var e2 = document.getElementById('error-reset-confirm');
-                    e1.style.display = 'none';
-                    e1.textContent = '';
-                    e2.style.display = 'none';
-                    e2.textContent = '';
-                    f1.removeAttribute('aria-invalid');
-                    f1.removeAttribute('aria-describedby');
-                    f2.removeAttribute('aria-invalid');
-                    f2.removeAttribute('aria-describedby');
-                    var p1 = f1.value || '';
-                    var p2 = f2.value || '';
-                    if (p1.length < 8) {
-                        e1.textContent = 'New password must be at least 8 characters.';
-                        e1.style.display = 'block';
-                        f1.setAttribute('aria-invalid', 'true');
-                        f1.setAttribute('aria-describedby', 'error-reset-pwd');
-                        if (!firstInvalid) firstInvalid = f1;
-                        ok = false;
-                    }
-                    if (p1 !== p2) {
-                        e2.textContent = 'New passwords do not match.';
-                        e2.style.display = 'block';
-                        f2.setAttribute('aria-invalid', 'true');
-                        f2.setAttribute('aria-describedby', 'error-reset-confirm');
-                        if (!firstInvalid) firstInvalid = f2;
-                        ok = false;
-                    }
-                    if (!ok && firstInvalid && typeof firstInvalid.focus === 'function') {
-                        firstInvalid.focus();
-                    }
-                    return ok;
-                }
-                </script>
+                <?php cnm_enqueue_print_script('js/public-chrome.js', 'cnm-public-chrome-js', [], false, true); ?>
             <?php else: ?>
                 <div class="cnm-u-text-center cnm-py-3">
                     <p class="cnm-text-body cnm-text-secondary cnm-mb-4">This password reset link is invalid or has expired. Request a new reset link below.</p>

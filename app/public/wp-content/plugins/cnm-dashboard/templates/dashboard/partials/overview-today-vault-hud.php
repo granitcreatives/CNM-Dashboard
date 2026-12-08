@@ -14,19 +14,19 @@ $hasErrorDnaSignal = array_key_exists('has_error_dna', $pulseSnapshot)
 <section class="cnm-rh-card cnm-unlock-vault-card" id="cnmUnlockVaultCard">
     <div class="cnm-unlock-vault-header">
         <div>
-            <div class="cnm-rh-card-eyebrow cnm-text-success cnm-u-mb-1">MARKS YOU CAN RECOVER</div>
-            <h3 class="cnm-rh-card-title-sm cnm-u-m-0">Recoverable Marks &amp; Mistake Patterns</h3>
+            <div class="cnm-rh-card-eyebrow cnm-text-success cnm-u-mb-1"><?php echo esc_html(cnm_t('MARKS YOU CAN RECOVER')); ?></div>
+            <h3 class="cnm-rh-card-title-sm cnm-u-m-0"><?php echo esc_html(cnm_t('Recoverable Marks & Mistake Patterns')); ?></h3>
         </div>
-        <span class="cnm-unlock-marks-badge" id="cnmUnlockableMarksBadge">+<?php echo (int) $recoverableMarks; ?> Marks Recoverable</span>
+        <span class="cnm-unlock-marks-badge" id="cnmUnlockableMarksBadge">+<?php echo (int) $recoverableMarks; ?> <?php echo esc_html(cnm_t('Marks Recoverable')); ?></span>
     </div>
     <?php if ($hasErrorDnaSignal): ?>
-        <div class="cnm-error-dna-mini-strip" aria-label="Mistake Pattern Breakdown">
-            <?php if ($dnaConceptGap > 0): ?><span class="cnm-dna-mini-pill cnm-dna-mini-pill--concept"><span>Concept Gap:</span> <strong><?php echo (int) $dnaConceptGap; ?></strong></span><?php endif; ?>
-            <?php if ($dnaFormulaSlip > 0): ?><span class="cnm-dna-mini-pill cnm-dna-mini-pill--formula"><span>Formula Slip:</span> <strong><?php echo (int) $dnaFormulaSlip; ?></strong></span><?php endif; ?>
-            <?php if ($dnaCalcTrap > 0): ?><span class="cnm-dna-mini-pill cnm-dna-mini-pill--calc"><span>Calc Trap:</span> <strong><?php echo (int) $dnaCalcTrap; ?></strong></span><?php endif; ?>
-            <?php if ($dnaTimePanic > 0): ?><span class="cnm-dna-mini-pill cnm-dna-mini-pill--panic"><span>Time Panic:</span> <strong><?php echo (int) $dnaTimePanic; ?></strong></span><?php endif; ?>
+        <div class="cnm-error-dna-mini-strip" aria-label="<?php echo esc_attr(cnm_t('Mistake Pattern Breakdown')); ?>">
+            <?php if ($dnaConceptGap > 0): ?><span class="cnm-dna-mini-pill cnm-dna-mini-pill--concept"><span><?php echo esc_html(cnm_t('Concept Gap:')); ?></span> <strong><?php echo (int) $dnaConceptGap; ?></strong></span><?php endif; ?>
+            <?php if ($dnaFormulaSlip > 0): ?><span class="cnm-dna-mini-pill cnm-dna-mini-pill--formula"><span><?php echo esc_html(cnm_t('Formula Slip:')); ?></span> <strong><?php echo (int) $dnaFormulaSlip; ?></strong></span><?php endif; ?>
+            <?php if ($dnaCalcTrap > 0): ?><span class="cnm-dna-mini-pill cnm-dna-mini-pill--calc"><span><?php echo esc_html(cnm_t('Calc Trap:')); ?></span> <strong><?php echo (int) $dnaCalcTrap; ?></strong></span><?php endif; ?>
+            <?php if ($dnaTimePanic > 0): ?><span class="cnm-dna-mini-pill cnm-dna-mini-pill--panic"><span><?php echo esc_html(cnm_t('Time Panic:')); ?></span> <strong><?php echo (int) $dnaTimePanic; ?></strong></span><?php endif; ?>
         </div>
-        <div class="cnm-mt-3"><a href="<?php echo esc_url(site_url('/dashboard/reinforce/reassessments')); ?>" class="cnm-rh-btn cnm-rh-btn-outline-gold cnm-u-minh-44">Fix Top Mistake &rarr;</a></div>
+        <div class="cnm-mt-3"><a href="<?php echo esc_url(site_url('/dashboard/reinforce/reassessments')); ?>" class="cnm-rh-btn cnm-rh-btn-outline-gold cnm-u-minh-44"><?php echo esc_html(cnm_t('Fix Top Mistake')); ?> &rarr;</a></div>
     <?php else:
         $recBreakdown = is_array($pulseSnapshot['unlockable_marks_breakdown'] ?? null) ? $pulseSnapshot['unlockable_marks_breakdown'] : [];
         $autopsyMarks = (int) ($tacticalBriefing['recoverable_autopsy_marks'] ?? $recBreakdown['autopsy_marks'] ?? 0);
@@ -62,18 +62,18 @@ $barWidthPct = $isCalibrating ? $calProgressPct : (int) $consistencyIndex;
             <span aria-hidden="true" class="cnm-u-ib cnm-w-dot cnm-h-bar-sm cnm-radius-full cnm-bg-gold cnm-u-shrink-0"></span>
             <span>TARGET: <strong id="cnmHudTargetExam"><?php echo esc_html($targetExamLabel); ?></strong> &middot; DREAM: <strong id="cnmHudDreamCollege"><?php echo esc_html($dreamCollege); ?></strong></span>
             <?php if (!$isParentObserver): ?>
-                <button type="button" class="cnm-customize-target-trigger" id="cnmCustomizeTargetBtn" aria-haspopup="dialog" aria-controls="cnmDreamTargetModal">Customize Target</button>
+                <button type="button" class="cnm-customize-target-trigger" id="cnmCustomizeTargetBtn" aria-haspopup="dialog" aria-controls="cnmDreamTargetModal"><?php echo esc_html(cnm_t('Customize Target')); ?></button>
             <?php endif; ?>
         </div>
         <div class="cnm-velocity-badge">
-            <span><?php echo ($isCalibrating && (int) $totalXpVal === 0) ? 'Starter' : ((int) $totalXpVal . ' XP'); ?></span>
+            <span><?php echo ($isCalibrating && (int) $totalXpVal === 0) ? esc_html(cnm_t('Starter')) : ((int) $totalXpVal . ' XP'); ?></span>
             <span>&middot;</span><span>LVL <?php echo (int) $currentLevel; ?></span>
-            <span>&middot;</span><span id="cnmHudTargetAirBadge">Goal: AIR &le; <?php echo (int) $targetAirGoal; ?></span>
+            <span>&middot;</span><span id="cnmHudTargetAirBadge"><?php echo esc_html(cnm_t('Goal: AIR')); ?> &le; <?php echo (int) $targetAirGoal; ?></span>
         </div>
     </div>
     <div class="cnm-velocity-projection">
         <div>
-            <div class="cnm-fs-xs cnm-u-font-bold cnm-tracking-wider cnm-uppercase cnm-text-secondary cnm-mb-1">Trajectory Status</div>
+            <div class="cnm-fs-xs cnm-u-font-bold cnm-tracking-wider cnm-uppercase cnm-text-secondary cnm-mb-1"><?php echo esc_html(cnm_t('Trajectory Status')); ?></div>
             <div class="cnm-velocity-air">
                 <?php if (!$isCalibrating && $rankSampleCount > 0 && stripos($projectedRank, 'AIR') === false && stripos($projectedRank, 'Estimate') === false): ?>AIR <?php endif; ?><strong id="cnmHudProjectedAir" data-calibrating="<?php echo ($isCalibrating || $rankSampleCount <= 0) ? '1' : '0'; ?>"><?php echo esc_html($projectedRank); ?></strong>
             </div>
@@ -81,9 +81,9 @@ $barWidthPct = $isCalibrating ? $calProgressPct : (int) $consistencyIndex;
         <div class="cnm-velocity-index">
             <span><strong><?php echo esc_html($velocityPace); ?></strong></span>
             <?php if ($isCalibrating): ?>
-                <span>&bull;</span><span><?php echo (int) $calDaysLogged; ?> / 3 study days logged</span>
+                <span>&bull;</span><span><?php echo (int) $calDaysLogged; ?> / 3 <?php echo esc_html(cnm_t('study days logged')); ?></span>
             <?php else: ?>
-                <span>&bull;</span><span>Consistency: <strong><?php echo (int) $consistencyIndex; ?>/100</strong></span>
+                <span>&bull;</span><span><?php echo esc_html(cnm_t('Consistency:')); ?> <strong><?php echo (int) $consistencyIndex; ?>/100</strong></span>
             <?php endif; ?>
         </div>
     </div>

@@ -109,7 +109,6 @@ $parentJsCfg = [
     </section>
 </main>
 
-<script>
-window.CNM_PARENT_CONFIG = <?php echo wp_json_encode($parentJsCfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
-</script>
+<script type="application/json" id="cnmParentConfigJson"><?php echo wp_json_encode($parentJsCfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
+<?php cnm_enqueue_print_script('js/public-chrome.js', 'cnm-public-chrome-js', [], false, false); ?>
 <?php cnm_enqueue_print_script('js/parent-portal.js', 'cnm-parent-portal-js', [], true); ?>
