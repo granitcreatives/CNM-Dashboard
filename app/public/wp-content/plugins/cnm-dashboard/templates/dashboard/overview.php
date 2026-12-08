@@ -1299,12 +1299,12 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                             : sprintf('%s · %dm Focus · %d Problems · %d Tasks', $hmDate, $hmFocus, $hmProbs, $hmTasks);
                                     ?>
                                         <button type="button"
-                                                class="cnm-heatmap-cell cnm-heatmap-cell--lvl-<?php echo $hmLevel; ?><?php echo $hmIsToday ? ' cnm-heatmap-cell--today' : ''; ?><?php echo $hmIsFuture ? ' cnm-heatmap-cell--future' : ''; ?>"
+                                                class="cnm-heatmap-cell cnm-heatmap-cell--lvl-<?php echo (int) $hmLevel; ?><?php echo $hmIsToday ? ' cnm-heatmap-cell--today' : ''; ?><?php echo $hmIsFuture ? ' cnm-heatmap-cell--future' : ''; ?>"
                                                 data-date="<?php echo esc_attr($hmDate); ?>"
-                                                data-focus-mins="<?php echo $hmFocus; ?>"
-                                                data-problems="<?php echo $hmProbs; ?>"
-                                                data-tasks="<?php echo $hmTasks; ?>"
-                                                data-intensity="<?php echo $hmLevel; ?>"
+                                                data-focus-mins="<?php echo (int) $hmFocus; ?>"
+                                                data-problems="<?php echo (int) $hmProbs; ?>"
+                                                data-tasks="<?php echo (int) $hmTasks; ?>"
+                                                data-intensity="<?php echo (int) $hmLevel; ?>"
                                                 <?php if ($hmIsFuture): ?>disabled<?php endif; ?>
                                                 title="<?php echo esc_attr($hmTip); ?>"
                                                 aria-label="<?php echo esc_attr($hmTip); ?>"></button>
@@ -1355,10 +1355,10 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                             <div class="cnm-subject-mix-row">
                                                 <div class="cnm-subject-mix-meta">
                                                     <span><?php if ($isThirdSlot): ?><span id="cnmStudyRhythmThirdSubject"><?php echo esc_html($smName); ?></span><?php else: ?><?php echo esc_html($smName); ?><?php endif; ?></span>
-                                                    <span><?php echo $smMins; ?>m (<?php echo $smPct; ?>%)</span>
+                                                    <span><?php echo (int) $smMins; ?>m (<?php echo (int) $smPct; ?>%)</span>
                                                 </div>
                                                 <div class="cnm-subject-mix-track">
-                                                    <div class="cnm-subject-mix-fill" style="width: <?php echo $smPct; ?>%; background: <?php echo esc_attr($smColor); ?>;"></div>
+                                                    <div class="cnm-subject-mix-fill" style="width: <?php echo (int) $smPct; ?>%; background: <?php echo esc_attr($smColor); ?>;"></div>
                                                 </div>
                                             </div>
                                         <?php endforeach; ?>
@@ -2755,7 +2755,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                         body: JSON.stringify({
                             mission_slot: missionSlot,
                             mission_title: missionTitle,
-                            student_id: <?php echo $dto->studentId; ?>
+                            student_id: <?php echo (int) $dto->studentId; ?>
                         })
                     })
                     .then(res => {
@@ -2791,7 +2791,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             cnm_settings_sponsor_alerts: sponsorAlerts,
                             cnm_settings_radar_alerts: radarAlerts,
                             cnm_settings_mission_pings: missionPings,
-                            student_id: <?php echo $dto->studentId; ?>
+                            student_id: <?php echo (int) $dto->studentId; ?>
                         };
 
                         fetch('/wp-json/cnm-dashboard/v1/dashboard/settings', {
