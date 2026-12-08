@@ -62,45 +62,9 @@ $fallbackStats = [
 ];
 
 // Batch read-only lookup of checkpoint question counts per lesson so every chapter row shows exact Test/MCQ count
-$chkQuestionCountByLesson = [];
-if (isset($GLOBALS['wpdb']) && is_object($GLOBALS['wpdb'])) {
-    $wpdbRef = $GLOBALS['wpdb'];
-    $allPageLessonIds = [];
-    foreach ($courses as $cTmp) {
-        foreach ($cTmp['sections'] ?? [] as $sTmp) {
-            foreach ($sTmp['lessons'] ?? [] as $lTmp) {
-                if (!empty($lTmp['id'])) {
-                    $allPageLessonIds[] = (int) $lTmp['id'];
-                }
-            }
-        }
-        foreach ($cTmp['unsectioned_lessons'] ?? [] as $uTmp) {
-            if (!empty($uTmp['id'])) {
-                $allPageLessonIds[] = (int) $uTmp['id'];
-            }
-        }
-    }
-    $allPageLessonIds = array_values(array_unique(array_filter($allPageLessonIds)));
-    if (!empty($allPageLessonIds)) {
-        $idListSql = implode(',', array_map('intval', $allPageLessonIds));
-        $chkTbl = $wpdbRef->prefix . 'cnm_checkpoints';
-        $chkQTbl = $wpdbRef->prefix . 'cnm_checkpoint_questions';
-        $qRows = @$wpdbRef->get_results(
-            "SELECT c.lesson_id, COUNT(q.id) AS q_cnt
-             FROM {$chkTbl} c
-             LEFT JOIN {$chkQTbl} q ON q.checkpoint_id = c.id
-             WHERE c.lesson_id IN ({$idListSql})
-             GROUP BY c.lesson_id",
-            ARRAY_A
-        ) ?: [];
-        foreach ($qRows as $qr) {
-            $lid = (int) ($qr['lesson_id'] ?? 0);
-            if ($lid > 0) {
-                $chkQuestionCountByLesson[$lid] = (int) ($qr['q_cnt'] ?? 0);
-            }
-        }
-    }
-}
+$chkQuestionCountByLesson = class_exists(\CNM\Dashboard\Services\Curriculum\CurriculumInventoryReadService::class)
+    ? (new \CNM\Dashboard\Services\Curriculum\CurriculumInventoryReadService())->getCheckpointQuestionCountsForCourses(is_array($courses ?? null) ? $courses : [])
+    : [];
 
 // Helper to resolve Exam Weightage & High-Yield Pareto Badge + Content Inventory for each Chapter row
 $subtopicsIndexBySubId = [];

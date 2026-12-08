@@ -66,25 +66,7 @@ $cnmConsolesJson = wp_json_encode(
 $cnmOsRestRoot    = rest_url();
 $cnmOsRestNonce   = wp_create_nonce('wp_rest');
 $cnmOsSwitchNonce = $isAdmin ? wp_create_nonce('cnm_admin_switch_action') : '';
-?>
-<script>
-(function() {
-    var d = document.documentElement;
-    d.classList.add('has-cnm-admin-os');
-    try {
-        var t = localStorage.getItem('cnm_admin_os_theme');
-        d.setAttribute('data-cnm-admin-theme', (t === 'light' || t === 'dark') ? t : 'dark');
-        if (localStorage.getItem('cnm_admin_os_rail') === 'collapsed') {
-            d.setAttribute('data-cnm-rail-collapsed', '1');
-        } else {
-            d.removeAttribute('data-cnm-rail-collapsed');
-        }
-    } catch (e) {
-        d.setAttribute('data-cnm-admin-theme', 'dark');
-    }
-})();
-</script>
-<?php
+cnm_enqueue_print_script('js/admin-os-boot.js', 'cnm-admin-os-boot', [], false, false);
 cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens');
 cnm_enqueue_print_style('css/admin-os-shell.css', 'cnm-admin-os-shell');
 if (!defined('CNM_UI_PRIMITIVES_RENDERED')) {
