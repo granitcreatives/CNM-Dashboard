@@ -162,6 +162,25 @@ $cnmHtmlAttrs             = function_exists('cnm_get_student_html_attrs')
 $cnmPrefsPayload          = function_exists('cnm_get_student_prefs_client_payload')
     ? cnm_get_student_prefs_client_payload($targetStudentId)
     : ['prefs' => [], 'restBase' => esc_url_raw(rest_url('cnm-dashboard/v1/student/settings')), 'nonce' => wp_create_nonce('wp_rest'), 'isReadOnly' => false, 'studentId' => $targetStudentId];
+
+$inferredContext = 'dashboard';
+$activeTgt = (string) ($active_target ?? 'learn');
+$reqPath = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+if (in_array($activeTgt, ['courses', 'home', 'chapter_map', 'library', 'revisit', 'doubts'], true) || strpos($reqPath, '/dashboard/courses') !== false) {
+    $inferredContext = 'reconnect';
+} elseif (str_starts_with($activeTgt, 'reinforce') || in_array($activeTgt, ['drills', 'reassessments', 'resources', 'problem_workspace'], true) || strpos($reqPath, '/dashboard/reinforce') !== false) {
+    $inferredContext = 'reinforce';
+} elseif (str_starts_with($activeTgt, 'rewire') || in_array($activeTgt, ['logs', 'contracts', 'reset', 'emergency'], true) || strpos($reqPath, '/dashboard/rewire') !== false) {
+    $inferredContext = 'rewire';
+} elseif (str_starts_with($activeTgt, 'rise') || in_array($activeTgt, ['rehearsal', 'analytics', 'autopsy', 'exam_plan'], true) || strpos($reqPath, '/dashboard/rise') !== false) {
+    $inferredContext = 'rise';
+}
+$sidebarContext = $context ?? $inferredContext;
+$cnmMathConfig = [
+    'cssUrl'        => \CNM\Dashboard\Services\Assets\AssetManifest::url('vendor/katex/katex.min.css', (string) $version),
+    'katexUrl'      => \CNM\Dashboard\Services\Assets\AssetManifest::url('vendor/katex/katex.min.js', (string) $version),
+    'autoRenderUrl' => \CNM\Dashboard\Services\Assets\AssetManifest::url('vendor/katex/auto-render.min.js', (string) $version),
+];
 ?>
 <!DOCTYPE html>
 <html <?php echo $cnmHtmlAttrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
@@ -182,10 +201,13 @@ $cnmPrefsPayload          = function_exists('cnm_get_student_prefs_client_payloa
     cnm_enqueue_print_style('css/student-account.css', 'cnm-student-account-css');
     cnm_enqueue_print_style('css/student-upgrade.css', 'cnm-student-upgrade-css');
     if (function_exists('cnm_render_dual_mode_head_assets')) { echo cnm_render_dual_mode_head_assets($targetStudentId, (string) $version); }
-    cnm_enqueue_print_style('css/reinforce.css', 'cnm-reinforce-css');
-    cnm_enqueue_print_style('css/rewire.css', 'cnm-rewire-css');
-    cnm_enqueue_print_style('css/rise.css', 'cnm-rise-css');
-    cnm_enqueue_print_style('vendor/katex/katex.min.css', 'katex');
+    if ($sidebarContext === 'reinforce') {
+        cnm_enqueue_print_style('css/reinforce.css', 'cnm-reinforce-css');
+    } elseif ($sidebarContext === 'rewire') {
+        cnm_enqueue_print_style('css/rewire.css', 'cnm-rewire-css');
+    } elseif ($sidebarContext === 'rise') {
+        cnm_enqueue_print_style('css/rise.css', 'cnm-rise-css');
+    }
     ?>
     <script>
         window.wpApiSettings = window.wpApiSettings || {};
@@ -211,6 +233,7 @@ $cnmPrefsPayload          = function_exists('cnm_get_student_prefs_client_payloa
             'targetStudentId' => (int) $targetStudentId,
             'currentUserId'   => (int) $shellCurrentUserId,
         ]); ?>;
+        window.CNM_MATH_CONFIG = <?php echo wp_json_encode($cnmMathConfig); ?>;
     </script>
     <?php if (!defined('CNM_UI_PRIMITIVES_RENDERED')) { define('CNM_UI_PRIMITIVES_RENDERED', true); cnm_enqueue_print_script('js/cnm-ui-primitives.js', 'cnm-ui-primitives', [], false, false); } ?>
 </head>
@@ -219,18 +242,6 @@ $cnmPrefsPayload          = function_exists('cnm_get_student_prefs_client_payloa
     <div class="cnm-app-wrapper">
         <!-- Sidebar Navigation -->
         <?php
-        $inferredContext = 'dashboard';
-        $activeTgt = (string) ($active_target ?? 'learn');
-        if (in_array($activeTgt, ['courses', 'home', 'chapter_map', 'library', 'revisit', 'doubts'], true)) {
-            $inferredContext = 'reconnect';
-        } elseif (in_array($activeTgt, ['reinforce', 'reinforce_home', 'reinforce_map', 'drills', 'reassessments', 'resources', 'problem_workspace', 'reinforce_doubts'], true)) {
-            $inferredContext = 'reinforce';
-        } elseif (in_array($activeTgt, ['rewire', 'rewire_home', 'logs', 'contracts', 'reset'], true)) {
-            $inferredContext = 'rewire';
-        } elseif (in_array($activeTgt, ['rise', 'rise_home', 'rehearsal', 'analytics', 'autopsy', 'exam_plan'], true)) {
-            $inferredContext = 'rise';
-        }
-        $sidebarContext = $context ?? $inferredContext;
         $mobActiveNav = 'today';
         if ($sidebarContext === 'reconnect') {
             $mobActiveNav = 'concepts';
@@ -435,9 +446,7 @@ $cnmPrefsPayload          = function_exists('cnm_get_student_prefs_client_payloa
     cnm_enqueue_print_script('js/cnm-student-account.js', 'cnm-student-account', [], true);
     cnm_enqueue_print_script('js/cnm-student-trial.js', 'cnm-student-trial', [], true);
     cnm_enqueue_print_script('js/cnm-micro-rewards.js', 'cnm-micro-rewards', [], true);
-    cnm_enqueue_print_script('vendor/katex/katex.min.js', 'katex-js');
-    cnm_enqueue_print_script('vendor/katex/auto-render.min.js', 'katex-autorender', ['katex-js']);
-    cnm_enqueue_print_script('js/cnm-math-render.js', 'cnm-math-render', ['katex-autorender']);
+    cnm_enqueue_print_script('js/cnm-math-render.js', 'cnm-math-render', [], true);
     cnm_enqueue_print_script(!empty($app_js_url) ? (string) $app_js_url : 'js/app.js', 'cnm-app-js');
     if (!defined('CNM_OFFLINE_PWA_RENDERED')) { define('CNM_OFFLINE_PWA_RENDERED', true); cnm_enqueue_print_script('js/cnm-offline-pwa.js', 'cnm-offline-pwa', [], true); }
     ?>

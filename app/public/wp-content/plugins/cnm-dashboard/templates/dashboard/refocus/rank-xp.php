@@ -136,11 +136,11 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
         <div class="cnm-xp-header-telemetry">
             <div class="cnm-xp-chip">
                 <span class="cnm-xp-chip-label">Study Streak</span>
-                <span class="cnm-xp-chip-val cnm-u-x38ae72">🔥 <?php echo $streak; ?> Days</span>
+                <span class="cnm-xp-chip-val cnm-u-x38ae72">🔥 <?php echo (int) $streak; ?> Days</span>
             </div>
             <div class="cnm-xp-chip">
                 <span class="cnm-xp-chip-label">Rank Score Tier</span>
-                <span class="cnm-xp-chip-val cnm-u-x08c79a"><?php echo $tier; ?></span>
+                <span class="cnm-xp-chip-val cnm-u-x08c79a"><?php echo esc_html((string) $tier); ?></span>
             </div>
             <div class="cnm-xp-chip">
                 <span class="cnm-xp-chip-label">Student Profile</span>
@@ -159,7 +159,7 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
                     <div class="cnm-rank-emblem">👑</div>
                     <div>
                         <span class="cnm-label-small cnm-badge-gold">Current Tier</span>
-                        <h3 class="cnm-u-x7f0901 cnm-u-x6b1af0 cnm-u-x29dc4c cnm-u-xc5c013"><?php echo $tier; ?></h3>
+                        <h3 class="cnm-u-x7f0901 cnm-u-x6b1af0 cnm-u-x29dc4c cnm-u-xc5c013"><?php echo esc_html((string) $tier); ?></h3>
                     </div>
                 </div>
 
@@ -173,10 +173,10 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
             <div class="cnm-u-mt-5 cnm-u-w-full">
                 <div class="cnm-u-flex cnm-u-justify-between cnm-u-xad2a2a cnm-u-font-bold cnm-u-x4feedf">
                     <span>Progress to Next Rank</span>
-                    <span class="cnm-u-x08c79a"><?php echo number_format($totalXp); ?> / <?php echo number_format($nextRankTarget); ?> XP (<?php echo $xpPercent; ?>%)</span>
+                    <span class="cnm-u-x08c79a"><?php echo number_format($totalXp); ?> / <?php echo number_format($nextRankTarget); ?> XP (<?php echo (int) $xpPercent; ?>%)</span>
                 </div>
                 <div class="cnm-u-x08104d cnm-u-x99cb54 cnm-u-xb08f71 cnm-u-x9e7cc8 cnm-u-x50666a">
-                    <div style="width: <?php echo $xpPercent; ?>%; height: 100%; background: linear-gradient(90deg, var(--primary-gold) 0%, var(--primary-emerald) 100%); border-radius: 6px; transition: width 0.4s ease;"></div>
+                    <div style="width: <?php echo (int) $xpPercent; ?>%; height: 100%; background: linear-gradient(90deg, var(--primary-gold) 0%, var(--primary-emerald) 100%); border-radius: 6px; transition: width 0.4s ease;"></div>
                 </div>
             </div>
 
@@ -209,7 +209,7 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
 
                 <div class="cnm-u-x082f6e">
                     <div class="cnm-u-x2cd242 cnm-u-x99cb54 cnm-u-xeeaa02 cnm-u-x9e7cc8">
-                        <div style="width: <?php echo $xpPercent; ?>%; height: 100%; background: #A78BFA;"></div>
+                        <div style="width: <?php echo (int) $xpPercent; ?>%; height: 100%; background: #A78BFA;"></div>
                     </div>
                 </div>
             </div>
@@ -252,7 +252,7 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
                         <td><?php echo number_format($cat['max']); ?> XP</td>
                         <td class="cnm-u-xec060b">
                             <div class="cnm-u-x2cd242 cnm-u-x99cb54 cnm-u-xeeaa02 cnm-u-x9e7cc8">
-                                <div style="width: <?php echo $catPct; ?>%; height: 100%; background: <?php echo esc_attr($cat['color']); ?>;"></div>
+                                <div style="width: <?php echo (int) $catPct; ?>%; height: 100%; background: <?php echo esc_attr($cat['color']); ?>;"></div>
                             </div>
                         </td>
                     </tr>
@@ -325,7 +325,7 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
                         $barColor = $val > 0 ? 'linear-gradient(180deg, var(--primary-gold) 0%, rgba(245,158,11,0.3) 100%)' : 'rgba(255,255,255,0.04)';
                     ?>
                     <div class="cnm-u-flex cnm-u-flex-col cnm-u-items-center cnm-u-x63af93">
-                        <div style="height: <?php echo $height; ?>px; width: 22px; background: <?php echo $barColor; ?>; border-radius: 4px;" title="<?php echo esc_attr($d . ': ' . $val . ' XP'); ?>"></div>
+                        <div style="height: <?php echo (int) $height; ?>px; width: 22px; background: <?php echo esc_attr($barColor); ?>; border-radius: 4px;" title="<?php echo esc_attr($d . ': ' . $val . ' XP'); ?>"></div>
                         <span class="cnm-u-xcdc34a cnm-u-xbf4b67"><?php echo esc_html($d); ?></span>
                     </div>
                     <?php endforeach; ?>
@@ -385,9 +385,9 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
             ?>
             <?php if (!$cohortUnlocked || empty($lbPayload['entries'])): ?>
             <div class="cnm-u-xacfd10 cnm-u-text-center cnm-u-xbf4b67 cnm-u-xeefff2">
-                <p class="cnm-u-m-0 cnm-u-font-bold cnm-u-x0f6b1e">Cohort Leaderboard Unlocks at <?php echo $cohortMinRequired; ?> Active Students</p>
+                <p class="cnm-u-m-0 cnm-u-font-bold cnm-u-x0f6b1e">Cohort Leaderboard Unlocks at <?php echo (int) $cohortMinRequired; ?> Active Students</p>
                 <p class="cnm-u-x8705c6 cnm-u-x7a4594">
-                    Currently <?php echo $cohortActiveCount; ?> of <?php echo $cohortMinRequired; ?> active students in this cohort track.
+                    Currently <?php echo (int) $cohortActiveCount; ?> of <?php echo (int) $cohortMinRequired; ?> active students in this cohort track.
                     Your XP (<?php echo number_format($totalXp); ?> XP) is tracked privately until the cohort threshold is met.
                 </p>
             </div>

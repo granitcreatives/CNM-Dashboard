@@ -368,26 +368,12 @@ try {
     $mediaResp = $courseCtrl->mediaStream($tamperedReq);
     assertSecP0($mediaResp->get_status() === 403, 'CourseStudentController::mediaStream rejects tampered session_token with HTTP 403');
 
-    // Static scan of audited templates (excluding @student-honesty active templates)
+    // Static scan across ALL templates (0 unescaped raw echo $var sinks anywhere in templates/)
     $tplRoot = str_replace('\\', '/', $ctrlRoot . '/templates');
-    $skipHonesty = [
-        'dashboard/refocus/rank-xp.php',
-        'dashboard/refocus/streak-engine.php',
-        'dashboard/refocus/confidence-dashboard.php',
-        'dashboard/rewire/emergency-mode.php',
-        'dashboard/rewire/reset-engine.php',
-        'rewire/reset.php',
-        'dashboard/overview.php',
-        'rise/analytics.php',
-        'arena/home.php',
-        'components/chart-card.php',
-    ];
     $rawEchoCount = 0;
     $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($tplRoot));
     foreach ($it as $f) {
         if ($f->getExtension() !== 'php') continue;
-        $rel = str_replace($tplRoot . '/', '', str_replace('\\', '/', $f->getPathname()));
-        if (in_array($rel, $skipHonesty, true)) continue;
         foreach (file($f->getPathname()) ?: [] as $line) {
             if (str_contains($line, 'phpcs:ignore')) continue;
             if (preg_match_all('/\becho\s+(\$[a-zA-Z0-9_\x7f-\xff]+(?:\->[a-zA-Z0-9_]+|\[[^\]]+\])*)\s*(?:;|\?>)/', $line, $ms)) {
@@ -398,7 +384,7 @@ try {
             }
         }
     }
-    assertSecP0($rawEchoCount === 0, "Static template audit: 0 unescaped raw echo \$var sinks in audited templates (found {$rawEchoCount})");
+    assertSecP0($rawEchoCount === 0, "Static template audit: 0 unescaped raw echo \$var sinks across all templates (found {$rawEchoCount})");
 
 } finally {
     echo "\n--- Cleaning Up Disposable Fixtures ---\n";

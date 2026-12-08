@@ -234,7 +234,7 @@ for ($i = 0; $i < 7; $i++) {
 }
 ?>
 
-<div id="rewireResetEngineRoot" data-student-id="<?php echo $studentId; ?>" data-audio-base="<?php echo esc_url($audioBaseUrl); ?>">
+<div id="rewireResetEngineRoot" data-student-id="<?php echo (int) $studentId; ?>" data-audio-base="<?php echo esc_url($audioBaseUrl); ?>">
 <!-- RESET ENGINE BUILD 2026-08-05 -->
 
 <!-- ═══ 1. TOP HEADER ═════════════════════════════════════════════════════════ -->
@@ -271,17 +271,17 @@ for ($i = 0; $i < 7; $i++) {
             <div class="re-cal-grid" id="reCalGrid">
                 <?php foreach ($calendarDays as $day): ?>
                 <div class="re-cal-col">
-                    <div class="re-cal-letter"><?php echo $day['label']; ?></div>
+                    <div class="re-cal-letter"><?php echo esc_html((string) $day['label']); ?></div>
                     <div class="re-cal-bar <?php echo $day['done'] ? 're-cal-done' : ''; ?>">
                         <?php if ($day['done']): ?><span class="re-cal-check">✓</span><?php endif; ?>
                     </div>
-                    <div class="re-cal-date"><?php echo $day['date']; ?></div>
+                    <div class="re-cal-date"><?php echo esc_html((string) $day['date']); ?></div>
                 </div>
                 <?php endforeach; ?>
             </div>
             <div class="re-streak-meta">
-                <div class="re-streak-days" id="reStreakDaysText"><?php echo $streakCount; ?> days on track</div>
-                <div class="re-streak-sub">Visual calendar <?php echo $streakCount; ?> days on track</div>
+                <div class="re-streak-days" id="reStreakDaysText"><?php echo (int) $streakCount; ?> days on track</div>
+                <div class="re-streak-sub">Visual calendar <?php echo (int) $streakCount; ?> days on track</div>
             </div>
         </div>
 
@@ -292,8 +292,8 @@ for ($i = 0; $i < 7; $i++) {
             </div>
             <div class="re-rec-list" id="reRecList">
                 <?php foreach (array_slice($recommendedTools, 0, 2) as $rec): ?>
-                <div class="re-rec-item cnm-u-x8410c9" data-tool="<?php echo $rec['tool_key']; ?>">
-                    <div class="re-rec-icon <?php echo $rec['icon_cls']; ?>"><?php echo $rec['icon']; ?></div>
+                <div class="re-rec-item cnm-u-x8410c9" data-tool="<?php echo esc_attr((string) $rec['tool_key']); ?>">
+                    <div class="re-rec-icon <?php echo esc_attr((string) $rec['icon_cls']); ?>"><?php echo esc_html((string) $rec['icon']); ?></div>
                     <div class="re-rec-details">
                         <div class="re-rec-name"><?php echo esc_html($rec['name']); ?></div>
                         <div class="re-rec-dur"><?php echo esc_html($rec['dur']); ?></div>
@@ -420,8 +420,8 @@ for ($i = 0; $i < 7; $i++) {
                         </div>
                         <div class="re-vol-wrap">
                             <span>🔊</span>
-                            <input type="range" min="0" max="100" value="<?php echo $soundVolume; ?>" id="reSoundVolSlider"/>
-                            <span id="reSoundVolVal" class="cnm-u-xa93517 cnm-u-font-bold cnm-u-xbbd2b8 cnm-u-x7c48a2 cnm-u-text-right"><?php echo $soundVolume; ?>%</span>
+                            <input type="range" min="0" max="100" value="<?php echo (int) $soundVolume; ?>" id="reSoundVolSlider"/>
+                            <span id="reSoundVolVal" class="cnm-u-xa93517 cnm-u-font-bold cnm-u-xbbd2b8 cnm-u-x7c48a2 cnm-u-text-right"><?php echo (int) $soundVolume; ?>%</span>
                         </div>
                     </div>
                 </div>

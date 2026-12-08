@@ -344,7 +344,7 @@ html[data-cnm-theme="light"] .cnm-quest-btn:disabled { background: #E2E8F0; colo
             <div class="cnm-u-flex cnm-u-flex-col cnm-u-xa6798b">
                 <input type="text" id="cnmArenaCallsignInput" value="<?php echo esc_attr($callsign); ?>" maxlength="22" aria-label="Arena Callsign" <?php disabled($isReadOnly); ?> class="cnm-u-minh-44 cnm-u-x966836 cnm-u-x76ed9a cnm-u-x8dbb53 cnm-u-xad80d5 cnm-u-xdd937f cnm-u-font-bold">
                 <div class="cnm-u-flex cnm-u-gap-2 cnm-u-flex-wrap">
-                    <select id="cnmArenaPrivacySelect" aria-label="Leaderboard Visibility" <?php disabled($isReadOnly); ?> class="cnm-u-xee3d55 cnm-u-minh-44 cnm-u-x24a4ec cnm-u-x76ed9a cnm-u-x8dbb53 cnm-u-x529eeb cnm-u-x1a1048 cnm-u-font-semi">
+                    <select id="cnmArenaPrivacySelect" aria-label="Leaderboard Visibility" <?php disabled($isReadOnly); ?> class="cnm-u-xee3d55 cnm-u-minh-44 cnm-u-x24a4ec cnm-u-x76ed9a cnm-u-x8dbb53 cnm-u-x92acff cnm-u-x1a1048 cnm-u-font-semi">
                         <option value="callsign" <?php selected($privacyMode, 'callsign'); ?>>Show Callsign</option>
                         <option value="anonymous" <?php selected($privacyMode, 'anonymous'); ?>>Anonymous Scholar</option>
                         <option value="hidden" <?php selected($privacyMode, 'hidden'); ?>>Solo Mode (Hide Me)</option>
@@ -401,7 +401,7 @@ html[data-cnm-theme="light"] .cnm-quest-btn:disabled { background: #E2E8F0; colo
                 <div id="cnmArenaLeaderboardList">
                     <?php if (!$arenaCohortUnlocked): ?>
                         <div class="cnm-arena-threshold-notice cnm-u-xf8d354 cnm-u-xc27cb3 cnm-u-x420aab cnm-u-text-center cnm-u-x475438 cnm-u-x309466 cnm-u-xc09af2">
-                            <div class="cnm-u-font-bold cnm-u-x1a1048 cnm-u-mb-1">Cohort Leaderboard Locked (&lt; <?php echo $arenaCohortMin; ?> Active Students)</div>
+                            <div class="cnm-u-font-bold cnm-u-x1a1048 cnm-u-mb-1">Cohort Leaderboard Locked (&lt; <?php echo (int) $arenaCohortMin; ?> Active Students)</div>
                             <div><?php echo esc_html($arenaThresholdNotice); ?></div>
                         </div>
                     <?php elseif (empty($lb['entries'])): ?>

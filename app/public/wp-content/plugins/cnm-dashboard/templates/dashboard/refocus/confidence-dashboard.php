@@ -142,7 +142,7 @@ $testsCount = (int) ($dto->testsCount ?? 0);
                 </svg>
                 <div class="cnm-gauge-inner">
                     <div class="cnm-u-xeadba8 cnm-u-x6b1af0 cnm-u-x29dc4c cnm-u-x6b9c27"><?php echo $confidenceScore > 0 ? $confidenceScore . '%' : '0%'; ?></div>
-                    <div class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x984182 cnm-u-x082f6e cnm-u-x4342a5 cnm-u-x5db9ed"><?php echo $confidenceStatus; ?></div>
+                    <div class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x984182 cnm-u-x082f6e cnm-u-x4342a5 cnm-u-x5db9ed"><?php echo esc_html((string) $confidenceStatus); ?></div>
                 </div>
             </div>
 
@@ -246,7 +246,7 @@ $testsCount = (int) ($dto->testsCount ?? 0);
                         <?php if (!$hasData && $testsCount === 0): ?>
                         <p class="cnm-u-m-0">No subject readiness shifts recorded yet. Complete mock tests in RISE or practice checkpoints in REINFORCE to populate real subject scores and trend deltas.</p>
                         <?php else: ?>
-                        <p class="cnm-u-m-0">Your subject bars reflect verified test scores and readiness assessments across <?php echo $testsCount; ?> recorded test(s).</p>
+                        <p class="cnm-u-m-0">Your subject bars reflect verified test scores and readiness assessments across <?php echo (int) $testsCount; ?> recorded test(s).</p>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -310,7 +310,7 @@ $testsCount = (int) ($dto->testsCount ?? 0);
                 <h4 class="cnm-u-xa238d6 cnm-u-xb87efa cnm-u-x6b1af0 cnm-u-x984182">AI Confidence & Psychological Growth Insight</h4>
                 <p class="cnm-u-x2d71c3 cnm-u-xeefff2 cnm-u-x29dc4c cnm-u-xc09af2">
                     <?php if ($hasData): ?>
-                        Your confidence index is at <strong><?php echo $confidenceScore; ?>%</strong> (<?php echo $confidenceStatus; ?>). Continue logging verified mocks and focus blocks to strengthen subject readiness.
+                        Your confidence index is at <strong><?php echo (int) $confidenceScore; ?>%</strong> (<?php echo esc_html((string) $confidenceStatus); ?>). Continue logging verified mocks and focus blocks to strengthen subject readiness.
                     <?php else: ?>
                         Complete verified diagnostic tests and focus sessions to unlock personalized confidence readiness insights.
                     <?php endif; ?>
