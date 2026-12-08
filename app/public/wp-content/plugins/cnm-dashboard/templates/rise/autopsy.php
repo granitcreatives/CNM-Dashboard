@@ -178,17 +178,17 @@ foreach ($causeRows as $cr) {
     <!-- Error Summary Strip -->
     <div class="cnm-rise-metrics-grid cnm-u-mt-6">
         <div class="cnm-rise-metric-box">
-            <span class="cnm-rise-metric-num cnm-u-xdafa35"><?php echo (int)$totalIncorrect; ?></span>
+            <span class="cnm-rise-metric-num cnm-u-text-error"><?php echo (int)$totalIncorrect; ?></span>
             <span class="cnm-rise-metric-title">Incorrect Answers</span>
             <span class="cnm-rise-metric-desc">Candidates for root-cause autopsy</span>
         </div>
         <div class="cnm-rise-metric-box">
-            <span class="cnm-rise-metric-num cnm-u-x4b9ce8"><?php echo (int)$totalUnattempted; ?></span>
+            <span class="cnm-rise-metric-num cnm-u-text-gold"><?php echo (int)$totalUnattempted; ?></span>
             <span class="cnm-rise-metric-title">Unattempted / Timed Out</span>
             <span class="cnm-rise-metric-desc">Potential pacing bottlenecks</span>
         </div>
         <div class="cnm-rise-metric-box">
-            <span class="cnm-rise-metric-num cnm-u-x2178c3"><?php echo (int)$totalCompleted; ?></span>
+            <span class="cnm-rise-metric-num cnm-s-c-teal"><?php echo (int)$totalCompleted; ?></span>
             <span class="cnm-rise-metric-title">Analyzed Rehearsals</span>
             <span class="cnm-rise-metric-desc">Validated server attempts</span>
         </div>
@@ -198,7 +198,7 @@ foreach ($causeRows as $cr) {
     <div class="cnm-rise-card cnm-rise-72h-card" id="cnmAutopsy72hProtocol" data-student-id="<?php echo esc_attr((string)$studentId); ?>" data-is-parent="<?php echo $isParent ? '1' : '0'; ?>">
         <div class="cnm-rise-card-header">
             <div>
-                <div class="cnm-rise-badge cnm-u-x4feedf cnm-u-x2ac8f4 cnm-u-x254d0c">Post-Mock 72-Hour Loop</div>
+                <div class="cnm-rise-badge cnm-s-mb-6px cnm-s-bc-rgba-16-185-129-0p35 cnm-u-text-success">Post-Mock 72-Hour Loop</div>
                 <h2 class="cnm-rise-section-title">72-Hour Post-Mock Recovery Protocol</h2>
                 <span class="cnm-rise-subtle-hint">Close every mock test within 72 hours by converting mistakes into active recall &amp; scheduled sprints.</span>
             </div>
@@ -261,7 +261,7 @@ foreach ($causeRows as $cr) {
     <div class="cnm-rise-card cnm-u-mt-6" id="cnmAutopsyRootCauseBar">
         <div class="cnm-rise-card-header">
             <div>
-                <div class="cnm-rise-badge cnm-u-x4feedf">Marks Lost by Root Cause &middot; 4-Archetype Taxonomy</div>
+                <div class="cnm-rise-badge cnm-s-mb-6px">Marks Lost by Root Cause &middot; 4-Archetype Taxonomy</div>
                 <h2 class="cnm-rise-section-title">Error Attribution, Classification &amp; Recovery Follow-Through</h2>
                 <span class="cnm-rise-subtle-hint">
                     <?php echo $autopsyItemTotal > 0 ? esc_html($autopsyItemTotal . ' logged autopsy items categorized by primary cause') : esc_html('Classify every missed mark across the 4 REFOCUS error archetypes to target the exact recovery tool'); ?>
@@ -338,10 +338,10 @@ foreach ($causeRows as $cr) {
                                     <span class="cnm-rise-exam-pill"><?php echo esc_html($deb['exam_type']); ?></span>
                                 </td>
                                 <td>
-                                    <span class="cnm-u-xdafa35 cnm-u-font-semi"><?php echo (int)$deb['incorrect_count']; ?> questions</span>
+                                    <span class="cnm-u-text-error cnm-u-font-semi"><?php echo (int)$deb['incorrect_count']; ?> questions</span>
                                 </td>
                                 <td>
-                                    <span class="cnm-u-x4b9ce8 cnm-u-font-semi"><?php echo (int)$deb['unattempted_count']; ?> questions</span>
+                                    <span class="cnm-u-text-gold cnm-u-font-semi"><?php echo (int)$deb['unattempted_count']; ?> questions</span>
                                 </td>
                                 <td>
                                     <?php

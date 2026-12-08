@@ -102,7 +102,7 @@ $debriefCardPayload = [
 
     <!-- Top Navigation Header -->
     <div class="cnm-rise-results-top-nav">
-        <div class="cnm-u-flex cnm-u-xa6798b cnm-u-items-center cnm-u-flex-wrap">
+        <div class="cnm-u-flex cnm-s-g-10px cnm-u-items-center cnm-u-flex-wrap">
             <a href="<?php echo esc_url(site_url('/dashboard/rise')); ?>" class="cnm-rise-btn cnm-rise-btn-secondary">
                 &larr; Rehearsals
             </a>
@@ -124,15 +124,15 @@ $debriefCardPayload = [
 
     <?php if (!$isParent): ?>
         <!-- RISE → 2-Min Autopsy Momentum Relay -->
-        <div class="cnm-relay-card cnm-rise-relay-banner cnm-u-x43b439 cnm-u-x8b30c6 cnm-u-xf9fa07 cnm-u-x401e6d cnm-u-mb-5 cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-4 cnm-u-flex-wrap" id="cnmRiseAutopsyRelay">
+        <div class="cnm-relay-card cnm-rise-relay-banner cnm-s-bg-grad-135deg-rgba-16-185-129-0p15-0pct-rg cnm-s-b-1px-solid-rgba-16-185-129-0p35 cnm-s-rad-12px cnm-s-p-16px-20px cnm-u-mb-5 cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-4 cnm-u-flex-wrap" id="cnmRiseAutopsyRelay">
             <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-3">
-                <span aria-hidden="true" class="cnm-u-x7f0901">🔁</span>
+                <span aria-hidden="true" class="cnm-s-fs-24px">🔁</span>
                 <div>
-                    <span class="cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-x7aa761 cnm-u-x4342a5 cnm-u-x1b1142 cnm-u-block">CLOSED-LOOP MOMENTUM RELAY</span>
-                    <strong class="cnm-u-xf11276 cnm-u-x1a1048">Turn 1 Avoidable Slip Into +4 Marks with a 2-Minute Autopsy</strong>
+                    <span class="cnm-s-fs-11px cnm-s-fw-800 cnm-s-ls-0p08em cnm-s-tt-uppercase cnm-u-color-emerald cnm-u-block">CLOSED-LOOP MOMENTUM RELAY</span>
+                    <strong class="cnm-s-fs-15px cnm-u-color-primary">Turn 1 Avoidable Slip Into +4 Marks with a 2-Minute Autopsy</strong>
                 </div>
             </div>
-            <a href="<?php echo esc_url(site_url('/dashboard/rise/autopsy')); ?>" class="cnm-rise-btn cnm-rise-btn-primary cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-u-font-bold cnm-u-xbc605c cnm-u-x452328" id="cnmBtnRiseAutopsyRelay">
+            <a href="<?php echo esc_url(site_url('/dashboard/rise/autopsy')); ?>" class="cnm-rise-btn cnm-rise-btn-primary cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-u-font-bold cnm-s-td-none cnm-s-p-0-20px" id="cnmBtnRiseAutopsyRelay">
                 Momentum Relay: Turn 1 Avoidable Slip Into +4 Marks (2-Min Autopsy) &rarr;
             </a>
         </div>
@@ -153,7 +153,7 @@ $debriefCardPayload = [
         <div class="cnm-rise-card-header">
             <div>
                 <span class="cnm-rise-badge">Section 1 · Scored Outcomes</span>
-                <h1 class="cnm-rise-section-title cnm-u-x082f6e"><?php echo esc_html($title); ?></h1>
+                <h1 class="cnm-rise-section-title cnm-s-mt-6px"><?php echo esc_html($title); ?></h1>
             </div>
             <span class="cnm-rise-exam-pill"><?php echo esc_html($examType); ?></span>
         </div>
@@ -174,10 +174,10 @@ $debriefCardPayload = [
                 </div>
                 <div class="cnm-rise-score-pct"><?php echo sprintf('%.1f%% of total possible points', $scorePct); ?></div>
                 <?php if ($calibratedBand !== null): ?>
-                    <div class="cnm-rise-calibrated-band cnm-u-x54d32d cnm-u-x966836 cnm-u-x420aab cnm-u-xaf5f7c cnm-u-x149edb cnm-u-x849ec2" id="cnmRiseCalibratedPercentile">
-                        <strong data-no-i18n="1" class="cnm-u-x984182"><?php echo esc_html(sprintf('%.2f %%ile', (float) $calibratedBand['estimated_percentile'])); ?></strong>
+                    <div class="cnm-rise-calibrated-band cnm-s-mt-10px cnm-s-p-8px-12px cnm-s-rad-10px cnm-s-bg-rgba-56-189-248-0p14 cnm-s-b-1px-solid-rgba-56-189-248-0p35 cnm-s-fs-0p84rem" id="cnmRiseCalibratedPercentile">
+                        <strong data-no-i18n="1" class="cnm-u-text-info"><?php echo esc_html(sprintf('%.2f %%ile', (float) $calibratedBand['estimated_percentile'])); ?></strong>
                         <span>&middot; <?php echo esc_html((string) $calibratedBand['estimated_air_band']); ?></span>
-                        <div class="cnm-u-xc79ecd cnm-u-x617008 cnm-u-xaeb83f">
+                        <div class="cnm-s-fs-0p76rem cnm-s-op-0p85 cnm-s-mt-2px">
                             <?php echo esc_html((string) $calibratedBand['tier_label']); ?> (Calibrated <?php echo esc_html(str_replace('_', ' ', (string) $calibratedBand['exam_stream'])); ?> curve, scaled to <?php echo (int) $calibratedBand['canonical_max_marks']; ?>)
                         </div>
                     </div>
@@ -187,22 +187,22 @@ $debriefCardPayload = [
             <!-- Performance Metrics Grid -->
             <div class="cnm-rise-metrics-grid cnm-rise-metrics-results">
                 <div class="cnm-rise-metric-box">
-                    <span class="cnm-rise-metric-num cnm-u-x1b1142"><?php echo (int) $correctCount; ?></span>
+                    <span class="cnm-rise-metric-num cnm-u-color-emerald"><?php echo (int) $correctCount; ?></span>
                     <span class="cnm-rise-metric-title">Correct Answers</span>
                     <span class="cnm-rise-metric-desc">+4.00 marks each</span>
                 </div>
                 <div class="cnm-rise-metric-box">
-                    <span class="cnm-rise-metric-num cnm-u-xaa2e0e"><?php echo (int) $incorrectCount; ?></span>
+                    <span class="cnm-rise-metric-num cnm-s-c-rose-text"><?php echo (int) $incorrectCount; ?></span>
                     <span class="cnm-rise-metric-title">Incorrect Answers</span>
                     <span class="cnm-rise-metric-desc">-1.00 marks each</span>
                 </div>
                 <div class="cnm-rise-metric-box">
-                    <span class="cnm-rise-metric-num cnm-u-x648508"><?php echo (int) $unattemptedCount; ?></span>
+                    <span class="cnm-rise-metric-num cnm-u-color-muted"><?php echo (int) $unattemptedCount; ?></span>
                     <span class="cnm-rise-metric-title">Unattempted</span>
                     <span class="cnm-rise-metric-desc">0.00 marks</span>
                 </div>
                 <div class="cnm-rise-metric-box">
-                    <span class="cnm-rise-metric-num cnm-u-x4b9ce8"><?php echo sprintf('%.1f%%', $accuracyPct); ?></span>
+                    <span class="cnm-rise-metric-num cnm-u-text-gold"><?php echo sprintf('%.1f%%', $accuracyPct); ?></span>
                     <span class="cnm-rise-metric-title">Accuracy Rate</span>
                     <span class="cnm-rise-metric-desc"><?php echo sprintf('%d of %d attempted', $correctCount, $attemptedCount); ?></span>
                 </div>
@@ -222,10 +222,10 @@ $debriefCardPayload = [
                     Low rehearsal scores are high-value diagnostic maps, never final verdicts. Pick one calm next step:
                 </p>
                 <div class="cnm-decompression-actions">
-                    <a href="<?php echo esc_url(site_url('/dashboard/rise/autopsy')); ?>" class="cnm-rise-btn cnm-rise-btn-primary cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-u-xbc605c" id="cnmBtnRiseAutopsyStep">
+                    <a href="<?php echo esc_url(site_url('/dashboard/rise/autopsy')); ?>" class="cnm-rise-btn cnm-rise-btn-primary cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-s-td-none" id="cnmBtnRiseAutopsyStep">
                         Fix Just 1 Slip in Autopsy (2 min) →
                     </a>
-                    <a href="<?php echo esc_url(site_url('/dashboard/rewire/reset')); ?>" class="cnm-rise-btn cnm-rise-btn-secondary cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-u-xbc605c" id="cnmBtnRiseResetStep">
+                    <a href="<?php echo esc_url(site_url('/dashboard/rewire/reset')); ?>" class="cnm-rise-btn cnm-rise-btn-secondary cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-s-td-none" id="cnmBtnRiseResetStep">
                         Take a 60-Second Bio-Reset First →
                     </a>
                 </div>
@@ -250,32 +250,32 @@ $debriefCardPayload = [
         <div class="cnm-rise-results-intel-grid" id="cnmResultsBreakdownCard">
             <!-- Left: Score Breakdown Donut + Segmented Bar -->
             <div class="cnm-rise-intel-panel">
-                <div class="cnm-rise-sim-kpi-label cnm-u-x2d98ad">Score Composition Breakdown</div>
+                <div class="cnm-rise-sim-kpi-label cnm-s-mb-10px">Score Composition Breakdown</div>
                 <div class="cnm-rise-donut-row">
                     <div class="cnm-rise-score-donut"
                          style="background: conic-gradient(#10B981 0% <?php echo esc_attr((string)$posSharePct); ?>%, #F43F5E <?php echo esc_attr((string)$posSharePct); ?>% <?php echo esc_attr((string)($posSharePct + $negSharePct)); ?>%, #334155 <?php echo esc_attr((string)($posSharePct + $negSharePct)); ?>% 100%);"
                          aria-label="Score composition donut chart">
                         <div class="cnm-rise-score-donut-hole">
-                            <span class="cnm-u-xb87efa cnm-u-x1b959d cnm-u-x1a1048"><?php echo esc_html(sprintf('%.0f%%', $scorePct)); ?></span>
-                            <span class="cnm-u-xcdc34a cnm-u-x648508 cnm-u-x4342a5">Net</span>
+                            <span class="cnm-s-fs-16px cnm-s-fw-900 cnm-u-color-primary"><?php echo esc_html(sprintf('%.0f%%', $scorePct)); ?></span>
+                            <span class="cnm-u-text-10 cnm-u-color-muted cnm-s-tt-uppercase">Net</span>
                         </div>
                     </div>
-                    <div class="cnm-u-xee3d55 cnm-u-xd369d4 cnm-u-flex cnm-u-flex-col cnm-u-gap-2">
+                    <div class="cnm-s-fx-1 cnm-s-minw-180px cnm-u-flex cnm-u-flex-col cnm-u-gap-2">
                         <div class="cnm-rise-stat-line">
-                            <span><strong class="cnm-u-x1b1142">&#9679;</strong> Positive Marks Earned</span>
-                            <strong class="cnm-u-x1b1142">+<?php echo esc_html(sprintf('%.1f', $positiveMarks)); ?></strong>
+                            <span><strong class="cnm-u-color-emerald">&#9679;</strong> Positive Marks Earned</span>
+                            <strong class="cnm-u-color-emerald">+<?php echo esc_html(sprintf('%.1f', $positiveMarks)); ?></strong>
                         </div>
                         <div class="cnm-rise-stat-line">
-                            <span><strong class="cnm-u-xaa2e0e">&#9679;</strong> Negative Marks Bleed</span>
-                            <strong class="cnm-u-xaa2e0e">-<?php echo esc_html(sprintf('%.1f', $negativeBleed)); ?></strong>
+                            <span><strong class="cnm-s-c-rose-text">&#9679;</strong> Negative Marks Bleed</span>
+                            <strong class="cnm-s-c-rose-text">-<?php echo esc_html(sprintf('%.1f', $negativeBleed)); ?></strong>
                         </div>
                         <div class="cnm-rise-stat-line">
-                            <span><strong class="cnm-u-x648508">&#9679;</strong> Unattempted Opportunity</span>
-                            <strong class="cnm-u-x5aa9fd"><?php echo esc_html(sprintf('%.1f pts', $unattOppMarks)); ?></strong>
+                            <span><strong class="cnm-u-color-muted">&#9679;</strong> Unattempted Opportunity</span>
+                            <strong class="cnm-s-c-ink-soft"><?php echo esc_html(sprintf('%.1f pts', $unattOppMarks)); ?></strong>
                         </div>
                     </div>
                 </div>
-                <div class="cnm-rise-rounds-bar cnm-u-x08104d cnm-u-x634b6e" aria-label="Score segmented composition bar">
+                <div class="cnm-rise-rounds-bar cnm-s-h-12px cnm-s-m-14px-0-6px" aria-label="Score segmented composition bar">
                     <div class="cnm-rise-round-seg" style="width: <?php echo esc_attr((string)$posSharePct); ?>%; background: #10B981;"></div>
                     <div class="cnm-rise-round-seg" style="width: <?php echo esc_attr((string)$negSharePct); ?>%; background: #F43F5E;"></div>
                     <div class="cnm-rise-round-seg" style="width: <?php echo esc_attr((string)$unattSharePct); ?>%; background: #334155;"></div>
@@ -285,21 +285,21 @@ $debriefCardPayload = [
             <!-- Right: Attempt Confidence / Speed Tier & Autopsy Recovery CTA -->
             <div class="cnm-rise-intel-panel cnm-u-justify-between">
                 <div>
-                    <div class="cnm-rise-sim-kpi-label cnm-u-x2d98ad">Accuracy by Attempt Confidence &amp; Speed Tier</div>
-                    <div class="cnm-u-grid cnm-u-x59cd03 cnm-u-xa6798b cnm-u-x390758">
+                    <div class="cnm-rise-sim-kpi-label cnm-s-mb-10px">Accuracy by Attempt Confidence &amp; Speed Tier</div>
+                    <div class="cnm-u-grid cnm-s-gtc-rep-auto-fit-mm-130px-1fr cnm-s-g-10px cnm-s-mb-14px">
                         <div class="cnm-rise-sim-kpi">
                             <span class="cnm-rise-sim-kpi-label">Direct / Unflagged</span>
-                            <span class="cnm-rise-sim-kpi-val cnm-u-x2178c3 cnm-u-x35868d"><?php echo esc_html($confAttempted > 0 ? sprintf('%.0f%%', $confAccPct) : '—'); ?></span>
+                            <span class="cnm-rise-sim-kpi-val cnm-s-c-teal cnm-s-fs-18px"><?php echo esc_html($confAttempted > 0 ? sprintf('%.0f%%', $confAccPct) : '—'); ?></span>
                             <span class="cnm-rise-subtle-hint"><?php echo (int)$confCorrect; ?> / <?php echo (int)$confAttempted; ?> Qs</span>
                         </div>
                         <div class="cnm-rise-sim-kpi">
                             <span class="cnm-rise-sim-kpi-label">Flagged / Reviewed</span>
-                            <span class="cnm-rise-sim-kpi-val cnm-u-x4b9ce8 cnm-u-x35868d"><?php echo esc_html($flagAttempted > 0 ? sprintf('%.0f%%', $flagAccPct) : '0 Qs'); ?></span>
+                            <span class="cnm-rise-sim-kpi-val cnm-u-text-gold cnm-s-fs-18px"><?php echo esc_html($flagAttempted > 0 ? sprintf('%.0f%%', $flagAccPct) : '0 Qs'); ?></span>
                             <span class="cnm-rise-subtle-hint"><?php echo (int)$flagCorrect; ?> / <?php echo (int)$flagAttempted; ?> Qs</span>
                         </div>
                         <div class="cnm-rise-sim-kpi">
                             <span class="cnm-rise-sim-kpi-label">Avg Speed Tier</span>
-                            <span class="cnm-rise-sim-kpi-val cnm-u-x88160c cnm-u-xdf6710 cnm-u-x116212"><?php echo esc_html($speedTierLabel); ?></span>
+                            <span class="cnm-rise-sim-kpi-val cnm-s-c-violet cnm-s-fs-14px cnm-s-lh-1p3"><?php echo esc_html($speedTierLabel); ?></span>
                             <span class="cnm-rise-subtle-hint"><?php echo (int)$avgPaceSec; ?>s / attempted Q</span>
                         </div>
                     </div>
@@ -355,11 +355,11 @@ $debriefCardPayload = [
                                     <span class="cnm-rise-choice-bullet"><?php echo esc_html(strtoupper($c['id'])); ?></span>
                                     <span class="cnm-rise-choice-text" data-no-i18n="1"><?php echo esc_html($c['text']); ?></span>
                                     <?php if ($isChosen && $isRight): ?>
-                                        <span class="cnm-rise-choice-mark cnm-u-x1b1142">&#10003; Your Answer (Correct)</span>
+                                        <span class="cnm-rise-choice-mark cnm-u-color-emerald">&#10003; Your Answer (Correct)</span>
                                     <?php elseif ($isChosen && !$isRight): ?>
-                                        <span class="cnm-rise-choice-mark cnm-u-xaa2e0e">&#10007; Your Answer</span>
+                                        <span class="cnm-rise-choice-mark cnm-s-c-rose-text">&#10007; Your Answer</span>
                                     <?php elseif ($isRight): ?>
-                                        <span class="cnm-rise-choice-mark cnm-u-x1b1142">&#10003; Correct Answer</span>
+                                        <span class="cnm-rise-choice-mark cnm-u-color-emerald">&#10003; Correct Answer</span>
                                     <?php endif; ?>
                                 </div>
                             <?php endforeach; ?>
@@ -385,15 +385,15 @@ $debriefCardPayload = [
     <div class="cnm-rise-card cnm-rise-debrief-card" id="cnmSelfReflectionSection">
         <div class="cnm-rise-card-header">
             <div>
-                <span class="cnm-rise-badge cnm-u-xa2838f cnm-u-xaa2e0e cnm-u-x350d5f">
+                <span class="cnm-rise-badge cnm-s-bg-rgba-244-63-94-0p15 cnm-s-c-rose-text cnm-s-bc-rgba-244-63-94-0p3">
                     Section 2 · Self-Reflection
                 </span>
-                <h2 class="cnm-rise-section-title cnm-u-x082f6e">Post-Exam Debrief &amp; Pacing Reflection</h2>
+                <h2 class="cnm-rise-section-title cnm-s-mt-6px">Post-Exam Debrief &amp; Pacing Reflection</h2>
             </div>
             <span class="cnm-rise-subtle-hint">Student-reported internal state (non-clinical)</span>
         </div>
 
-        <p class="cnm-rise-lead cnm-u-xdf6710 cnm-u-mb-5">
+        <p class="cnm-rise-lead cnm-s-fs-14px cnm-u-mb-5">
             Reflect on your exam state, pacing friction, and pressure triggers.
             All ratings below are self-reported for reflective insight and deliberately separated from your objective test score.
         </p>
@@ -409,11 +409,11 @@ $debriefCardPayload = [
                     (!empty($debrief['pacing_reflection']))
                 );
             ?>
-            <div class="cnm-rise-debrief-parent-view cnm-u-x872b66 cnm-u-x420aab cnm-u-x0baff8 cnm-u-x3ffd38">
-                <div class="cnm-u-font-bold cnm-u-x1a1048 cnm-u-x4feedf">
+            <div class="cnm-rise-debrief-parent-view cnm-s-p-16px cnm-s-rad-10px cnm-s-bg-rgba-15-23-42-0p55 cnm-s-b-1px-solid-rgba-148-163-184-0p2">
+                <div class="cnm-u-font-bold cnm-u-color-primary cnm-s-mb-6px">
                     <?php echo $hasDebriefSubmission ? 'Student Debrief Status: Submitted (Private)' : 'Student Debrief Status: Not submitted yet'; ?>
                 </div>
-                <p class="cnm-u-m-0 cnm-u-x309466 cnm-u-x648508 cnm-u-xc09af2">
+                <p class="cnm-u-m-0 cnm-s-fs-13p5px cnm-u-color-muted cnm-s-lh-1p5">
                     Personal pressure ratings, focus ratings, and pacing reflections are private to the student in parent read-only view.
                 </p>
             </div>
@@ -515,7 +515,7 @@ $debriefCardPayload = [
                     &#128203; Copy Debrief Summary
                 </button>
             </div>
-            <div id="cnmRiseDebriefCopyStatus" class="cnm-rise-status-feedback cnm-u-x54d32d cnm-u-text-center" role="status" aria-live="polite"></div>
+            <div id="cnmRiseDebriefCopyStatus" class="cnm-rise-status-feedback cnm-s-mt-10px cnm-u-text-center" role="status" aria-live="polite"></div>
         </div>
     </div>
 

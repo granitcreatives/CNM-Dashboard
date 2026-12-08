@@ -268,24 +268,24 @@ document.addEventListener('DOMContentLoaded', () => {
         const weeklyGoalWrap = document.getElementById('weeklyGoalProgressWrap');
         if (weeklyGoalWrap) {
             if (monSunPlannedMins === 0) {
-                weeklyGoalWrap.innerHTML = '<div class="cnm-u-x7a4594 cnm-u-xbf4b67">No study blocks scheduled for this week yet.</div>';
+                weeklyGoalWrap.innerHTML = '<div class="cnm-s-fs-12px cnm-s-c-text-muted">No study blocks scheduled for this week yet.</div>';
             } else {
                 const weeklyPct = Math.round((monSunCompletedMins / monSunPlannedMins) * 100);
                 const compHrs = (monSunCompletedMins / 60).toFixed(1);
                 const remHrs = (Math.max(0, monSunPlannedMins - monSunCompletedMins) / 60).toFixed(1);
 
                 weeklyGoalWrap.innerHTML = `
-                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-xd6573b cnm-u-mb-2">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-s-ai-flex-end cnm-u-mb-2">
                         <div>
-                            <span class="cnm-u-x7f0901 cnm-u-x1b959d cnm-u-x38ae72">${weeklyPct}%</span>
-                            <span class="cnm-u-x05998e cnm-u-xbf4b67 cnm-u-block">Weekly Goal Execution</span>
+                            <span class="cnm-s-fs-24px cnm-s-fw-900 cnm-s-c-primary-gold">${weeklyPct}%</span>
+                            <span class="cnm-s-fs-10p5px cnm-s-c-text-muted cnm-u-block">Weekly Goal Execution</span>
                         </div>
-                        <div class="cnm-u-text-right cnm-u-xe9e0e4 cnm-u-x0f6b1e">
-                            <div>Completed: <strong class="cnm-u-x1b1142">${compHrs}h</strong></div>
-                            <div>Remaining: <strong class="cnm-u-xce8662">${remHrs}h</strong></div>
+                        <div class="cnm-u-text-right cnm-s-fs-11px cnm-s-c-text-secondary">
+                            <div>Completed: <strong class="cnm-u-color-emerald">${compHrs}h</strong></div>
+                            <div>Remaining: <strong class="cnm-s-c-amber">${remHrs}h</strong></div>
                         </div>
                     </div>
-                    <div class="cnm-u-x2cd242 cnm-u-x99cb54 cnm-u-xeeaa02 cnm-u-x9e7cc8">
+                    <div class="cnm-s-h-6px cnm-s-bg-rgba-255-255-255-0p06 cnm-s-rad-3px cnm-s-ov-hidden">
                         <div style="width: ${weeklyPct}%; height: 100%; background: linear-gradient(90deg, var(--primary-gold) 0%, var(--primary-emerald) 100%);"></div>
                     </div>
                 `;
@@ -643,8 +643,8 @@ document.addEventListener('DOMContentLoaded', () => {
             document.body.appendChild(banner);
         }
         banner.innerHTML = `<span>⚠️ <strong>Plan conflict detected:</strong> A newer plan was published. Unsaved edits preserved in local recovery.</span>
-            <button onclick="location.reload()" class="cnm-u-x3e542b cnm-u-xdafa35 cnm-u-x067d8a cnm-u-x9ece07 cnm-u-x903ce3 cnm-u-x8410c9 cnm-u-x78d7af cnm-u-x7a4594">Reload Plan</button>
-            <button onclick="this.parentElement.remove()" class="cnm-u-x6572da cnm-u-xbbd2b8 cnm-u-x067d8a cnm-u-x8410c9 cnm-u-xb87efa">✕</button>`;
+            <button onclick="location.reload()" class="cnm-s-bg-surface-card cnm-u-text-error cnm-s-b-none cnm-s-p-5px-12px cnm-s-rad-4px cnm-u-cursor-pointer cnm-s-fw-bold cnm-s-fs-12px">Reload Plan</button>
+            <button onclick="this.parentElement.remove()" class="cnm-s-bg-transparent cnm-s-c-white cnm-s-b-none cnm-u-cursor-pointer cnm-s-fs-16px">✕</button>`;
     }
 
     function savePlannerState(previousPlannerMap) {
@@ -1253,7 +1253,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? "🎯 All current high-priority chapters have been allocated to this week's planner."
                 : "🎯 You're currently in maintenance mode. No high-priority B/C chapters require immediate planner allocation.";
             container.innerHTML = `
-                <div class="cnm-u-x7a4594 cnm-u-x0f6b1e cnm-u-text-center cnm-u-x5f6587 cnm-u-xf9a8b1 cnm-u-x76ed9a cnm-u-x51012d">
+                <div class="cnm-s-fs-12px cnm-s-c-text-secondary cnm-u-text-center cnm-s-p-14px-10px cnm-s-bg-rgba-0-0-0-0p25 cnm-s-rad-8px cnm-s-b-1px-dashed-rgba-255-255-255-0p1">
                     ${emptyMsg}
                 </div>
             `;
@@ -1273,13 +1273,13 @@ document.addEventListener('DOMContentLoaded', () => {
             const blockLabel = numBlocks > 1 ? 'Focus Blocks' : 'Focus Block';
 
             html += `
-                <div class="cnm-rec-item cnm-u-x3327a4 cnm-u-x2acde7 cnm-u-x420aab cnm-u-xe850a7 cnm-u-flex cnm-u-flex-col cnm-u-x63af93">
+                <div class="cnm-rec-item cnm-s-bg-rgba-0-0-0-0p35 cnm-s-b-1px-solid-rgba-255-255-255-0p08 cnm-s-rad-10px cnm-s-p-12px cnm-u-flex cnm-u-flex-col cnm-s-g-6px">
                     <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start cnm-u-gap-2">
                         <div>
-                            <div class="cnm-u-xad2a2a cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-x116212">
+                            <div class="cnm-s-fs-12p5px cnm-s-fw-800 cnm-s-c-white cnm-s-lh-1p3">
                                 ${rIdx + 1}. ${escapeHtmlStr(rec.chapter)}
                             </div>
-                            <div class="cnm-u-xe9e0e4 cnm-u-x0f6b1e cnm-u-xaeb83f">
+                            <div class="cnm-s-fs-11px cnm-s-c-text-secondary cnm-s-mt-2px">
                                 ${escapeHtmlStr(rec.subject)} • ${escapeHtmlStr(rec.class_level)} • Grade ${escapeHtmlStr(rec.grade)} • ${escapeHtmlStr(rec.weightage_label)} • Score ${pScore.toFixed(2)}
                             </div>
                         </div>
@@ -1292,11 +1292,11 @@ document.addEventListener('DOMContentLoaded', () => {
                         "${escapeHtmlStr(rec.reason)}"
                     </div>
 
-                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-xaeb83f">
-                        <span class="cnm-u-x05998e cnm-u-xbf4b67">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-mt-2px">
+                        <span class="cnm-s-fs-10p5px cnm-s-c-text-muted">
                             Rec: ${numBlocks} ${blockLabel}
                         </span>
-                        <button type="button" class="cnm-btn-schedule-block cnm-u-x67d5c0 cnm-u-x37d664 cnm-u-x38ae72 cnm-u-x05998e cnm-u-font-bold cnm-u-x348ff7 cnm-u-xb08f71 cnm-u-x8410c9 cnm-u-x4e108a" 
+                        <button type="button" class="cnm-btn-schedule-block cnm-s-bg-rgba-212-175-55-0p15 cnm-s-b-1px-solid-primary-gold cnm-s-c-primary-gold cnm-s-fs-10p5px cnm-u-font-bold cnm-s-p-4px-10px cnm-s-rad-6px cnm-u-cursor-pointer cnm-s-tr-all-0p2s-ease" 
                                 data-chap-name="${escapeHtmlStr(rec.chapter)}"
                                 data-subject="${escapeHtmlStr(rec.subject)}"
                                 data-class="${escapeHtmlStr(rec.class_level)}"
@@ -1492,7 +1492,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (rqActiveTab === 'archived') emptyMsg = 'No archived concepts. Active concepts can be archived when fully mastered.';
 
             container.innerHTML = `
-                <div class="cnm-u-text-center cnm-u-x4d47be cnm-u-xa321fa cnm-u-x76ed9a cnm-u-x51012d cnm-u-xbf4b67 cnm-u-xad2a2a">
+                <div class="cnm-u-text-center cnm-s-p-28px-16px cnm-s-bg-rgba-0-0-0-0p2 cnm-s-rad-8px cnm-s-b-1px-dashed-rgba-255-255-255-0p1 cnm-s-c-text-muted cnm-s-fs-12p5px">
                     ${emptyMsg}
                 </div>
             `;
@@ -1507,65 +1507,65 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Recall Result formatting (Student-reported)
             const recallOutcome = it.latest_recall_result || it.last_recall_result;
-            let recallBadgeHtml = '<span class="cnm-u-xe9e0e4 cnm-u-xbf4b67">⚪ Not yet reviewed</span>';
+            let recallBadgeHtml = '<span class="cnm-s-fs-11px cnm-s-c-text-muted">⚪ Not yet reviewed</span>';
             if (recallOutcome === 'recalled_independently') {
-                recallBadgeHtml = '<span class="cnm-u-x05998e cnm-u-x6b1af0 cnm-u-x254d0c cnm-u-x83b80b cnm-u-x53abad cnm-u-x7fea3f cnm-u-x903ce3">✅ Recalled Independently</span>';
+                recallBadgeHtml = '<span class="cnm-s-fs-10p5px cnm-s-fw-800 cnm-u-text-success cnm-s-bg-rgba-16-185-129-0p15 cnm-s-b-1px-solid-rgba-16-185-129-0p3 cnm-s-p-2px-7px cnm-s-rad-4px">✅ Recalled Independently</span>';
             } else if (recallOutcome === 'partly_recalled') {
-                recallBadgeHtml = '<span class="cnm-u-x05998e cnm-u-x6b1af0 cnm-u-xa13c09 cnm-u-x09272e cnm-u-x675301 cnm-u-x7fea3f cnm-u-x903ce3">⚠️ Partly Recalled</span>';
+                recallBadgeHtml = '<span class="cnm-s-fs-10p5px cnm-s-fw-800 cnm-s-c-amber-bright cnm-s-bg-rgba-245-158-11-0p15 cnm-s-b-1px-solid-rgba-245-158-11-0p3 cnm-s-p-2px-7px cnm-s-rad-4px">⚠️ Partly Recalled</span>';
             } else if (recallOutcome === 'could_not_recall') {
-                recallBadgeHtml = '<span class="cnm-u-x05998e cnm-u-x6b1af0 cnm-u-x8b328e cnm-u-x155aa5 cnm-u-x52457a cnm-u-x7fea3f cnm-u-x903ce3">❌ Could Not Recall</span>';
+                recallBadgeHtml = '<span class="cnm-s-fs-10p5px cnm-s-fw-800 cnm-s-c-error-text cnm-s-bg-rgba-239-68-68-0p15 cnm-s-b-1px-solid-rgba-239-68-68-0p3 cnm-s-p-2px-7px cnm-s-rad-4px">❌ Could Not Recall</span>';
             }
 
             // Relative date badge
             let dateBadge = '';
             if (it.is_archived) {
-                dateBadge = '<span class="cnm-u-x05998e cnm-u-xbf4b67 cnm-u-x99cb54 cnm-u-x7fea3f cnm-u-x903ce3">Archived</span>';
+                dateBadge = '<span class="cnm-s-fs-10p5px cnm-s-c-text-muted cnm-s-bg-rgba-255-255-255-0p06 cnm-s-p-2px-7px cnm-s-rad-4px">Archived</span>';
             } else if (it.is_overdue) {
-                dateBadge = `<span class="cnm-u-x05998e cnm-u-x6b1af0 cnm-u-x8b328e cnm-u-x155aa5 cnm-u-x790397 cnm-u-x7fea3f cnm-u-x903ce3">⚠️ Overdue (${escapeHtmlStr(it.relative_label)})</span>`;
+                dateBadge = `<span class="cnm-s-fs-10p5px cnm-s-fw-800 cnm-s-c-error-text cnm-s-bg-rgba-239-68-68-0p15 cnm-s-b-1px-solid-rgba-239-68-68-0p35 cnm-s-p-2px-7px cnm-s-rad-4px">⚠️ Overdue (${escapeHtmlStr(it.relative_label)})</span>`;
             } else if (it.is_today) {
-                dateBadge = '<span class="cnm-u-x05998e cnm-u-x6b1af0 cnm-u-xa13c09 cnm-u-x67d5c0 cnm-u-x594158 cnm-u-x7fea3f cnm-u-x903ce3">⚡ Due Today</span>';
+                dateBadge = '<span class="cnm-s-fs-10p5px cnm-s-fw-800 cnm-s-c-amber-bright cnm-s-bg-rgba-212-175-55-0p15 cnm-s-b-1px-solid-rgba-212-175-55-0p4 cnm-s-p-2px-7px cnm-s-rad-4px">⚡ Due Today</span>';
             } else {
-                dateBadge = `<span class="cnm-u-x05998e cnm-u-font-bold cnm-u-xee0034 cnm-u-x4c1a4b cnm-u-x7fea3f cnm-u-x903ce3">📅 ${escapeHtmlStr(it.relative_label)}</span>`;
+                dateBadge = `<span class="cnm-s-fs-10p5px cnm-u-font-bold cnm-s-c-status-info-text cnm-s-bg-rgba-59-130-246-0p12 cnm-s-p-2px-7px cnm-s-rad-4px">📅 ${escapeHtmlStr(it.relative_label)}</span>`;
             }
 
             const promptSnippet = it.recall_prompt ? `<div style="font-size: 11.5px; color: #d1d5db; font-style: italic; margin-top: 5px; line-height: 1.35; background: rgba(255,255,255,0.02); padding: 5px 8px; border-radius: 4px; border-left: 2px solid ${subjColor};">Prompt: "${escapeHtmlStr(it.recall_prompt)}"</div>` : '';
-            const chapterTag = it.chapter_link ? `<span class="cnm-badge-gold cnm-u-xcdc34a cnm-u-x2108a8">${escapeHtmlStr(it.chapter_link)}</span>` : '';
+            const chapterTag = it.chapter_link ? `<span class="cnm-badge-gold cnm-u-text-10 cnm-s-p-2px-6px">${escapeHtmlStr(it.chapter_link)}</span>` : '';
 
             html += `
                 <div class="cnm-card cnm-glass-card" style="padding: 12px 16px; border-left: 4px solid ${subjColor}; background: rgba(255,255,255,0.02); border-radius: 8px; display: flex; flex-direction: column; gap: 8px;" data-item-uid="${escapeHtmlStr(it.item_uid)}">
                     <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start cnm-u-gap-3 cnm-u-flex-wrap">
-                        <div class="cnm-u-xee3d55 cnm-u-x8a5002">
+                        <div class="cnm-s-fx-1 cnm-s-minw-240px">
                             <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-mb-1 cnm-u-flex-wrap">
                                 <span style="font-size: 10px; font-weight: 800; color: ${subjColor}; background: ${subjColor}20; padding: 2px 7px; border-radius: 4px;">${escapeHtmlStr(it.subject)}</span>
                                 ${chapterTag}
-                                <span class="cnm-u-x05998e cnm-u-xbf4b67">Interval: <strong>${it.interval_days}d</strong> (Step ${it.interval_index + 1}/5)</span>
+                                <span class="cnm-s-fs-10p5px cnm-s-c-text-muted">Interval: <strong>${it.interval_days}d</strong> (Step ${it.interval_index + 1}/5)</span>
                                 ${dateBadge}
                             </div>
-                            <h4 class="cnm-u-m-0 cnm-u-x22baad cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-x116212">
+                            <h4 class="cnm-u-m-0 cnm-s-fs-14p5px cnm-s-fw-800 cnm-s-c-white cnm-s-lh-1p3">
                                 ${escapeHtmlStr(it.concept_title)}
                             </h4>
                             ${promptSnippet}
-                            <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b cnm-u-x082f6e cnm-u-flex-wrap">
-                                <span class="cnm-u-xe9e0e4 cnm-u-x0f6b1e">Last Recall:</span>
+                            <div class="cnm-u-flex cnm-u-items-center cnm-s-g-10px cnm-s-mt-6px cnm-u-flex-wrap">
+                                <span class="cnm-s-fs-11px cnm-s-c-text-secondary">Last Recall:</span>
                                 ${recallBadgeHtml}
-                                <span class="cnm-u-xcdc34a cnm-u-xbf4b67">(Student-reported)</span>
-                                <span class="cnm-u-xe9e0e4 cnm-u-x0f6b1e cnm-u-x09f9b3">Next: <strong>${escapeHtmlStr(it.next_review_date)}</strong></span>
+                                <span class="cnm-u-text-10 cnm-s-c-text-muted">(Student-reported)</span>
+                                <span class="cnm-s-fs-11px cnm-s-c-text-secondary cnm-s-ml-6px">Next: <strong>${escapeHtmlStr(it.next_review_date)}</strong></span>
                             </div>
                         </div>
 
-                        <div class="cnm-u-flex cnm-u-items-center cnm-u-x63af93 cnm-u-flex-wrap cnm-u-xc2bafe">
+                        <div class="cnm-u-flex cnm-u-items-center cnm-s-g-6px cnm-u-flex-wrap cnm-u-shrink-0">
                             ${!it.is_archived ? `
-                                <button type="button" class="cnm-btn-theme-gold cnm-rq-action-review cnm-u-x404753 cnm-u-x0d755c cnm-u-x1b959d cnm-u-x067d8a cnm-u-xb08f71 cnm-u-xc53472 cnm-u-x556be5 cnm-u-x8410c9 cnm-u-flex cnm-u-items-center cnm-u-x0880e8" data-uid="${escapeHtmlStr(it.item_uid)}">
+                                <button type="button" class="cnm-btn-theme-gold cnm-rq-action-review cnm-s-bg-grad-135deg-gold-deep-0pct-gold-deep-100 cnm-s-c-black cnm-s-fw-900 cnm-s-b-none cnm-s-rad-6px cnm-s-p-6px-14px cnm-s-fs-11p5px cnm-u-cursor-pointer cnm-u-flex cnm-u-items-center cnm-s-g-5px" data-uid="${escapeHtmlStr(it.item_uid)}">
                                     <span>⚡</span> Review
                                 </button>
-                                <button type="button" class="cnm-rq-action-sched cnm-u-x99cb54 cnm-u-x1a1048 cnm-u-x50a0db cnm-u-xb08f71 cnm-u-x5d9a1b cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-x8410c9" data-uid="${escapeHtmlStr(it.item_uid)}">
+                                <button type="button" class="cnm-rq-action-sched cnm-s-bg-rgba-255-255-255-0p06 cnm-u-color-primary cnm-s-b-1px-solid-rgba-255-255-255-0p15 cnm-s-rad-6px cnm-s-p-6px-10px cnm-s-fs-11px cnm-u-font-bold cnm-u-cursor-pointer" data-uid="${escapeHtmlStr(it.item_uid)}">
                                     📅 Schedule Task
                                 </button>
                             ` : ''}
-                            <button type="button" class="cnm-rq-action-edit cnm-u-xa38688 cnm-u-x648508 cnm-u-x82d3c8 cnm-u-xb08f71 cnm-u-xec9b4c cnm-u-xe9e0e4 cnm-u-x8410c9" data-uid="${escapeHtmlStr(it.item_uid)}" title="Edit Review Item">
+                            <button type="button" class="cnm-rq-action-edit cnm-s-bg-rgba-255-255-255-0p04 cnm-u-color-muted cnm-s-b-1px-solid-rgba-255-255-255-0p1 cnm-s-rad-6px cnm-s-p-6px-9px cnm-s-fs-11px cnm-u-cursor-pointer" data-uid="${escapeHtmlStr(it.item_uid)}" title="Edit Review Item">
                                 ✏️
                             </button>
-                            <button type="button" class="cnm-rq-action-archive cnm-u-xa38688 cnm-u-x648508 cnm-u-x82d3c8 cnm-u-xb08f71 cnm-u-xec9b4c cnm-u-xe9e0e4 cnm-u-x8410c9" data-uid="${escapeHtmlStr(it.item_uid)}" data-archived="${it.is_archived ? '1' : '0'}" title="${it.is_archived ? 'Unarchive Item' : 'Archive Item'}">
+                            <button type="button" class="cnm-rq-action-archive cnm-s-bg-rgba-255-255-255-0p04 cnm-u-color-muted cnm-s-b-1px-solid-rgba-255-255-255-0p1 cnm-s-rad-6px cnm-s-p-6px-9px cnm-s-fs-11px cnm-u-cursor-pointer" data-uid="${escapeHtmlStr(it.item_uid)}" data-archived="${it.is_archived ? '1' : '0'}" title="${it.is_archived ? 'Unarchive Item' : 'Archive Item'}">
                                 ${it.is_archived ? '↩️' : '📦'}
                             </button>
                         </div>

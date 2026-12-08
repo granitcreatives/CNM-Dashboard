@@ -42,7 +42,7 @@ $tokensVer = is_file(dirname(__DIR__, 2) . '/assets/css/cnm-design-tokens.css') 
     <a href="#main-content" class="cnm-skip-link">Skip to main content</a>
     <div class="cnm-legal-wrap">
         <nav class="cnm-legal-nav" aria-label="Legal navigation">
-            <a href="<?php echo esc_url($isLoggedIn ? home_url('/dashboard') : home_url('/plans')); ?>" class="cnm-u-x4b9ce8 cnm-u-font-bold cnm-u-xbc605c cnm-u-minh-44 cnm-u-iflex cnm-u-items-center">&larr; Return to CNM Portal</a>
+            <a href="<?php echo esc_url($isLoggedIn ? home_url('/dashboard') : home_url('/plans')); ?>" class="cnm-u-text-gold cnm-u-font-bold cnm-s-td-none cnm-u-minh-44 cnm-u-iflex cnm-u-items-center">&larr; Return to CNM Portal</a>
             <div class="cnm-legal-links">
                 <a href="<?php echo esc_url(home_url('/terms')); ?>" class="is-active">Terms of Service</a>
                 <a href="<?php echo esc_url(home_url('/privacy-policy')); ?>">Privacy Policy</a>

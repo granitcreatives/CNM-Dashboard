@@ -163,11 +163,11 @@ $overviewBoot = [
 <div class="cnm-app-wrapper">
     <a href="#main-content" class="cnm-skip-link">Skip to main content</a>
     <?php if (current_user_can('manage_options') && $switchedStudentId): ?>
-        <div class="cnm-u-xf74d0d cnm-u-xf3cabf cnm-u-x7df82d cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-w-full cnm-u-x9eb582 cnm-u-x6ff034 cnm-u-x818d7f cnm-u-x938eab cnm-u-xea0732 cnm-u-xd6493f">
-            <p class="cnm-u-m-0 cnm-u-x38ae72 cnm-u-x7a4594 cnm-u-font-bold cnm-u-xa93517">ADMIN VIEWING: <?php echo esc_html($dto->userName); ?>'S STUDENT PROFILE</p>
+        <div class="cnm-s-bg-rgba-255-193-7-0p15 cnm-s-bb-1px-solid-primary-gold cnm-s-p-10px-20px cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-w-full cnm-s-pos-absolute cnm-s-top-0 cnm-s-left-0 cnm-s-right-0 cnm-s-z-9999 cnm-s-bf-blur-10px">
+            <p class="cnm-u-m-0 cnm-s-c-primary-gold cnm-s-fs-12px cnm-u-font-bold cnm-s-ff-monospace">ADMIN VIEWING: <?php echo esc_html($dto->userName); ?>'S STUDENT PROFILE</p>
             <form method="POST" action="<?php echo esc_url(home_url('/admin/switch')); ?>" class="cnm-u-m-0">
                 <input type="hidden" name="student_id" value="0">
-                <button type="submit" class="cnm-btn cnm-u-x8eb967 cnm-u-x2de22f cnm-u-xcdc34a cnm-u-x25d848 cnm-u-x0f094d cnm-u-x067d8a cnm-u-font-bold cnm-u-x903ce3 cnm-u-x8410c9">Exit Switched View</button>
+                <button type="submit" class="cnm-btn cnm-s-h-26px cnm-s-p-0-12px cnm-u-text-10 cnm-s-bg-primary-gold cnm-s-c-gold-ink cnm-s-b-none cnm-u-font-bold cnm-s-rad-4px cnm-u-cursor-pointer">Exit Switched View</button>
             </form>
         </div>
     <?php endif; ?>

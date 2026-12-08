@@ -15,7 +15,7 @@ if (!defined('ABSPATH')) {
         <form id="studyBlockForm">
             <input type="hidden" id="editingBlockId" value="">
             <input type="hidden" id="editingBlockDate" value="">
-            <div class="cnm-form-grid cnm-u-grid cnm-u-x80ed41 cnm-u-x1e4e71">
+            <div class="cnm-form-grid cnm-u-grid cnm-s-gtc-1fr-1fr cnm-s-g-14px">
                 <div class="cnm-form-group">
                     <label class="cnm-form-label" for="blockDay">Day</label>
                     <select id="blockDay" class="cnm-select" required>
@@ -72,30 +72,30 @@ if (!defined('ABSPATH')) {
                     <select id="blockStatus" class="cnm-select"><option value="Not Started" selected>Not Started</option><option value="In Progress">In Progress</option><option value="Completed">Completed</option></select>
                 </div>
             </div>
-            <div class="cnm-form-group cnm-u-xb26aec">
+            <div class="cnm-form-group cnm-s-mt-14px">
                 <label class="cnm-form-label" for="blockNotes">Notes / Objectives</label>
-                <textarea id="blockNotes" class="cnm-select cnm-u-w-full cnm-u-x53fade cnm-u-x801160" rows="2" placeholder="e.g. Focus on solving 25 PYQ questions..."></textarea>
+                <textarea id="blockNotes" class="cnm-select cnm-u-w-full cnm-s-h-70px cnm-s-p-10px" rows="2" placeholder="e.g. Focus on solving 25 PYQ questions..."></textarea>
             </div>
-            <div class="cnm-modal-footer cnm-u-flex cnm-u-justify-end cnm-u-xa6798b cnm-u-mt-5">
-                <button type="button" class="cnm-btn-modal-delete cnm-u-hidden cnm-u-x1c1322 cnm-u-x17b4cc cnm-u-xdafa35 cnm-u-xf0c6ea cnm-u-x76ed9a cnm-u-x8f5f2e cnm-u-xad2a2a cnm-u-font-bold cnm-u-x8410c9" id="deleteBlockBtn">Delete Task</button>
-                <button type="button" class="cnm-btn-modal-cancel cnm-u-x99cb54 cnm-u-x1a1048 cnm-u-x701142 cnm-u-x76ed9a cnm-u-x3d1ee5 cnm-u-xad2a2a cnm-u-font-bold cnm-u-x8410c9 cnm-u-x4e108a" id="cancelBlockModalBtn">Cancel</button>
-                <button type="submit" class="cnm-btn-modal-save cnm-u-x404753 cnm-u-x0d755c cnm-u-x1b959d cnm-u-x067d8a cnm-u-x76ed9a cnm-u-xc27d19 cnm-u-xeefff2 cnm-u-x8410c9 cnm-u-x751816 cnm-u-x4e108a">Save Task</button>
+            <div class="cnm-modal-footer cnm-u-flex cnm-u-justify-end cnm-s-g-10px cnm-u-mt-5">
+                <button type="button" class="cnm-btn-modal-delete cnm-u-hidden cnm-s-mr-auto cnm-s-bg-rgba-239-68-68-0p15 cnm-u-text-error cnm-s-b-1px-solid-rgba-239-68-68-0p3 cnm-s-rad-8px cnm-s-p-9px-18px cnm-s-fs-12p5px cnm-u-font-bold cnm-u-cursor-pointer" id="deleteBlockBtn">Delete Task</button>
+                <button type="button" class="cnm-btn-modal-cancel cnm-s-bg-rgba-255-255-255-0p06 cnm-u-color-primary cnm-s-b-1px-solid-rgba-255-255-255-0p12 cnm-s-rad-8px cnm-s-p-9px-20px cnm-s-fs-12p5px cnm-u-font-bold cnm-u-cursor-pointer cnm-s-tr-all-0p2s-ease" id="cancelBlockModalBtn">Cancel</button>
+                <button type="submit" class="cnm-btn-modal-save cnm-s-bg-grad-135deg-gold-deep-0pct-gold-deep-100 cnm-s-c-black cnm-s-fw-900 cnm-s-b-none cnm-s-rad-8px cnm-s-p-9px-24px cnm-s-fs-13px cnm-u-cursor-pointer cnm-s-sh-0-4px-14px-rgba-212-175-55-0p35 cnm-s-tr-all-0p2s-ease">Save Task</button>
             </div>
         </form>
     </div>
 </div>
 
 <div class="cnm-modal-backdrop cnm-u-hidden" id="moveTaskModal">
-    <div class="cnm-modal-dialog cnm-u-xef634e">
+    <div class="cnm-modal-dialog cnm-s-maxw-440px">
         <div class="cnm-modal-header">
-            <h3 class="cnm-modal-title cnm-u-flex cnm-u-items-center cnm-u-gap-2"><span class="cnm-u-x38ae72">⇄</span> Move Focus Task</h3>
+            <h3 class="cnm-modal-title cnm-u-flex cnm-u-items-center cnm-u-gap-2"><span class="cnm-s-c-primary-gold">⇄</span> Move Focus Task</h3>
             <button type="button" class="cnm-modal-close-btn" id="closeMoveTaskModalBtn">&times;</button>
         </div>
-        <div class="cnm-u-xb516f2">
-            <p id="moveTaskChapterName" class="cnm-u-x41f4e7 cnm-u-x309466 cnm-u-x6b1af0 cnm-u-x38ae72 cnm-u-x116212"></p>
+        <div class="cnm-s-p-20px-24px">
+            <p id="moveTaskChapterName" class="cnm-s-m-0-0-16px-0 cnm-s-fs-13p5px cnm-s-fw-800 cnm-s-c-primary-gold cnm-s-lh-1p3"></p>
             <input type="hidden" id="moveTaskId" value="">
             <input type="hidden" id="moveTaskFromDate" value="">
-            <div class="cnm-u-flex cnm-u-flex-col cnm-u-x1e4e71">
+            <div class="cnm-u-flex cnm-u-flex-col cnm-s-g-14px">
                 <div class="cnm-form-group"><label class="cnm-form-label" for="moveTaskDestinationDay">Destination Day</label><select id="moveTaskDestinationDay" class="cnm-select cnm-u-w-full"></select></div>
                 <div class="cnm-form-group">
                     <label class="cnm-form-label" for="moveTaskDestinationSlot">Destination Time Slot</label>
@@ -107,9 +107,9 @@ if (!defined('ABSPATH')) {
                         <option value="Night">Night (7 PM – 10 PM)</option>
                     </select>
                 </div>
-                <div class="cnm-modal-footer cnm-u-flex cnm-u-justify-end cnm-u-xa6798b cnm-u-x54d32d">
-                    <button type="button" class="cnm-btn-modal-cancel cnm-u-x99cb54 cnm-u-x1a1048 cnm-u-x701142 cnm-u-x76ed9a cnm-u-x940887 cnm-u-xad2a2a cnm-u-font-bold cnm-u-x8410c9" id="cancelMoveTaskModalBtn">Cancel</button>
-                    <button type="button" class="cnm-btn-modal-save cnm-u-x404753 cnm-u-x0d755c cnm-u-x1b959d cnm-u-x067d8a cnm-u-x76ed9a cnm-u-x9b3e78 cnm-u-xad2a2a cnm-u-x8410c9" id="confirmMoveTaskBtn">Confirm Move</button>
+                <div class="cnm-modal-footer cnm-u-flex cnm-u-justify-end cnm-s-g-10px cnm-s-mt-10px">
+                    <button type="button" class="cnm-btn-modal-cancel cnm-s-bg-rgba-255-255-255-0p06 cnm-u-color-primary cnm-s-b-1px-solid-rgba-255-255-255-0p12 cnm-s-rad-8px cnm-s-p-8px-18px cnm-s-fs-12p5px cnm-u-font-bold cnm-u-cursor-pointer" id="cancelMoveTaskModalBtn">Cancel</button>
+                    <button type="button" class="cnm-btn-modal-save cnm-s-bg-grad-135deg-gold-deep-0pct-gold-deep-100 cnm-s-c-black cnm-s-fw-900 cnm-s-b-none cnm-s-rad-8px cnm-s-p-8px-22px cnm-s-fs-12p5px cnm-u-cursor-pointer" id="confirmMoveTaskBtn">Confirm Move</button>
                 </div>
             </div>
         </div>

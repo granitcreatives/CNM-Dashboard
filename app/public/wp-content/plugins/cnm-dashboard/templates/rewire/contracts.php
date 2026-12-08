@@ -99,10 +99,10 @@ foreach ($shares as $shItem) {
             </div>
 
             <!-- Wave 2: 1-Tap Study Contract Starter Chips -->
-            <div class="cnm-rw-starter-chips cnm-contract-starter-chips cnm-u-xe12e1b cnm-u-xdf7ee6 cnm-u-x776aae cnm-u-x420aab cnm-u-xae39ed" id="cnmContractStarterChips" aria-label="1-Tap Study Contract Starter Chips">
-                <span class="cnm-rw-preset-label cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4b9ce8 cnm-u-x4342a5 cnm-u-xbd092b cnm-u-block cnm-u-mb-2">💡 1-Tap Starter Chips (Circle of Control):</span>
+            <div class="cnm-rw-starter-chips cnm-contract-starter-chips cnm-s-m-14px-0-16px cnm-s-bg-rgba-22-34-56-0p45 cnm-s-b-1px-dashed-rgba-242-184-75-0p3 cnm-s-rad-10px cnm-s-p-14px-16px" id="cnmContractStarterChips" aria-label="1-Tap Study Contract Starter Chips">
+                <span class="cnm-rw-preset-label cnm-s-fs-12px cnm-u-font-bold cnm-u-text-gold cnm-s-tt-uppercase cnm-s-ls-0p05em cnm-u-block cnm-u-mb-2">💡 1-Tap Starter Chips (Circle of Control):</span>
                 <div class="cnm-rw-preset-chips cnm-u-flex cnm-u-gap-2 cnm-u-flex-wrap">
-                    <button type="button" class="cnm-rw-chip cnm-contract-chip cnm-u-minh-44 cnm-u-x4d580a cnm-u-xeefff2 cnm-u-x26cef2 cnm-u-x8410c9"
+                    <button type="button" class="cnm-rw-chip cnm-contract-chip cnm-u-minh-44 cnm-s-p-8px-14px cnm-s-fs-13px cnm-s-ta-left cnm-u-cursor-pointer"
                             data-target-tab="circle"
                             data-worry="Phone notifications breaking my Physics focus"
                             data-bucket="control"
@@ -110,7 +110,7 @@ foreach ($shares as $shItem) {
                            >
                         + Phone notifications breaking my Physics focus
                     </button>
-                    <button type="button" class="cnm-rw-chip cnm-contract-chip cnm-u-minh-44 cnm-u-x4d580a cnm-u-xeefff2 cnm-u-x26cef2 cnm-u-x8410c9"
+                    <button type="button" class="cnm-rw-chip cnm-contract-chip cnm-u-minh-44 cnm-s-p-8px-14px cnm-s-fs-13px cnm-s-ta-left cnm-u-cursor-pointer"
                             data-target-tab="circle"
                             data-worry="Comparing my mock score with classmates"
                             data-bucket="outside"
@@ -118,7 +118,7 @@ foreach ($shares as $shItem) {
                            >
                         + Comparing my mock score with classmates
                     </button>
-                    <button type="button" class="cnm-rw-chip cnm-contract-chip cnm-u-minh-44 cnm-u-x4d580a cnm-u-xeefff2 cnm-u-x26cef2 cnm-u-x8410c9"
+                    <button type="button" class="cnm-rw-chip cnm-contract-chip cnm-u-minh-44 cnm-s-p-8px-14px cnm-s-fs-13px cnm-s-ta-left cnm-u-cursor-pointer"
                             data-target-tab="circle"
                             data-worry="Postponing tough numericals until night"
                             data-bucket="control"
@@ -148,7 +148,7 @@ foreach ($shares as $shItem) {
                     </div>
                 </div>
                 <div class="cnm-rw-coc-bar" role="img" id="cnmRwCocBar" aria-label="Share of worries inside your control">
-                    <span class="cnm-rw-coc-bar-in cnm-u-xa8a534" id="cnmRwCocBarIn"></span>
+                    <span class="cnm-rw-coc-bar-in cnm-s-w-0pct" id="cnmRwCocBarIn"></span>
                 </div>
                 <p class="cnm-rw-coc-note" id="cnmRwCocNote">Add a worry below to see your split.</p>
             </div>
@@ -181,7 +181,7 @@ foreach ($shares as $shItem) {
 
             <button type="button" id="btn-add-worry" class="cnm-rewire-btn cnm-rewire-btn-secondary">+ Add a worry</button>
 
-            <div class="cnm-rewire-form-group cnm-u-xfb3bd8">
+            <div class="cnm-rewire-form-group cnm-s-mt-18px">
                 <label for="circle-reflection" class="cnm-rewire-label">What do I want to focus on first?</label>
                 <textarea id="circle-reflection" class="cnm-rewire-textarea" maxlength="2000" placeholder="e.g. Solve 15 NCERT-based questions on the one chapter I can control today..."><?php echo esc_textarea($circle['reflection'] ?? ''); ?></textarea>
                 <span class="cnm-draft-indicator cnm-u-hidden" id="draft-ind-circle-reflection">Draft recovered</span>
@@ -200,10 +200,10 @@ foreach ($shares as $shItem) {
             <p class="cnm-rewire-card-sub">A bug is a repeatable pattern, not a flaw in you. Name it, note what sets it off, and try a workaround.</p>
 
             <!-- Wave 2: 1-Tap Study Bug Starter Chips -->
-            <div class="cnm-rw-starter-chips cnm-contract-starter-chips cnm-u-xe12e1b cnm-u-xdf7ee6 cnm-u-x776aae cnm-u-x420aab cnm-u-xae39ed" id="cnmContractStarterChipsBugs" aria-label="1-Tap Study Bug Starter Chips">
-                <span class="cnm-rw-preset-label cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4b9ce8 cnm-u-x4342a5 cnm-u-xbd092b cnm-u-block cnm-u-mb-2">💡 1-Tap Starter Chips (Study Pattern Bugs):</span>
+            <div class="cnm-rw-starter-chips cnm-contract-starter-chips cnm-s-m-14px-0-16px cnm-s-bg-rgba-22-34-56-0p45 cnm-s-b-1px-dashed-rgba-242-184-75-0p3 cnm-s-rad-10px cnm-s-p-14px-16px" id="cnmContractStarterChipsBugs" aria-label="1-Tap Study Bug Starter Chips">
+                <span class="cnm-rw-preset-label cnm-s-fs-12px cnm-u-font-bold cnm-u-text-gold cnm-s-tt-uppercase cnm-s-ls-0p05em cnm-u-block cnm-u-mb-2">💡 1-Tap Starter Chips (Study Pattern Bugs):</span>
                 <div class="cnm-rw-preset-chips cnm-u-flex cnm-u-gap-2 cnm-u-flex-wrap">
-                    <button type="button" class="cnm-rw-chip cnm-contract-chip cnm-u-minh-44 cnm-u-x4d580a cnm-u-xeefff2 cnm-u-x26cef2 cnm-u-x8410c9"
+                    <button type="button" class="cnm-rw-chip cnm-contract-chip cnm-u-minh-44 cnm-s-p-8px-14px cnm-s-fs-13px cnm-s-ta-left cnm-u-cursor-pointer"
                             data-target-tab="bugs"
                             data-pattern="Phone notifications breaking my Physics focus"
                             data-trigger="Mid-problem resistance or notification vibration"
@@ -211,7 +211,7 @@ foreach ($shares as $shItem) {
                            >
                         + Phone notifications breaking my Physics focus
                     </button>
-                    <button type="button" class="cnm-rw-chip cnm-contract-chip cnm-u-minh-44 cnm-u-x4d580a cnm-u-xeefff2 cnm-u-x26cef2 cnm-u-x8410c9"
+                    <button type="button" class="cnm-rw-chip cnm-contract-chip cnm-u-minh-44 cnm-s-p-8px-14px cnm-s-fs-13px cnm-s-ta-left cnm-u-cursor-pointer"
                             data-target-tab="bugs"
                             data-pattern="Comparing my mock score with classmates"
                             data-trigger="Chat group score discussions after test"
@@ -219,7 +219,7 @@ foreach ($shares as $shItem) {
                            >
                         + Comparing my mock score with classmates
                     </button>
-                    <button type="button" class="cnm-rw-chip cnm-contract-chip cnm-u-minh-44 cnm-u-x4d580a cnm-u-xeefff2 cnm-u-x26cef2 cnm-u-x8410c9"
+                    <button type="button" class="cnm-rw-chip cnm-contract-chip cnm-u-minh-44 cnm-s-p-8px-14px cnm-s-fs-13px cnm-s-ta-left cnm-u-cursor-pointer"
                             data-target-tab="bugs"
                             data-pattern="Postponing tough numericals until night"
                             data-trigger="Cognitive fatigue in the evening making numericals feel impossible"
@@ -237,8 +237,8 @@ foreach ($shares as $shItem) {
                     <strong class="cnm-rw-squash-pct" id="cnmRwSquashPct">0%</strong>
                 </div>
                 <div class="cnm-rw-squash-bar" aria-hidden="true">
-                    <span class="cnm-rw-squash-seg cnm-rw-squash-seg--resolved cnm-u-xa8a534" id="cnmRwSquashResolvedBar"></span>
-                    <span class="cnm-rw-squash-seg cnm-rw-squash-seg--watching cnm-u-xa8a534" id="cnmRwSquashWatchingBar"></span>
+                    <span class="cnm-rw-squash-seg cnm-rw-squash-seg--resolved cnm-s-w-0pct" id="cnmRwSquashResolvedBar"></span>
+                    <span class="cnm-rw-squash-seg cnm-rw-squash-seg--watching cnm-s-w-0pct" id="cnmRwSquashWatchingBar"></span>
                 </div>
                 <div class="cnm-rw-squash-legend">
                     <span><i class="cnm-rw-dot cnm-rw-dot--resolved"></i> Resolved <strong id="cnmRwSquashResolved">0</strong></span>

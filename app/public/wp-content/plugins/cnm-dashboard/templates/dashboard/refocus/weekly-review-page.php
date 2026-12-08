@@ -174,7 +174,7 @@ $bootPayload = [
                     <p class="cnm-wr-body-copy">
                         <?php echo esc_html((string) ($review_envelope['error_message'] ?? 'Active REFOCUS program entitlement is required to access Weekly Review.')); ?>
                     </p>
-                    <div class="cnm-wr-state-actions cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap cnm-u-items-center">
+                    <div class="cnm-wr-state-actions cnm-u-flex cnm-s-g-10px cnm-u-flex-wrap cnm-u-items-center">
                         <?php $rfTr = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTr['can_start_trial'])): ?>
                             <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="refocus_gate">Start 7-Day Free Trial</button>
                         <?php endif; ?>
@@ -227,7 +227,7 @@ $bootPayload = [
                 <?php if (!$isParentView): ?>
                     <!-- 1-Tap Reflection Starter Chips & Step ETA Pills -->
                     <section class="cnm-micro-entry-card cnm-u-mb-4" id="cnmWeeklyReviewMicroBar" aria-label="Weekly review pacing and reflection starters">
-                        <div class="cnm-step-eta-row cnm-u-xc31228">
+                        <div class="cnm-step-eta-row cnm-s-mt-0">
                             <span class="cnm-step-eta-pill">Step 1 &middot; ~60s</span>
                             <span class="cnm-step-eta-pill">Step 2 &middot; ~90s</span>
                             <span class="cnm-step-eta-pill">Step 3 &middot; ~60s</span>

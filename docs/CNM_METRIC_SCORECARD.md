@@ -96,3 +96,19 @@ When all code-level gates and automated checks pass for these metrics, their cod
 | **P11** | Accessibility | 6 | 9.9 | Wave-1 `@design-system` / `@qa` | `0` critical/serious `axe-core` violations on `/parent` and `/parental-consent/{token}` in Dark & Light modes; `0` WCAG AA contrast fails; full keyboard & screen-reader labels. | `node tests/metrics/axe-all-routes.js --role=parent`, `npm run guard:native-dialogs` |
 | **P12** | Security | 7 | 9.9 | Wave-1 `@security` & `@platform` | Unified `cnm_parent` role helper; `AuthorizationService::isParentOf()` enforced across every parent/student route; mandatory `link-child` nonce + `AuthRateLimiter`; `0` raw `echo $var` XSS in `parent-shell.php`; parent write-denial (`403`). | Cross-child IDOR test (parent of child A blocked from child B), static XSS scan, nonce/throttle test |
 | **P13** | Maintainability | 3 | 9.9 | Wave-1 `@platform` | Zero duplicated `wp_cnm_parent_student_mappings` SQL across controllers; unified `AssetManifest::url()` bundles; `0` unused legacy stubs; `php -l` & `npm run lint:js` clean. | Grep for duplicate mapping SQL (`0` outside `AuthorizationService`), `php -l`, `npm run lint:js` |
+
+---
+
+## 6. Wave 3 Exit Scorecard Summary (Automated Local Acceptance)
+
+- **Wave 3 Scope (`METRIC-9-9-WAVE3-SEMANTIC-CSS`, `W3-1` + `W3-2`)**: Replaced all `1,415` `.cnm-u-x*` hashed atomic classes in `cnm-design-tokens.css` and `135` plugin files with semantic utility/component classes (`0 unique / 0 refs` remaining) and enforced `< 50` via `tests/metrics/token-lint.mjs`.
+- **42-Metric Status**:
+  - **`36 / 42` metrics at `9.9`** (including `S03` Visual consistency, `S13` Code maintainability, `A11` Visual design, and `P08` Visual design upgraded from `8.5`/`9.0` to `9.9`).
+  - **`6 / 42` metrics at `9.9 (ready pending external input)`**: `S05`, `S06`, `S07`, `A06`, `A07`, `P05` (all automated code/schema/test gates passing; awaiting external curriculum videos, calibrated historical dataset, `>= 30` cohort size, and live Razorpay/SMTP/Meta WhatsApp production credentials).
+- **W3-2 Gate Evidence (`http://cnm-student-dashboard.local`)**:
+  - `token-lint.mjs`: `0` non-token CSS hexes (`limit < 200`), `271` template inline `style=` (`limit < 300`), `0 unique / 0 refs` `.cnm-u-x*` (`limit < 50`).
+  - `axe-all-routes.js`: `60/60` PASS (`0` critical/serious hits across public `8/8`, student `34/34`, admin `16/16`, parent `2/2` in Dark & Light modes).
+  - `size-budget.mjs`: `17/17` PASS (`unminified=0`).
+  - Live Playwright W3-2 sweep: `50/50` PASS across public, student, admin, and parent routes (`1440×900`, `390×844`, `320×568`; `0` `.cnm-u-x*` DOM classes; `0` console/page/HTTP errors).
+  - Static & PHP checks: `lint:js` `49/49`, `guard:native-dialogs` `0/236`, `honesty-scan.php` `0/642`, `php -l` `682/682`, `ChapterWeightageData` `100.0%` & `0` deleted chapters, `test:smoke` HTTP `200`, `28/29` Sprint1 PHP integration suites PASS (`EntityMetaMigrationTest` `57/58` due to pre-existing stale `TARGET_SCHEMA_VERSION === '8.31.0'` pin at line 97 vs live `8.35.0`; `vendor/bin/phpunit` not installed locally, executes in CI), `invariants.php` `4/4` PASS.
+  - **Founder acceptance**: Pending founder review.

@@ -103,7 +103,7 @@ $milestoneStreak = max($streak, $bestStreak);
     <!-- 1. Hero Header -->
     <div class="cnm-streak-header-bar">
         <div class="cnm-streak-title-block">
-            <div class="cnm-u-flex cnm-u-items-center cnm-u-x1e4e71">
+            <div class="cnm-u-flex cnm-u-items-center cnm-s-g-14px">
                 <div class="cnm-streak-icon-badge">🔥</div>
                 <div>
                     <h2 class="cnm-streak-main-title">Study Streak Engine</h2>
@@ -115,17 +115,17 @@ $milestoneStreak = max($streak, $bestStreak);
         <div class="cnm-streak-header-telemetry">
             <div class="cnm-streak-chip">
                 <span class="cnm-streak-chip-label">Current Streak</span>
-                <span class="cnm-streak-chip-val cnm-u-x38ae72">🔥 <?php echo (int) $streak; ?> Days</span>
+                <span class="cnm-streak-chip-val cnm-s-c-primary-gold">🔥 <?php echo (int) $streak; ?> Days</span>
             </div>
             <div class="cnm-streak-chip">
                 <span class="cnm-streak-chip-label">Rank Score Tier</span>
-                <span class="cnm-streak-chip-val cnm-u-x08c79a">
+                <span class="cnm-streak-chip-val cnm-s-c-primary-emerald">
                     <?php echo !empty($dto->readinessUnlocked) ? esc_html($dto->readinessTier) : 'Calibrating'; ?>
                 </span>
             </div>
             <div class="cnm-streak-chip">
                 <span class="cnm-streak-chip-label">Student Profile</span>
-                <span class="cnm-streak-chip-val cnm-u-x29dc4c"><?php echo esc_html($dto->userName); ?></span>
+                <span class="cnm-streak-chip-val cnm-s-c-text-primary"><?php echo esc_html($dto->userName); ?></span>
             </div>
         </div>
     </div>
@@ -135,7 +135,7 @@ $milestoneStreak = max($streak, $bestStreak);
         <!-- Current Streak -->
         <div class="cnm-streak-stat-card">
             <span class="cnm-streak-stat-label">Current Active Streak</span>
-            <div class="cnm-streak-stat-val cnm-u-x38ae72">
+            <div class="cnm-streak-stat-val cnm-s-c-primary-gold">
                 🔥 <?php echo (int) $streak; ?> Days
             </div>
             <span class="cnm-streak-stat-sub"><?php echo $streak > 0 ? 'Consistency engine active' : 'Start a focus session today'; ?></span>
@@ -144,7 +144,7 @@ $milestoneStreak = max($streak, $bestStreak);
         <!-- Best Streak -->
         <div class="cnm-streak-stat-card">
             <span class="cnm-streak-stat-label">Personal Best Streak</span>
-            <div class="cnm-streak-stat-val cnm-u-x08c79a">
+            <div class="cnm-streak-stat-val cnm-s-c-primary-emerald">
                 🏆 <?php echo $bestStreak > 0 ? $bestStreak . ' Days' : 'No Data Yet'; ?>
             </div>
             <span class="cnm-streak-stat-sub">Record streak benchmark</span>
@@ -153,7 +153,7 @@ $milestoneStreak = max($streak, $bestStreak);
         <!-- Consistency Score -->
         <div class="cnm-streak-stat-card">
             <span class="cnm-streak-stat-label">Consistency Rating</span>
-            <div class="cnm-streak-stat-val cnm-u-x2ed718">
+            <div class="cnm-streak-stat-val cnm-s-c-primary-purple">
                 <?php echo $consistency > 0 ? $consistency . '%' : 'No Data Yet'; ?>
             </div>
             <span class="cnm-streak-stat-sub">Study day active ratio</span>
@@ -162,7 +162,7 @@ $milestoneStreak = max($streak, $bestStreak);
         <!-- Completion Rate -->
         <div class="cnm-streak-stat-card">
             <span class="cnm-streak-stat-label">Mission Completion</span>
-            <div class="cnm-streak-stat-val cnm-u-xc5021f">
+            <div class="cnm-streak-stat-val cnm-s-c-blue-bright">
                 <?php echo $consistency > 0 ? $consistency . '%' : 'No Data Yet'; ?>
             </div>
             <span class="cnm-streak-stat-sub">Daily checklist completion</span>
@@ -171,7 +171,7 @@ $milestoneStreak = max($streak, $bestStreak);
         <!-- Weekly Focus Average -->
         <div class="cnm-streak-stat-card">
             <span class="cnm-streak-stat-label">Weekly Daily Average</span>
-            <div class="cnm-streak-stat-val cnm-u-x38ae72">
+            <div class="cnm-streak-stat-val cnm-s-c-primary-gold">
                 <?php echo $dailyAvgHrs > 0 ? $dailyAvgHrs . ' hrs/day' : 'No Data Yet'; ?>
             </div>
             <span class="cnm-streak-stat-sub"><?php echo $weeklyActiveHrs > 0 ? "{$weeklyActiveHrs} total weekly hrs" : 'No focus history recorded'; ?></span>
@@ -182,8 +182,8 @@ $milestoneStreak = max($streak, $bestStreak);
     <div class="cnm-streak-grid-2col cnm-u-mt-5">
         
         <!-- 3. Streak Calendar Card (30 Days Grid) -->
-        <div class="cnm-card cnm-glass-card cnm-u-xb254df">
-            <div class="cnm-card-header cnm-u-x31df06 cnm-u-xb8fb4b">
+        <div class="cnm-card cnm-glass-card cnm-s-p-22px">
+            <div class="cnm-card-header cnm-s-bb-1px-solid-border-color cnm-s-pb-10px">
                 <h3 class="cnm-title-section">📅 30-Day Streak Calendar</h3>
                 <span class="cnm-label-small cnm-badge-gold">Monthly Log</span>
             </div>
@@ -208,7 +208,7 @@ $milestoneStreak = max($streak, $bestStreak);
                 <?php endfor; ?>
             </div>
 
-            <div class="cnm-u-flex cnm-u-x1e4e71 cnm-u-mt-4 cnm-u-xe9e0e4 cnm-u-x0f6b1e cnm-u-justify-center cnm-u-flex-wrap">
+            <div class="cnm-u-flex cnm-s-g-14px cnm-u-mt-4 cnm-s-fs-11px cnm-s-c-text-secondary cnm-u-justify-center cnm-u-flex-wrap">
                 <span><span class="dot-completed">●</span> Completed</span>
                 <span><span class="dot-current">●</span> Current Target</span>
                 <span><span class="dot-partial">●</span> Partial</span>
@@ -217,8 +217,8 @@ $milestoneStreak = max($streak, $bestStreak);
         </div>
 
         <!-- 4. Study Time Trend Graph Card (14 Days) -->
-        <div class="cnm-card cnm-glass-card cnm-u-xb254df">
-            <div class="cnm-card-header cnm-u-x31df06 cnm-u-xb8fb4b">
+        <div class="cnm-card cnm-glass-card cnm-s-p-22px">
+            <div class="cnm-card-header cnm-s-bb-1px-solid-border-color cnm-s-pb-10px">
                 <h3 class="cnm-title-section">📈 14-Day Study Hours Trend</h3>
                 <span class="cnm-label-small cnm-badge-purple">Pacing History</span>
             </div>
@@ -245,13 +245,13 @@ $milestoneStreak = max($streak, $bestStreak);
                 }
                 ?>
                 <?php if ($weeklyActiveHrs <= 0 && $trendTotalHrs <= 0): ?>
-                <div class="cnm-u-xdab274 cnm-u-text-center cnm-u-xbf4b67 cnm-u-xeefff2">
-                    <div class="cnm-u-x425b32 cnm-u-mb-2">📉</div>
-                    <p class="cnm-u-m-0 cnm-u-font-semi cnm-u-x0f6b1e">No Study Hours Trend Recorded Yet</p>
-                    <p class="cnm-u-xbd940d cnm-u-x556be5">Complete focus sessions to populate your 14-day study time trend.</p>
+                <div class="cnm-s-p-36px cnm-u-text-center cnm-s-c-text-muted cnm-s-fs-13px">
+                    <div class="cnm-s-fs-32px cnm-u-mb-2">📉</div>
+                    <p class="cnm-u-m-0 cnm-u-font-semi cnm-s-c-text-secondary">No Study Hours Trend Recorded Yet</p>
+                    <p class="cnm-s-m-4px-0-0-0 cnm-s-fs-11p5px">Complete focus sessions to populate your 14-day study time trend.</p>
                 </div>
                 <?php else: ?>
-                <div class="cnm-u-flex cnm-u-justify-between cnm-u-xd6573b cnm-u-xe3a45f cnm-u-xcadae4">
+                <div class="cnm-u-flex cnm-u-justify-between cnm-s-ai-flex-end cnm-s-h-110px cnm-s-p-0-10px">
                     <?php
                     $barCeil = max(1.0, $trendPeakHrs);
                     foreach ($trendPoints as $tp):
@@ -259,15 +259,15 @@ $milestoneStreak = max($streak, $bestStreak);
                         $height = $val > 0 ? min(100, max(12, (int) round(($val / $barCeil) * 100))) : 8;
                         $barColor = $val > 0 ? 'linear-gradient(180deg, var(--primary-gold) 0%, rgba(245,158,11,0.3) 100%)' : 'rgba(255,255,255,0.04)';
                     ?>
-                    <div class="cnm-u-flex cnm-u-flex-col cnm-u-items-center cnm-u-x63af93">
+                    <div class="cnm-u-flex cnm-u-flex-col cnm-u-items-center cnm-s-g-6px">
                         <div style="height: <?php echo (int) $height; ?>px; width: 14px; background: <?php echo esc_attr($barColor); ?>; border-radius: 4px; transition: height 0.3s;" title="Day <?php echo (int) $tp['dayNum']; ?>: <?php echo esc_attr((string) $val); ?> hrs"></div>
-                        <span class="cnm-u-x900fb8 cnm-u-xbf4b67"><?php echo esc_html($tp['dayLbl']); ?></span>
+                        <span class="cnm-s-fs-9px cnm-s-c-text-muted"><?php echo esc_html($tp['dayLbl']); ?></span>
                     </div>
                     <?php endforeach; ?>
                 </div>
-                <div class="cnm-u-flex cnm-u-justify-between cnm-u-mt-3 cnm-u-x7a4594 cnm-u-font-semi">
-                    <span>14-Day Average: <strong class="cnm-u-x38ae72"><?php echo round($trendTotalHrs / 14, 1); ?> hrs/day</strong></span>
-                    <span>Peak Day: <strong class="cnm-u-x08c79a"><?php echo $trendPeakHrs > 0 ? esc_html($trendPeakDay . ' (' . $trendPeakHrs . ' hrs)') : 'None yet'; ?></strong></span>
+                <div class="cnm-u-flex cnm-u-justify-between cnm-u-mt-3 cnm-s-fs-12px cnm-u-font-semi">
+                    <span>14-Day Average: <strong class="cnm-s-c-primary-gold"><?php echo round($trendTotalHrs / 14, 1); ?> hrs/day</strong></span>
+                    <span>Peak Day: <strong class="cnm-s-c-primary-emerald"><?php echo $trendPeakHrs > 0 ? esc_html($trendPeakDay . ' (' . $trendPeakHrs . ' hrs)') : 'None yet'; ?></strong></span>
                 </div>
                 <?php endif; ?>
             </div>
@@ -282,19 +282,19 @@ $milestoneStreak = max($streak, $bestStreak);
         <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-5">
             
             <!-- 5. Consistency Heatmap (Time Slots x 7 Days) -->
-            <div class="cnm-card cnm-glass-card cnm-u-xb254df">
-                <div class="cnm-card-header cnm-u-x31df06 cnm-u-xb8fb4b">
+            <div class="cnm-card cnm-glass-card cnm-s-p-22px">
+                <div class="cnm-card-header cnm-s-bb-1px-solid-border-color cnm-s-pb-10px">
                     <h3 class="cnm-title-section">🔥 Weekly Time Slot Consistency Heatmap</h3>
                     <span class="cnm-label-small cnm-badge-gold">Slot Intensity</span>
                 </div>
 
                 <?php if (!$hasSlotData): ?>
-                <div class="cnm-u-x263cc9 cnm-u-text-center cnm-u-xbf4b67 cnm-u-xeefff2">
-                    <p class="cnm-u-m-0 cnm-u-font-semi cnm-u-x0f6b1e">No Time-Slot Activity Recorded Yet</p>
-                    <p class="cnm-u-xbd940d cnm-u-x556be5">Complete Focus Blocks across the week to reveal your highest-intensity study time slots.</p>
+                <div class="cnm-s-p-28px cnm-u-text-center cnm-s-c-text-muted cnm-s-fs-13px">
+                    <p class="cnm-u-m-0 cnm-u-font-semi cnm-s-c-text-secondary">No Time-Slot Activity Recorded Yet</p>
+                    <p class="cnm-s-m-4px-0-0-0 cnm-s-fs-11p5px">Complete Focus Blocks across the week to reveal your highest-intensity study time slots.</p>
                 </div>
                 <?php else: ?>
-                <div class="cnm-u-x42d445 cnm-u-mt-4">
+                <div class="cnm-s-ovx-auto cnm-u-mt-4">
                     <table class="cnm-heatmap-table">
                         <thead>
                             <tr>
@@ -337,26 +337,26 @@ $milestoneStreak = max($streak, $bestStreak);
             </div>
 
             <!-- 7. Streak Protection Shield Card -->
-            <div class="cnm-card cnm-glass-card cnm-u-xb254df cnm-u-xd42548">
-                <div class="cnm-card-header cnm-u-x31df06 cnm-u-xb8fb4b">
-                    <h3 class="cnm-title-section cnm-u-x08c79a">🛡️ Streak Protection Shield Status</h3>
+            <div class="cnm-card cnm-glass-card cnm-s-p-22px cnm-s-bl-4px-solid-primary-emerald">
+                <div class="cnm-card-header cnm-s-bb-1px-solid-border-color cnm-s-pb-10px">
+                    <h3 class="cnm-title-section cnm-s-c-primary-emerald">🛡️ Streak Protection Shield Status</h3>
                     <span class="cnm-label-small cnm-badge-emerald"><?php echo $streak > 0 ? 'Active' : 'Standby'; ?></span>
                 </div>
 
-                <div class="cnm-u-grid cnm-u-x1a5c85 cnm-u-x1e4e71 cnm-u-xb26aec">
-                    <div class="cnm-u-xe850a7 cnm-u-x1f92f6 cnm-u-x87cb09 cnm-u-x76ed9a">
+                <div class="cnm-u-grid cnm-s-gtc-rep-auto-fit-mm-140px-1fr cnm-s-g-14px cnm-s-mt-14px">
+                    <div class="cnm-s-p-12px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-border-color cnm-s-rad-8px">
                         <span class="cnm-label-small">Streak Status</span>
-                        <div class="cnm-u-xb87efa cnm-u-x6b1af0 cnm-u-x08c79a cnm-u-xaeb83f"><?php echo $streak > 0 ? ($streak . 'd Active') : 'Not Started'; ?></div>
+                        <div class="cnm-s-fs-16px cnm-s-fw-800 cnm-s-c-primary-emerald cnm-s-mt-2px"><?php echo $streak > 0 ? ($streak . 'd Active') : 'Not Started'; ?></div>
                     </div>
 
-                    <div class="cnm-u-xe850a7 cnm-u-x1f92f6 cnm-u-x87cb09 cnm-u-x76ed9a">
+                    <div class="cnm-s-p-12px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-border-color cnm-s-rad-8px">
                         <span class="cnm-label-small">Shield Status</span>
-                        <div class="cnm-u-xb87efa cnm-u-x6b1af0 cnm-u-x08c79a cnm-u-xaeb83f"><?php echo (int) $freezeTokens; ?> Freeze<?php echo $freezeTokens === 1 ? '' : 's'; ?> Left</div>
+                        <div class="cnm-s-fs-16px cnm-s-fw-800 cnm-s-c-primary-emerald cnm-s-mt-2px"><?php echo (int) $freezeTokens; ?> Freeze<?php echo $freezeTokens === 1 ? '' : 's'; ?> Left</div>
                     </div>
 
-                    <div class="cnm-u-xe850a7 cnm-u-x1f92f6 cnm-u-x87cb09 cnm-u-x76ed9a">
+                    <div class="cnm-s-p-12px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-border-color cnm-s-rad-8px">
                         <span class="cnm-label-small">Streak Breaks</span>
-                        <div class="cnm-u-xb87efa cnm-u-x6b1af0 cnm-u-x29dc4c cnm-u-xaeb83f"><?php echo (int) $streakBreaks; ?> Recorded</div>
+                        <div class="cnm-s-fs-16px cnm-s-fw-800 cnm-s-c-text-primary cnm-s-mt-2px"><?php echo (int) $streakBreaks; ?> Recorded</div>
                     </div>
                 </div>
             </div>
@@ -364,46 +364,46 @@ $milestoneStreak = max($streak, $bestStreak);
             <!-- 8. Best Study Day & 9. Streak Impact Row -->
             <div class="cnm-streak-grid-2col">
                 <!-- 8. Best Study Day -->
-                <div class="cnm-card cnm-glass-card cnm-u-xf8d354">
-                    <div class="cnm-card-header cnm-u-x31df06 cnm-u-xb8fb4b">
+                <div class="cnm-card cnm-glass-card cnm-s-p-20px">
+                    <div class="cnm-card-header cnm-s-bb-1px-solid-border-color cnm-s-pb-10px">
                         <h3 class="cnm-title-section">🌟 Best Study Day Profile</h3>
                         <span class="cnm-label-small cnm-badge-gold">Peak Performance</span>
                     </div>
 
-                    <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-2 cnm-u-mt-3 cnm-u-xeefff2">
+                    <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-2 cnm-u-mt-3 cnm-s-fs-13px">
                         <div class="cnm-u-flex cnm-u-justify-between">
-                            <span class="cnm-u-x0f6b1e">Peak Study Day (14d):</span>
-                            <strong class="cnm-u-x38ae72"><?php echo $peakStudyWeekday ? esc_html($peakStudyWeekday) : 'No Data Yet'; ?></strong>
+                            <span class="cnm-s-c-text-secondary">Peak Study Day (14d):</span>
+                            <strong class="cnm-s-c-primary-gold"><?php echo $peakStudyWeekday ? esc_html($peakStudyWeekday) : 'No Data Yet'; ?></strong>
                         </div>
                         <div class="cnm-u-flex cnm-u-justify-between">
-                            <span class="cnm-u-x0f6b1e">Hours Logged:</span>
-                            <strong class="cnm-u-x08c79a"><?php echo $peakStudyHours > 0 ? esc_html($peakStudyHours . ' Hours') : 'No Data Yet'; ?></strong>
+                            <span class="cnm-s-c-text-secondary">Hours Logged:</span>
+                            <strong class="cnm-s-c-primary-emerald"><?php echo $peakStudyHours > 0 ? esc_html($peakStudyHours . ' Hours') : 'No Data Yet'; ?></strong>
                         </div>
                         <div class="cnm-u-flex cnm-u-justify-between">
-                            <span class="cnm-u-x0f6b1e">Consistency Rating:</span>
-                            <strong class="cnm-u-x08c79a"><?php echo $consistency > 0 ? $consistency . '%' : 'No Data Yet'; ?></strong>
+                            <span class="cnm-s-c-text-secondary">Consistency Rating:</span>
+                            <strong class="cnm-s-c-primary-emerald"><?php echo $consistency > 0 ? $consistency . '%' : 'No Data Yet'; ?></strong>
                         </div>
                     </div>
                 </div>
 
                 <!-- 9. Streak Impact Cards -->
-                <div class="cnm-card cnm-glass-card cnm-u-xf8d354">
-                    <div class="cnm-card-header cnm-u-x31df06 cnm-u-xb8fb4b">
+                <div class="cnm-card cnm-glass-card cnm-s-p-20px">
+                    <div class="cnm-card-header cnm-s-bb-1px-solid-border-color cnm-s-pb-10px">
                         <h3 class="cnm-title-section">⚡ Consistency Impact</h3>
                         <span class="cnm-label-small cnm-badge-purple">Compounding</span>
                     </div>
 
-                    <div class="cnm-u-grid cnm-u-x80ed41 cnm-u-xa6798b cnm-u-mt-3">
-                        <div class="cnm-u-x801160 cnm-u-x1f92f6 cnm-u-x87cb09 cnm-u-x76ed9a cnm-u-text-center">
+                    <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-s-g-10px cnm-u-mt-3">
+                        <div class="cnm-s-p-10px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-border-color cnm-s-rad-8px cnm-u-text-center">
                             <span class="cnm-label-small">Concepts Mastered</span>
-                            <div class="cnm-u-x35868d cnm-u-x6b1af0 cnm-u-x08c79a cnm-u-xaeb83f">
+                            <div class="cnm-s-fs-18px cnm-s-fw-800 cnm-s-c-primary-emerald cnm-s-mt-2px">
                                 <?php echo !empty($dto->readinessUnlocked) ? esc_html($dto->readinessScore) . '%' : '--'; ?>
                             </div>
                         </div>
 
-                        <div class="cnm-u-x801160 cnm-u-x1f92f6 cnm-u-x87cb09 cnm-u-x76ed9a cnm-u-text-center">
+                        <div class="cnm-s-p-10px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-border-color cnm-s-rad-8px cnm-u-text-center">
                             <span class="cnm-label-small">Total Rank XP</span>
-                            <div class="cnm-u-x35868d cnm-u-x6b1af0 cnm-u-x38ae72 cnm-u-xaeb83f">
+                            <div class="cnm-s-fs-18px cnm-s-fw-800 cnm-s-c-primary-gold cnm-s-mt-2px">
                                 ⚡ <?php echo number_format($dto->totalXp); ?>
                             </div>
                         </div>
@@ -417,34 +417,34 @@ $milestoneStreak = max($streak, $bestStreak);
         <div class="cnm-streak-sidebar">
             
             <!-- Streak Summary Card -->
-            <div class="cnm-card cnm-glass-card cnm-u-xf8d354">
-                <div class="cnm-card-header cnm-u-x31df06 cnm-u-xb8fb4b">
+            <div class="cnm-card cnm-glass-card cnm-s-p-20px">
+                <div class="cnm-card-header cnm-s-bb-1px-solid-border-color cnm-s-pb-10px">
                     <h3 class="cnm-title-section">📊 Streak Audit</h3>
                     <span class="cnm-label-small cnm-badge-gold">Summary</span>
                 </div>
-                <div class="cnm-u-flex cnm-u-flex-col cnm-u-xa6798b cnm-u-mt-3 cnm-u-xeefff2">
+                <div class="cnm-u-flex cnm-u-flex-col cnm-s-g-10px cnm-u-mt-3 cnm-s-fs-13px">
                     <div class="cnm-u-flex cnm-u-justify-between">
-                        <span class="cnm-u-x0f6b1e">Active Streak:</span>
-                        <strong class="cnm-u-x38ae72">🔥 <?php echo (int) $streak; ?> Days</strong>
+                        <span class="cnm-s-c-text-secondary">Active Streak:</span>
+                        <strong class="cnm-s-c-primary-gold">🔥 <?php echo (int) $streak; ?> Days</strong>
                     </div>
                     <div class="cnm-u-flex cnm-u-justify-between">
-                        <span class="cnm-u-x0f6b1e">Best Streak Record:</span>
-                        <strong class="cnm-u-x08c79a"><?php echo $bestStreak > 0 ? $bestStreak . ' Days' : 'No Data Yet'; ?></strong>
+                        <span class="cnm-s-c-text-secondary">Best Streak Record:</span>
+                        <strong class="cnm-s-c-primary-emerald"><?php echo $bestStreak > 0 ? $bestStreak . ' Days' : 'No Data Yet'; ?></strong>
                     </div>
                     <div class="cnm-u-flex cnm-u-justify-between">
-                        <span class="cnm-u-x0f6b1e">Streak Breaks:</span>
-                        <strong class="cnm-u-x29dc4c"><?php echo (int) $streakBreaks; ?> Breaks</strong>
+                        <span class="cnm-s-c-text-secondary">Streak Breaks:</span>
+                        <strong class="cnm-s-c-text-primary"><?php echo (int) $streakBreaks; ?> Breaks</strong>
                     </div>
                     <div class="cnm-u-flex cnm-u-justify-between">
-                        <span class="cnm-u-x0f6b1e">Consistency Ratio:</span>
-                        <strong class="cnm-u-x2ed718"><?php echo (int) $consistency; ?>%</strong>
+                        <span class="cnm-s-c-text-secondary">Consistency Ratio:</span>
+                        <strong class="cnm-s-c-primary-purple"><?php echo (int) $consistency; ?>%</strong>
                     </div>
                 </div>
             </div>
 
             <!-- Milestones Unlocked Card (7/14/21/30/60/90 Days) -->
-            <div class="cnm-card cnm-glass-card cnm-u-xf8d354">
-                <div class="cnm-card-header cnm-u-x31df06 cnm-u-xb8fb4b">
+            <div class="cnm-card cnm-glass-card cnm-s-p-20px">
+                <div class="cnm-card-header cnm-s-bb-1px-solid-border-color cnm-s-pb-10px">
                     <h3 class="cnm-title-section">🏅 Milestone Badges</h3>
                     <span class="cnm-label-small cnm-badge-purple">Rewards</span>
                 </div>
@@ -465,7 +465,7 @@ $milestoneStreak = max($streak, $bestStreak);
                     <div class="cnm-milestone-item <?php echo $unlocked ? 'unlocked' : 'locked'; ?>">
                         <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2">
                             <span><?php echo $unlocked ? $ms['icon'] : '🔒'; ?></span>
-                            <span class="cnm-u-xad2a2a cnm-u-font-bold"><?php echo esc_html($ms['label']); ?></span>
+                            <span class="cnm-s-fs-12p5px cnm-u-font-bold"><?php echo esc_html($ms['label']); ?></span>
                         </div>
                         <span class="<?php echo $unlocked ? 'cnm-badge-emerald' : 'cnm-badge-purple'; ?>" style="font-size: 10px; padding: 2px 6px;<?php echo $unlocked ? '' : ' opacity: 0.6;'; ?>">
                             <?php echo $unlocked ? 'UNLOCKED' : 'LOCKED'; ?>
@@ -476,8 +476,8 @@ $milestoneStreak = max($streak, $bestStreak);
             </div>
 
             <!-- Streak Boosters Card -->
-            <div class="cnm-card cnm-glass-card cnm-u-xf8d354">
-                <div class="cnm-card-header cnm-u-x31df06 cnm-u-xb8fb4b">
+            <div class="cnm-card cnm-glass-card cnm-s-p-20px">
+                <div class="cnm-card-header cnm-s-bb-1px-solid-border-color cnm-s-pb-10px">
                     <h3 class="cnm-title-section">🚀 Streak Boosters</h3>
                     <span class="cnm-label-small cnm-badge-gold">Actions</span>
                 </div>
@@ -511,19 +511,19 @@ $milestoneStreak = max($streak, $bestStreak);
     </div>
 
     <!-- 10. Bottom Insight Panel (AI Coach Integration) -->
-    <div class="cnm-card cnm-glass-card cnm-u-mt-5 cnm-u-x0acd09 cnm-u-x03d099">
+    <div class="cnm-card cnm-glass-card cnm-u-mt-5 cnm-s-p-24px cnm-s-bl-4px-solid-primary-gold">
         <div class="cnm-u-flex cnm-u-items-start cnm-u-gap-4">
-            <div class="cnm-u-x264028">🤖</div>
+            <div class="cnm-s-fs-28px">🤖</div>
             <div>
-                <h4 class="cnm-u-xa238d6 cnm-u-xb87efa cnm-u-x6b1af0 cnm-u-x38ae72">AI Consistency Insight & Today's Recommendation</h4>
-                <p class="cnm-u-x2d71c3 cnm-u-xeefff2 cnm-u-x29dc4c cnm-u-xc09af2">
+                <h4 class="cnm-s-m-0-0-4px-0 cnm-s-fs-16px cnm-s-fw-800 cnm-s-c-primary-gold">AI Consistency Insight & Today's Recommendation</h4>
+                <p class="cnm-s-m-0-0-10px-0 cnm-s-fs-13px cnm-s-c-text-primary cnm-s-lh-1p5">
                     <?php if ($streak > 0): ?>
                         Your active study streak is currently at <strong><?php echo (int) $streak; ?> Days</strong>. Maintaining evening focus session consistency is your strongest predictor for upgrading to the Gold Tier rank band.
                     <?php else: ?>
                         Start a 25-minute focus block today to initiate your study streak engine and begin building your consistency rating.
                     <?php endif; ?>
                 </p>
-                <div class="cnm-u-x7a4594 cnm-u-font-semi cnm-u-x0f6b1e">
+                <div class="cnm-s-fs-12px cnm-u-font-semi cnm-s-c-text-secondary">
                     ⚡ Today's Recommendation: Complete your scheduled daily mission to lock in today's streak marker.
                 </div>
             </div>

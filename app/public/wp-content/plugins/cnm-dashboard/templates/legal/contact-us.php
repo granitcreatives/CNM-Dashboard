@@ -41,7 +41,7 @@ $tokensVer = is_file(dirname(__DIR__, 2) . '/assets/css/cnm-design-tokens.css') 
     <a href="#main-content" class="cnm-skip-link">Skip to main content</a>
     <div class="cnm-legal-wrap">
         <nav class="cnm-legal-nav" aria-label="Legal navigation">
-            <a href="<?php echo esc_url($isLoggedIn ? home_url('/dashboard') : home_url('/plans')); ?>" class="cnm-u-x4b9ce8 cnm-u-font-bold cnm-u-xbc605c cnm-u-minh-44 cnm-u-iflex cnm-u-items-center">&larr; Return to CNM Portal</a>
+            <a href="<?php echo esc_url($isLoggedIn ? home_url('/dashboard') : home_url('/plans')); ?>" class="cnm-u-text-gold cnm-u-font-bold cnm-s-td-none cnm-u-minh-44 cnm-u-iflex cnm-u-items-center">&larr; Return to CNM Portal</a>
             <div class="cnm-legal-links">
                 <a href="<?php echo esc_url(home_url('/terms')); ?>">Terms of Service</a>
                 <a href="<?php echo esc_url(home_url('/privacy-policy')); ?>">Privacy Policy</a>
@@ -51,8 +51,8 @@ $tokensVer = is_file(dirname(__DIR__, 2) . '/assets/css/cnm-design-tokens.css') 
         </nav>
 
         <main id="main-content" class="cnm-legal-card" tabindex="-1">
-            <h1 class="cnm-u-xe9a583 cnm-u-x264028">Contact Us &amp; DPDP Grievance Redressal</h1>
-            <p class="cnm-u-x475438 cnm-u-xf11276">
+            <h1 class="cnm-s-m-0-0-8px cnm-s-fs-28px">Contact Us &amp; DPDP Grievance Redressal</h1>
+            <p class="cnm-u-color-secondary cnm-s-fs-15px">
                 Reach our academic support team, billing desk, or designated Data Protection &amp; Grievance Officer under India&rsquo;s DPDP Act, 2023.
             </p>
 
@@ -72,7 +72,7 @@ $tokensVer = is_file(dirname(__DIR__, 2) . '/assets/css/cnm-design-tokens.css') 
                     <p><strong>Billing &amp; GST Invoices:</strong> Quote your <code>CNM-ORD-...</code> reference for GST invoice updates, offline UPI/NEFT verification, or refund assistance.</p>
                 </section>
 
-                <section class="cnm-contact-box cnm-u-xd5b433" aria-labelledby="cnm-entity-heading">
+                <section class="cnm-contact-box cnm-s-gc-1-1" aria-labelledby="cnm-entity-heading">
                     <h2 id="cnm-entity-heading">Registered Entity &amp; Tax Particulars</h2>
                     <p><strong>Legal Entity:</strong> <?php echo esc_html((string) ($supplierName ?? 'CNM Learning Solutions Private Limited')); ?></p>
                     <p><strong>Registered Address:</strong> <?php echo esc_html((string) ($supplierAddress ?? 'Suite 402, Knowledge Park, Baner Road, Pune, Maharashtra 411045, India')); ?></p>

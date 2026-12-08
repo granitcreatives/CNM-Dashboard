@@ -298,7 +298,7 @@
 .cnm-parent-renewal-alert.is-critical { border-color: var(--cnm-status-error-border); background: var(--cnm-status-error-bg); }
 
 /* Modal */
-.cnm-parent-modal-backdrop { position: fixed; inset: 0; background: var(--cnm-surface-obsidian); opacity: 0.96; z-index: var(--cnm-z-modal); display: none; align-items: center; justify-content: center; padding: 16px; }
+.cnm-parent-modal-backdrop { position: fixed; inset: 0; background: var(--cnm-modal-backdrop); backdrop-filter: blur(4px); z-index: var(--cnm-z-modal); display: none; align-items: center; justify-content: center; padding: 16px; }
 .cnm-parent-modal-backdrop.is-open { display: flex; }
 .cnm-parent-modal-card { width: 100%; max-width: 480px; background: var(--cnm-surface-card); color: var(--cnm-ink-primary); border: 1px solid var(--cnm-surface-border-strong); border-radius: var(--cnm-radius-lg); padding: 24px; box-shadow: var(--cnm-shadow-lg); }
 .cnm-parent-modal-error { display: none; color: var(--cnm-status-error); font-size: 13px; font-weight: 600; margin-top: 6px; }
@@ -371,6 +371,9 @@
     }
 }
 
+.cnm-parent-exec-shell .cnm-content-page { display: block; }
+.cnm-parent-exec-shell .cnm-content-page.is-hidden,
+.cnm-parent-exec-shell .cnm-content-page[hidden] { display: none !important; }
 .cnm-content-page.is-hidden { display: none; }
 
 @media print {

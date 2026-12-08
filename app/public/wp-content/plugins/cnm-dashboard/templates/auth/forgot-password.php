@@ -48,25 +48,25 @@ cnm_enqueue_print_style('css/refocus-zen.css', 'cnm-refocus-zen');
 <a href="#main-content" class="cnm-skip-link">Skip to main content</a>
 <main id="main-content" class="cnm-auth-stage" tabindex="-1">
     <div class="cnm-auth-shell">
-        <div class="cnm-card cnm-glass-card cnm-auth-card cnm-u-w-full cnm-u-xaf383d cnm-u-x73fc9c cnm-u-x96e646">
+        <div class="cnm-card cnm-glass-card cnm-auth-card cnm-u-w-full cnm-s-maxw-420px cnm-s-p-40px cnm-s-rad-16px">
             <?php if (function_exists('cnm_render_lang_toggle_html')): ?>
                 <div class="cnm-auth-lang-bar cnm-auth-card-topbar">
                     <?php echo cnm_render_lang_toggle_html($cnmAuthLang, 'auth'); ?>
                 </div>
             <?php endif; ?>
-            <div class="cnm-u-text-center cnm-u-x3e43f6">
-                <h1 class="cnm-title-page cnm-text-gradient cnm-u-x425b32 cnm-u-mb-2">Reset Your Password</h1>
-                <p class="cnm-text-body cnm-u-x0f6b1e">Enter your email address to receive a password reset link</p>
+            <div class="cnm-u-text-center cnm-s-mb-28px">
+                <h1 class="cnm-title-page cnm-text-gradient cnm-s-fs-32px cnm-u-mb-2">Reset Your Password</h1>
+                <p class="cnm-text-body cnm-s-c-text-secondary">Enter your email address to receive a password reset link</p>
             </div>
 
             <?php if (!empty($error)): ?>
-                <div role="alert" aria-live="assertive" class="cnm-u-xf77bdb cnm-u-xeaf0d2 cnm-u-x1f6293 cnm-u-xe850a7 cnm-u-x76ed9a cnm-u-xdf6710 cnm-u-mb-5">
+                <div role="alert" aria-live="assertive" class="cnm-s-bg-rgba-220-53-69-0p1 cnm-s-b-1px-solid-color-danger cnm-s-c-color-danger cnm-s-p-12px cnm-s-rad-8px cnm-s-fs-14px cnm-u-mb-5">
                     <?php echo esc_html($error); ?>
                 </div>
             <?php endif; ?>
 
             <?php if (!empty($success)): ?>
-                <div role="status" aria-live="polite" class="cnm-u-xde9f2a cnm-u-xd17585 cnm-u-x08c79a cnm-u-xe850a7 cnm-u-x76ed9a cnm-u-xdf6710 cnm-u-mb-5">
+                <div role="status" aria-live="polite" class="cnm-s-bg-rgba-40-167-69-0p1 cnm-s-b-1px-solid-primary-emerald cnm-s-c-primary-emerald cnm-s-p-12px cnm-s-rad-8px cnm-s-fs-14px cnm-u-mb-5">
                     <?php echo esc_html($success); ?>
                 </div>
             <?php endif; ?>
@@ -76,10 +76,10 @@ cnm_enqueue_print_style('css/refocus-zen.css', 'cnm-refocus-zen');
                 <div>
                     <label for="forgot-email" class="cnm-label-small cnm-u-block cnm-u-mb-2">Email Address</label>
                     <input type="email" name="user_login" id="forgot-email" autocomplete="email" class="cnm-input cnm-u-w-full" placeholder="e.g. rahul@domain.com" required>
-                    <div class="cnm-inline-error cnm-u-x1f6293 cnm-u-x7a4594 cnm-u-mt-1 cnm-u-hidden" id="error-forgot-email" role="alert" aria-live="assertive"></div>
+                    <div class="cnm-inline-error cnm-s-c-color-danger cnm-s-fs-12px cnm-u-mt-1 cnm-u-hidden" id="error-forgot-email" role="alert" aria-live="assertive"></div>
                 </div>
 
-                <button type="submit" class="cnm-btn cnm-btn-primary cnm-u-w-full cnm-u-x74d961 cnm-u-xf11276 cnm-u-mt-2">Send Reset Link</button>
+                <button type="submit" class="cnm-btn cnm-btn-primary cnm-u-w-full cnm-s-h-46px cnm-s-fs-15px cnm-u-mt-2">Send Reset Link</button>
             </form>
 
             <script>
@@ -115,8 +115,8 @@ cnm_enqueue_print_style('css/refocus-zen.css', 'cnm-refocus-zen');
             }
             </script>
 
-            <div class="cnm-u-text-center cnm-u-x59caaa cnm-u-x882a3e cnm-u-x8322aa">
-                <p class="cnm-text-body cnm-u-xdf6710"><a href="<?php echo esc_url(home_url('/login')); ?>" class="cnm-auth-link-hit cnm-u-x38ae72 cnm-u-xbc605c cnm-u-font-semi">Return to Sign In</a></p>
+            <div class="cnm-u-text-center cnm-s-mt-28px cnm-s-bt-1px-solid-border-color cnm-s-pt-24px">
+                <p class="cnm-text-body cnm-s-fs-14px"><a href="<?php echo esc_url(home_url('/login')); ?>" class="cnm-auth-link-hit cnm-s-c-primary-gold cnm-s-td-none cnm-u-font-semi">Return to Sign In</a></p>
             </div>
         </div>
 

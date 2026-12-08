@@ -155,10 +155,10 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
             <?php endforeach; ?>
         </ol>
 
-        <div class="cnm-rw7-actions cnm-u-flex cnm-u-flex-wrap cnm-u-xa6798b cnm-u-items-center">
+        <div class="cnm-rw7-actions cnm-u-flex cnm-u-flex-wrap cnm-s-g-10px cnm-u-items-center">
             <button type="button" id="btn-reset-start" class="cnm-rewire-btn cnm-rewire-btn-primary cnm-u-minh-44"><?php echo ($status === 'paused') ? 'Resume' : (($status === 'in_progress') ? 'Continue' : 'Begin'); ?></button>
             <button type="button" id="btn-reset-pause" class="cnm-rewire-btn cnm-rewire-btn-secondary cnm-u-minh-44">Pause</button>
-            <button type="button" id="btn-reset-complete" class="cnm-rewire-btn cnm-rewire-btn-secondary cnm-u-minh-44 cnm-u-xd369d4">&#10003; Finish &amp; Log Reset</button>
+            <button type="button" id="btn-reset-complete" class="cnm-rewire-btn cnm-rewire-btn-secondary cnm-u-minh-44 cnm-s-minw-180px">&#10003; Finish &amp; Log Reset</button>
             <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>" class="cnm-rewire-btn cnm-rewire-btn-primary" id="cnmResetReturnTodayBtn" style="display: <?php echo ($status === 'completed') ? 'inline-flex' : 'none'; ?>; min-height: 44px; text-decoration: none; align-items: center; justify-content: center;">Calm &amp; Ready &mdash; Return to Today&#39;s #1 Study Step &rarr;</a>
         </div>
 
@@ -183,7 +183,7 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
                         <span class="cnm-rewire-entry-date"><?php echo esc_html((string) ($r['updated_at'] ?? '')); ?></span>
                         <div class="cnm-rw7-wrap"><?php echo esc_html(count((array) ($r['completed_steps'] ?? [])) . ' of ' . count($steps) . ' steps completed'); ?></div>
                         <?php if (!empty($r['note'])): ?>
-                            <div class="cnm-rw7-recent-note cnm-u-x082f6e cnm-u-xeefff2 cnm-u-x9f12f5 cnm-u-xb99638">&ldquo;<?php echo esc_html((string) $r['note']); ?>&rdquo;</div>
+                            <div class="cnm-rw7-recent-note cnm-s-mt-6px cnm-s-fs-13px cnm-s-c-rw-text-sub-ink-muted cnm-s-fst-italic">&ldquo;<?php echo esc_html((string) $r['note']); ?>&rdquo;</div>
                         <?php endif; ?>
                     </div>
                 <?php endforeach; ?>

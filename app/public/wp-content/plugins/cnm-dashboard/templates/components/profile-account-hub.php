@@ -101,9 +101,9 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
             <div class="cnm-acc-avatar" id="cnmAccAvatarPreview" data-accent="<?php echo esc_attr($avatarTheme); ?>" aria-hidden="true">
                 <?php echo esc_html($initials); ?>
             </div>
-            <div class="cnm-u-x127675 cnm-u-x2cd52a">
-                <h2 id="cnmAccHeroName" class="cnm-u-x3baea3 cnm-u-x4ef9d2 cnm-u-x6b1af0"><?php echo esc_html($displayName); ?></h2>
-                <p class="cnm-u-x508e57 cnm-u-x309466 cnm-u-xcd1185">
+            <div class="cnm-s-fx-1-1-240px cnm-s-minw-0">
+                <h2 id="cnmAccHeroName" class="cnm-s-m-0-0-4px cnm-s-fs-20px cnm-s-fw-800"><?php echo esc_html($displayName); ?></h2>
+                <p class="cnm-s-m-0-0-10px cnm-s-fs-13p5px cnm-s-c-refocus-text-secondary-ink-soft">
                     <?php echo esc_html($targetExam . ' · ' . $targetYear . ' · Class ' . $academicCls); ?>
                 </p>
                 <div class="cnm-acc-swatches" role="group" aria-label="Avatar Accent Color">
@@ -170,7 +170,7 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                     <input type="number" class="cnm-set-input" id="cnmAccTargetAir" value="<?php echo (int) $targetAir; ?>" min="1" max="500000" <?php echo $disabledAttr; ?>>
                 </div>
             </div>
-            <div class="cnm-set-field cnm-u-xb26aec">
+            <div class="cnm-set-field cnm-s-mt-14px">
                 <label for="cnmAccBioMotto">Study Motto</label>
                 <input type="text" class="cnm-set-input" id="cnmAccBioMotto" value="<?php echo esc_attr($bioMotto); ?>" maxlength="160" placeholder="A short line that keeps you steady on tough days" <?php echo $disabledAttr; ?>>
             </div>
@@ -190,7 +190,7 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                     <h2 class="cnm-set-card-title">6-Milestone Onboarding &amp; Activation Progress</h2>
                     <p class="cnm-set-card-desc">Track your Day-1 setup and initial 5R workspace activation milestones.</p>
                 </div>
-                <strong class="cnm-u-x64cc18 cnm-u-xdf6710">
+                <strong class="cnm-s-c-refocus-gold-gold-text cnm-s-fs-14px">
                     <?php echo (int) ($checklist['completed_count'] ?? 0); ?> / <?php echo max(6, (int) ($checklist['total_count'] ?? count($milestones) ?: 6)); ?> Complete
                 </strong>
             </div>
@@ -238,9 +238,9 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
         $accTrial = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status($targetStudentId) : [];
         $accTrialState = (string) ($accTrial['state'] ?? '');
         if ($accTrialState !== '' && $accTrialState !== 'pro_full'): ?>
-            <div class="cnm-set-card cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-x1e4e71 cnm-u-flex-wrap">
+            <div class="cnm-set-card cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-s-g-14px cnm-u-flex-wrap">
                 <div>
-                    <strong class="cnm-u-block cnm-u-xf11276 cnm-u-mb-1">
+                    <strong class="cnm-u-block cnm-s-fs-15px cnm-u-mb-1">
                         <?php echo $accTrialState === 'active'
                             ? esc_html('7-Day Free Trial Active · ' . (int) ($accTrial['days_remaining'] ?? 0) . ' days remaining')
                             : ($accTrialState === 'expired' ? 'Your 7-Day Free Trial Has Ended' : '7-Day Free Trial Available'); ?>
@@ -251,7 +251,7 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                             : 'Unlock full access to all 5 study programs or compare individual program plans.'; ?>
                     </span>
                 </div>
-                <div class="cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap">
+                <div class="cnm-u-flex cnm-s-g-10px cnm-u-flex-wrap">
                     <?php if (!empty($accTrial['can_start_trial'])): ?>
                         <button type="button" class="cnm-set-btn-primary" data-cnm-start-trial="profile_programs">Start 7-Day Free Trial</button>
                     <?php endif; ?>
@@ -277,13 +277,13 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
             ?>
                 <div class="cnm-acc-prog-card">
                     <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-2">
-                        <strong class="cnm-u-xf11276"><?php echo esc_html((string) ($prog['name'] ?? '')); ?></strong>
+                        <strong class="cnm-s-fs-15px"><?php echo esc_html((string) ($prog['name'] ?? '')); ?></strong>
                         <span class="cnm-acc-status-badge cnm-acc-status-badge--<?php echo esc_attr($badgeCls); ?>"><?php echo esc_html($badgeLabel); ?></span>
                     </div>
-                    <div class="cnm-u-xeefff2 cnm-u-xcd1185">
+                    <div class="cnm-s-fs-13px cnm-s-c-refocus-text-secondary-ink-soft">
                         <?php echo esc_html((string) ($prog['subtitle'] ?? '')); ?>
                     </div>
-                    <div class="cnm-u-x7a4594 cnm-u-xbc1a44">
+                    <div class="cnm-s-fs-12px cnm-s-c-refocus-text-subtle-ink-subtle">
                         <?php if (!empty($prog['is_unlimited'])): ?>
                             Unlimited Access
                         <?php elseif (!empty($prog['expires_at'])): ?>
@@ -303,9 +303,9 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                             $progHref = site_url($progHref);
                         }
                     ?>
-                        <a href="<?php echo esc_url($progHref); ?>" class="cnm-set-btn-secondary cnm-u-x9bcece">Open Program &rarr;</a>
+                        <a href="<?php echo esc_url($progHref); ?>" class="cnm-set-btn-secondary cnm-s-mt-auto">Open Program &rarr;</a>
                     <?php else: ?>
-                        <a href="<?php echo esc_url(home_url('/checkout?offer=' . rawurlencode($pOffer))); ?>" class="cnm-set-btn-primary cnm-u-x9bcece">Upgrade to Pro &rarr;</a>
+                        <a href="<?php echo esc_url(home_url('/checkout?offer=' . rawurlencode($pOffer))); ?>" class="cnm-set-btn-primary cnm-s-mt-auto">Upgrade to Pro &rarr;</a>
                     <?php endif; ?>
                 </div>
             <?php endforeach; ?>
@@ -343,7 +343,7 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                                     <td><?php echo esc_html((string) ($ord['created_at'] ?? '')); ?></td>
                                     <td>
                                         <?php if (!empty($ord['receipt_url'])): ?>
-                                            <a href="<?php echo esc_url((string) $ord['receipt_url']); ?>" class="cnm-u-x64cc18 cnm-u-font-semi">View Receipt</a>
+                                            <a href="<?php echo esc_url((string) $ord['receipt_url']); ?>" class="cnm-s-c-refocus-gold-gold-text cnm-u-font-semi">View Receipt</a>
                                         <?php endif; ?>
                                     </td>
                                 </tr>
@@ -397,11 +397,11 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                     }
                 }
             ?>
-                <p class="cnm-set-card-desc cnm-u-x2d98ad">
+                <p class="cnm-set-card-desc cnm-s-mb-10px">
                     Linked Parents: <strong><?php echo esc_html(implode(', ', $parentNames)); ?></strong>
                 </p>
             <?php else: ?>
-                <p class="cnm-set-card-desc cnm-u-x2d98ad">No parent observer linked yet.</p>
+                <p class="cnm-set-card-desc cnm-s-mb-10px">No parent observer linked yet.</p>
             <?php endif; ?>
 
             <?php if (!$isReadOnly): ?>
@@ -445,7 +445,7 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                 </div>
             </div>
 
-            <div class="cnm-u-flex cnm-u-gap-3 cnm-u-flex-wrap cnm-u-items-center cnm-u-xb26aec">
+            <div class="cnm-u-flex cnm-u-gap-3 cnm-u-flex-wrap cnm-u-items-center cnm-s-mt-14px">
                 <span class="cnm-set-card-desc">Active Signed-In Devices: <strong id="cnmAccSessionCount"><?php echo (int) $activeSessions; ?></strong></span>
                 <?php if (!$isReadOnly): ?>
                     <button type="button" class="cnm-set-btn-secondary" id="cnmAccRevokeSessionsBtn">Sign Out Other Devices</button>
@@ -478,7 +478,7 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                 </div>
             </div>
             <?php if (!$isReadOnly): ?>
-                <div class="cnm-u-xb26aec">
+                <div class="cnm-s-mt-14px">
                     <button type="button" class="cnm-set-btn-primary" id="cnmAccChangePassBtn">Update Password</button>
                 </div>
             <?php endif; ?>

@@ -31,7 +31,7 @@ $targetTimerLabel = ($weeklyDeclaredHours < 1.0)
     <div class="cnm-mini-heatmap-box" id="cnmTodayMiniHeatmap">
         <div class="cnm-mini-heatmap-head">
             <span>Last 28 Days (<?php echo esc_html($hmRangeStart . ' – ' . $hmRangeEnd); ?>)</span>
-            <a class="cnm-mini-heatmap-link cnm-u-xbc605c" href="<?php echo esc_url(site_url('/dashboard/refocus/progress-wins')); ?>">Progress &amp; Wins &rarr;</a>
+            <a class="cnm-mini-heatmap-link cnm-s-td-none" href="<?php echo esc_url(site_url('/dashboard/refocus/progress-wins')); ?>">Progress &amp; Wins &rarr;</a>
         </div>
         <div class="cnm-mini-heatmap-weekdays" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
         <div class="cnm-mini-heatmap-grid" role="group" aria-label="28-Day Study Consistency Calendar">
@@ -55,7 +55,7 @@ $targetTimerLabel = ($weeklyDeclaredHours < 1.0)
         <div class="cnm-heatmap-readout-mini" id="cnmTodayHeatmapReadout" aria-live="polite">Tap or hover any day to see your study log.</div>
     </div>
 
-    <div class="cnm-u-mt-4 cnm-u-xcd6488 cnm-u-x491d03">
+    <div class="cnm-u-mt-4 cnm-s-pt-14px cnm-s-bt-1px-solid-refocus-border-surface-border">
         <div class="cnm-rh-progress-bar"><div class="cnm-rh-progress-fill" style="width: <?php echo esc_attr($weeklyPercent); ?>%;"></div></div>
         <div class="cnm-rh-progress-labels">
             <span><?php echo (int) $weeklyCompleted; ?> / <?php echo (int) $weeklyPlanned; ?> sessions (<?php echo (int) round($weeklyPercent); ?>%)</span>
@@ -79,10 +79,10 @@ $targetTimerLabel = ($weeklyDeclaredHours < 1.0)
                 <?php endforeach; ?>
             </div>
         <?php else: ?>
-            <p class="cnm-rh-card-sub cnm-u-x54d32d cnm-u-mb-0 cnm-u-x7a4594 cnm-u-x648508">Log a focus session to see subject balance (Physics · Chemistry · <span id="cnmStudyRhythmThirdSubject"><?php echo $isNeet ? 'Biology' : 'Mathematics'; ?></span>).</p>
+            <p class="cnm-rh-card-sub cnm-s-mt-10px cnm-u-mb-0 cnm-s-fs-12px cnm-u-color-muted">Log a focus session to see subject balance (Physics · Chemistry · <span id="cnmStudyRhythmThirdSubject"><?php echo $isNeet ? 'Biology' : 'Mathematics'; ?></span>).</p>
         <?php endif; ?>
         <?php if (!$isParentObserver): ?>
-            <div class="cnm-u-x8021bf"><a class="btn text cnm-u-xeefff2 cnm-u-x64cc18" href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-planner')); ?>">Open Weekly Planner &rarr;</a></div>
+            <div class="cnm-u-mt-2"><a class="btn text cnm-s-fs-13px cnm-s-c-refocus-gold-gold-text" href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-planner')); ?>">Open Weekly Planner &rarr;</a></div>
         <?php endif; ?>
     </div>
 </section>

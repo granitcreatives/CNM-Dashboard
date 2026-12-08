@@ -337,7 +337,7 @@ $questions20 = [
             <h1 class="cnm-rise-title">FEAR DECONSTRUCTOR™</h1>
             <p class="cnm-rise-subtitle">Study Support & Habit Recovery • Session: #<?php echo $assessmentId ?: 'NEW'; ?></p>
         </div>
-        <div class="cnm-rise-header-right cnm-u-flex cnm-u-items-center cnm-u-xa6798b">
+        <div class="cnm-rise-header-right cnm-u-flex cnm-u-items-center cnm-s-g-10px">
             <?php if ($hasCompletedAssessment): ?>
             <button type="button" class="cnm-btn-sm btn-gold" onclick="switchFearStage(1);">+ Re-Assess</button>
             <?php else: ?>
@@ -350,28 +350,28 @@ $questions20 = [
          CONNECTED 4-STAGE WORKFLOW NAVIGATION
     ════════════════════════════════════════ -->
     <div class="cnm-steps-bar" id="fearStepsBar">
-        <div class="cnm-step-item <?php echo !$hasCompletedAssessment ? 'active' : ''; ?> cnm-u-x8410c9" id="stepBar1" onclick="switchFearStage(1);">
+        <div class="cnm-step-item <?php echo !$hasCompletedAssessment ? 'active' : ''; ?> cnm-u-cursor-pointer" id="stepBar1" onclick="switchFearStage(1);">
             <div class="cnm-step-num">1</div>
             <div>
                 <div class="cnm-step-title">Assessment</div>
                 <div class="cnm-step-sub">20 Questions</div>
             </div>
         </div>
-        <div class="cnm-step-item cnm-u-x8410c9" id="stepBar2" onclick="<?php echo $hasCompletedAssessment ? 'switchFearStage(2);' : ''; ?>">
+        <div class="cnm-step-item cnm-u-cursor-pointer" id="stepBar2" onclick="<?php echo $hasCompletedAssessment ? 'switchFearStage(2);' : ''; ?>">
             <div class="cnm-step-num">2</div>
             <div>
                 <div class="cnm-step-title">Study Telemetry</div>
                 <div class="cnm-step-sub">Signals Summary</div>
             </div>
         </div>
-        <div class="cnm-step-item <?php echo $hasCompletedAssessment ? 'active' : ''; ?> cnm-u-x8410c9" id="stepBar3" onclick="<?php echo $hasCompletedAssessment ? 'switchFearStage(3);' : ''; ?>">
+        <div class="cnm-step-item <?php echo $hasCompletedAssessment ? 'active' : ''; ?> cnm-u-cursor-pointer" id="stepBar3" onclick="<?php echo $hasCompletedAssessment ? 'switchFearStage(3);' : ''; ?>">
             <div class="cnm-step-num">3</div>
             <div>
                 <div class="cnm-step-title">Fear Report</div>
                 <div class="cnm-step-sub">Assessment Summary</div>
             </div>
         </div>
-        <div class="cnm-step-item cnm-u-x8410c9" id="stepBar4" onclick="<?php echo $hasCompletedAssessment ? 'switchFearStage(4);' : ''; ?>">
+        <div class="cnm-step-item cnm-u-cursor-pointer" id="stepBar4" onclick="<?php echo $hasCompletedAssessment ? 'switchFearStage(4);' : ''; ?>">
             <div class="cnm-step-num">4</div>
             <div>
                 <div class="cnm-step-title">Recovery Plan</div>
@@ -384,31 +384,31 @@ $questions20 = [
          STAGE 1: 20-QUESTION STREAMLINED ASSESSMENT
     ════════════════════════════════════════ -->
     <div class="cnm-fear-stage" id="fearStage1" style="display:<?php echo !$hasCompletedAssessment ? 'block' : 'none'; ?>;">
-        <div class="cnm-card cnm-glass-card cnm-u-x263cc9 cnm-u-x843341 cnm-u-xce8ec9">
-            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x31df06 cnm-u-x3ac866 cnm-u-mb-5">
+        <div class="cnm-card cnm-glass-card cnm-s-p-28px cnm-s-maxw-860px cnm-s-m-0-auto">
+            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-bb-1px-solid-border-color cnm-s-pb-14px cnm-u-mb-5">
                 <div>
-                    <h3 class="cnm-u-m-0 cnm-u-x38ae72 cnm-u-x35868d">Step 1: Study Stress Questionnaire</h3>
-                    <p class="cnm-u-xbd940d cnm-u-x0f6b1e cnm-u-xad2a2a">Rate study behaviors from 1 (Never) to 5 (Always). Takes ~4 minutes.</p>
+                    <h3 class="cnm-u-m-0 cnm-s-c-primary-gold cnm-s-fs-18px">Step 1: Study Stress Questionnaire</h3>
+                    <p class="cnm-s-m-4px-0-0-0 cnm-s-c-text-secondary cnm-s-fs-12p5px">Rate study behaviors from 1 (Never) to 5 (Always). Takes ~4 minutes.</p>
                 </div>
                 <div class="cnm-u-text-right">
                     <span class="cnm-rise-badge purple">20 Questions</span>
-                    <div id="qProgressCounter" class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-mt-1">0 / 20 Answered</div>
+                    <div id="qProgressCounter" class="cnm-s-fs-11px cnm-s-c-text-muted cnm-u-mt-1">0 / 20 Answered</div>
                 </div>
             </div>
 
             <form id="form20FearAssessment">
-                <div class="cnm-u-flex cnm-u-flex-col cnm-u-x37e68c cnm-u-x622834 cnm-u-xdb6e0e cnm-u-x3e9cbb">
+                <div class="cnm-u-flex cnm-u-flex-col cnm-s-g-18px cnm-s-maxh-58vh cnm-s-ovy-auto cnm-s-pr-10px">
                     <?php foreach ($questions20 as $qid => $qText): ?>
-                    <div class="cnm-u-x1f92f6 cnm-u-x87cb09 cnm-u-x420aab cnm-u-xbb27b9">
-                        <div class="cnm-u-xeefff2 cnm-u-font-bold cnm-u-x29dc4c cnm-u-x2d98ad">
+                    <div class="cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-border-color cnm-s-rad-10px cnm-s-p-14px">
+                        <div class="cnm-s-fs-13px cnm-u-font-bold cnm-s-c-text-primary cnm-s-mb-10px">
                             <?php echo (int) $qid; ?>. <?php echo esc_html($qText); ?>
                         </div>
-                        <div class="cnm-u-grid cnm-u-x71d0b3 cnm-u-gap-2">
+                        <div class="cnm-u-grid cnm-s-gtc-rep-5-1fr cnm-u-gap-2">
                             <?php 
                             $options = [1 => 'Never', 2 => 'Rarely', 3 => 'Sometimes', 4 => 'Often', 5 => 'Always'];
                             foreach ($options as $val => $label): 
                             ?>
-                            <label onclick="updateQuestionCounter();" class="cnm-u-flex cnm-u-flex-col cnm-u-items-center cnm-u-x4a382a cnm-u-x82d3c8 cnm-u-x76ed9a cnm-u-x1cdf53 cnm-u-x8410c9 cnm-u-xe9e0e4 cnm-u-x0f6b1e cnm-u-x4e108a">
+                            <label onclick="updateQuestionCounter();" class="cnm-u-flex cnm-u-flex-col cnm-u-items-center cnm-s-bg-rgba-15-23-42-0p8 cnm-s-b-1px-solid-rgba-255-255-255-0p1 cnm-s-rad-8px cnm-s-p-8px-4px cnm-u-cursor-pointer cnm-s-fs-11px cnm-s-c-text-secondary cnm-s-tr-all-0p2s-ease">
                                 <input type="radio" name="q_<?php echo (int) $qid; ?>" value="<?php echo (int) $val; ?>" <?php echo (isset($savedAnswers[$qid]) && (int)$savedAnswers[$qid] === $val) ? 'checked' : ''; ?> class="cnm-u-mb-1">
                                 <span><?php echo esc_html((string) $label); ?></span>
                             </label>
@@ -418,8 +418,8 @@ $questions20 = [
                     <?php endforeach; ?>
                 </div>
 
-                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mt-6 cnm-u-x882a3e cnm-u-x36493d">
-                    <span class="cnm-u-x7a4594 cnm-u-xbf4b67">Synthesis: Adaptive Weighting (<?php echo (int) $weightAssessment; ?>% Questionnaire + <?php echo (int) $weightTelemetry; ?>% Telemetry)</span>
+                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mt-6 cnm-s-bt-1px-solid-border-color cnm-s-pt-16px">
+                    <span class="cnm-s-fs-12px cnm-s-c-text-muted">Synthesis: Adaptive Weighting (<?php echo (int) $weightAssessment; ?>% Questionnaire + <?php echo (int) $weightTelemetry; ?>% Telemetry)</span>
                     <button type="submit" id="btnSubmit20Assessment" class="cnm-btn cnm-btn-primary">
                         Generate Study Support Plan →
                     </button>
@@ -432,39 +432,39 @@ $questions20 = [
          STAGE 2: COMPLETED AI TELEMETRY SUMMARY DASHBOARD
     ════════════════════════════════════════ -->
     <div class="cnm-fear-stage cnm-u-hidden" id="fearStage2">
-        <div class="cnm-card cnm-glass-card cnm-u-x263cc9 cnm-u-x283e8f cnm-u-xce8ec9">
-            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x31df06 cnm-u-x3ac866 cnm-u-mb-5">
+        <div class="cnm-card cnm-glass-card cnm-s-p-28px cnm-s-maxw-840px cnm-s-m-0-auto">
+            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-bb-1px-solid-border-color cnm-s-pb-14px cnm-u-mb-5">
                 <div>
                     <span class="cnm-rise-eyebrow">STAGE 2 • STUDY SIGNALS</span>
-                    <h3 class="cnm-u-xbd940d cnm-u-x38ae72 cnm-u-x35868d">Study Activity Signals</h3>
+                    <h3 class="cnm-s-m-4px-0-0-0 cnm-s-c-primary-gold cnm-s-fs-18px">Study Activity Signals</h3>
                 </div>
                 <span class="cnm-rise-badge green">Status: Analysis Completed & Saved</span>
             </div>
 
-            <div class="cnm-u-grid cnm-u-xbbd9b2 cnm-u-gap-3 cnm-u-mb-5">
-                <div class="cnm-u-xbb27b9 cnm-u-x420aab cnm-u-x1f92f6 cnm-u-x87cb09">
-                    <span class="cnm-u-x05998e cnm-u-xbf4b67">ASSESSMENT TIMESTAMP</span>
-                    <div class="cnm-u-xeefff2 cnm-u-x6b1af0 cnm-u-x29dc4c cnm-u-mt-1">
+            <div class="cnm-u-grid cnm-s-gtc-1fr-1fr-1fr cnm-u-gap-3 cnm-u-mb-5">
+                <div class="cnm-s-p-14px cnm-s-rad-10px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-border-color">
+                    <span class="cnm-s-fs-10p5px cnm-s-c-text-muted">ASSESSMENT TIMESTAMP</span>
+                    <div class="cnm-s-fs-13px cnm-s-fw-800 cnm-s-c-text-primary cnm-u-mt-1">
                         <?php echo $hasCompletedAssessment ? date('d M Y, h:i A', strtotime($latest['created_at'])) : 'Not Analyzed'; ?>
                     </div>
                 </div>
-                <div class="cnm-u-xbb27b9 cnm-u-x420aab cnm-u-x1f92f6 cnm-u-x87cb09">
-                    <span class="cnm-u-x05998e cnm-u-xbf4b67">ASSESSMENT CONFIDENCE</span>
-                    <div class="cnm-u-xeefff2 cnm-u-x6b1af0 cnm-u-x1b1142 cnm-u-mt-1"><?php echo (int) $diagnosisConfidencePct; ?>% High Confidence</div>
+                <div class="cnm-s-p-14px cnm-s-rad-10px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-border-color">
+                    <span class="cnm-s-fs-10p5px cnm-s-c-text-muted">ASSESSMENT CONFIDENCE</span>
+                    <div class="cnm-s-fs-13px cnm-s-fw-800 cnm-u-color-emerald cnm-u-mt-1"><?php echo (int) $diagnosisConfidencePct; ?>% High Confidence</div>
                 </div>
-                <div class="cnm-u-xbb27b9 cnm-u-x420aab cnm-u-x1f92f6 cnm-u-x87cb09">
-                    <span class="cnm-u-x05998e cnm-u-xbf4b67">ADAPTIVE WEIGHTING</span>
-                    <div class="cnm-u-xeefff2 cnm-u-x6b1af0 cnm-u-x38ae72 cnm-u-mt-1"><?php echo (int) $weightAssessment; ?>% Questionnaire / <?php echo (int) $weightTelemetry; ?>% Activity Signal</div>
+                <div class="cnm-s-p-14px cnm-s-rad-10px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-border-color">
+                    <span class="cnm-s-fs-10p5px cnm-s-c-text-muted">ADAPTIVE WEIGHTING</span>
+                    <div class="cnm-s-fs-13px cnm-s-fw-800 cnm-s-c-primary-gold cnm-u-mt-1"><?php echo (int) $weightAssessment; ?>% Questionnaire / <?php echo (int) $weightTelemetry; ?>% Activity Signal</div>
                 </div>
             </div>
 
             <!-- EXACT TELEMETRY SOURCES LIST -->
-            <div class="cnm-u-x0af041 cnm-u-x420aab cnm-u-x132d80 cnm-u-x31396c cnm-u-mb-5">
-                <h4 class="cnm-u-x2d71c3 cnm-u-x309466 cnm-u-x38ae72 cnm-u-x6b1af0">Telemetry Sources Evaluated</h4>
-                <div class="cnm-u-grid cnm-u-x80ed41 cnm-u-gap-2 cnm-u-x7a4594 cnm-u-x29dc4c">
+            <div class="cnm-s-p-18px cnm-s-rad-10px cnm-s-bg-rgba-245-158-11-0p08 cnm-s-b-1px-solid-rgba-245-158-11-0p25 cnm-u-mb-5">
+                <h4 class="cnm-s-m-0-0-10px-0 cnm-s-fs-13p5px cnm-s-c-primary-gold cnm-s-fw-800">Telemetry Sources Evaluated</h4>
+                <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-u-gap-2 cnm-s-fs-12px cnm-s-c-text-primary">
                     <?php foreach ($activeTelemetrySources as $srcName => $isUsed): ?>
-                    <div class="cnm-u-flex cnm-u-items-center cnm-u-x63af93">
-                        <span class="cnm-u-x1b1142 cnm-u-x6b1af0">✓</span>
+                    <div class="cnm-u-flex cnm-u-items-center cnm-s-g-6px">
+                        <span class="cnm-u-color-emerald cnm-s-fw-800">✓</span>
                         <span><?php echo esc_html($srcName); ?></span>
                     </div>
                     <?php endforeach; ?>
@@ -484,34 +484,34 @@ $questions20 = [
 
         <!-- SECTION 1: HERO SUMMARY CARD -->
         <div class="cnm-card cnm-glass-card cnm-rise-hero-card cnm-u-mb-4">
-            <div class="cnm-u-grid cnm-u-x18d1b0 cnm-u-gap-4 cnm-u-items-center">
+            <div class="cnm-u-grid cnm-s-gtc-1fr-1fr-1fr-1fr cnm-u-gap-4 cnm-u-items-center">
                 <div>
                     <span class="cnm-stat-lbl">PRIMARY FEAR</span>
-                    <div class="cnm-u-x4ef9d2 cnm-u-x6b1af0 cnm-u-xde8208 cnm-u-xaeb83f"><?php echo esc_html($primaryFear); ?></div>
-                    <span class="cnm-u-xe9e0e4 cnm-u-xbf4b67">Dominant psychological blocker</span>
+                    <div class="cnm-s-fs-20px cnm-s-fw-800 cnm-s-c-orange cnm-s-mt-2px"><?php echo esc_html($primaryFear); ?></div>
+                    <span class="cnm-s-fs-11px cnm-s-c-text-muted">Dominant psychological blocker</span>
                 </div>
-                <div class="cnm-u-xd98a73 cnm-u-xafd444">
+                <div class="cnm-s-bl-1px-solid-rgba-255-255-255-0p08 cnm-s-pl-16px">
                     <span class="cnm-stat-lbl">FEAR SCORE</span>
                     <div style="font-size:24px; font-weight:800; color:<?php echo esc_attr($fearColor); ?>; margin-top:2px;">
-                        <?php echo (int) $fearScore; ?> <span class="cnm-u-xeefff2 cnm-u-xbf4b67">/ 100</span>
+                        <?php echo (int) $fearScore; ?> <span class="cnm-s-fs-13px cnm-s-c-text-muted">/ 100</span>
                     </div>
                     <span style="font-size:11px; font-weight:700; color:<?php echo esc_attr($fearColor); ?>;"><?php echo esc_html((string) $fearStatus); ?></span>
                 </div>
-                <div class="cnm-u-xd98a73 cnm-u-xafd444">
+                <div class="cnm-s-bl-1px-solid-rgba-255-255-255-0p08 cnm-s-pl-16px">
                     <span class="cnm-stat-lbl">MENTAL ENERGY LOST</span>
-                    <div class="cnm-u-x7f0901 cnm-u-x6b1af0 cnm-u-xe8f3aa cnm-u-xaeb83f"><?php echo (int) $mentalEnergyLost; ?>%</div>
-                    <span class="cnm-u-xe9e0e4 cnm-u-xbf4b67">Estimated energy spent overthinking</span>
+                    <div class="cnm-s-fs-24px cnm-s-fw-800 cnm-s-c-error-text cnm-s-mt-2px"><?php echo (int) $mentalEnergyLost; ?>%</div>
+                    <span class="cnm-s-fs-11px cnm-s-c-text-muted">Estimated energy spent overthinking</span>
                 </div>
-                <div class="cnm-u-xd98a73 cnm-u-xafd444">
+                <div class="cnm-s-bl-1px-solid-rgba-255-255-255-0p08 cnm-s-pl-16px">
                     <span class="cnm-stat-lbl">CONFIDENCE LOSS</span>
-                    <div class="cnm-u-x7f0901 cnm-u-x6b1af0 cnm-u-xe8f3aa cnm-u-xaeb83f">−<?php echo (int) $confidenceLoss; ?>%</div>
-                    <span class="cnm-u-xe9e0e4 cnm-u-xbf4b67">Pattern-induced confidence drop</span>
+                    <div class="cnm-s-fs-24px cnm-s-fw-800 cnm-s-c-error-text cnm-s-mt-2px">−<?php echo (int) $confidenceLoss; ?>%</div>
+                    <span class="cnm-s-fs-11px cnm-s-c-text-muted">Pattern-induced confidence drop</span>
                 </div>
             </div>
         </div>
 
         <!-- MAIN 70/30 GRID -->
-        <div class="cnm-u-grid cnm-u-xb3df85 cnm-u-gap-4 cnm-u-xc70a1f">
+        <div class="cnm-u-grid cnm-s-gtc-7fr-3fr cnm-u-gap-4 cnm-s-ai-start">
 
             <!-- LEFT COLUMN (70%) -->
             <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-4">
@@ -535,8 +535,8 @@ $questions20 = [
                     $fFut  = $dimensions['Future Uncertainty']['final'] ?? 50;
                     $fJudg = $dimensions['Judgment & Expectations']['final'] ?? 50;
                     ?>
-                    <div class="cnm-u-x50666a cnm-u-w-full cnm-u-xcad227 cnm-u-flex cnm-u-items-center cnm-u-justify-center">
-                        <svg viewBox="0 0 300 240" class="cnm-u-w-full cnm-u-x5e11b4 cnm-u-xe8bb01">
+                    <div class="cnm-s-pos-relative cnm-u-w-full cnm-s-h-260px cnm-u-flex cnm-u-items-center cnm-u-justify-center">
+                        <svg viewBox="0 0 300 240" class="cnm-u-w-full cnm-s-h-100pct cnm-s-maxh-260px">
                             <polygon points="150,20 236,70 236,170 150,220 64,170 64,70" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1.5"/>
                             <polygon points="150,55 210,90 210,150 150,185 90,150 90,90" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/>
                             <polygon points="150,90 184,110 184,130 150,150 116,130 116,110" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1.5"/>
@@ -567,11 +567,11 @@ $questions20 = [
                         </svg>
                     </div>
 
-                    <div class="cnm-u-grid cnm-u-xa89407 cnm-u-gap-2 cnm-u-x54d32d cnm-u-xe9e0e4">
+                    <div class="cnm-u-grid cnm-s-gtc-rep-3-1fr cnm-u-gap-2 cnm-s-mt-10px cnm-s-fs-11px">
                         <?php foreach ($dimensions as $catName => $cArr): ?>
-                        <div class="cnm-u-x1f92f6 cnm-u-x5d9a1b cnm-u-xb08f71 cnm-u-xeb850d cnm-u-flex cnm-u-justify-between">
-                            <span class="cnm-u-xbf4b67"><?php echo esc_html($catName); ?></span>
-                            <strong class="cnm-u-xde8208"><?php echo (int)($cArr['final'] ?? 50); ?>%</strong>
+                        <div class="cnm-s-bg-rgba-255-255-255-0p02 cnm-s-p-6px-10px cnm-s-rad-6px cnm-s-b-1px-solid-rgba-255-255-255-0p05 cnm-u-flex cnm-u-justify-between">
+                            <span class="cnm-s-c-text-muted"><?php echo esc_html($catName); ?></span>
+                            <strong class="cnm-s-c-orange"><?php echo (int)($cArr['final'] ?? 50); ?>%</strong>
                         </div>
                         <?php endforeach; ?>
                     </div>
@@ -579,15 +579,15 @@ $questions20 = [
 
                 <!-- FULLY EXPLAINABLE SCORE CALCULATION PANEL -->
                 <div class="cnm-card cnm-glass-card cnm-rise-card">
-                    <div onclick="toggleAccordion('accWhyResult', this);" class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x8410c9">
+                    <div onclick="toggleAccordion('accWhyResult', this);" class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-cursor-pointer">
                         <h3 class="cnm-rise-card-title cnm-u-m-0">🔍 Why did I receive this result? (Calculation Breakdown)</h3>
-                        <span class="cnm-u-xeefff2 cnm-u-font-bold cnm-u-x38ae72">Expand Formula ↓</span>
+                        <span class="cnm-s-fs-13px cnm-u-font-bold cnm-s-c-primary-gold">Expand Formula ↓</span>
                     </div>
 
-                    <div id="accWhyResult" class="cnm-u-hidden cnm-u-xb26aec">
-                        <div class="cnm-u-xbb27b9 cnm-u-x420aab cnm-u-x1f92f6 cnm-u-x87cb09">
-                            <h4 class="cnm-u-x2d71c3 cnm-u-xeefff2 cnm-u-x38ae72">Category Calculation Model (Adaptive: <?php echo (int) $weightAssessment; ?>% Questionnaire / <?php echo (int) $weightTelemetry; ?>% Activity Signal)</h4>
-                            <div class="cnm-u-flex cnm-u-flex-col cnm-u-xa6798b cnm-u-x556be5">
+                    <div id="accWhyResult" class="cnm-u-hidden cnm-s-mt-14px">
+                        <div class="cnm-s-p-14px cnm-s-rad-10px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-border-color">
+                            <h4 class="cnm-s-m-0-0-10px-0 cnm-s-fs-13px cnm-s-c-primary-gold">Category Calculation Model (Adaptive: <?php echo (int) $weightAssessment; ?>% Questionnaire / <?php echo (int) $weightTelemetry; ?>% Activity Signal)</h4>
+                            <div class="cnm-u-flex cnm-u-flex-col cnm-s-g-10px cnm-s-fs-11p5px">
                                 <?php foreach ($dimensions as $catName => $cArr): 
                                     $qScore   = $cArr['q_score'] ?? 50;
                                     $qContrib = $cArr['q_contrib'] ?? round($qScore * ($weightAssessment/100));
@@ -595,13 +595,13 @@ $questions20 = [
                                     $bContrib = $cArr['b_contrib'] ?? round($bScore * ($weightTelemetry/100));
                                     $finalVal = $cArr['final'] ?? 50;
                                 ?>
-                                <div class="cnm-u-x801160 cnm-u-x128e5b cnm-u-x5a50ff cnm-u-x76ed9a">
-                                    <div class="cnm-u-x6b1af0 cnm-u-x29dc4c cnm-u-mb-1"><?php echo esc_html($catName); ?></div>
-                                    <div class="cnm-u-x0f6b1e cnm-u-x0c84f6">
+                                <div class="cnm-s-p-10px cnm-s-bg-rgba-15-23-42-0p6 cnm-s-b-1px-solid-rgba-255-255-255-0p06 cnm-s-rad-8px">
+                                    <div class="cnm-s-fw-800 cnm-s-c-text-primary cnm-u-mb-1"><?php echo esc_html($catName); ?></div>
+                                    <div class="cnm-s-c-text-secondary cnm-u-leading-14">
                                         Assessment: <strong><?php echo (int) $qScore; ?>%</strong> × <?php echo (int) $weightAssessment; ?>% = <strong><?php echo (float) $qContrib; ?> pts</strong> | 
                                         Behavior: <strong><?php echo (int) $bScore; ?>%</strong> × <?php echo (int) $weightTelemetry; ?>% = <strong><?php echo (float) $bContrib; ?> pts</strong>
                                     </div>
-                                    <div class="cnm-u-mt-1 cnm-u-x6b1af0 cnm-u-xde8208">
+                                    <div class="cnm-u-mt-1 cnm-s-fw-800 cnm-s-c-orange">
                                         ↓ Final Fear Score: <?php echo (int) $finalVal; ?> / 100
                                     </div>
                                 </div>
@@ -614,7 +614,7 @@ $questions20 = [
                 <!-- SECTION 3: EXPLAINABLE PERFORMANCE IMPACT -->
                 <div class="cnm-card cnm-glass-card cnm-rise-card">
                     <h3 class="cnm-rise-card-title">SECTION 3 • PERFORMANCE IMPACT</h3>
-                    <div class="cnm-u-flex cnm-u-flex-col cnm-u-x1e4e71 cnm-u-mt-3">
+                    <div class="cnm-u-flex cnm-u-flex-col cnm-s-g-14px cnm-u-mt-3">
                         <?php 
                         $focusImpact = min(90, max(15, round($fearScore * 0.75)));
                         $confImpact  = min(90, max(15, round($fearScore * 0.70)));
@@ -622,66 +622,66 @@ $questions20 = [
                         ?>
                         
                         <!-- Focus Impact -->
-                        <div class="cnm-u-x1f92f6 cnm-u-xe850a7 cnm-u-x76ed9a cnm-u-x87cb09">
-                            <div onclick="toggleAccordion('expFocusImpact', this);" class="cnm-u-flex cnm-u-justify-between cnm-u-x7a4594 cnm-u-font-bold cnm-u-mb-1 cnm-u-x8410c9">
+                        <div class="cnm-s-bg-rgba-255-255-255-0p02 cnm-s-p-12px cnm-s-rad-8px cnm-s-b-1px-solid-border-color">
+                            <div onclick="toggleAccordion('expFocusImpact', this);" class="cnm-u-flex cnm-u-justify-between cnm-s-fs-12px cnm-u-font-bold cnm-u-mb-1 cnm-u-cursor-pointer">
                                 <span>Focus Impact — <?php echo (int) $focusImpact; ?>%</span>
                                 <span class="text-red">Expand Reason ↓</span>
                             </div>
-                            <div class="cnm-progress-bar cnm-u-xbafe50"><div class="cnm-progress-fill red" style="width:<?php echo (int) $focusImpact; ?>%;"></div></div>
-                            <div id="expFocusImpact" class="cnm-u-hidden cnm-u-mt-2 cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-x0c84f6 cnm-u-x794732 cnm-u-x443c60">
+                            <div class="cnm-progress-bar cnm-s-h-8px"><div class="cnm-progress-fill red" style="width:<?php echo (int) $focusImpact; ?>%;"></div></div>
+                            <div id="expFocusImpact" class="cnm-u-hidden cnm-u-mt-2 cnm-s-fs-11px cnm-s-c-text-muted cnm-u-leading-14 cnm-s-bt-1px-solid-rgba-255-255-255-0p06 cnm-s-pt-6px">
                                 <strong>Because:</strong> Focus Block consistency dropped 18%, <?php echo esc_html($primaryFear); ?> score is elevated, and student frequently context-switches after mock tests.
                             </div>
                         </div>
 
                         <!-- Confidence Impact -->
-                        <div class="cnm-u-x1f92f6 cnm-u-xe850a7 cnm-u-x76ed9a cnm-u-x87cb09">
-                            <div onclick="toggleAccordion('expConfImpact', this);" class="cnm-u-flex cnm-u-justify-between cnm-u-x7a4594 cnm-u-font-bold cnm-u-mb-1 cnm-u-x8410c9">
+                        <div class="cnm-s-bg-rgba-255-255-255-0p02 cnm-s-p-12px cnm-s-rad-8px cnm-s-b-1px-solid-border-color">
+                            <div onclick="toggleAccordion('expConfImpact', this);" class="cnm-u-flex cnm-u-justify-between cnm-s-fs-12px cnm-u-font-bold cnm-u-mb-1 cnm-u-cursor-pointer">
                                 <span>Confidence Impact — −<?php echo (int) $confImpact; ?>%</span>
                                 <span class="font-gold">Expand Reason ↓</span>
                             </div>
-                            <div class="cnm-progress-bar cnm-u-xbafe50"><div class="cnm-progress-fill gold" style="width:<?php echo (int) $confImpact; ?>%;"></div></div>
-                            <div id="expConfImpact" class="cnm-u-hidden cnm-u-mt-2 cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-x0c84f6 cnm-u-x794732 cnm-u-x443c60">
+                            <div class="cnm-progress-bar cnm-s-h-8px"><div class="cnm-progress-fill gold" style="width:<?php echo (int) $confImpact; ?>%;"></div></div>
+                            <div id="expConfImpact" class="cnm-u-hidden cnm-u-mt-2 cnm-s-fs-11px cnm-s-c-text-muted cnm-u-leading-14 cnm-s-bt-1px-solid-rgba-255-255-255-0p06 cnm-s-pt-6px">
                                 <strong>Because:</strong> High score in <?php echo esc_html($primaryFear); ?>, low recovery intervention completion, and recent mock performance anxiety.
                             </div>
                         </div>
 
                         <!-- Decision Making Impact -->
-                        <div class="cnm-u-x1f92f6 cnm-u-xe850a7 cnm-u-x76ed9a cnm-u-x87cb09">
-                            <div onclick="toggleAccordion('expDecImpact', this);" class="cnm-u-flex cnm-u-justify-between cnm-u-x7a4594 cnm-u-font-bold cnm-u-mb-1 cnm-u-x8410c9">
+                        <div class="cnm-s-bg-rgba-255-255-255-0p02 cnm-s-p-12px cnm-s-rad-8px cnm-s-b-1px-solid-border-color">
+                            <div onclick="toggleAccordion('expDecImpact', this);" class="cnm-u-flex cnm-u-justify-between cnm-s-fs-12px cnm-u-font-bold cnm-u-mb-1 cnm-u-cursor-pointer">
                                 <span>Decision Making Impact — <?php echo (int) $decImpact; ?>%</span>
                                 <span class="text-purple">Expand Reason ↓</span>
                             </div>
-                            <div class="cnm-progress-bar cnm-u-xbafe50"><div class="cnm-progress-fill purple" style="width:<?php echo (int) $decImpact; ?>%;"></div></div>
-                            <div id="expDecImpact" class="cnm-u-hidden cnm-u-mt-2 cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-x0c84f6 cnm-u-x794732 cnm-u-x443c60">
+                            <div class="cnm-progress-bar cnm-s-h-8px"><div class="cnm-progress-fill purple" style="width:<?php echo (int) $decImpact; ?>%;"></div></div>
+                            <div id="expDecImpact" class="cnm-u-hidden cnm-u-mt-2 cnm-s-fs-11px cnm-s-c-text-muted cnm-u-leading-14 cnm-s-bt-1px-solid-rgba-255-255-255-0p06 cnm-s-pt-6px">
                                 <strong>Because:</strong> Excessive pre-test overthinking, second-guessing correct options under timer pressure, and high future rank uncertainty.
                             </div>
                         </div>
                     </div>
 
-                    <div class="cnm-u-x24f6a8 cnm-u-x53d28b cnm-u-x420aab cnm-u-xbb27b9 cnm-u-mt-4">
-                        <div class="cnm-u-flex cnm-u-items-center cnm-u-x63af93 cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-xde8208 cnm-u-x4feedf">
+                    <div class="cnm-s-bg-rgba-249-115-22-0p08 cnm-s-b-1px-solid-rgba-249-115-22-0p25 cnm-s-rad-10px cnm-s-p-14px cnm-u-mt-4">
+                        <div class="cnm-u-flex cnm-u-items-center cnm-s-g-6px cnm-s-fs-11px cnm-s-fw-800 cnm-s-c-orange cnm-s-mb-6px">
                             <span>💡 STUDY SUPPORT INSIGHT</span>
                         </div>
-                        <p class="cnm-u-m-0 cnm-u-x7a4594 cnm-u-x0f6b1e cnm-u-xc09af2">
+                        <p class="cnm-u-m-0 cnm-s-fs-12px cnm-s-c-text-secondary cnm-s-lh-1p5">
                             "<?php echo esc_html($aiDiagnosis); ?>"
                         </p>
                     </div>
                 </div>
 
                 <!-- DIAGNOSIS CONFIDENCE CARD -->
-                <div class="cnm-card cnm-glass-card cnm-rise-card cnm-u-xc04368">
+                <div class="cnm-card cnm-glass-card cnm-rise-card cnm-s-b-1p5px-solid-emerald">
                     <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center">
                         <div>
-                            <span class="cnm-u-xcdc34a cnm-u-xbf4b67 cnm-u-font-bold cnm-u-x4342a5 cnm-u-x5db9ed">ASSESSMENT CONFIDENCE</span>
-                            <div class="cnm-u-x253abc cnm-u-x6b1af0 cnm-u-x1b1142 cnm-u-xaeb83f">
-                                <?php echo (int) $diagnosisConfidencePct; ?>% <span class="cnm-u-x7a4594 cnm-u-font-bold">High Confidence</span>
+                            <span class="cnm-u-text-10 cnm-s-c-text-muted cnm-u-font-bold cnm-s-tt-uppercase cnm-s-ls-0p5px-2">ASSESSMENT CONFIDENCE</span>
+                            <div class="cnm-s-fs-22px cnm-s-fw-800 cnm-u-color-emerald cnm-s-mt-2px">
+                                <?php echo (int) $diagnosisConfidencePct; ?>% <span class="cnm-s-fs-12px cnm-u-font-bold">High Confidence</span>
                             </div>
                         </div>
-                        <div class="cnm-u-x556be5 cnm-u-x0f6b1e cnm-u-x0c84f6 cnm-u-text-right">
+                        <div class="cnm-s-fs-11p5px cnm-s-c-text-secondary cnm-u-leading-14 cnm-u-text-right">
                             Based On:<br>
-                            <span class="cnm-u-x1b1142">✓ 20 Assessment Responses</span><br>
-                            <span class="cnm-u-x1b1142">✓ <?php echo count($activeTelemetrySources); ?> Active Telemetry Signals</span><br>
-                            <span class="cnm-u-x1b1142">✓ <?php echo count($history); ?> Historical Assessments</span>
+                            <span class="cnm-u-color-emerald">✓ 20 Assessment Responses</span><br>
+                            <span class="cnm-u-color-emerald">✓ <?php echo count($activeTelemetrySources); ?> Active Telemetry Signals</span><br>
+                            <span class="cnm-u-color-emerald">✓ <?php echo count($history); ?> Historical Assessments</span>
                         </div>
                     </div>
                 </div>
@@ -694,22 +694,22 @@ $questions20 = [
                 <!-- SECTION 4: TOP FEAR TRIGGERS -->
                 <div class="cnm-card cnm-glass-card cnm-rise-card">
                     <h3 class="cnm-rise-card-title">SECTION 4 • TOP FEAR TRIGGERS</h3>
-                    <div class="cnm-u-flex cnm-u-flex-col cnm-u-xa6798b cnm-u-mt-3">
+                    <div class="cnm-u-flex cnm-u-flex-col cnm-s-g-10px cnm-u-mt-3">
                         <?php if (empty($triggers)): ?>
-                        <div class="cnm-u-xbb27b9 cnm-u-text-center cnm-u-x7a4594 cnm-u-xbf4b67">
+                        <div class="cnm-s-p-14px cnm-u-text-center cnm-s-fs-12px cnm-s-c-text-muted">
                             No triggers detected.
                         </div>
                         <?php else: ?>
                         <?php $tIdx = 1; foreach ($triggers as $trg): ?>
-                        <div class="cnm-trigger-item cnm-u-x96bfe9 cnm-u-x1f92f6 cnm-u-x87cb09 cnm-u-x76ed9a cnm-u-flex cnm-u-justify-between cnm-u-items-center">
+                        <div class="cnm-trigger-item cnm-s-p-10px-12px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-border-color cnm-s-rad-8px cnm-u-flex cnm-u-justify-between cnm-u-items-center">
                             <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2">
-                                <span class="cnm-u-x6b1af0 cnm-u-x38ae72 cnm-u-x7a4594"><?php echo $tIdx++; ?>.</span>
+                                <span class="cnm-s-fw-800 cnm-s-c-primary-gold cnm-s-fs-12px"><?php echo $tIdx++; ?>.</span>
                                 <div>
-                                    <div class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x29dc4c"><?php echo esc_html($trg['trigger'] ?? 'Trigger'); ?></div>
-                                    <div class="cnm-u-x05998e cnm-u-xbf4b67">Impact: <?php echo esc_html($trg['impact'] ?? 'High'); ?></div>
+                                    <div class="cnm-s-fs-12px cnm-u-font-bold cnm-s-c-text-primary"><?php echo esc_html($trg['trigger'] ?? 'Trigger'); ?></div>
+                                    <div class="cnm-s-fs-10p5px cnm-s-c-text-muted">Impact: <?php echo esc_html($trg['impact'] ?? 'High'); ?></div>
                                 </div>
                             </div>
-                            <span class="cnm-pill gold cnm-u-xcdc34a"><?php echo esc_html($trg['impact'] ?? 'High'); ?></span>
+                            <span class="cnm-pill gold cnm-u-text-10"><?php echo esc_html($trg['impact'] ?? 'High'); ?></span>
                         </div>
                         <?php endforeach; ?>
                         <?php endif; ?>
@@ -717,15 +717,15 @@ $questions20 = [
                 </div>
 
                 <!-- SECTION 5: TAILORED DYNAMIC RECOVERY PLAN SUMMARY -->
-                <div class="cnm-card cnm-glass-card cnm-rise-card cnm-u-x9b0b2c cnm-u-x576b54">
-                    <span class="cnm-rise-badge gold cnm-u-xcdc34a cnm-u-mb-2">SECTION 5 • DYNAMIC RECOVERY PLAN</span>
-                    <h4 class="cnm-u-xcc5fb9 cnm-u-xf11276 cnm-u-x6b1af0 cnm-u-x29dc4c">
+                <div class="cnm-card cnm-glass-card cnm-rise-card cnm-s-bg-grad-135deg-rgba-245-158-11-0p12-0pct-rg cnm-s-bc-rgba-245-158-11-0p4">
+                    <span class="cnm-rise-badge gold cnm-u-text-10 cnm-u-mb-2">SECTION 5 • DYNAMIC RECOVERY PLAN</span>
+                    <h4 class="cnm-s-m-4px-0-6px-0 cnm-s-fs-15px cnm-s-fw-800 cnm-s-c-text-primary">
                         <?php echo esc_html($protocolMeta['title'] ?? "Targeted Protocol: {$primaryFear}"); ?>
                     </h4>
-                    <p class="cnm-u-xe9e0e4 cnm-u-x0f6b1e cnm-u-mb-3 cnm-u-x0c84f6">
+                    <p class="cnm-s-fs-11px cnm-s-c-text-secondary cnm-u-mb-3 cnm-u-leading-14">
                         <?php echo esc_html($protocolMeta['desc'] ?? "Targeted study support protocol generated from your latest assessment."); ?>
                     </p>
-                    <div class="cnm-u-x556be5 cnm-u-x0f6b1e cnm-u-mb-3">
+                    <div class="cnm-s-fs-11p5px cnm-s-c-text-secondary cnm-u-mb-3">
                         Progress: <strong class="text-gold" id="lblSummaryProgressPct"><?php echo (int) $overallRecoveryPct; ?>% Completed (<?php echo (int) $doneRecoveryTasks; ?>/<?php echo (int) $totalRecoveryTasks; ?>)</strong>
                     </div>
 
@@ -736,15 +736,15 @@ $questions20 = [
 
                 <!-- FEAR HISTORY TIMELINE CARD (v6.4) -->
                 <div class="cnm-card cnm-glass-card cnm-rise-card">
-                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x4feedf">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-mb-6px">
                         <h3 class="cnm-rise-card-title cnm-u-m-0">FEAR HISTORY TIMELINE</h3>
-                        <span class="cnm-rise-badge gold cnm-u-xa7b54d"><?php echo count($history); ?> Snapshots</span>
+                        <span class="cnm-rise-badge gold cnm-u-text-95"><?php echo count($history); ?> Snapshots</span>
                     </div>
-                    <p class="cnm-rise-card-sub cnm-u-x2d98ad">Track how your psychological blockers evolve over time.</p>
+                    <p class="cnm-rise-card-sub cnm-s-mb-10px">Track how your psychological blockers evolve over time.</p>
 
-                    <div id="historyScrollContainer" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-2 cnm-u-xe8bb01 cnm-u-xdb6e0e cnm-u-x24610d">
+                    <div id="historyScrollContainer" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-2 cnm-s-maxh-260px cnm-s-ovy-auto cnm-s-pr-4px">
                         <?php if (empty($history)): ?>
-                        <div class="cnm-u-xe850a7 cnm-u-text-center cnm-u-x556be5 cnm-u-xbf4b67">
+                        <div class="cnm-s-p-12px cnm-u-text-center cnm-s-fs-11p5px cnm-s-c-text-muted">
                             No historical snapshots logged yet.
                         </div>
                         <?php else: ?>
@@ -785,41 +785,41 @@ $questions20 = [
                         <div style="padding:10px 12px; border-radius:8px; background:<?php echo esc_attr($bgStyle); ?>; border:<?php echo esc_attr($borderStyle); ?>;">
                             <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start">
                                 <div>
-                                    <div class="cnm-u-flex cnm-u-items-center cnm-u-x63af93 cnm-u-flex-wrap">
-                                        <span class="cnm-u-x556be5 cnm-u-font-bold cnm-u-x29dc4c"><?php echo date('d M Y', strtotime($h['created_at'])); ?></span>
-                                        <?php if ($isCurrent): ?><span class="cnm-rise-badge gold cnm-u-x197b76 cnm-u-xa67526">CURRENT</span><?php endif; ?>
-                                        <?php if ($hPct === 100): ?><span class="cnm-rise-badge green cnm-u-x197b76 cnm-u-xa67526">✓ Completed</span><?php endif; ?>
+                                    <div class="cnm-u-flex cnm-u-items-center cnm-s-g-6px cnm-u-flex-wrap">
+                                        <span class="cnm-s-fs-11p5px cnm-u-font-bold cnm-s-c-text-primary"><?php echo date('d M Y', strtotime($h['created_at'])); ?></span>
+                                        <?php if ($isCurrent): ?><span class="cnm-rise-badge gold cnm-s-fs-8p5px cnm-s-p-1px-5px">CURRENT</span><?php endif; ?>
+                                        <?php if ($hPct === 100): ?><span class="cnm-rise-badge green cnm-s-fs-8p5px cnm-s-p-1px-5px">✓ Completed</span><?php endif; ?>
                                     </div>
-                                    <div class="cnm-u-x05998e cnm-u-font-bold cnm-u-xde8208 cnm-u-xaeb83f"><?php echo esc_html($h['primary_fear']); ?> — Score: <?php echo (int) $currentHScore; ?></div>
-                                    <div class="cnm-u-xcdc34a cnm-u-xbf4b67 cnm-u-xaeb83f"><?php echo esc_html($hTitle); ?> • <?php echo (int) $hDone; ?>/<?php echo (int) $hTotal; ?> done (<?php echo (int) $hPct; ?>%)</div>
+                                    <div class="cnm-s-fs-10p5px cnm-u-font-bold cnm-s-c-orange cnm-s-mt-2px"><?php echo esc_html($h['primary_fear']); ?> — Score: <?php echo (int) $currentHScore; ?></div>
+                                    <div class="cnm-u-text-10 cnm-s-c-text-muted cnm-s-mt-2px"><?php echo esc_html($hTitle); ?> • <?php echo (int) $hDone; ?>/<?php echo (int) $hTotal; ?> done (<?php echo (int) $hPct; ?>%)</div>
                                     <?php if ($hReduction !== null): ?>
                                     <div style="font-size:10px; margin-top:3px; color:<?php echo $hReduction > 0 ? '#10B981' : ($hReduction < 0 ? '#EF4444' : 'var(--text-muted)'); ?>; font-weight:700;">
                                         <?php echo $hReduction > 0 ? "▼ −{$hReduction} pts fear reduced" : ($hReduction < 0 ? "▲ +".abs($hReduction)." pts increase" : "→ No change"); ?>
                                     </div>
                                     <?php endif; ?>
                                     <?php if ($hAvgRating > 0): ?>
-                                    <div class="cnm-u-xcdc34a cnm-u-x38ae72 cnm-u-xaeb83f">⭐ Avg Rating: <?php echo (float) $hAvgRating; ?>/5</div>
+                                    <div class="cnm-u-text-10 cnm-s-c-primary-gold cnm-s-mt-2px">⭐ Avg Rating: <?php echo (float) $hAvgRating; ?>/5</div>
                                     <?php endif; ?>
                                 </div>
-                                <div class="cnm-u-flex cnm-u-flex-col cnm-u-xd6573b cnm-u-x0880e8">
-                                    <span class="cnm-rise-badge <?php echo $hPct === 100 ? 'green' : 'gold'; ?> cnm-u-xa7b54d"><?php echo (int) $hPct; ?>%</span>
+                                <div class="cnm-u-flex cnm-u-flex-col cnm-s-ai-flex-end cnm-s-g-5px">
+                                    <span class="cnm-rise-badge <?php echo $hPct === 100 ? 'green' : 'gold'; ?> cnm-u-text-95"><?php echo (int) $hPct; ?>%</span>
                                     <?php if (!empty($hReport)): ?>
-                                    <button type="button" onclick="toggleHistoryReport('hreport_<?php echo (int) $h['id']; ?>')" class="cnm-u-xa7b54d cnm-u-x38ae72 cnm-u-x44a448 cnm-u-x675301 cnm-u-xda9168 cnm-u-x8410c9 cnm-u-x7fea3f cnm-u-font-bold cnm-u-x93c6e1">View Report →</button>
+                                    <button type="button" onclick="toggleHistoryReport('hreport_<?php echo (int) $h['id']; ?>')" class="cnm-u-text-95 cnm-s-c-primary-gold cnm-s-bg-none cnm-s-b-1px-solid-rgba-245-158-11-0p3 cnm-s-rad-5px cnm-u-cursor-pointer cnm-s-p-2px-7px cnm-u-font-bold cnm-s-ws-nowrap">View Report →</button>
                                     <?php endif; ?>
                                 </div>
                             </div>
                             <?php if (!empty($hReport)): ?>
-                            <div id="hreport_<?php echo (int) $h['id']; ?>" class="cnm-u-hidden cnm-u-mt-2 cnm-u-x24a4ec cnm-u-x141a78 cnm-u-x244373 cnm-u-x06275c cnm-u-xe9e0e4">
-                                <div class="cnm-u-grid cnm-u-x80ed41 cnm-u-x0880e8">
-                                    <span class="cnm-u-xbf4b67">Starting Score</span><strong class="cnm-u-xe8f3aa"><?php echo (int)($hReport['starting_score'] ?? 0); ?></strong>
-                                    <span class="cnm-u-xbf4b67">Ending Score</span><strong class="cnm-u-x1b1142"><?php echo (int)($hReport['ending_score'] ?? 0); ?></strong>
-                                    <span class="cnm-u-xbf4b67">Fear Reduction</span><strong class="cnm-u-x1b1142">−<?php echo (int)($hReport['fear_reduction'] ?? 0); ?> pts</strong>
+                            <div id="hreport_<?php echo (int) $h['id']; ?>" class="cnm-u-hidden cnm-u-mt-2 cnm-s-p-8px-10px cnm-s-bg-rgba-16-185-129-0p07 cnm-s-rad-7px cnm-s-b-1px-solid-rgba-16-185-129-0p2 cnm-s-fs-11px">
+                                <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-s-g-5px">
+                                    <span class="cnm-s-c-text-muted">Starting Score</span><strong class="cnm-s-c-error-text"><?php echo (int)($hReport['starting_score'] ?? 0); ?></strong>
+                                    <span class="cnm-s-c-text-muted">Ending Score</span><strong class="cnm-u-color-emerald"><?php echo (int)($hReport['ending_score'] ?? 0); ?></strong>
+                                    <span class="cnm-s-c-text-muted">Fear Reduction</span><strong class="cnm-u-color-emerald">−<?php echo (int)($hReport['fear_reduction'] ?? 0); ?> pts</strong>
                                     <?php if (!empty($hReport['most_effective']) && $hReport['most_effective'] !== '-'): ?>
-                                    <span class="cnm-u-xbf4b67">Best Task</span><strong class="cnm-u-x38ae72"><?php echo esc_html(substr($hReport['most_effective'], 0, 28)); ?>&hellip;</strong>
+                                    <span class="cnm-s-c-text-muted">Best Task</span><strong class="cnm-s-c-primary-gold"><?php echo esc_html(substr($hReport['most_effective'], 0, 28)); ?>&hellip;</strong>
                                     <?php endif; ?>
                                 </div>
                                 <?php if (!empty($hReport['recommended_next'])): ?>
-                                <div class="cnm-u-x49e486 cnm-u-x0f6b1e cnm-u-xb99638"><?php echo esc_html($hReport['recommended_next']); ?></div>
+                                <div class="cnm-s-mt-5px cnm-s-c-text-secondary cnm-s-fst-italic"><?php echo esc_html($hReport['recommended_next']); ?></div>
                                 <?php endif; ?>
                             </div>
                             <?php endif; ?>
@@ -841,75 +841,75 @@ $questions20 = [
     <div class="cnm-fear-stage cnm-u-hidden" id="fearStage4">
 
         <!-- 65/35 TWO-COLUMN DASHBOARD -->
-        <div class="cnm-u-grid cnm-u-xf85877 cnm-u-gap-4 cnm-u-xc70a1f">
+        <div class="cnm-u-grid cnm-s-gtc-65fr-35fr cnm-u-gap-4 cnm-s-ai-start">
 
             <!-- LEFT COLUMN (65%) — PRIMARY DAILY REFLECTION AREA -->
             <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-4">
 
                 <!-- My Biggest Fear + AI Recommendation (Primary Activity Hero Card) -->
-                <div class="cnm-card cnm-glass-card cnm-u-xb254df">
-                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x31df06 cnm-u-x9800b6 cnm-u-mb-4">
+                <div class="cnm-card cnm-glass-card cnm-s-p-22px">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-bb-1px-solid-border-color cnm-s-pb-12px cnm-u-mb-4">
                         <div>
                             <span class="cnm-rise-eyebrow">DAILY REFLECTION ACTIVITY</span>
-                            <h3 class="cnm-u-xc5c013 cnm-u-x38ae72 cnm-u-x364996">MY BIGGEST FEAR</h3>
-                            <p class="cnm-u-xbd940d cnm-u-x556be5 cnm-u-xbf4b67">
+                            <h3 class="cnm-s-m-2px-0-0-0 cnm-s-c-primary-gold cnm-s-fs-17px">MY BIGGEST FEAR</h3>
+                            <p class="cnm-s-m-4px-0-0-0 cnm-s-fs-11p5px cnm-s-c-text-muted">
                                 Reflect on today's study blocker or concern. Practical recommendations will adapt to your input.
                             </p>
                         </div>
                         <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2">
-                            <span id="lblFearCharCount" class="cnm-u-x05998e cnm-u-xbf4b67"><?php echo strlen($customFearText); ?> / 250</span>
-                            <span class="cnm-rise-badge green cnm-u-x900fb8 cnm-u-xa67526" id="lblAutosaveBadge">Saved ✓</span>
-                            <button type="button" class="cnm-btn-sm btn-ghost cnm-u-x09f9b3" onclick="switchFearStage(3);">← Back to Report</button>
+                            <span id="lblFearCharCount" class="cnm-s-fs-10p5px cnm-s-c-text-muted"><?php echo strlen($customFearText); ?> / 250</span>
+                            <span class="cnm-rise-badge green cnm-s-fs-9px cnm-s-p-1px-5px" id="lblAutosaveBadge">Saved ✓</span>
+                            <button type="button" class="cnm-btn-sm btn-ghost cnm-s-ml-6px" onclick="switchFearStage(3);">← Back to Report</button>
                         </div>
                     </div>
 
-                    <textarea id="txtCustomFear" class="cnm-input cnm-u-w-full cnm-u-xad2a2a cnm-u-x0c84f6 cnm-u-x2d98ad" rows="3" maxlength="250" placeholder="e.g. I panic during Physics numericals when timer is running..." oninput="onCustomFearInput(this);"><?php echo esc_html($customFearText); ?></textarea>
+                    <textarea id="txtCustomFear" class="cnm-input cnm-u-w-full cnm-s-fs-12p5px cnm-u-leading-14 cnm-s-mb-10px" rows="3" maxlength="250" placeholder="e.g. I panic during Physics numericals when timer is running..." oninput="onCustomFearInput(this);"><?php echo esc_html($customFearText); ?></textarea>
 
                     <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-4">
-                        <span id="lblLastSavedTime" class="cnm-u-xcdc34a cnm-u-xbf4b67">Last saved: <?php echo esc_html($lastSavedTime); ?></span>
+                        <span id="lblLastSavedTime" class="cnm-u-text-10 cnm-s-c-text-muted">Last saved: <?php echo esc_html($lastSavedTime); ?></span>
                         <button type="button" class="cnm-btn-sm btn-gold" id="btnSaveCustomFear" onclick="triggerManualSaveFear();">Save Fear 💾</button>
                     </div>
 
                     <div style="background:linear-gradient(135deg, rgba(245, 158, 11, 0.12) 0%, rgba(15, 23, 42, 0.9) 100%); border:1.5px solid var(--primary-gold); border-radius:10px; padding:16px; box-shadow:0 0 14px rgba(245,158,11,0.2); display:<?php echo !empty($customFearText) ? 'block' : 'none'; ?>;" id="boxAiRecommendation">
-                        <div class="cnm-u-flex cnm-u-items-center cnm-u-x63af93 cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-x38ae72 cnm-u-x2d98ad">
+                        <div class="cnm-u-flex cnm-u-items-center cnm-s-g-6px cnm-s-fs-11px cnm-s-fw-800 cnm-s-c-primary-gold cnm-s-mb-10px">
                             <span>💡 STUDY SUPPORT RECOMMENDATION</span>
                         </div>
                         <div id="wrapRecommendationContent">
                             <div class="cnm-u-mb-2">
-                                <span class="cnm-u-xcdc34a cnm-u-xbf4b67 cnm-u-font-bold cnm-u-x4342a5 cnm-u-x5db9ed">YOUR BIGGEST FEAR</span>
-                                <div id="lblDisplayCustomFear" class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x29dc4c cnm-u-xaeb83f">"<?php echo esc_html($customFearText); ?>"</div>
+                                <span class="cnm-u-text-10 cnm-s-c-text-muted cnm-u-font-bold cnm-s-tt-uppercase cnm-s-ls-0p5px-2">YOUR BIGGEST FEAR</span>
+                                <div id="lblDisplayCustomFear" class="cnm-s-fs-12px cnm-u-font-bold cnm-s-c-text-primary cnm-s-mt-2px">"<?php echo esc_html($customFearText); ?>"</div>
                             </div>
                             <div class="cnm-u-mb-3">
-                                <span class="cnm-u-xcdc34a cnm-u-x38ae72 cnm-u-font-bold cnm-u-x4342a5 cnm-u-x5db9ed">RECOMMENDED STRATEGY</span>
-                                <p id="txtAiRecommendation" class="cnm-u-xbd940d cnm-u-x7a4594 cnm-u-x0f6b1e cnm-u-xc9e8b9"><?php echo esc_html($aiRecommendationText); ?></p>
+                                <span class="cnm-u-text-10 cnm-s-c-primary-gold cnm-u-font-bold cnm-s-tt-uppercase cnm-s-ls-0p5px-2">RECOMMENDED STRATEGY</span>
+                                <p id="txtAiRecommendation" class="cnm-s-m-4px-0-0-0 cnm-s-fs-12px cnm-s-c-text-secondary cnm-s-lh-1p55"><?php echo esc_html($aiRecommendationText); ?></p>
                             </div>
                         </div>
-                        <div class="cnm-u-mt-3 cnm-u-x87dc2b cnm-u-x885f72 cnm-u-flex cnm-u-justify-between cnm-u-items-center">
-                            <span class="cnm-u-x05998e cnm-u-xbf4b67 cnm-u-font-bold cnm-u-x4342a5 cnm-u-x5db9ed">RECOMMENDED CNM TOOL</span>
-                            <span class="cnm-rise-badge gold cnm-u-xe9e0e4 cnm-u-x6b1af0" id="lblRecToolBadge"><?php echo esc_html($recommendedToolName); ?></span>
+                        <div class="cnm-u-mt-3 cnm-s-bt-1px-solid-rgba-255-255-255-0p08 cnm-s-pt-10px cnm-u-flex cnm-u-justify-between cnm-u-items-center">
+                            <span class="cnm-s-fs-10p5px cnm-s-c-text-muted cnm-u-font-bold cnm-s-tt-uppercase cnm-s-ls-0p5px-2">RECOMMENDED CNM TOOL</span>
+                            <span class="cnm-rise-badge gold cnm-s-fs-11px cnm-s-fw-800" id="lblRecToolBadge"><?php echo esc_html($recommendedToolName); ?></span>
                         </div>
                     </div>
                 </div>
 
                 <!-- Detected Hidden Beliefs Accordion -->
-                <div class="cnm-card cnm-glass-card cnm-pulse-accordion cnm-u-x0af041 cnm-u-xf9fa07" id="boxHiddenBeliefsAccent">
-                    <div onclick="toggleAccordionFixed('accRelocatedBeliefs', 'lblChevronBeliefs');" class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x8410c9">
+                <div class="cnm-card cnm-glass-card cnm-pulse-accordion cnm-s-p-18px cnm-s-rad-12px" id="boxHiddenBeliefsAccent">
+                    <div onclick="toggleAccordionFixed('accRelocatedBeliefs', 'lblChevronBeliefs');" class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-cursor-pointer">
                         <div>
                             <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2">
-                                <h4 class="cnm-u-m-0 cnm-u-x309466 cnm-u-x38ae72 cnm-u-x6b1af0">🧠 Detected Hidden Beliefs (<?php echo count($hiddenBeliefs); ?>)</h4>
+                                <h4 class="cnm-u-m-0 cnm-s-fs-13p5px cnm-s-c-primary-gold cnm-s-fw-800">🧠 Detected Hidden Beliefs (<?php echo count($hiddenBeliefs); ?>)</h4>
                             </div>
-                            <p class="cnm-u-x74640e cnm-u-xe9e0e4 cnm-u-xbf4b67">Thinking patterns detected from your assessment.</p>
+                            <p class="cnm-s-m-3px-0-0-0 cnm-s-fs-11px cnm-s-c-text-muted">Thinking patterns detected from your assessment.</p>
                         </div>
-                        <span id="lblChevronBeliefs" class="cnm-u-xdf6710 cnm-u-x6b1af0 cnm-u-x38ae72">▼</span>
+                        <span id="lblChevronBeliefs" class="cnm-s-fs-14px cnm-s-fw-800 cnm-s-c-primary-gold">▼</span>
                     </div>
-                    <div id="accRelocatedBeliefs" class="cnm-u-hidden cnm-u-xb26aec cnm-u-x794732 cnm-u-xa702f8">
-                        <div class="cnm-u-flex cnm-u-flex-col cnm-u-xa6798b">
+                    <div id="accRelocatedBeliefs" class="cnm-u-hidden cnm-s-mt-14px cnm-s-bt-1px-solid-rgba-255-255-255-0p06 cnm-s-pt-12px">
+                        <div class="cnm-u-flex cnm-u-flex-col cnm-s-g-10px">
                             <?php foreach ($hiddenBeliefs as $bText):
                                 $evQ = $beliefEvidenceMap[$bText] ?? 'Questions 2, 8, 17';
                             ?>
-                            <div class="cnm-u-x96bfe9 cnm-u-x132d80 cnm-u-x5179c9 cnm-u-x76ed9a">
-                                <div class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x29dc4c">💭 <?php echo esc_html($bText); ?></div>
-                                <div class="cnm-u-x05998e cnm-u-x38ae72 cnm-u-mt-1 cnm-u-font-semi">Evidence: <span class="cnm-u-xbf4b67 cnm-u-x1c653f"><?php echo esc_html($evQ); ?></span></div>
+                            <div class="cnm-s-p-10px-12px cnm-s-bg-rgba-245-158-11-0p08 cnm-s-b-1px-solid-rgba-245-158-11-0p2 cnm-s-rad-8px">
+                                <div class="cnm-s-fs-12px cnm-u-font-bold cnm-s-c-text-primary">💭 <?php echo esc_html($bText); ?></div>
+                                <div class="cnm-s-fs-10p5px cnm-s-c-primary-gold cnm-u-mt-1 cnm-u-font-semi">Evidence: <span class="cnm-s-c-text-muted cnm-s-fw-400"><?php echo esc_html($evQ); ?></span></div>
                             </div>
                             <?php endforeach; ?>
                         </div>
@@ -923,29 +923,29 @@ $questions20 = [
 
                 <!-- Protocol Completion Report (shown at 100%) -->
                 <?php if ($overallRecoveryPct === 100 && !empty($completionReport)): ?>
-                <div class="cnm-card cnm-glass-card cnm-u-x0af041 cnm-u-x5184c8 cnm-u-x92e381">
-                    <div class="cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-x1b1142 cnm-u-x0eba69 cnm-u-x4342a5 cnm-u-mb-3">🏆 PROTOCOL EFFECTIVENESS SUMMARY</div>
+                <div class="cnm-card cnm-glass-card cnm-s-p-18px cnm-s-bg-grad-135deg-rgba-16-185-129-0p14-0pct-rg cnm-s-b-1p5px-solid-rgba-16-185-129-0p5">
+                    <div class="cnm-s-fs-11px cnm-s-fw-800 cnm-u-color-emerald cnm-s-ls-0p7px cnm-s-tt-uppercase cnm-u-mb-3">🏆 PROTOCOL EFFECTIVENESS SUMMARY</div>
                     <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-2">
-                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-x7a4594 cnm-u-xde699e cnm-u-xab6d56">
-                            <span class="cnm-u-xbf4b67">Primary Fear</span>
-                            <span class="cnm-u-font-bold cnm-u-xde8208"><?php echo esc_html($completionReport['primary_fear'] ?? $primaryFear); ?></span>
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-s-fs-12px cnm-s-bb-1px-solid-rgba-255-255-255-0p06 cnm-s-pb-6px">
+                            <span class="cnm-s-c-text-muted">Primary Fear</span>
+                            <span class="cnm-u-font-bold cnm-s-c-orange"><?php echo esc_html($completionReport['primary_fear'] ?? $primaryFear); ?></span>
                         </div>
-                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-x7a4594">
-                            <span class="cnm-u-xbf4b67">Starting Score</span>
-                            <span class="cnm-u-font-bold cnm-u-xe8f3aa"><?php echo (int)($completionReport['starting_score'] ?? $fearScore); ?></span>
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-s-fs-12px">
+                            <span class="cnm-s-c-text-muted">Starting Score</span>
+                            <span class="cnm-u-font-bold cnm-s-c-error-text"><?php echo (int)($completionReport['starting_score'] ?? $fearScore); ?></span>
                         </div>
-                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-x7a4594">
-                            <span class="cnm-u-xbf4b67">Current Score</span>
-                            <span class="cnm-u-font-bold cnm-u-x1b1142"><?php echo (int)($completionReport['ending_score'] ?? max(0, $fearScore - 10)); ?></span>
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-s-fs-12px">
+                            <span class="cnm-s-c-text-muted">Current Score</span>
+                            <span class="cnm-u-font-bold cnm-u-color-emerald"><?php echo (int)($completionReport['ending_score'] ?? max(0, $fearScore - 10)); ?></span>
                         </div>
-                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-x7a4594 cnm-u-x6b1af0">
-                            <span class="cnm-u-xbf4b67">Fear Reduction</span>
-                            <span class="cnm-u-x1b1142">−<?php echo (int)($completionReport['fear_reduction'] ?? 0); ?> pts</span>
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-s-fs-12px cnm-s-fw-800">
+                            <span class="cnm-s-c-text-muted">Fear Reduction</span>
+                            <span class="cnm-u-color-emerald">−<?php echo (int)($completionReport['fear_reduction'] ?? 0); ?> pts</span>
                         </div>
                         <?php if (!empty($completionReport['recommended_next'])): ?>
-                        <div class="cnm-u-xe9e0e4 cnm-u-x24a4ec cnm-u-x132d80 cnm-u-x244373 cnm-u-x5179c9 cnm-u-mt-1">
-                            <div class="cnm-u-x38ae72 cnm-u-font-bold cnm-u-xcdbb71">→ Recommended Next Step</div>
-                            <div class="cnm-u-x0f6b1e"><?php echo esc_html($completionReport['recommended_next']); ?></div>
+                        <div class="cnm-s-fs-11px cnm-s-p-8px-10px cnm-s-bg-rgba-245-158-11-0p08 cnm-s-rad-7px cnm-s-b-1px-solid-rgba-245-158-11-0p2 cnm-u-mt-1">
+                            <div class="cnm-s-c-primary-gold cnm-u-font-bold cnm-s-mb-2px">→ Recommended Next Step</div>
+                            <div class="cnm-s-c-text-secondary"><?php echo esc_html($completionReport['recommended_next']); ?></div>
                         </div>
                         <?php endif; ?>
                     </div>
@@ -953,50 +953,50 @@ $questions20 = [
                 <?php endif; ?>
 
                 <!-- Recovery Statistics Card -->
-                <div class="cnm-card cnm-glass-card cnm-u-x0af041">
+                <div class="cnm-card cnm-glass-card cnm-s-p-18px">
                     <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-3">
                         <div>
-                            <h4 class="cnm-u-x805803 cnm-u-x309466 cnm-u-x38ae72">RECOVERY STATS</h4>
+                            <h4 class="cnm-s-m-0-0-2px-0 cnm-s-fs-13p5px cnm-s-c-primary-gold">RECOVERY STATS</h4>
                             <?php if ($recoveryStage): ?>
-                            <span class="cnm-u-xcdc34a cnm-u-xbf4b67">Stage: <strong class="cnm-u-x38ae72"><?php echo esc_html($recoveryStage); ?></strong></span>
+                            <span class="cnm-u-text-10 cnm-s-c-text-muted">Stage: <strong class="cnm-s-c-primary-gold"><?php echo esc_html($recoveryStage); ?></strong></span>
                             <?php endif; ?>
                         </div>
                     </div>
-                    <div class="cnm-u-grid cnm-u-x60f38a cnm-u-gap-2 cnm-u-text-center">
-                        <div class="cnm-u-x801160 cnm-u-x76ed9a cnm-u-x1f92f6 cnm-u-x87cb09">
-                            <span class="cnm-u-xcdc34a cnm-u-xbf4b67">PROGRESS</span>
+                    <div class="cnm-u-grid cnm-s-gtc-rep-2-1fr cnm-u-gap-2 cnm-u-text-center">
+                        <div class="cnm-s-p-10px cnm-s-rad-8px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-border-color">
+                            <span class="cnm-u-text-10 cnm-s-c-text-muted">PROGRESS</span>
                             <div style="font-size:16px; font-weight:800; color:<?php echo $overallRecoveryPct === 100 ? '#10B981' : 'var(--primary-gold)'; ?>; margin-top:2px;" id="hdrRecoveryPct"><?php echo (int) $overallRecoveryPct; ?>%</div>
                         </div>
-                        <div class="cnm-u-x801160 cnm-u-x76ed9a cnm-u-x1f92f6 cnm-u-x87cb09">
-                            <span class="cnm-u-xcdc34a cnm-u-xbf4b67">ASSESSMENTS</span>
-                            <div class="cnm-u-xb87efa cnm-u-x6b1af0 cnm-u-x1b1142 cnm-u-xaeb83f"><?php echo count($history); ?></div>
+                        <div class="cnm-s-p-10px cnm-s-rad-8px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-border-color">
+                            <span class="cnm-u-text-10 cnm-s-c-text-muted">ASSESSMENTS</span>
+                            <div class="cnm-s-fs-16px cnm-s-fw-800 cnm-u-color-emerald cnm-s-mt-2px"><?php echo count($history); ?></div>
                         </div>
-                        <div class="cnm-u-x801160 cnm-u-x76ed9a cnm-u-x1f92f6 cnm-u-x87cb09">
-                            <span class="cnm-u-xcdc34a cnm-u-xbf4b67">FEAR SCORE</span>
-                            <div class="cnm-u-xb87efa cnm-u-x6b1af0 cnm-u-xde8208 cnm-u-xaeb83f"><?php echo (int) $fearScore; ?> / 100</div>
+                        <div class="cnm-s-p-10px cnm-s-rad-8px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-border-color">
+                            <span class="cnm-u-text-10 cnm-s-c-text-muted">FEAR SCORE</span>
+                            <div class="cnm-s-fs-16px cnm-s-fw-800 cnm-s-c-orange cnm-s-mt-2px"><?php echo (int) $fearScore; ?> / 100</div>
                         </div>
-                        <div class="cnm-u-x801160 cnm-u-x76ed9a cnm-u-x1f92f6 cnm-u-x87cb09">
-                            <span class="cnm-u-xcdc34a cnm-u-xbf4b67">STATUS</span>
+                        <div class="cnm-s-p-10px cnm-s-rad-8px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-border-color">
+                            <span class="cnm-u-text-10 cnm-s-c-text-muted">STATUS</span>
                             <div style="font-size:11.5px; font-weight:800; color:<?php echo $overallRecoveryPct === 100 ? '#10B981' : ($overallRecoveryPct > 0 ? 'var(--primary-gold)' : 'var(--text-muted)'); ?>; margin-top:4px;" id="hdrProtocolStatus"><?php echo esc_html($protocolStatus); ?></div>
                         </div>
                     </div>
                     <?php if ($treatmentConfidence > 0): ?>
-                    <div class="cnm-u-mt-3 cnm-u-x966836 cnm-u-x3eec98 cnm-u-x76ed9a cnm-u-x5179c9 cnm-u-flex cnm-u-justify-between cnm-u-items-center">
-                        <span class="cnm-u-x05998e cnm-u-xbf4b67">Treatment Confidence</span>
-                        <span class="cnm-u-xdf6710 cnm-u-x6b1af0 cnm-u-x38ae72"><?php echo (int) $treatmentConfidence; ?>%</span>
+                    <div class="cnm-u-mt-3 cnm-s-p-8px-12px cnm-s-bg-rgba-245-158-11-0p07 cnm-s-rad-8px cnm-s-b-1px-solid-rgba-245-158-11-0p2 cnm-u-flex cnm-u-justify-between cnm-u-items-center">
+                        <span class="cnm-s-fs-10p5px cnm-s-c-text-muted">Treatment Confidence</span>
+                        <span class="cnm-s-fs-14px cnm-s-fw-800 cnm-s-c-primary-gold"><?php echo (int) $treatmentConfidence; ?>%</span>
                     </div>
                     <?php endif; ?>
                 </div>
 
                 <!-- Recovery History Timeline Card (Stage 4) -->
-                <div class="cnm-card cnm-glass-card cnm-rise-card cnm-u-x0af041">
+                <div class="cnm-card cnm-glass-card cnm-rise-card cnm-s-p-18px">
                     <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-3">
-                        <h4 class="cnm-u-m-0 cnm-u-x309466 cnm-u-x38ae72">RECOVERY HISTORY</h4>
-                        <span class="cnm-u-xcdc34a cnm-u-xbf4b67"><?php echo count($history); ?> Sessions</span>
+                        <h4 class="cnm-u-m-0 cnm-s-fs-13p5px cnm-s-c-primary-gold">RECOVERY HISTORY</h4>
+                        <span class="cnm-u-text-10 cnm-s-c-text-muted"><?php echo count($history); ?> Sessions</span>
                     </div>
-                    <div id="historyScrollContainerStage4" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-2 cnm-u-xe8bb01 cnm-u-xdb6e0e cnm-u-x24610d">
+                    <div id="historyScrollContainerStage4" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-2 cnm-s-maxh-260px cnm-s-ovy-auto cnm-s-pr-4px">
                         <?php if (empty($history)): ?>
-                        <div class="cnm-u-text-center cnm-u-x872b66 cnm-u-xbf4b67 cnm-u-x7a4594">
+                        <div class="cnm-u-text-center cnm-s-p-16px cnm-s-c-text-muted cnm-s-fs-12px">
                             No history recorded yet. Complete your first assessment!
                         </div>
                         <?php else: ?>
@@ -1007,22 +1007,22 @@ $questions20 = [
                             $hDate   = date('M j, Y', strtotime($hRow['created_at']));
                             $hReport = !empty($hRow['recovery_status']) ? json_decode($hRow['recovery_status'], true)['_completion_report'] ?? null : null;
                         ?>
-                        <div class="cnm-u-x96bfe9 cnm-u-x76ed9a cnm-u-x1f92f6 cnm-u-x87cb09 cnm-u-x556be5">
+                        <div class="cnm-s-p-10px-12px cnm-s-rad-8px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-solid-border-color cnm-s-fs-11p5px">
                             <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-1">
-                                <span class="cnm-u-font-bold cnm-u-x29dc4c"><?php echo esc_html($hFear); ?></span>
+                                <span class="cnm-u-font-bold cnm-s-c-text-primary"><?php echo esc_html($hFear); ?></span>
                                 <span style="font-weight:800; color:<?php echo $hScore > 65 ? '#EF4444' : ($hScore > 40 ? '#F59E0B' : '#10B981'); ?>;"><?php echo (int) $hScore; ?>/100</span>
                             </div>
-                            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x05998e cnm-u-xbf4b67">
+                            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-fs-10p5px cnm-s-c-text-muted">
                                 <span><?php echo esc_html((string) $hDate); ?></span>
                                 <?php if ($hReport): ?>
-                                <button type="button" class="cnm-btn-sm btn-ghost cnm-u-xa7b54d cnm-u-xa67526" onclick="toggleHistoryReport('hReport4_<?php echo (int) $hId; ?>')">View Report →</button>
+                                <button type="button" class="cnm-btn-sm btn-ghost cnm-u-text-95 cnm-s-p-1px-5px" onclick="toggleHistoryReport('hReport4_<?php echo (int) $hId; ?>')">View Report →</button>
                                 <?php endif; ?>
                             </div>
                             <?php if ($hReport): ?>
-                            <div id="hReport4_<?php echo (int) $hId; ?>" class="cnm-u-hidden cnm-u-mt-2 cnm-u-xcb92ec cnm-u-x9a6576 cnm-u-x06275c cnm-u-xb08f71 cnm-u-x05998e">
-                                <div class="cnm-u-x1b1142 cnm-u-font-bold cnm-u-mb-1">Report: <?php echo esc_html($hReport['protocol_title'] ?? ''); ?></div>
+                            <div id="hReport4_<?php echo (int) $hId; ?>" class="cnm-u-hidden cnm-u-mt-2 cnm-s-p-8px cnm-s-bg-rgba-16-185-129-0p06 cnm-s-b-1px-solid-rgba-16-185-129-0p2 cnm-s-rad-6px cnm-s-fs-10p5px">
+                                <div class="cnm-u-color-emerald cnm-u-font-bold cnm-u-mb-1">Report: <?php echo esc_html($hReport['protocol_title'] ?? ''); ?></div>
                                 <div>Starting: <strong><?php echo $hReport['starting_score'] ?? '-'; ?></strong> | Ending: <strong><?php echo $hReport['ending_score'] ?? '-'; ?></strong></div>
-                                <div class="cnm-u-x1b1142 cnm-u-font-bold">Reduction: −<?php echo $hReport['fear_reduction'] ?? 0; ?> pts</div>
+                                <div class="cnm-u-color-emerald cnm-u-font-bold">Reduction: −<?php echo $hReport['fear_reduction'] ?? 0; ?> pts</div>
                             </div>
                             <?php endif; ?>
                         </div>
@@ -1152,12 +1152,12 @@ function saveCustomFearToDb(val) {
             if (wrap) {
                 wrap.innerHTML = `
                     <div class="cnm-u-mb-2">
-                        <span class="cnm-u-xcdc34a cnm-u-xbf4b67 cnm-u-font-bold cnm-u-x4342a5 cnm-u-x5db9ed">YOUR BIGGEST FEAR</span>
-                        <div class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x29dc4c cnm-u-xaeb83f">"${data.custom_fear || data.fear}"</div>
+                        <span class="cnm-u-text-10 cnm-s-c-text-muted cnm-u-font-bold cnm-s-tt-uppercase cnm-s-ls-0p5px-2">YOUR BIGGEST FEAR</span>
+                        <div class="cnm-s-fs-12px cnm-u-font-bold cnm-s-c-text-primary cnm-s-mt-2px">"${data.custom_fear || data.fear}"</div>
                     </div>
                     <div class="cnm-u-mb-3">
-                        <span class="cnm-u-xcdc34a cnm-u-x38ae72 cnm-u-font-bold cnm-u-x4342a5 cnm-u-x5db9ed">RECOMMENDED STRATEGY</span>
-                        <p class="cnm-u-xbd940d cnm-u-x7a4594 cnm-u-x0f6b1e cnm-u-xc9e8b9">${data.ai_recommendation}</p>
+                        <span class="cnm-u-text-10 cnm-s-c-primary-gold cnm-u-font-bold cnm-s-tt-uppercase cnm-s-ls-0p5px-2">RECOMMENDED STRATEGY</span>
+                        <p class="cnm-s-m-4px-0-0-0 cnm-s-fs-12px cnm-s-c-text-secondary cnm-s-lh-1p55">${data.ai_recommendation}</p>
                     </div>
                 `;
             }
@@ -1255,8 +1255,8 @@ function toggleTaskCompletion(taskKey) {
                         const sr = document.createElement('div');
                         sr.id = 'starRow_' + taskKey;
                         sr.style.cssText = 'display:flex;align-items:center;gap:4px;';
-                        sr.innerHTML = '<span class="cnm-u-xcdc34a cnm-u-xbf4b67">Rate:</span>' +
-                            [1,2,3,4,5].map(s => `<span onclick="rateIntervention('${taskKey}',${s})" id="star_${taskKey}_${s}" class="cnm-u-x8410c9 cnm-u-xb87efa cnm-u-x21f302">★</span>`).join('');
+                        sr.innerHTML = '<span class="cnm-u-text-10 cnm-s-c-text-muted">Rate:</span>' +
+                            [1,2,3,4,5].map(s => `<span onclick="rateIntervention('${taskKey}',${s})" id="star_${taskKey}_${s}" class="cnm-u-cursor-pointer cnm-s-fs-16px cnm-s-c-border-color">★</span>`).join('');
                         btnEl.parentElement.appendChild(sr);
                     }
                 }

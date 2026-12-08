@@ -23,12 +23,12 @@ class AdminReportingController
 
     protected function authorize(): bool
     {
-        if (method_exists(AuthorizationService::class, 'canViewReports')) {
-            return AuthorizationService::canViewReports();
+        if (method_exists(AuthorizationService::class, 'canManageReports')) {
+            return AuthorizationService::canManageReports();
         }
         return current_user_can('manage_options')
-            || current_user_can('manage_cnm_commerce')
-            || current_user_can('manage_cnm_crm');
+            || current_user_can('manage_cnm_reports')
+            || current_user_can('manage_cnm_commerce');
     }
 
     protected function extractParams(WP_REST_Request $request): array

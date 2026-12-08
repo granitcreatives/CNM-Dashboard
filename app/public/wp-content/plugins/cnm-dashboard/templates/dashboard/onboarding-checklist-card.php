@@ -27,39 +27,39 @@ $isFullyActivated = !empty($checklist['is_fully_activated']);
 $readiness = $checklist['academic_readiness'] ?? [];
 ?>
 
-<div class="cnm-card cnm-glass-card cnm-u-x1f61f2 cnm-u-w-full cnm-u-x9048d6 cnm-u-xf10caa cnm-u-mt-4 cnm-u-xf9fa07 cnm-u-xf8d354" id="studentOnboardingJourneyCard">
+<div class="cnm-card cnm-glass-card cnm-s-gc-span-2 cnm-u-w-full cnm-s-b-1px-solid-rgba-212-175-55-0p3 cnm-s-bg-rgba-15-23-42-0p6 cnm-u-mt-4 cnm-s-rad-12px cnm-s-p-20px" id="studentOnboardingJourneyCard">
     <!-- Header -->
-    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-gap-3 cnm-u-xa1ea26 cnm-u-x3ac866 cnm-u-mb-4">
-        <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b">
-            <span class="cnm-u-x253abc">🎯</span>
+    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-gap-3 cnm-s-bb-1px-solid-rgba-255-255-255-0p08 cnm-s-pb-14px cnm-u-mb-4">
+        <div class="cnm-u-flex cnm-u-items-center cnm-s-g-10px">
+            <span class="cnm-s-fs-22px">🎯</span>
             <div>
-                <h3 class="cnm-u-m-0 cnm-u-x364996 cnm-u-font-bold cnm-u-x9c2bab">Your Getting Started Checklist</h3>
-                <span class="cnm-u-x7a4594 cnm-u-x1fdb9a">Simple setup steps to personalize your study workspace</span>
+                <h3 class="cnm-u-m-0 cnm-s-fs-17px cnm-u-font-bold cnm-s-c-text-primary-ink-bright">Your Getting Started Checklist</h3>
+                <span class="cnm-s-fs-12px cnm-s-c-text-muted-ink-muted">Simple setup steps to personalize your study workspace</span>
             </div>
         </div>
-        <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b">
-            <span class="cnm-u-xeefff2 cnm-u-font-bold cnm-u-x30da45"><?php echo (int) $completedCount; ?> / <?php echo (int) $totalCount; ?> Completed (<?php echo (int) $progressPct; ?>%)</span>
-            <div class="cnm-u-x3b3384 cnm-u-xbafe50 cnm-u-x7adab0 cnm-u-x903ce3 cnm-u-x9e7cc8">
+        <div class="cnm-u-flex cnm-u-items-center cnm-s-g-10px">
+            <span class="cnm-s-fs-13px cnm-u-font-bold cnm-s-c-primary-gold-amber"><?php echo (int) $completedCount; ?> / <?php echo (int) $totalCount; ?> Completed (<?php echo (int) $progressPct; ?>%)</span>
+            <div class="cnm-s-w-120px cnm-s-h-8px cnm-s-bg-rgba-255-255-255-0p1 cnm-s-rad-4px cnm-s-ov-hidden">
                 <div style="width: <?php echo (int) $progressPct; ?>%; height: 100%; background: linear-gradient(90deg, #f59e0b, #10b981); border-radius: 4px;"></div>
             </div>
         </div>
     </div>
 
     <!-- Academic Readiness Separation Banner -->
-    <div class="cnm-u-xde925f cnm-u-x3ffd38 cnm-u-x76ed9a cnm-u-x8ebf6e cnm-u-mb-4 cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-xa6798b">
+    <div class="cnm-s-bg-rgba-148-163-184-0p08 cnm-s-b-1px-solid-rgba-148-163-184-0p2 cnm-s-rad-8px cnm-s-p-10px-14px cnm-u-mb-4 cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-s-g-10px">
         <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2">
-            <span class="cnm-u-xdf6710">🔒</span>
-            <span class="cnm-u-x7a4594 cnm-u-x475438">
+            <span class="cnm-s-fs-14px">🔒</span>
+            <span class="cnm-s-fs-12px cnm-u-color-secondary">
                 <strong>Academic Readiness Baseline:</strong> <?php echo number_format((float)($readiness['score'] ?? 0), 2); ?>% (<?php echo esc_html($readiness['state'] ?? 'Collecting Data'); ?>) — <?php echo esc_html($readiness['risk_summary'] ?? 'Insufficient evidence'); ?>
             </span>
         </div>
-        <span class="cnm-u-xe9e0e4 cnm-u-x648508 cnm-u-xb99638">
+        <span class="cnm-s-fs-11px cnm-u-color-muted cnm-s-fst-italic">
             Your setup progress is tracked separately from your academic readiness score.
         </span>
     </div>
 
     <!-- Milestones Grid -->
-    <div class="cnm-u-grid cnm-u-xe16840 cnm-u-gap-3">
+    <div class="cnm-u-grid cnm-s-gtc-rep-auto-fit-mm-240px-1fr cnm-u-gap-3">
         <?php foreach ($milestones as $key => $m): 
             $isDone = !empty($m['completed']);
             $cardBorder = $isDone ? 'rgba(16, 185, 129, 0.3)' : 'rgba(255, 255, 255, 0.1)';
@@ -69,20 +69,20 @@ $readiness = $checklist['academic_readiness'] ?? [];
         ?>
         <div style="padding: 14px; border-radius: 8px; border: 1px solid <?php echo esc_attr($cardBorder); ?>; background: <?php echo esc_attr($cardBg); ?>; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;">
             <div>
-                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x4feedf">
-                    <span class="cnm-u-xeefff2 cnm-u-font-bold cnm-u-x6a0f6c"><?php echo esc_html($m['title']); ?></span>
+                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-mb-6px">
+                    <span class="cnm-s-fs-13px cnm-u-font-bold cnm-s-c-ink-bright"><?php echo esc_html($m['title']); ?></span>
                     <span style="font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: <?php echo esc_attr($badgeBg); ?>; color: <?php echo esc_attr($badgeColor); ?>;">
                         <?php echo $isDone ? '✓ Completed' : '⏳ Pending'; ?>
                     </span>
                 </div>
-                <p class="cnm-u-xee3d77 cnm-u-x7a4594 cnm-u-x83bd9d cnm-u-x116212">
+                <p class="cnm-s-m-0-0-8px-0 cnm-s-fs-12px cnm-s-c-text-secondary-ink-muted cnm-s-lh-1p3">
                     <?php echo esc_html($m['description']); ?>
                 </p>
             </div>
 
             <div>
                 <?php if ($isDone): ?>
-                    <div class="cnm-u-xe9e0e4 cnm-u-x1b1142 cnm-u-xaf5bb0">
+                    <div class="cnm-s-fs-11px cnm-u-color-emerald cnm-s-fw-500">
                         <?php if (!empty($m['completed_at'])): ?>
                             Completed: <?php echo esc_html(substr((string)$m['completed_at'], 0, 10)); ?>
                         <?php else: ?>
@@ -95,36 +95,36 @@ $readiness = $checklist['academic_readiness'] ?? [];
                         <?php endif; ?>
                     </div>
                     <?php if ($key === 'diagnostic_completed'): ?>
-                        <div class="cnm-u-x082f6e">
-                            <button type="button" id="btnOpenDiagModal" onclick="openDiagResultModal()" class="cnm-btn cnm-u-hidden cnm-u-minh-44 cnm-u-x0c406d cnm-u-x30da45 cnm-u-xf495aa cnm-u-x8ebf6e cnm-u-x7a4594 cnm-u-xb08f71 cnm-u-font-semi cnm-u-x8410c9">
+                        <div class="cnm-s-mt-6px">
+                            <button type="button" id="btnOpenDiagModal" onclick="openDiagResultModal()" class="cnm-btn cnm-u-hidden cnm-u-minh-44 cnm-s-bg-rgba-245-158-11-0p2 cnm-s-c-primary-gold-amber cnm-s-b-1px-solid-rgba-245-158-11-0p4 cnm-s-p-10px-14px cnm-s-fs-12px cnm-s-rad-6px cnm-u-font-semi cnm-u-cursor-pointer">
                                 Retry Saved Submission →
                             </button>
                         </div>
                     <?php endif; ?>
                 <?php else: ?>
-                    <div class="cnm-u-xe9e0e4 cnm-u-xdafa35 cnm-u-mb-2 cnm-u-x116212">
+                    <div class="cnm-s-fs-11px cnm-u-text-error cnm-u-mb-2 cnm-s-lh-1p3">
                         ⚠️ <?php echo esc_html($m['missing_note'] ?? 'Action required.'); ?>
                     </div>
                     <?php if ($key === 'diagnostic_completed'): ?>
                         <div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center cnm-u-flex-wrap">
-                            <button type="button" id="btnOpenDiagModal" onclick="openDiagResultModal()" class="cnm-btn cnm-u-minh-44 cnm-u-xa25fd8 cnm-u-x0f094d cnm-u-x067d8a cnm-u-x237f7c cnm-u-x7a4594 cnm-u-xb08f71 cnm-u-font-bold cnm-u-x8410c9">
+                            <button type="button" id="btnOpenDiagModal" onclick="openDiagResultModal()" class="cnm-btn cnm-u-minh-44 cnm-s-bg-primary-gold-amber cnm-s-c-gold-ink cnm-s-b-none cnm-s-p-10px-16px cnm-s-fs-12px cnm-s-rad-6px cnm-u-font-bold cnm-u-cursor-pointer">
                                 Log Diagnostic Result →
                             </button>
-                            <a href="<?php echo esc_url(home_url('/dashboard/rise')); ?>" class="cnm-u-iflex cnm-u-items-center cnm-u-minh-44 cnm-u-x8cbd29 cnm-u-x7a4594 cnm-u-x30da45 cnm-u-x744734">
+                            <a href="<?php echo esc_url(home_url('/dashboard/rise')); ?>" class="cnm-u-iflex cnm-u-items-center cnm-u-minh-44 cnm-s-p-0-8px cnm-s-fs-12px cnm-s-c-primary-gold-amber cnm-s-td-underline">
                                 Open RISE Tests
                             </a>
                         </div>
                     <?php elseif ($key === 'first_mission_completed'): ?>
                         <div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center cnm-u-flex-wrap">
-                            <button type="button" id="btnCompleteFirstMission" onclick="completeFirstMissionAction()" class="cnm-btn cnm-u-minh-44 cnm-u-xa25fd8 cnm-u-x0f094d cnm-u-x067d8a cnm-u-x237f7c cnm-u-x7a4594 cnm-u-xb08f71 cnm-u-font-bold cnm-u-x8410c9">
+                            <button type="button" id="btnCompleteFirstMission" onclick="completeFirstMissionAction()" class="cnm-btn cnm-u-minh-44 cnm-s-bg-primary-gold-amber cnm-s-c-gold-ink cnm-s-b-none cnm-s-p-10px-16px cnm-s-fs-12px cnm-s-rad-6px cnm-u-font-bold cnm-u-cursor-pointer">
                                 Complete First Mission →
                             </button>
-                            <a href="<?php echo esc_url(home_url('/dashboard/refocus/daily-missions')); ?>" class="cnm-u-iflex cnm-u-items-center cnm-u-minh-44 cnm-u-x8cbd29 cnm-u-x7a4594 cnm-u-x30da45 cnm-u-x744734">
+                            <a href="<?php echo esc_url(home_url('/dashboard/refocus/daily-missions')); ?>" class="cnm-u-iflex cnm-u-items-center cnm-u-minh-44 cnm-s-p-0-8px cnm-s-fs-12px cnm-s-c-primary-gold-amber cnm-s-td-underline">
                                 Missions View
                             </a>
                         </div>
                     <?php elseif (!empty($m['action_url'])): ?>
-                        <a href="<?php echo esc_url(home_url($m['action_url'])); ?>" class="cnm-btn cnm-btn--primary cnm-u-iflex cnm-u-items-center cnm-u-minh-44 cnm-u-x237f7c cnm-u-x7a4594 cnm-u-xbc605c cnm-u-xb08f71 cnm-u-font-semi">
+                        <a href="<?php echo esc_url(home_url($m['action_url'])); ?>" class="cnm-btn cnm-btn--primary cnm-u-iflex cnm-u-items-center cnm-u-minh-44 cnm-s-p-10px-16px cnm-s-fs-12px cnm-s-td-none cnm-s-rad-6px cnm-u-font-semi">
                             <?php echo esc_html($m['action_label'] ?? 'Take Action →'); ?>
                         </a>
                     <?php endif; ?>
@@ -135,27 +135,27 @@ $readiness = $checklist['academic_readiness'] ?? [];
     </div>
 
     <!-- Student-Facing Modal for Logging Diagnostic Result -->
-    <div id="diagResultModal" role="dialog" aria-modal="true" aria-labelledby="diagResultModalTitle" class="cnm-u-hidden cnm-u-x8c08ae cnm-u-xc01d9c cnm-u-xe12ed2 cnm-u-x865a05 cnm-u-items-center cnm-u-justify-center cnm-u-x6d3863">
-        <div class="cnm-u-xb3d20e cnm-u-xf495aa cnm-u-xf9fa07 cnm-u-x0acd09 cnm-u-x72fca9 cnm-u-x950cc1 cnm-u-x5a67c9 cnm-u-x6a0f6c">
-            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-4 cnm-u-xa497bb cnm-u-xb8fb4b">
-                <h3 id="diagResultModalTitle" class="cnm-u-m-0 cnm-u-xb87efa cnm-u-font-bold cnm-u-x30da45 cnm-u-flex cnm-u-items-center cnm-u-gap-2">
+    <div id="diagResultModal" role="dialog" aria-modal="true" aria-labelledby="diagResultModalTitle" class="cnm-u-hidden cnm-s-pos-fixed cnm-s-inset-0 cnm-s-bg-rgba-0-0-0-0p8 cnm-s-z-99999 cnm-u-items-center cnm-u-justify-center cnm-s-bf-blur-4px">
+        <div class="cnm-s-bg-surface-card cnm-s-b-1px-solid-rgba-245-158-11-0p4 cnm-s-rad-12px cnm-s-p-24px cnm-s-maxw-500px cnm-s-w-90pct cnm-s-sh-0-20px-25px-5px-rgba-0-0-0-0p5 cnm-s-c-ink-bright">
+            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-4 cnm-s-bb-1px-solid-rgba-255-255-255-0p1 cnm-s-pb-10px">
+                <h3 id="diagResultModalTitle" class="cnm-u-m-0 cnm-s-fs-16px cnm-u-font-bold cnm-s-c-primary-gold-amber cnm-u-flex cnm-u-items-center cnm-u-gap-2">
                     <span>📝</span> Log Diagnostic Result
                 </h3>
-                <button type="button" aria-label="Close" onclick="closeDiagResultModal()" class="cnm-u-x121dd7 cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-u-x44a448 cnm-u-x067d8a cnm-u-x648508 cnm-u-x4ef9d2 cnm-u-x8410c9 cnm-u-x6b9c27">&times;</button>
+                <button type="button" aria-label="Close" onclick="closeDiagResultModal()" class="cnm-s-minw-44px cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-s-bg-none cnm-s-b-none cnm-u-color-muted cnm-s-fs-20px cnm-u-cursor-pointer cnm-s-lh-1">&times;</button>
             </div>
-            <p class="cnm-u-x7a4594 cnm-u-x648508 cnm-u-xc31228 cnm-u-mb-4 cnm-u-x0c84f6">
+            <p class="cnm-s-fs-12px cnm-u-color-muted cnm-s-mt-0 cnm-u-mb-4 cnm-u-leading-14">
                 Log your starting practice test score so we can establish a clear study baseline for your plan.
             </p>
-            <div id="diagModalAlert" class="cnm-u-hidden cnm-u-x801160 cnm-u-xb08f71 cnm-u-x7a4594 cnm-u-mb-3"></div>
+            <div id="diagModalAlert" class="cnm-u-hidden cnm-s-p-10px cnm-s-rad-6px cnm-s-fs-12px cnm-u-mb-3"></div>
             <form id="diagResultForm" onsubmit="submitDiagResultForm(event)" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3">
                 <div>
-                    <label for="modal_diag_test_name" class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-semi cnm-u-x475438 cnm-u-mb-1">Test Name</label>
-                    <input type="text" id="modal_diag_test_name" value="" placeholder="e.g. NEET Baseline Diagnostic" oninput="saveDiagDraft()" required class="cnm-u-w-full cnm-u-x5ef3be cnm-u-x20f19d cnm-u-xbbd2b8 cnm-u-x24a4ec cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                    <label for="modal_diag_test_name" class="cnm-u-block cnm-s-fs-11px cnm-u-font-semi cnm-u-color-secondary cnm-u-mb-1">Test Name</label>
+                    <input type="text" id="modal_diag_test_name" value="" placeholder="e.g. NEET Baseline Diagnostic" oninput="saveDiagDraft()" required class="cnm-u-w-full cnm-s-bg-rgba-0-0-0-0p3 cnm-s-b-1px-solid-rgba-255-255-255-0p2 cnm-s-c-white cnm-s-p-8px-10px cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
                 </div>
-                <div class="cnm-u-grid cnm-u-xbbd9b2 cnm-u-xa6798b">
+                <div class="cnm-u-grid cnm-s-gtc-1fr-1fr-1fr cnm-s-g-10px">
                     <div>
-                        <label for="modal_diag_source" class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-semi cnm-u-x475438 cnm-u-mb-1">Test Source</label>
-                        <select id="modal_diag_source" onchange="saveDiagDraft()" class="cnm-u-w-full cnm-u-x8baa02 cnm-u-x20f19d cnm-u-xbbd2b8 cnm-u-x24a4ec cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                        <label for="modal_diag_source" class="cnm-u-block cnm-s-fs-11px cnm-u-font-semi cnm-u-color-secondary cnm-u-mb-1">Test Source</label>
+                        <select id="modal_diag_source" onchange="saveDiagDraft()" class="cnm-u-w-full cnm-s-bg-surface-track cnm-s-b-1px-solid-rgba-255-255-255-0p2 cnm-s-c-white cnm-s-p-8px-10px cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
                             <option value="Allen">Allen</option>
                             <option value="Aakash">Aakash</option>
                             <option value="PW">PW</option>
@@ -164,39 +164,39 @@ $readiness = $checklist['academic_readiness'] ?? [];
                         </select>
                     </div>
                     <div>
-                        <label for="modal_diag_stream" class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-semi cnm-u-x475438 cnm-u-mb-1">Subject Stream</label>
-                        <select id="modal_diag_stream" onchange="saveDiagDraft()" class="cnm-u-w-full cnm-u-x8baa02 cnm-u-x20f19d cnm-u-xbbd2b8 cnm-u-x24a4ec cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                        <label for="modal_diag_stream" class="cnm-u-block cnm-s-fs-11px cnm-u-font-semi cnm-u-color-secondary cnm-u-mb-1">Subject Stream</label>
+                        <select id="modal_diag_stream" onchange="saveDiagDraft()" class="cnm-u-w-full cnm-s-bg-surface-track cnm-s-b-1px-solid-rgba-255-255-255-0p2 cnm-s-c-white cnm-s-p-8px-10px cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
                             <option value="NEET">NEET</option>
                             <option value="JEE">JEE</option>
                         </select>
                     </div>
                     <div>
-                        <label for="modal_diag_attempt_date" class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-semi cnm-u-x475438 cnm-u-mb-1">Attempt Date</label>
-                        <input type="date" id="modal_diag_attempt_date" oninput="saveDiagDraft()" onchange="saveDiagDraft()" required class="cnm-u-w-full cnm-u-x8baa02 cnm-u-x20f19d cnm-u-xbbd2b8 cnm-u-x24a4ec cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                        <label for="modal_diag_attempt_date" class="cnm-u-block cnm-s-fs-11px cnm-u-font-semi cnm-u-color-secondary cnm-u-mb-1">Attempt Date</label>
+                        <input type="date" id="modal_diag_attempt_date" oninput="saveDiagDraft()" onchange="saveDiagDraft()" required class="cnm-u-w-full cnm-s-bg-surface-track cnm-s-b-1px-solid-rgba-255-255-255-0p2 cnm-s-c-white cnm-s-p-8px-10px cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
                     </div>
                 </div>
-                <div class="cnm-u-grid cnm-u-xa89407 cnm-u-xa6798b">
+                <div class="cnm-u-grid cnm-s-gtc-rep-3-1fr cnm-s-g-10px">
                     <div>
-                        <label for="modal_diag_physics" class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-semi cnm-u-x475438 cnm-u-mb-1">Physics Marks</label>
-                        <input type="number" id="modal_diag_physics" value="" placeholder="0.0" step="any" oninput="saveDiagDraft()" required class="cnm-u-w-full cnm-u-x5ef3be cnm-u-x20f19d cnm-u-xbbd2b8 cnm-u-xcb92ec cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                        <label for="modal_diag_physics" class="cnm-u-block cnm-s-fs-11px cnm-u-font-semi cnm-u-color-secondary cnm-u-mb-1">Physics Marks</label>
+                        <input type="number" id="modal_diag_physics" value="" placeholder="0.0" step="any" oninput="saveDiagDraft()" required class="cnm-u-w-full cnm-s-bg-rgba-0-0-0-0p3 cnm-s-b-1px-solid-rgba-255-255-255-0p2 cnm-s-c-white cnm-s-p-8px cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
                     </div>
                     <div>
-                        <label for="modal_diag_chemistry" class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-semi cnm-u-x475438 cnm-u-mb-1">Chemistry Marks</label>
-                        <input type="number" id="modal_diag_chemistry" value="" placeholder="0.0" step="any" oninput="saveDiagDraft()" required class="cnm-u-w-full cnm-u-x5ef3be cnm-u-x20f19d cnm-u-xbbd2b8 cnm-u-xcb92ec cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                        <label for="modal_diag_chemistry" class="cnm-u-block cnm-s-fs-11px cnm-u-font-semi cnm-u-color-secondary cnm-u-mb-1">Chemistry Marks</label>
+                        <input type="number" id="modal_diag_chemistry" value="" placeholder="0.0" step="any" oninput="saveDiagDraft()" required class="cnm-u-w-full cnm-s-bg-rgba-0-0-0-0p3 cnm-s-b-1px-solid-rgba-255-255-255-0p2 cnm-s-c-white cnm-s-p-8px cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
                     </div>
                     <div>
-                        <label id="modal_diag_lbl_bio" for="modal_diag_math_bio" class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-semi cnm-u-x475438 cnm-u-mb-1">Biology/Maths Marks</label>
-                        <input type="number" id="modal_diag_math_bio" value="" placeholder="0.0" step="any" oninput="saveDiagDraft()" required class="cnm-u-w-full cnm-u-x5ef3be cnm-u-x20f19d cnm-u-xbbd2b8 cnm-u-xcb92ec cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                        <label id="modal_diag_lbl_bio" for="modal_diag_math_bio" class="cnm-u-block cnm-s-fs-11px cnm-u-font-semi cnm-u-color-secondary cnm-u-mb-1">Biology/Maths Marks</label>
+                        <input type="number" id="modal_diag_math_bio" value="" placeholder="0.0" step="any" oninput="saveDiagDraft()" required class="cnm-u-w-full cnm-s-bg-rgba-0-0-0-0p3 cnm-s-b-1px-solid-rgba-255-255-255-0p2 cnm-s-c-white cnm-s-p-8px cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
                     </div>
                 </div>
                 <div>
-                    <label for="modal_diag_max_marks" class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-semi cnm-u-x475438 cnm-u-mb-1">Maximum Score</label>
-                    <input type="number" id="modal_diag_max_marks" value="" placeholder="720" step="any" oninput="saveDiagDraft()" required class="cnm-u-w-full cnm-u-x5ef3be cnm-u-x20f19d cnm-u-xbbd2b8 cnm-u-x24a4ec cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                    <label for="modal_diag_max_marks" class="cnm-u-block cnm-s-fs-11px cnm-u-font-semi cnm-u-color-secondary cnm-u-mb-1">Maximum Score</label>
+                    <input type="number" id="modal_diag_max_marks" value="" placeholder="720" step="any" oninput="saveDiagDraft()" required class="cnm-u-w-full cnm-s-bg-rgba-0-0-0-0p3 cnm-s-b-1px-solid-rgba-255-255-255-0p2 cnm-s-c-white cnm-s-p-8px-10px cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
                 </div>
-                <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b cnm-u-x54d32d cnm-u-flex-wrap">
-                    <button type="button" id="btnAbandonDiagDraft" onclick="abandonDiagDraft()" class="cnm-btn cnm-u-minh-44 cnm-u-x3f141a cnm-u-x8b328e cnm-u-x6dbe2f cnm-u-x8ebf6e cnm-u-xb08f71 cnm-u-x7a4594 cnm-u-x8410c9 cnm-u-hidden">Abandon Draft / Reset</button>
-                    <button type="button" onclick="closeDiagResultModal()" class="cnm-btn cnm-u-minh-44 cnm-u-x78a854 cnm-u-xbbd2b8 cnm-u-x20f19d cnm-u-x237f7c cnm-u-xb08f71 cnm-u-x7a4594 cnm-u-x8410c9">Cancel</button>
-                    <button type="submit" id="btnSubmitDiagResult" class="cnm-btn cnm-u-minh-44 cnm-u-xa25fd8 cnm-u-x0f094d cnm-u-x067d8a cnm-u-x3c4a19 cnm-u-xb08f71 cnm-u-x7a4594 cnm-u-font-bold cnm-u-x8410c9">Save Logged Diagnostic Result</button>
+                <div class="cnm-u-flex cnm-u-justify-end cnm-s-g-10px cnm-s-mt-10px cnm-u-flex-wrap">
+                    <button type="button" id="btnAbandonDiagDraft" onclick="abandonDiagDraft()" class="cnm-btn cnm-u-minh-44 cnm-s-bg-rgba-239-68-68-0p2 cnm-s-c-error-text cnm-s-b-1px-solid-rgba-239-68-68-0p4 cnm-s-p-10px-14px cnm-s-rad-6px cnm-s-fs-12px cnm-u-cursor-pointer cnm-u-hidden">Abandon Draft / Reset</button>
+                    <button type="button" onclick="closeDiagResultModal()" class="cnm-btn cnm-u-minh-44 cnm-s-bg-rgba-255-255-255-0p1 cnm-s-c-white cnm-s-b-1px-solid-rgba-255-255-255-0p2 cnm-s-p-10px-16px cnm-s-rad-6px cnm-s-fs-12px cnm-u-cursor-pointer">Cancel</button>
+                    <button type="submit" id="btnSubmitDiagResult" class="cnm-btn cnm-u-minh-44 cnm-s-bg-primary-gold-amber cnm-s-c-gold-ink cnm-s-b-none cnm-s-p-10px-18px cnm-s-rad-6px cnm-s-fs-12px cnm-u-font-bold cnm-u-cursor-pointer">Save Logged Diagnostic Result</button>
                 </div>
             </form>
         </div>

@@ -75,17 +75,17 @@ $mvdDetail = ($totalTasks === 1 && $completedTasks === 1)
 
 <!-- 1. Today's Canonical Execution Checklist -->
 <section class="cnm-rh-card" id="cnmStrategicQueueCard">
-    <div class="section-head cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-gap-2 cnm-u-x390758">
+    <div class="section-head cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-gap-2 cnm-s-mb-14px">
         <div>
             <div class="cnm-rh-card-eyebrow">DAILY CHECKLIST</div>
             <h2 class="cnm-rh-card-title-sm cnm-u-m-0">Today’s Plan</h2>
         </div>
-        <div class="cnm-u-iflex cnm-u-items-center cnm-u-xa6798b">
-            <span class="tag cnm-u-x556be5 cnm-u-font-bold cnm-u-x4c72ce cnm-u-x84b5b1 cnm-u-xe16747 cnm-u-x4b9ce8 cnm-u-x2e2d40">
+        <div class="cnm-u-iflex cnm-u-items-center cnm-s-g-10px">
+            <span class="tag cnm-s-fs-11p5px cnm-u-font-bold cnm-s-p-3px-9px cnm-s-rad-999px cnm-s-bg-rgba-242-184-75-0p12 cnm-u-text-gold cnm-s-b-1px-solid-rgba-242-184-75-0p28">
                 <span id="taskCompletedCount"><?php echo (int) $completedTasks; ?></span> / <span id="taskTotalCount"><?php echo (int) $totalTasks; ?></span> done
             </span>
             <?php if (!$isParentObserver): ?>
-                <button type="button" class="btn text cnm-u-xeefff2 cnm-u-x64cc18 cnm-u-x6572da cnm-u-x067d8a cnm-u-x8410c9 cnm-u-font-semi cnm-u-minh-44" data-action="adjust">Adjust today &#8599;</button>
+                <button type="button" class="btn text cnm-s-fs-13px cnm-s-c-refocus-gold-gold-text cnm-s-bg-transparent cnm-s-b-none cnm-u-cursor-pointer cnm-u-font-semi cnm-u-minh-44" data-action="adjust">Adjust today &#8599;</button>
             <?php endif; ?>
         </div>
     </div>
@@ -102,22 +102,22 @@ $mvdDetail = ($totalTasks === 1 && $completedTasks === 1)
                     <button type="button" class="check <?php echo !empty($t['done']) ? 'done' : ''; ?>" data-task-id="<?php echo esc_attr($t['id']); ?>" data-task-source="<?php echo esc_attr($t['source'] ?? 'planner'); ?>" <?php if (!empty($t['item_uid'])): ?>data-item-uid="<?php echo esc_attr($t['item_uid']); ?>"<?php endif; ?> <?php if (isset($t['slot'])): ?>data-slot="<?php echo esc_attr($t['slot']); ?>"<?php endif; ?> <?php if ($isParentObserver): ?>disabled aria-disabled="true"<?php endif; ?> aria-label="<?php echo !empty($t['done']) ? 'Reopen' : 'Complete'; ?> <?php echo esc_attr($t['title']); ?>">
                         <?php echo !empty($t['done']) ? '&#10003;' : ''; ?>
                     </button>
-                    <div class="detail cnm-u-x2cd52a cnm-u-xee3d55">
+                    <div class="detail cnm-s-minw-0 cnm-s-fx-1">
                         <?php $taskHref = !empty($t['source_url']) ? $t['source_url'] : ($t['route'] ?? 'today'); $isExternalUrl = str_starts_with($taskHref, '/') || str_starts_with($taskHref, 'http'); ?>
-                        <a href="<?php echo $isExternalUrl ? esc_url($taskHref) : ('#' . esc_attr($taskHref)); ?>" class="cnm-today-task-link cnm-u-x41aaa7 cnm-u-font-semi cnm-u-xbc605c"><?php echo esc_html($t['title']); ?></a>
-                        <?php if (!empty($t['sub'])): ?><small class="cnm-u-block cnm-u-xcd1185 cnm-u-xaeb83f"><?php echo esc_html($t['sub']); ?></small><?php endif; ?>
-                        <?php if (!empty($t['completion_criterion'])): ?><div class="mini cnm-u-xe9e0e4 cnm-u-x64cc18 cnm-u-x45f395"><strong>Done means:</strong> <?php echo esc_html($t['completion_criterion']); ?></div><?php endif; ?>
-                        <?php if (!$isParentObserver && !empty($t['done']) && !empty($t['completion_note'])): ?><div class="mini cnm-u-xe9e0e4 cnm-u-x2188e6 cnm-u-x45f395">&#10003; <strong>Self-reported:</strong> <?php echo esc_html($t['completion_note']); ?></div><?php endif; ?>
+                        <a href="<?php echo $isExternalUrl ? esc_url($taskHref) : ('#' . esc_attr($taskHref)); ?>" class="cnm-today-task-link cnm-s-c-refocus-text-primary-ink-primary cnm-u-font-semi cnm-s-td-none"><?php echo esc_html($t['title']); ?></a>
+                        <?php if (!empty($t['sub'])): ?><small class="cnm-u-block cnm-s-c-refocus-text-secondary-ink-soft cnm-s-mt-2px"><?php echo esc_html($t['sub']); ?></small><?php endif; ?>
+                        <?php if (!empty($t['completion_criterion'])): ?><div class="mini cnm-s-fs-11px cnm-s-c-refocus-gold-gold-text cnm-s-mt-3px"><strong>Done means:</strong> <?php echo esc_html($t['completion_criterion']); ?></div><?php endif; ?>
+                        <?php if (!$isParentObserver && !empty($t['done']) && !empty($t['completion_note'])): ?><div class="mini cnm-s-fs-11px cnm-s-c-refocus-success-green cnm-s-mt-3px">&#10003; <strong>Self-reported:</strong> <?php echo esc_html($t['completion_note']); ?></div><?php endif; ?>
                     </div>
                     <span class="task-time"><?php echo esc_html($t['time'] ?? '25 min'); ?></span>
                     <a class="btn text" href="<?php echo $isExternalUrl ? esc_url($taskHref) : ('#' . esc_attr($taskHref)); ?>" aria-label="Open <?php echo esc_attr($t['title']); ?>">&#8599;</a>
                 </div>
             <?php endforeach; ?>
         <?php else: ?>
-            <div class="empty cnm-u-x0acd09 cnm-u-text-center cnm-u-x989782 cnm-u-xed2a51 cnm-u-x76ed9a">
-                <p class="mini cnm-u-xcd1185 cnm-u-x508e57">No tasks scheduled for today.</p>
+            <div class="empty cnm-s-p-24px cnm-u-text-center cnm-s-bg-rgba-7-14-27-0p5 cnm-s-b-1px-dashed-refocus-border-surface-border cnm-s-rad-8px">
+                <p class="mini cnm-s-c-refocus-text-secondary-ink-soft cnm-s-m-0-0-10px">No tasks scheduled for today.</p>
                 <?php if (!$isParentObserver): ?>
-                    <button type="button" class="btn text cnm-u-xeefff2 cnm-u-x64cc18 cnm-u-minh-44" data-action="adjust">Adjust today or add from Weekly Planner &rarr;</button>
+                    <button type="button" class="btn text cnm-s-fs-13px cnm-s-c-refocus-gold-gold-text cnm-u-minh-44" data-action="adjust">Adjust today or add from Weekly Planner &rarr;</button>
                 <?php endif; ?>
             </div>
         <?php endif; ?>
@@ -128,7 +128,7 @@ $mvdDetail = ($totalTasks === 1 && $completedTasks === 1)
         <a href="<?php echo esc_url(site_url('/dashboard/reinforce/drills')); ?>" class="cnm-rh-btn cnm-rh-btn-primary">Launch Speed Sprint &rarr;</a>
     </div>
 
-    <div class="section-note cnm-u-mt-3 cnm-u-x7a4594 cnm-u-xcd1185 cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-gap-2" id="todayTaskSummary" aria-live="polite">
+    <div class="section-note cnm-u-mt-3 cnm-s-fs-12px cnm-s-c-refocus-text-secondary-ink-soft cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-gap-2" id="todayTaskSummary" aria-live="polite">
         <span><?php echo (int) $completedTasks; ?> of <?php echo (int) $totalTasks; ?> tasks completed</span><span></span>
     </div>
 </section>
@@ -140,7 +140,7 @@ $mvdDetail = ($totalTasks === 1 && $completedTasks === 1)
     <?php if (!$isParentObserver && (int) ($streakDays ?? 0) === 0 && (int) ($activeDays28d ?? 0) > 0): ?>
         <section class="cnm-fresh-slate-banner" id="cnmFreshSlateBanner" aria-label="Welcome back">
             <div class="cnm-fresh-slate-copy"><span class="cnm-fresh-slate-eyebrow">WELCOME BACK</span><p class="cnm-fresh-slate-text">Start today with a short 15-minute light study block.</p></div>
-            <button type="button" class="btn primary cnm-u-minh-44 cnm-u-x93c6e1" id="cnmFreshSlateMvdBtn">Start 15-Min Light Plan &rarr;</button>
+            <button type="button" class="btn primary cnm-u-minh-44 cnm-s-ws-nowrap" id="cnmFreshSlateMvdBtn">Start 15-Min Light Plan &rarr;</button>
         </section>
     <?php endif; ?>
 
@@ -207,12 +207,12 @@ $mvdDetail = ($totalTasks === 1 && $completedTasks === 1)
                 <h3 class="cnm-rh-card-title-sm">Focus Sprint</h3>
                 <?php $fbBaseUrl = $isParentObserver ? add_query_arg('student_id', $targetStudentId, site_url('/dashboard/refocus/focus-blocks')) : site_url('/dashboard/refocus/focus-blocks'); ?>
                 <?php if (!empty($dto->hasActiveSession)): ?>
-                    <div class="cnm-u-xea9388 cnm-u-x8add7f cnm-u-x76ed9a cnm-u-x3ba727 cnm-u-mt-3 cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-xa6798b">
-                        <div><span class="cnm-u-xb4f99a cnm-u-xeefff2 cnm-u-font-bold cnm-u-block">Active Focus Session in Progress</span><span class="cnm-u-x5aa9fd cnm-u-x7a4594">Timer running in REFOCUS Cockpit</span></div>
-                        <a href="<?php echo esc_url($fbBaseUrl); ?>" class="cnm-rh-btn cnm-rh-btn-primary cnm-u-minh-44 cnm-u-xc53472 cnm-u-xeefff2">Resume &rarr;</a>
+                    <div class="cnm-s-bg-rgba-16-185-129-0p12 cnm-s-b-1px-solid-rgba-16-185-129-0p3 cnm-s-rad-8px cnm-s-p-12px-14px cnm-u-mt-3 cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-s-g-10px">
+                        <div><span class="cnm-s-c-green cnm-s-fs-13px cnm-u-font-bold cnm-u-block">Active Focus Session in Progress</span><span class="cnm-s-c-ink-soft cnm-s-fs-12px">Timer running in REFOCUS Cockpit</span></div>
+                        <a href="<?php echo esc_url($fbBaseUrl); ?>" class="cnm-rh-btn cnm-rh-btn-primary cnm-u-minh-44 cnm-s-p-6px-14px cnm-s-fs-13px">Resume &rarr;</a>
                     </div>
                 <?php else: ?>
-                    <p class="cnm-rh-card-sub cnm-u-x082f6e cnm-u-mb-0 cnm-u-xeefff2">Choose a structured timebox for uninterrupted deliberate practice.</p>
+                    <p class="cnm-rh-card-sub cnm-s-mt-6px cnm-u-mb-0 cnm-s-fs-13px">Choose a structured timebox for uninterrupted deliberate practice.</p>
                     <div class="cnm-rh-focus-presets" role="radiogroup" aria-label="Select Focus Sprint Duration">
                         <button type="button" class="cnm-rh-focus-preset-btn cnm-u-minh-44" role="radio" aria-checked="false" data-focus-preset="25"><span class="cnm-rh-focus-preset-mins">25m</span><span class="cnm-rh-focus-preset-label">Sprint</span></button>
                         <button type="button" class="cnm-rh-focus-preset-btn is-selected cnm-u-minh-44" role="radio" aria-checked="true" data-focus-preset="50"><span class="cnm-rh-focus-preset-mins">50m</span><span class="cnm-rh-focus-preset-label">Standard</span></button>

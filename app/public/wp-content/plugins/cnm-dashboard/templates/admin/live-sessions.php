@@ -20,54 +20,54 @@ $activeTab = 'live-sessions';
 <?php
 include __DIR__ . '/nav-header.php';
 ?>
-<div class="wrap cnm-live-admin-wrap cnm-u-x691db8 cnm-u-xc569e1 cnm-u-xb6c20a cnm-u-x1a1048">
-    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-5 cnm-u-xf3b9ba cnm-u-x9800b6">
+<div class="wrap cnm-live-admin-wrap cnm-s-maxw-1200px cnm-s-m-20px-auto cnm-s-ff-apple-system-blinkmacsystemfont-segoe-ui-2 cnm-u-color-primary">
+    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-5 cnm-s-bb-2px-solid-ink-bright cnm-s-pb-12px">
         <div>
-            <h1 class="cnm-u-x7f0901 cnm-u-x6b1af0 cnm-u-m-0 cnm-u-xfbd013 cnm-u-flex cnm-u-items-center cnm-u-xa6798b">
+            <h1 class="cnm-s-fs-24px cnm-s-fw-800 cnm-u-m-0 cnm-u-color-primary cnm-u-flex cnm-u-items-center cnm-s-g-10px">
                 <span>📡</span> Live Sessions & Webinars Console
             </h1>
-            <p class="cnm-u-xbd940d cnm-u-x648508 cnm-u-xeefff2">
+            <p class="cnm-s-m-4px-0-0-0 cnm-u-color-muted cnm-s-fs-13px">
                 Schedule cohorts, manage external meeting links, monitor capacity, enforce program entitlements and record verified attendance.
             </p>
         </div>
         <div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center">
-            <a href="<?php echo esc_url(site_url('/admin/batches')); ?>" class="cnm-u-xb575e9 cnm-u-color-primary cnm-u-x067d8a cnm-u-x398bc3 cnm-u-xb08f71 cnm-u-font-semi cnm-u-x8410c9 cnm-u-xbc605c">
+            <a href="<?php echo esc_url(site_url('/admin/batches')); ?>" class="cnm-s-bg-surface-elevated cnm-u-color-primary cnm-s-b-none cnm-s-p-8px-16px cnm-s-rad-6px cnm-u-font-semi cnm-u-cursor-pointer cnm-s-td-none">
                 Manage Batches &amp; Timetables
             </a>
-            <button type="button" id="btnToggleCreateForm" onclick="toggleCreateForm()" class="cnm-u-xb4ce68 cnm-u-xbbd2b8 cnm-u-x067d8a cnm-u-x3c4a19 cnm-u-xb08f71 cnm-u-font-bold cnm-u-x8410c9 cnm-u-xeefff2">
+            <button type="button" id="btnToggleCreateForm" onclick="toggleCreateForm()" class="cnm-s-bg-blue-cta cnm-s-c-white cnm-s-b-none cnm-s-p-10px-18px cnm-s-rad-6px cnm-u-font-bold cnm-u-cursor-pointer cnm-s-fs-13px">
                 + Schedule New Session
             </button>
         </div>
     </div>
 
     <!-- Provider Infrastructure & Capabilities Notice -->
-    <div class="cnm-u-x92acff cnm-u-xd790d3 cnm-u-xfb77ce cnm-u-xb08f71 cnm-u-mb-6 cnm-u-x4762f0">
-        <h4 class="cnm-u-x98fa46 cnm-u-xdf6710 cnm-u-font-bold cnm-u-x9952b5 cnm-u-flex cnm-u-items-center cnm-u-x63af93">
+    <div class="cnm-s-bg-surface-elevated cnm-s-bl-4px-solid-blue cnm-s-p-14px-18px cnm-s-rad-6px cnm-u-mb-6 cnm-s-sh-0-1px-3px-rgba-0-0-0-0p05">
+        <h4 class="cnm-s-m-0-0-6px-0 cnm-s-fs-14px cnm-u-font-bold cnm-s-c-status-info-text cnm-u-flex cnm-u-items-center cnm-s-g-6px">
             <span>ℹ️</span> External Conferencing Infrastructure Notice
         </h4>
-        <p class="cnm-u-m-0 cnm-u-x7a4594 cnm-u-xb4bcb9 cnm-u-xc09af2">
+        <p class="cnm-u-m-0 cnm-s-fs-12px cnm-u-color-muted cnm-s-lh-1p5">
             Conferencing is managed through external providers (Google Meet, Zoom, MS Teams). 
             <strong>Explicit Provider Limitations:</strong> Native in-browser audio/video SDKs, automated cloud recording sync, and automated attendance webhooks are currently <em>unavailable</em>. Attendance must be marked explicitly via the staff roster below. Recordings and learning resources are published manually.
         </p>
     </div>
 
     <!-- Alert Banner -->
-    <div id="adminLiveAlert" class="cnm-u-hidden cnm-u-xb5edc1 cnm-u-xb08f71 cnm-u-mb-5 cnm-u-xeefff2 cnm-u-font-semi"></div>
+    <div id="adminLiveAlert" class="cnm-u-hidden cnm-s-p-12px-16px cnm-s-rad-6px cnm-u-mb-5 cnm-s-fs-13px cnm-u-font-semi"></div>
 
     <!-- Create Session Form (Collapsible) -->
-    <div id="createSessionCard" class="cnm-u-hidden cnm-u-x3e542b cnm-u-x6d6765 cnm-u-x76ed9a cnm-u-x0acd09 cnm-u-mb-6 cnm-u-xe5ebf0" style="display: none;">
-        <h3 class="cnm-u-xc31228 cnm-u-mb-4 cnm-u-xb87efa cnm-u-font-bold cnm-u-xfbd013">
+    <div id="createSessionCard" class="cnm-u-hidden cnm-s-bg-surface-card cnm-s-b-1px-solid-ink-bright cnm-s-rad-8px cnm-s-p-24px cnm-u-mb-6 cnm-s-sh-0-4px-6px-1px-rgba-0-0-0-0p05" style="display: none;">
+        <h3 class="cnm-s-mt-0 cnm-u-mb-4 cnm-s-fs-16px cnm-u-font-bold cnm-u-color-primary">
             Schedule a Live Session or Masterclass
         </h3>
         <form id="createSessionForm" onsubmit="handleCreateSession(event)">
-            <div class="cnm-u-grid cnm-u-x74e2d4 cnm-u-gap-4 cnm-u-mb-4">
+            <div class="cnm-u-grid cnm-s-gtc-2fr-1fr-1fr cnm-u-gap-4 cnm-u-mb-4">
                 <div>
-                    <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Session Title *</label>
-                    <input type="text" id="cs_title" required placeholder="e.g. NEET Biology Rapid Autopsy & Problem Solving" class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                    <label class="cnm-u-block cnm-s-fs-12px cnm-u-font-bold cnm-s-mb-6px cnm-s-c-slate-700">Session Title *</label>
+                    <input type="text" id="cs_title" required placeholder="e.g. NEET Biology Rapid Autopsy & Problem Solving" class="cnm-u-w-full cnm-s-p-8px-12px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
                 </div>
                 <div>
-                    <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Target Program *</label>
-                    <select id="cs_program" required class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                    <label class="cnm-u-block cnm-s-fs-12px cnm-u-font-bold cnm-s-mb-6px cnm-s-c-slate-700">Target Program *</label>
+                    <select id="cs_program" required class="cnm-u-w-full cnm-s-p-8px-12px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
                         <option value="all">All Programs (Any Entitlement)</option>
                         <option value="rewire">REWIRE</option>
                         <option value="refocus">REFOCUS</option>
@@ -77,8 +77,8 @@ include __DIR__ . '/nav-header.php';
                     </select>
                 </div>
                 <div>
-                    <label for="cs_batch" class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Cohort / Batch (Optional)</label>
-                    <input type="text" id="cs_batch" list="cnmBatchesDatalist" placeholder="e.g. batch_neet_2026_a" class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                    <label for="cs_batch" class="cnm-u-block cnm-s-fs-12px cnm-u-font-bold cnm-s-mb-6px cnm-s-c-slate-700">Cohort / Batch (Optional)</label>
+                    <input type="text" id="cs_batch" list="cnmBatchesDatalist" placeholder="e.g. batch_neet_2026_a" class="cnm-u-w-full cnm-s-p-8px-12px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
                     <datalist id="cnmBatchesDatalist">
                         <?php
                         $lsBatches = class_exists(\CNM\Dashboard\Services\Batch\BatchManagementService::class)
@@ -92,18 +92,18 @@ include __DIR__ . '/nav-header.php';
                 </div>
             </div>
 
-            <div class="cnm-u-grid cnm-u-xbbd9b2 cnm-u-gap-4 cnm-u-mb-4">
+            <div class="cnm-u-grid cnm-s-gtc-1fr-1fr-1fr cnm-u-gap-4 cnm-u-mb-4">
                 <div>
-                    <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Instructor / Tutor *</label>
-                    <select id="cs_tutor" required class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                    <label class="cnm-u-block cnm-s-fs-12px cnm-u-font-bold cnm-s-mb-6px cnm-s-c-slate-700">Instructor / Tutor *</label>
+                    <select id="cs_tutor" required class="cnm-u-w-full cnm-s-p-8px-12px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
                         <?php foreach ($tutors as $t): ?>
                             <option value="<?php echo esc_attr($t->ID); ?>"><?php echo esc_html($t->display_name); ?> (#<?php echo esc_html($t->ID); ?>)</option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div>
-                    <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Meeting Provider *</label>
-                    <select id="cs_provider" required class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                    <label class="cnm-u-block cnm-s-fs-12px cnm-u-font-bold cnm-s-mb-6px cnm-s-c-slate-700">Meeting Provider *</label>
+                    <select id="cs_provider" required class="cnm-u-w-full cnm-s-p-8px-12px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
                         <option value="google_meet">Google Meet</option>
                         <option value="zoom">Zoom</option>
                         <option value="teams">Microsoft Teams</option>
@@ -111,38 +111,38 @@ include __DIR__ . '/nav-header.php';
                     </select>
                 </div>
                 <div>
-                    <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Max Capacity (0 = Unlimited)</label>
-                    <input type="number" id="cs_capacity" value="0" min="0" class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                    <label class="cnm-u-block cnm-s-fs-12px cnm-u-font-bold cnm-s-mb-6px cnm-s-c-slate-700">Max Capacity (0 = Unlimited)</label>
+                    <input type="number" id="cs_capacity" value="0" min="0" class="cnm-u-w-full cnm-s-p-8px-12px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
                 </div>
             </div>
 
-            <div class="cnm-u-grid cnm-u-x74e2d4 cnm-u-gap-4 cnm-u-mb-4">
+            <div class="cnm-u-grid cnm-s-gtc-2fr-1fr-1fr cnm-u-gap-4 cnm-u-mb-4">
                 <div>
-                    <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">External Meeting URL *</label>
-                    <input type="url" id="cs_link" required placeholder="https://meet.google.com/xyz-abc-def" class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                    <label class="cnm-u-block cnm-s-fs-12px cnm-u-font-bold cnm-s-mb-6px cnm-s-c-slate-700">External Meeting URL *</label>
+                    <input type="url" id="cs_link" required placeholder="https://meet.google.com/xyz-abc-def" class="cnm-u-w-full cnm-s-p-8px-12px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
                 </div>
                 <div>
-                    <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Meeting ID (Optional)</label>
-                    <input type="text" id="cs_meeting_id" placeholder="xyz-abc-def" class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                    <label class="cnm-u-block cnm-s-fs-12px cnm-u-font-bold cnm-s-mb-6px cnm-s-c-slate-700">Meeting ID (Optional)</label>
+                    <input type="text" id="cs_meeting_id" placeholder="xyz-abc-def" class="cnm-u-w-full cnm-s-p-8px-12px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
                 </div>
                 <div>
-                    <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Passcode (Optional)</label>
-                    <input type="text" id="cs_passcode" placeholder="123456" class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                    <label class="cnm-u-block cnm-s-fs-12px cnm-u-font-bold cnm-s-mb-6px cnm-s-c-slate-700">Passcode (Optional)</label>
+                    <input type="text" id="cs_passcode" placeholder="123456" class="cnm-u-w-full cnm-s-p-8px-12px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
                 </div>
             </div>
 
-            <div class="cnm-u-grid cnm-u-xbbd9b2 cnm-u-gap-4 cnm-u-mb-4">
+            <div class="cnm-u-grid cnm-s-gtc-1fr-1fr-1fr cnm-u-gap-4 cnm-u-mb-4">
                 <div>
-                    <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Start Time *</label>
-                    <input type="datetime-local" id="cs_start_time" required class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                    <label class="cnm-u-block cnm-s-fs-12px cnm-u-font-bold cnm-s-mb-6px cnm-s-c-slate-700">Start Time *</label>
+                    <input type="datetime-local" id="cs_start_time" required class="cnm-u-w-full cnm-s-p-8px-12px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
                 </div>
                 <div>
-                    <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">End Time *</label>
-                    <input type="datetime-local" id="cs_end_time" required class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                    <label class="cnm-u-block cnm-s-fs-12px cnm-u-font-bold cnm-s-mb-6px cnm-s-c-slate-700">End Time *</label>
+                    <input type="datetime-local" id="cs_end_time" required class="cnm-u-w-full cnm-s-p-8px-12px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
                 </div>
                 <div>
-                    <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Source Timezone</label>
-                    <select id="cs_timezone" class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                    <label class="cnm-u-block cnm-s-fs-12px cnm-u-font-bold cnm-s-mb-6px cnm-s-c-slate-700">Source Timezone</label>
+                    <select id="cs_timezone" class="cnm-u-w-full cnm-s-p-8px-12px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
                         <option value="Asia/Kolkata">Asia/Kolkata (IST +05:30)</option>
                         <option value="UTC">UTC (+00:00)</option>
                         <option value="America/New_York">America/New_York (EST/EDT)</option>
@@ -152,25 +152,25 @@ include __DIR__ . '/nav-header.php';
             </div>
 
             <div class="cnm-u-mb-4">
-                <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Description & Agenda</label>
-                <textarea id="cs_description" rows="3" placeholder="Overview of topics, preparation notes, questions..." class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e"></textarea>
+                <label class="cnm-u-block cnm-s-fs-12px cnm-u-font-bold cnm-s-mb-6px cnm-s-c-slate-700">Description & Agenda</label>
+                <textarea id="cs_description" rows="3" placeholder="Overview of topics, preparation notes, questions..." class="cnm-u-w-full cnm-s-p-8px-12px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box"></textarea>
             </div>
 
-            <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b">
-                <button type="button" onclick="toggleCreateForm()" class="cnm-u-xb575e9 cnm-u-xd5f978 cnm-u-x067d8a cnm-u-x398bc3 cnm-u-xb08f71 cnm-u-font-semi cnm-u-x8410c9">Cancel</button>
-                <button type="submit" id="btnSubmitCreateSession" class="cnm-u-x3044f5 cnm-u-xbbd2b8 cnm-u-x067d8a cnm-u-xb9ed00 cnm-u-xb08f71 cnm-u-font-bold cnm-u-x8410c9">Schedule Session</button>
+            <div class="cnm-u-flex cnm-u-justify-end cnm-s-g-10px">
+                <button type="button" onclick="toggleCreateForm()" class="cnm-s-bg-surface-elevated cnm-s-c-slate-700 cnm-s-b-none cnm-s-p-8px-16px cnm-s-rad-6px cnm-u-font-semi cnm-u-cursor-pointer">Cancel</button>
+                <button type="submit" id="btnSubmitCreateSession" class="cnm-s-bg-emerald-cta cnm-s-c-white cnm-s-b-none cnm-s-p-8px-20px cnm-s-rad-6px cnm-u-font-bold cnm-u-cursor-pointer">Schedule Session</button>
             </div>
         </form>
     </div>
 
     <!-- Active Sessions Table -->
-    <div class="cnm-u-x3e542b cnm-u-x6d6765 cnm-u-x76ed9a cnm-u-x9e7cc8 cnm-u-xe5ebf0">
-        <div class="cnm-u-x401e6d cnm-u-xfe8036 cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x92acff">
-            <h3 class="cnm-u-m-0 cnm-u-xf11276 cnm-u-font-bold cnm-u-xfbd013">
+    <div class="cnm-s-bg-surface-card cnm-s-b-1px-solid-ink-bright cnm-s-rad-8px cnm-s-ov-hidden cnm-s-sh-0-4px-6px-1px-rgba-0-0-0-0p05">
+        <div class="cnm-s-p-16px-20px cnm-s-bb-1px-solid-ink-bright cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-bg-surface-elevated">
+            <h3 class="cnm-u-m-0 cnm-s-fs-15px cnm-u-font-bold cnm-u-color-primary">
                 Active & Scheduled Live Sessions
             </h3>
-            <div class="cnm-u-flex cnm-u-xa6798b">
-                <select id="filterProgram" aria-label="Filter by Program" onchange="loadSessions()" class="cnm-u-x5d9a1b cnm-u-xb38aea cnm-u-x903ce3 cnm-u-x7a4594">
+            <div class="cnm-u-flex cnm-s-g-10px">
+                <select id="filterProgram" aria-label="Filter by Program" onchange="loadSessions()" class="cnm-s-p-6px-10px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-4px cnm-s-fs-12px">
                     <option value="">All Programs</option>
                     <option value="rewire">REWIRE</option>
                     <option value="refocus">REFOCUS</option>
@@ -178,47 +178,47 @@ include __DIR__ . '/nav-header.php';
                     <option value="reinforce">REINFORCE</option>
                     <option value="rise">RISE</option>
                 </select>
-                <button type="button" onclick="loadSessions()" class="cnm-u-x92acff cnm-u-xb38aea cnm-u-xd11d5c cnm-u-x903ce3 cnm-u-x7a4594 cnm-u-x8410c9 cnm-u-font-semi cnm-u-color-primary">🔄 Refresh</button>
+                <button type="button" onclick="loadSessions()" class="cnm-s-bg-surface-elevated cnm-s-b-1px-solid-ink-secondary cnm-s-p-6px-12px cnm-s-rad-4px cnm-s-fs-12px cnm-u-cursor-pointer cnm-u-font-semi cnm-u-color-primary">🔄 Refresh</button>
             </div>
         </div>
 
-        <div class="cnm-u-x42d445">
-            <table id="tableLiveSessions" class="cnm-u-w-full cnm-u-x57b942 cnm-u-x26cef2 cnm-u-xeefff2">
+        <div class="cnm-s-ovx-auto">
+            <table id="tableLiveSessions" class="cnm-u-w-full cnm-s-border-collapse-collapse cnm-s-ta-left cnm-s-fs-13px">
                 <thead>
-                    <tr class="cnm-u-x92acff cnm-u-color-primary cnm-u-font-bold cnm-u-xfe8036">
-                        <th class="cnm-u-xb5edc1">Session</th>
-                        <th class="cnm-u-xb5edc1">Program / Batch</th>
-                        <th class="cnm-u-xb5edc1">Tutor</th>
-                        <th class="cnm-u-xb5edc1">Schedule & Timezone</th>
-                        <th class="cnm-u-xb5edc1">Capacity / Registrations</th>
-                        <th class="cnm-u-xb5edc1">Status</th>
-                        <th class="cnm-u-xb5edc1 cnm-u-text-right">Actions</th>
+                    <tr class="cnm-s-bg-surface-elevated cnm-u-color-primary cnm-u-font-bold cnm-s-bb-1px-solid-ink-bright">
+                        <th class="cnm-s-p-12px-16px">Session</th>
+                        <th class="cnm-s-p-12px-16px">Program / Batch</th>
+                        <th class="cnm-s-p-12px-16px">Tutor</th>
+                        <th class="cnm-s-p-12px-16px">Schedule & Timezone</th>
+                        <th class="cnm-s-p-12px-16px">Capacity / Registrations</th>
+                        <th class="cnm-s-p-12px-16px">Status</th>
+                        <th class="cnm-s-p-12px-16px cnm-u-text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody id="sessionsTableBody">
-                    <tr><td colspan="7" class="cnm-u-x0acd09 cnm-u-text-center cnm-u-x648508">Loading live sessions...</td></tr>
+                    <tr><td colspan="7" class="cnm-s-p-24px cnm-u-text-center cnm-u-color-muted">Loading live sessions...</td></tr>
                 </tbody>
             </table>
         </div>
     </div>
 
     <!-- Cohort Batches Quick Overview -->
-    <div class="cnm-u-x3e542b cnm-u-x6d6765 cnm-u-x76ed9a cnm-u-x9e7cc8 cnm-u-xe5ebf0 cnm-u-mt-4">
-        <div class="cnm-u-x401e6d cnm-u-xfe8036 cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x92acff">
-            <h3 class="cnm-u-m-0 cnm-u-xf11276 cnm-u-font-bold cnm-u-xfbd013">
+    <div class="cnm-s-bg-surface-card cnm-s-b-1px-solid-ink-bright cnm-s-rad-8px cnm-s-ov-hidden cnm-s-sh-0-4px-6px-1px-rgba-0-0-0-0p05 cnm-u-mt-4">
+        <div class="cnm-s-p-16px-20px cnm-s-bb-1px-solid-ink-bright cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-bg-surface-elevated">
+            <h3 class="cnm-u-m-0 cnm-s-fs-15px cnm-u-font-bold cnm-u-color-primary">
                 Active Cohort Batches &amp; Faculty Allocation (<?php echo count($lsBatches ?? []); ?>)
             </h3>
-            <a href="<?php echo esc_url(site_url('/admin/batches')); ?>" class="cnm-u-x92acff cnm-u-xb38aea cnm-u-xd11d5c cnm-u-x903ce3 cnm-u-x7a4594 cnm-u-x8410c9 cnm-u-font-semi cnm-u-color-primary">
+            <a href="<?php echo esc_url(site_url('/admin/batches')); ?>" class="cnm-s-bg-surface-elevated cnm-s-b-1px-solid-ink-secondary cnm-s-p-6px-12px cnm-s-rad-4px cnm-s-fs-12px cnm-u-cursor-pointer cnm-u-font-semi cnm-u-color-primary">
                 Open Full Batch &amp; Timetable Studio &rarr;
             </a>
         </div>
-        <div class="cnm-u-x401e6d">
+        <div class="cnm-s-p-16px-20px">
             <?php if (empty($lsBatches)): ?>
-                <p class="cnm-u-m-0 cnm-u-x7a4594 cnm-u-x648508">No cohort batches configured yet. Use <a href="<?php echo esc_url(site_url('/admin/batches')); ?>" class="cnm-u-color-primary cnm-u-font-semi">Batches &amp; Timetables</a> to create cohorts, assign faculty, and set weekly timetable slots.</p>
+                <p class="cnm-u-m-0 cnm-s-fs-12px cnm-u-color-muted">No cohort batches configured yet. Use <a href="<?php echo esc_url(site_url('/admin/batches')); ?>" class="cnm-u-color-primary cnm-u-font-semi">Batches &amp; Timetables</a> to create cohorts, assign faculty, and set weekly timetable slots.</p>
             <?php else: ?>
                 <div class="cnm-u-flex cnm-u-flex-wrap cnm-u-gap-2">
                     <?php foreach (array_slice($lsBatches, 0, 8) as $bItem): ?>
-                        <div class="cnm-u-xb5edc1 cnm-u-xb08f71 cnm-u-x7a4594 cnm-u-x6d6765">
+                        <div class="cnm-s-p-12px-16px cnm-s-rad-6px cnm-s-fs-12px cnm-s-b-1px-solid-ink-bright">
                             <strong><?php echo esc_html((string) ($bItem['batch_code'] ?? '')); ?></strong> &middot;
                             <?php echo esc_html((string) ($bItem['title'] ?? '')); ?>
                             (<?php echo (int) ($bItem['enrolled_count'] ?? 0); ?>/<?php echo (int) ($bItem['capacity'] ?? 0); ?> students &middot;
@@ -233,126 +233,126 @@ include __DIR__ . '/nav-header.php';
 </div>
 
 <!-- Modal: Registration Roster & Attendance Marking -->
-<div id="rosterModal" role="dialog" aria-modal="true" aria-labelledby="rosterModalTitle" class="cnm-u-hidden cnm-u-x8c08ae cnm-u-xc01d9c cnm-u-xa809d6 cnm-u-x865a05 cnm-u-items-center cnm-u-justify-center cnm-u-x027206">
-    <div class="cnm-u-x3e542b cnm-u-x420aab cnm-u-x950cc1 cnm-u-xca5dea cnm-u-x3f1b1f cnm-u-flex cnm-u-flex-col cnm-u-x9e7cc8 cnm-u-x1427cf">
-        <div class="cnm-u-x401e6d cnm-u-xfe8036 cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x92acff">
+<div id="rosterModal" role="dialog" aria-modal="true" aria-labelledby="rosterModalTitle" class="cnm-u-hidden cnm-s-pos-fixed cnm-s-inset-0 cnm-s-bg-rgba-0-0-0-0p6 cnm-s-z-99999 cnm-u-items-center cnm-u-justify-center cnm-s-bf-blur-2px">
+    <div class="cnm-s-bg-surface-card cnm-s-rad-10px cnm-s-w-90pct cnm-s-maxw-900px cnm-s-maxh-85vh cnm-u-flex cnm-u-flex-col cnm-s-ov-hidden cnm-s-sh-0-20px-25px-5px-rgba-0-0-0-0p3">
+        <div class="cnm-s-p-16px-20px cnm-s-bb-1px-solid-ink-bright cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-bg-surface-elevated">
             <div>
-                <h3 id="rosterModalTitle" class="cnm-u-m-0 cnm-u-xb87efa cnm-u-x6b1af0 cnm-u-xfbd013">Session Roster & Attendance</h3>
-                <span id="rosterModalSubtitle" class="cnm-u-x7a4594 cnm-u-x648508">Mark verified attendance separately from registration.</span>
+                <h3 id="rosterModalTitle" class="cnm-u-m-0 cnm-s-fs-16px cnm-s-fw-800 cnm-u-color-primary">Session Roster & Attendance</h3>
+                <span id="rosterModalSubtitle" class="cnm-s-fs-12px cnm-u-color-muted">Mark verified attendance separately from registration.</span>
             </div>
-            <button type="button" aria-label="Close" onclick="closeRosterModal()" class="cnm-u-x44a448 cnm-u-x067d8a cnm-u-x253abc cnm-u-x8410c9 cnm-u-x648508">&times;</button>
+            <button type="button" aria-label="Close" onclick="closeRosterModal()" class="cnm-s-bg-none cnm-s-b-none cnm-s-fs-22px cnm-u-cursor-pointer cnm-u-color-muted">&times;</button>
         </div>
-        <div id="rosterModalAlert" class="cnm-u-hidden cnm-u-xad4a3e cnm-u-x8ebf6e cnm-u-xb08f71 cnm-u-x7a4594 cnm-u-font-semi"></div>
-        <div class="cnm-u-x401e6d cnm-u-xdb6e0e cnm-u-xee3d55">
-            <table class="cnm-u-w-full cnm-u-x57b942 cnm-u-xeefff2">
+        <div id="rosterModalAlert" class="cnm-u-hidden cnm-s-m-12px-20px-0-20px cnm-s-p-10px-14px cnm-s-rad-6px cnm-s-fs-12px cnm-u-font-semi"></div>
+        <div class="cnm-s-p-16px-20px cnm-s-ovy-auto cnm-s-fx-1">
+            <table class="cnm-u-w-full cnm-s-border-collapse-collapse cnm-s-fs-13px">
                 <thead>
-                    <tr class="cnm-u-x92acff cnm-u-xb4bcb9 cnm-u-x1f459e">
-                        <th class="cnm-u-x801160">Student</th>
-                        <th class="cnm-u-x801160">Email / Mobile</th>
-                        <th class="cnm-u-x801160">Registered At</th>
-                        <th class="cnm-u-x801160 cnm-u-text-center">Attended?</th>
-                        <th class="cnm-u-x801160">Duration (min)</th>
-                        <th class="cnm-u-x801160">Notes</th>
-                        <th class="cnm-u-x801160 cnm-u-text-right">Action</th>
+                    <tr class="cnm-s-bg-surface-elevated cnm-u-color-muted cnm-s-bb-2px-solid-ink-secondary">
+                        <th class="cnm-s-p-10px">Student</th>
+                        <th class="cnm-s-p-10px">Email / Mobile</th>
+                        <th class="cnm-s-p-10px">Registered At</th>
+                        <th class="cnm-s-p-10px cnm-u-text-center">Attended?</th>
+                        <th class="cnm-s-p-10px">Duration (min)</th>
+                        <th class="cnm-s-p-10px">Notes</th>
+                        <th class="cnm-s-p-10px cnm-u-text-right">Action</th>
                     </tr>
                 </thead>
                 <tbody id="rosterTableBody"></tbody>
             </table>
         </div>
-        <div class="cnm-u-x885b48 cnm-u-xeb399c cnm-u-x92acff cnm-u-text-right">
-            <button type="button" onclick="closeRosterModal()" class="cnm-u-xb575e9 cnm-u-xd5f978 cnm-u-x067d8a cnm-u-x398bc3 cnm-u-xb08f71 cnm-u-font-semi cnm-u-x8410c9">Close</button>
+        <div class="cnm-s-p-12px-20px cnm-s-bt-1px-solid-ink-bright cnm-s-bg-surface-elevated cnm-u-text-right">
+            <button type="button" onclick="closeRosterModal()" class="cnm-s-bg-surface-elevated cnm-s-c-slate-700 cnm-s-b-none cnm-s-p-8px-16px cnm-s-rad-6px cnm-u-font-semi cnm-u-cursor-pointer">Close</button>
         </div>
     </div>
 </div>
 
 <!-- Modal: Edit / Reschedule Session -->
-<div id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle" class="cnm-u-hidden cnm-u-x8c08ae cnm-u-xc01d9c cnm-u-xa809d6 cnm-u-x865a05 cnm-u-items-center cnm-u-justify-center">
-    <div class="cnm-u-x3e542b cnm-u-x420aab cnm-u-x950cc1 cnm-u-xb1285b cnm-u-x0acd09 cnm-u-x1427cf">
+<div id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle" class="cnm-u-hidden cnm-s-pos-fixed cnm-s-inset-0 cnm-s-bg-rgba-0-0-0-0p6 cnm-s-z-99999 cnm-u-items-center cnm-u-justify-center">
+    <div class="cnm-s-bg-surface-card cnm-s-rad-10px cnm-s-w-90pct cnm-s-maxw-650px cnm-s-p-24px cnm-s-sh-0-20px-25px-5px-rgba-0-0-0-0p3">
         <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-4">
-            <h3 id="editModalTitle" class="cnm-u-m-0 cnm-u-xb87efa cnm-u-font-bold cnm-u-xfbd013">Edit / Reschedule Session</h3>
-            <button type="button" aria-label="Close" onclick="closeEditModal()" class="cnm-u-x44a448 cnm-u-x067d8a cnm-u-x253abc cnm-u-x6b9c27 cnm-u-x8410c9 cnm-u-x648508">&times;</button>
+            <h3 id="editModalTitle" class="cnm-u-m-0 cnm-s-fs-16px cnm-u-font-bold cnm-u-color-primary">Edit / Reschedule Session</h3>
+            <button type="button" aria-label="Close" onclick="closeEditModal()" class="cnm-s-bg-none cnm-s-b-none cnm-s-fs-22px cnm-s-lh-1 cnm-u-cursor-pointer cnm-u-color-muted">&times;</button>
         </div>
         <input type="hidden" id="edit_session_id">
         <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3 cnm-u-mb-4">
             <div>
-                <label class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-mb-1 cnm-u-xb4bcb9">Title</label>
-                <input type="text" id="edit_title" class="cnm-u-w-full cnm-u-xcb92ec cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                <label class="cnm-u-block cnm-s-fs-11px cnm-u-font-bold cnm-u-mb-1 cnm-u-color-muted">Title</label>
+                <input type="text" id="edit_title" class="cnm-u-w-full cnm-s-p-8px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
             </div>
-            <div class="cnm-u-grid cnm-u-x80ed41 cnm-u-gap-3">
+            <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-u-gap-3">
                 <div>
-                    <label class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-mb-1 cnm-u-xb4bcb9">Start Time (UTC or ISO)</label>
-                    <input type="datetime-local" id="edit_start_time" class="cnm-u-w-full cnm-u-xcb92ec cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                    <label class="cnm-u-block cnm-s-fs-11px cnm-u-font-bold cnm-u-mb-1 cnm-u-color-muted">Start Time (UTC or ISO)</label>
+                    <input type="datetime-local" id="edit_start_time" class="cnm-u-w-full cnm-s-p-8px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
                 </div>
                 <div>
-                    <label class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-mb-1 cnm-u-xb4bcb9">End Time (UTC or ISO)</label>
-                    <input type="datetime-local" id="edit_end_time" class="cnm-u-w-full cnm-u-xcb92ec cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                    <label class="cnm-u-block cnm-s-fs-11px cnm-u-font-bold cnm-u-mb-1 cnm-u-color-muted">End Time (UTC or ISO)</label>
+                    <input type="datetime-local" id="edit_end_time" class="cnm-u-w-full cnm-s-p-8px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
                 </div>
             </div>
-            <div class="cnm-u-grid cnm-u-xf3e356 cnm-u-gap-3">
+            <div class="cnm-u-grid cnm-s-gtc-2fr-1fr cnm-u-gap-3">
                 <div>
-                    <label class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-mb-1 cnm-u-xb4bcb9">Meeting Link</label>
-                    <input type="url" id="edit_link" class="cnm-u-w-full cnm-u-xcb92ec cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                    <label class="cnm-u-block cnm-s-fs-11px cnm-u-font-bold cnm-u-mb-1 cnm-u-color-muted">Meeting Link</label>
+                    <input type="url" id="edit_link" class="cnm-u-w-full cnm-s-p-8px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
                 </div>
                 <div>
-                    <label class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-mb-1 cnm-u-xb4bcb9">Capacity</label>
-                    <input type="number" id="edit_capacity" min="0" class="cnm-u-w-full cnm-u-xcb92ec cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                    <label class="cnm-u-block cnm-s-fs-11px cnm-u-font-bold cnm-u-mb-1 cnm-u-color-muted">Capacity</label>
+                    <input type="number" id="edit_capacity" min="0" class="cnm-u-w-full cnm-s-p-8px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
                 </div>
             </div>
         </div>
-        <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b">
-            <button type="button" onclick="closeEditModal()" class="cnm-u-xb575e9 cnm-u-xd5f978 cnm-u-x067d8a cnm-u-x398bc3 cnm-u-xb08f71 cnm-u-font-semi cnm-u-x8410c9">Cancel</button>
-            <button type="button" id="btnSaveEditSession" onclick="submitEditSession()" class="cnm-u-xb4ce68 cnm-u-xbbd2b8 cnm-u-x067d8a cnm-u-xb9ed00 cnm-u-xb08f71 cnm-u-font-bold cnm-u-x8410c9">Save Changes</button>
+        <div class="cnm-u-flex cnm-u-justify-end cnm-s-g-10px">
+            <button type="button" onclick="closeEditModal()" class="cnm-s-bg-surface-elevated cnm-s-c-slate-700 cnm-s-b-none cnm-s-p-8px-16px cnm-s-rad-6px cnm-u-font-semi cnm-u-cursor-pointer">Cancel</button>
+            <button type="button" id="btnSaveEditSession" onclick="submitEditSession()" class="cnm-s-bg-blue-cta cnm-s-c-white cnm-s-b-none cnm-s-p-8px-20px cnm-s-rad-6px cnm-u-font-bold cnm-u-cursor-pointer">Save Changes</button>
         </div>
     </div>
 </div>
 
 <!-- Modal: Cancel Session -->
-<div id="cancelModal" role="dialog" aria-modal="true" aria-labelledby="cancelModalTitle" class="cnm-u-hidden cnm-u-x8c08ae cnm-u-xc01d9c cnm-u-xa809d6 cnm-u-x865a05 cnm-u-items-center cnm-u-justify-center">
-    <div class="cnm-u-x3e542b cnm-u-x420aab cnm-u-x950cc1 cnm-u-x72fca9 cnm-u-x0acd09 cnm-u-x1427cf">
+<div id="cancelModal" role="dialog" aria-modal="true" aria-labelledby="cancelModalTitle" class="cnm-u-hidden cnm-s-pos-fixed cnm-s-inset-0 cnm-s-bg-rgba-0-0-0-0p6 cnm-s-z-99999 cnm-u-items-center cnm-u-justify-center">
+    <div class="cnm-s-bg-surface-card cnm-s-rad-10px cnm-s-w-90pct cnm-s-maxw-500px cnm-s-p-24px cnm-s-sh-0-20px-25px-5px-rgba-0-0-0-0p3">
         <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-3">
-            <h3 id="cancelModalTitle" class="cnm-u-m-0 cnm-u-xb87efa cnm-u-font-bold cnm-u-xe8f3aa">Cancel Live Session</h3>
-            <button type="button" aria-label="Close" onclick="closeCancelModal()" class="cnm-u-x44a448 cnm-u-x067d8a cnm-u-x253abc cnm-u-x6b9c27 cnm-u-x8410c9 cnm-u-x648508">&times;</button>
+            <h3 id="cancelModalTitle" class="cnm-u-m-0 cnm-s-fs-16px cnm-u-font-bold cnm-s-c-error-text">Cancel Live Session</h3>
+            <button type="button" aria-label="Close" onclick="closeCancelModal()" class="cnm-s-bg-none cnm-s-b-none cnm-s-fs-22px cnm-s-lh-1 cnm-u-cursor-pointer cnm-u-color-muted">&times;</button>
         </div>
-        <p class="cnm-u-xeefff2 cnm-u-xb4bcb9 cnm-u-xc31228">
+        <p class="cnm-s-fs-13px cnm-u-color-muted cnm-s-mt-0">
             Cancelling this session will revoke joining links, suppress pending reminders, and stage WhatsApp cancellation notifications for all registered students.
         </p>
         <input type="hidden" id="cancel_session_id">
         <div class="cnm-u-mb-4">
-            <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Cancellation Reason *</label>
-            <textarea id="cancel_reason" rows="3" required placeholder="e.g. Instructor emergency, rescheduled to next week..." class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e"></textarea>
+            <label class="cnm-u-block cnm-s-fs-12px cnm-u-font-bold cnm-s-mb-6px cnm-s-c-slate-700">Cancellation Reason *</label>
+            <textarea id="cancel_reason" rows="3" required placeholder="e.g. Instructor emergency, rescheduled to next week..." class="cnm-u-w-full cnm-s-p-8px-12px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box"></textarea>
         </div>
-        <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b">
-            <button type="button" onclick="closeCancelModal()" class="cnm-u-xb575e9 cnm-u-xd5f978 cnm-u-x067d8a cnm-u-x398bc3 cnm-u-xb08f71 cnm-u-font-semi cnm-u-x8410c9">Keep Session</button>
-            <button type="button" id="btnConfirmCancelSession" onclick="submitCancelSession()" class="cnm-u-xe51076 cnm-u-xbbd2b8 cnm-u-x067d8a cnm-u-xb9ed00 cnm-u-xb08f71 cnm-u-font-bold cnm-u-x8410c9">Confirm Cancellation</button>
+        <div class="cnm-u-flex cnm-u-justify-end cnm-s-g-10px">
+            <button type="button" onclick="closeCancelModal()" class="cnm-s-bg-surface-elevated cnm-s-c-slate-700 cnm-s-b-none cnm-s-p-8px-16px cnm-s-rad-6px cnm-u-font-semi cnm-u-cursor-pointer">Keep Session</button>
+            <button type="button" id="btnConfirmCancelSession" onclick="submitCancelSession()" class="cnm-s-bg-danger-cta cnm-s-c-white cnm-s-b-none cnm-s-p-8px-20px cnm-s-rad-6px cnm-u-font-bold cnm-u-cursor-pointer">Confirm Cancellation</button>
         </div>
     </div>
 </div>
 
 <!-- Modal: Recording & Resources -->
-<div id="recordingModal" role="dialog" aria-modal="true" aria-labelledby="recordingModalTitle" class="cnm-u-hidden cnm-u-x8c08ae cnm-u-xc01d9c cnm-u-xa809d6 cnm-u-x865a05 cnm-u-items-center cnm-u-justify-center">
-    <div class="cnm-u-x3e542b cnm-u-x420aab cnm-u-x950cc1 cnm-u-xdc271c cnm-u-x0acd09 cnm-u-x1427cf">
+<div id="recordingModal" role="dialog" aria-modal="true" aria-labelledby="recordingModalTitle" class="cnm-u-hidden cnm-s-pos-fixed cnm-s-inset-0 cnm-s-bg-rgba-0-0-0-0p6 cnm-s-z-99999 cnm-u-items-center cnm-u-justify-center">
+    <div class="cnm-s-bg-surface-card cnm-s-rad-10px cnm-s-w-90pct cnm-s-maxw-600px cnm-s-p-24px cnm-s-sh-0-20px-25px-5px-rgba-0-0-0-0p3">
         <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-3">
-            <h3 id="recordingModalTitle" class="cnm-u-m-0 cnm-u-xb87efa cnm-u-font-bold cnm-u-xfbd013">Publish Recording & Learning Resources</h3>
-            <button type="button" aria-label="Close" onclick="closeRecordingModal()" class="cnm-u-x44a448 cnm-u-x067d8a cnm-u-x253abc cnm-u-x6b9c27 cnm-u-x8410c9 cnm-u-x648508">&times;</button>
+            <h3 id="recordingModalTitle" class="cnm-u-m-0 cnm-s-fs-16px cnm-u-font-bold cnm-u-color-primary">Publish Recording & Learning Resources</h3>
+            <button type="button" aria-label="Close" onclick="closeRecordingModal()" class="cnm-s-bg-none cnm-s-b-none cnm-s-fs-22px cnm-s-lh-1 cnm-u-cursor-pointer cnm-u-color-muted">&times;</button>
         </div>
         <input type="hidden" id="rec_session_id">
         <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3 cnm-u-mb-4">
             <div>
-                <label class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-mb-1 cnm-u-xb4bcb9">Recording URL</label>
-                <input type="url" id="rec_url" placeholder="https://drive.google.com/... or https://zoom.us/rec/..." class="cnm-u-w-full cnm-u-xcb92ec cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                <label class="cnm-u-block cnm-s-fs-11px cnm-u-font-bold cnm-u-mb-1 cnm-u-color-muted">Recording URL</label>
+                <input type="url" id="rec_url" placeholder="https://drive.google.com/... or https://zoom.us/rec/..." class="cnm-u-w-full cnm-s-p-8px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
             </div>
             <div>
-                <label class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-mb-1 cnm-u-xb4bcb9">Recording Passcode (Optional)</label>
-                <input type="text" id="rec_passcode" placeholder="Passcode123" class="cnm-u-w-full cnm-u-xcb92ec cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                <label class="cnm-u-block cnm-s-fs-11px cnm-u-font-bold cnm-u-mb-1 cnm-u-color-muted">Recording Passcode (Optional)</label>
+                <input type="text" id="rec_passcode" placeholder="Passcode123" class="cnm-u-w-full cnm-s-p-8px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-6px cnm-s-fs-13px cnm-s-bs-border-box">
             </div>
             <div>
-                <label class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-mb-1 cnm-u-xb4bcb9">Resource Links (JSON array or one URL per line)</label>
-                <textarea id="rec_resources" rows="3" placeholder='[{"title":"Class Notes PDF","url":"https://...","type":"pdf"}]' class="cnm-u-w-full cnm-u-xcb92ec cnm-u-xb38aea cnm-u-xb08f71 cnm-u-x7a4594 cnm-u-x9da40e"></textarea>
+                <label class="cnm-u-block cnm-s-fs-11px cnm-u-font-bold cnm-u-mb-1 cnm-u-color-muted">Resource Links (JSON array or one URL per line)</label>
+                <textarea id="rec_resources" rows="3" placeholder='[{"title":"Class Notes PDF","url":"https://...","type":"pdf"}]' class="cnm-u-w-full cnm-s-p-8px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-6px cnm-s-fs-12px cnm-s-bs-border-box"></textarea>
             </div>
         </div>
-        <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b">
-            <button type="button" onclick="closeRecordingModal()" class="cnm-u-xb575e9 cnm-u-xd5f978 cnm-u-x067d8a cnm-u-x398bc3 cnm-u-xb08f71 cnm-u-font-semi cnm-u-x8410c9">Cancel</button>
-            <button type="button" id="btnSaveRecording" onclick="submitRecording()" class="cnm-u-x3044f5 cnm-u-xbbd2b8 cnm-u-x067d8a cnm-u-xb9ed00 cnm-u-xb08f71 cnm-u-font-bold cnm-u-x8410c9">Save & Publish</button>
+        <div class="cnm-u-flex cnm-u-justify-end cnm-s-g-10px">
+            <button type="button" onclick="closeRecordingModal()" class="cnm-s-bg-surface-elevated cnm-s-c-slate-700 cnm-s-b-none cnm-s-p-8px-16px cnm-s-rad-6px cnm-u-font-semi cnm-u-cursor-pointer">Cancel</button>
+            <button type="button" id="btnSaveRecording" onclick="submitRecording()" class="cnm-s-bg-emerald-cta cnm-s-c-white cnm-s-b-none cnm-s-p-8px-20px cnm-s-rad-6px cnm-u-font-bold cnm-u-cursor-pointer">Save & Publish</button>
         </div>
     </div>
 </div>
@@ -394,7 +394,7 @@ async function loadSessions() {
         renderSessionsTable(activeSessions);
     } catch (e) {
         console.error(e);
-        document.getElementById('sessionsTableBody').innerHTML = '<tr><td colspan="7" class="cnm-u-x872b66 cnm-u-x31981a">Failed to load sessions.</td></tr>';
+        document.getElementById('sessionsTableBody').innerHTML = '<tr><td colspan="7" class="cnm-s-p-16px cnm-s-c-red">Failed to load sessions.</td></tr>';
     }
 }
 
@@ -402,7 +402,7 @@ function renderSessionsTable(sessions) {
     var tbody = document.getElementById('sessionsTableBody');
     if (!tbody) return;
     if (!sessions || sessions.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="cnm-u-x0acd09 cnm-u-text-center cnm-u-x648508">No live sessions found.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="cnm-s-p-24px cnm-u-text-center cnm-u-color-muted">No live sessions found.</td></tr>';
         return;
     }
 
@@ -410,20 +410,20 @@ function renderSessionsTable(sessions) {
     sessions.forEach(function(s) {
         var statusCls = s.status === 'scheduled' ? 'is-scheduled' : ((s.status === 'live' || s.status === 'completed') ? 'is-active' : 'is-cancelled');
         var capText = s.capacity > 0 ? (s.registered_count + ' / ' + s.capacity) : (s.registered_count + ' (Unlimited)');
-        if (s.is_full) capText += ' <span class="cnm-u-xe8f3aa cnm-u-xe9e0e4 cnm-u-font-bold">[FULL]</span>';
+        if (s.is_full) capText += ' <span class="cnm-s-c-error-text cnm-s-fs-11px cnm-u-font-bold">[FULL]</span>';
 
-        html += '<tr class="cnm-u-xfe8036">' +
-            '<td class="cnm-u-xb5edc1 cnm-u-font-bold cnm-u-xfbd013">' + escapeHtml(s.title) + '<div class="cnm-u-xe9e0e4 cnm-u-x648508 cnm-u-x1c653f">ID #' + s.id + ' • ' + escapeHtml(s.meeting_provider) + '</div></td>' +
-            '<td class="cnm-u-xb5edc1"><span class="cnm-u-xb575e9 cnm-u-x2108a8 cnm-u-x903ce3 cnm-u-xe9e0e4 cnm-u-font-semi">' + escapeHtml(s.program_slug.toUpperCase()) + '</span>' + (s.batch_id ? '<div class="cnm-u-xe9e0e4 cnm-u-x648508 cnm-u-xaeb83f">' + escapeHtml(s.batch_id) + '</div>' : '') + '</td>' +
-            '<td class="cnm-u-xb5edc1 cnm-u-x7a4594">' + escapeHtml(s.tutor_name) + '</td>' +
-            '<td class="cnm-u-xb5edc1 cnm-u-x7a4594">' + escapeHtml(s.formatted_session_time) + '<div class="cnm-u-xe9e0e4 cnm-u-x648508">(' + escapeHtml(s.timezone) + ')</div></td>' +
-            '<td class="cnm-u-xb5edc1 cnm-u-x7a4594 cnm-u-font-semi">' + capText + '</td>' +
-            '<td class="cnm-u-xb5edc1"><span class="cnm-live-badge ' + statusCls + '">' + escapeHtml(s.status.toUpperCase()) + '</span></td>' +
-            '<td class="cnm-u-xb5edc1 cnm-u-text-right cnm-u-x93c6e1">' +
-                '<button type="button" id="btnOpenRoster_' + s.id + '" onclick="openRosterModal(' + s.id + ')" class="button button-small cnm-u-x043e24">👥 Roster</button>' +
-                '<button type="button" id="btnEditSession_' + s.id + '" onclick="openEditModal(' + s.id + ')" class="button button-small cnm-u-x043e24">✏️ Edit</button>' +
-                '<button type="button" id="btnPublishRecording_' + s.id + '" onclick="openRecordingModal(' + s.id + ')" class="button button-small cnm-u-x043e24">📼 Rec</button>' +
-                (s.status !== 'cancelled' ? '<button type="button" id="btnCancelSession_' + s.id + '" onclick="openCancelModal(' + s.id + ')" class="button button-small button-link-delete cnm-u-xe8f3aa">Cancel</button>' : '') +
+        html += '<tr class="cnm-s-bb-1px-solid-ink-bright">' +
+            '<td class="cnm-s-p-12px-16px cnm-u-font-bold cnm-u-color-primary">' + escapeHtml(s.title) + '<div class="cnm-s-fs-11px cnm-u-color-muted cnm-s-fw-400">ID #' + s.id + ' • ' + escapeHtml(s.meeting_provider) + '</div></td>' +
+            '<td class="cnm-s-p-12px-16px"><span class="cnm-s-bg-surface-elevated cnm-s-p-2px-6px cnm-s-rad-4px cnm-s-fs-11px cnm-u-font-semi">' + escapeHtml(s.program_slug.toUpperCase()) + '</span>' + (s.batch_id ? '<div class="cnm-s-fs-11px cnm-u-color-muted cnm-s-mt-2px">' + escapeHtml(s.batch_id) + '</div>' : '') + '</td>' +
+            '<td class="cnm-s-p-12px-16px cnm-s-fs-12px">' + escapeHtml(s.tutor_name) + '</td>' +
+            '<td class="cnm-s-p-12px-16px cnm-s-fs-12px">' + escapeHtml(s.formatted_session_time) + '<div class="cnm-s-fs-11px cnm-u-color-muted">(' + escapeHtml(s.timezone) + ')</div></td>' +
+            '<td class="cnm-s-p-12px-16px cnm-s-fs-12px cnm-u-font-semi">' + capText + '</td>' +
+            '<td class="cnm-s-p-12px-16px"><span class="cnm-live-badge ' + statusCls + '">' + escapeHtml(s.status.toUpperCase()) + '</span></td>' +
+            '<td class="cnm-s-p-12px-16px cnm-u-text-right cnm-s-ws-nowrap">' +
+                '<button type="button" id="btnOpenRoster_' + s.id + '" onclick="openRosterModal(' + s.id + ')" class="button button-small cnm-s-mr-4px">👥 Roster</button>' +
+                '<button type="button" id="btnEditSession_' + s.id + '" onclick="openEditModal(' + s.id + ')" class="button button-small cnm-s-mr-4px">✏️ Edit</button>' +
+                '<button type="button" id="btnPublishRecording_' + s.id + '" onclick="openRecordingModal(' + s.id + ')" class="button button-small cnm-s-mr-4px">📼 Rec</button>' +
+                (s.status !== 'cancelled' ? '<button type="button" id="btnCancelSession_' + s.id + '" onclick="openCancelModal(' + s.id + ')" class="button button-small button-link-delete cnm-s-c-error-text">Cancel</button>' : '') +
             '</td>' +
         '</tr>';
     });
@@ -476,7 +476,7 @@ async function handleCreateSession(e) {
 async function openRosterModal(sessionId) {
     currentRosterSessionId = sessionId;
     document.getElementById('rosterModal').style.display = 'flex';
-    document.getElementById('rosterTableBody').innerHTML = '<tr><td colspan="7" class="cnm-u-x872b66 cnm-u-text-center">Loading roster...</td></tr>';
+    document.getElementById('rosterTableBody').innerHTML = '<tr><td colspan="7" class="cnm-s-p-16px cnm-u-text-center">Loading roster...</td></tr>';
 
     try {
         var res = await fetch('/wp-json/cnm-dashboard/v1/live-sessions/admin/' + sessionId, {
@@ -486,7 +486,7 @@ async function openRosterModal(sessionId) {
         document.getElementById('rosterModalTitle').textContent = 'Roster: ' + session.title;
         renderRoster(session.registrations || []);
     } catch (e) {
-        document.getElementById('rosterTableBody').innerHTML = '<tr><td colspan="7" class="cnm-u-x872b66 cnm-u-x31981a">Failed to load roster.</td></tr>';
+        document.getElementById('rosterTableBody').innerHTML = '<tr><td colspan="7" class="cnm-s-p-16px cnm-s-c-red">Failed to load roster.</td></tr>';
     }
 }
 
@@ -494,23 +494,23 @@ function renderRoster(registrations) {
     var tbody = document.getElementById('rosterTableBody');
     if (!tbody) return;
     if (!registrations || registrations.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="cnm-u-xf8d354 cnm-u-text-center cnm-u-x648508">No registered students yet.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="cnm-s-p-20px cnm-u-text-center cnm-u-color-muted">No registered students yet.</td></tr>';
         return;
     }
 
     var html = '';
     registrations.forEach(function(r) {
         var isAtt = (r.attended === 1 || r.attended === '1' || r.attended === true);
-        html += '<tr class="cnm-u-xdacfc7">' +
-            '<td class="cnm-u-x801160 cnm-u-font-bold">' + escapeHtml(r.display_name) + ' <span class="cnm-u-xe9e0e4 cnm-u-x648508 cnm-u-x10ba0c">(#' + r.student_id + ')</span></td>' +
-            '<td class="cnm-u-x801160 cnm-u-x7a4594">' + escapeHtml(r.user_email) + (r.phone_number ? '<br>' + escapeHtml(r.phone_number) : '') + '</td>' +
-            '<td class="cnm-u-x801160 cnm-u-xe9e0e4 cnm-u-x648508">' + escapeHtml(r.registered_at.substr(0,16)) + '</td>' +
-            '<td class="cnm-u-x801160 cnm-u-text-center">' +
-                '<input type="checkbox" id="att_check_' + r.student_id + '" ' + (isAtt ? 'checked' : '') + ' class="cnm-u-x93663a cnm-u-x8410c9">' +
+        html += '<tr class="cnm-s-bb-1px-solid-surface-inset">' +
+            '<td class="cnm-s-p-10px cnm-u-font-bold">' + escapeHtml(r.display_name) + ' <span class="cnm-s-fs-11px cnm-u-color-muted cnm-s-fw-normal">(#' + r.student_id + ')</span></td>' +
+            '<td class="cnm-s-p-10px cnm-s-fs-12px">' + escapeHtml(r.user_email) + (r.phone_number ? '<br>' + escapeHtml(r.phone_number) : '') + '</td>' +
+            '<td class="cnm-s-p-10px cnm-s-fs-11px cnm-u-color-muted">' + escapeHtml(r.registered_at.substr(0,16)) + '</td>' +
+            '<td class="cnm-s-p-10px cnm-u-text-center">' +
+                '<input type="checkbox" id="att_check_' + r.student_id + '" ' + (isAtt ? 'checked' : '') + ' class="cnm-s-tf-scale-1p2 cnm-u-cursor-pointer">' +
             '</td>' +
-            '<td class="cnm-u-x801160"><input type="number" id="att_dur_' + r.student_id + '" value="' + (r.duration_minutes || '') + '" placeholder="min" class="cnm-u-xbe8da0 cnm-u-xbb6b1d cnm-u-x7a4594 cnm-u-xb38aea cnm-u-x903ce3"></td>' +
-            '<td class="cnm-u-x801160"><input type="text" id="att_notes_' + r.student_id + '" value="" placeholder="Notes" class="cnm-u-x3b3384 cnm-u-xbb6b1d cnm-u-x7a4594 cnm-u-xb38aea cnm-u-x903ce3"></td>' +
-            '<td class="cnm-u-x801160 cnm-u-text-right">' +
+            '<td class="cnm-s-p-10px"><input type="number" id="att_dur_' + r.student_id + '" value="' + (r.duration_minutes || '') + '" placeholder="min" class="cnm-s-w-70px cnm-s-p-4px cnm-s-fs-12px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-4px"></td>' +
+            '<td class="cnm-s-p-10px"><input type="text" id="att_notes_' + r.student_id + '" value="" placeholder="Notes" class="cnm-s-w-120px cnm-s-p-4px cnm-s-fs-12px cnm-s-b-1px-solid-ink-secondary cnm-s-rad-4px"></td>' +
+            '<td class="cnm-s-p-10px cnm-u-text-right">' +
                 '<button type="button" id="btnMarkAtt_' + r.student_id + '" onclick="saveAttendanceRow(' + r.student_id + ')" class="button button-small cnm-u-font-semi">Save</button>' +
             '</td>' +
         '</tr>';

@@ -248,6 +248,40 @@ try {
     $resGuest = httpGet($siteUrl . '/admin');
     assertSuite($resGuest['code'] === 302, "Guest access to /admin returns 302 Redirect", $assertions, $passes);
 
+    // Subtest 3.6b: Wave-2 Granular Staff Roles on /admin/comms, /admin/reports, /admin/batches
+    echo "\n  [Wave-2 Granular Staff RBAC: /admin/comms, /admin/reports, /admin/batches]\n";
+    cnm_ensure_staff_roles_registered();
+
+    $counsellorId = createFixtureUser('cns_nav_fixture', 'cnm_counsellor');
+    $counsellorCookie = LOGGED_IN_COOKIE . '=' . wp_generate_auth_cookie($counsellorId, time() + 3600, 'logged_in');
+    $financeId = createFixtureUser('fin_nav_fixture', 'cnm_finance');
+    $financeCookie = LOGGED_IN_COOKIE . '=' . wp_generate_auth_cookie($financeId, time() + 3600, 'logged_in');
+    $reportsCapId = createFixtureUser('rep_nav_fixture', 'editor', ['manage_cnm_reports']);
+    $reportsCapCookie = LOGGED_IN_COOKIE . '=' . wp_generate_auth_cookie($reportsCapId, time() + 3600, 'logged_in');
+    $batchMgrId = createFixtureUser('bat_nav_fixture', 'cnm_batch_manager');
+    $batchMgrCookie = LOGGED_IN_COOKIE . '=' . wp_generate_auth_cookie($batchMgrId, time() + 3600, 'logged_in');
+
+    assertSuite(httpGet($siteUrl . '/admin/comms', $counsellorCookie)['code'] === 200, "cnm_counsellor access to /admin/comms returns 200 OK", $assertions, $passes);
+    assertSuite(httpGet($siteUrl . '/admin/reports', $counsellorCookie)['code'] === 403, "cnm_counsellor access to /admin/reports returns 403 Forbidden", $assertions, $passes);
+    assertSuite(httpGet($siteUrl . '/admin/batches', $counsellorCookie)['code'] === 403, "cnm_counsellor access to /admin/batches returns 403 Forbidden", $assertions, $passes);
+
+    assertSuite(httpGet($siteUrl . '/admin/reports', $financeCookie)['code'] === 200, "cnm_finance access to /admin/reports returns 200 OK", $assertions, $passes);
+    assertSuite(httpGet($siteUrl . '/admin/comms', $financeCookie)['code'] === 403, "cnm_finance access to /admin/comms returns 403 Forbidden", $assertions, $passes);
+    assertSuite(httpGet($siteUrl . '/admin/batches', $financeCookie)['code'] === 403, "cnm_finance access to /admin/batches returns 403 Forbidden", $assertions, $passes);
+
+    assertSuite(httpGet($siteUrl . '/admin/reports', $reportsCapCookie)['code'] === 200, "manage_cnm_reports capability user access to /admin/reports returns 200 OK", $assertions, $passes);
+    assertSuite(httpGet($siteUrl . '/admin/orders', $reportsCapCookie)['code'] === 403, "manage_cnm_reports-only user access to /admin/orders returns 403 Forbidden", $assertions, $passes);
+
+    assertSuite(httpGet($siteUrl . '/admin/batches', $batchMgrCookie)['code'] === 200, "cnm_batch_manager access to /admin/batches returns 200 OK", $assertions, $passes);
+    assertSuite(httpGet($siteUrl . '/admin/comms', $batchMgrCookie)['code'] === 403, "cnm_batch_manager access to /admin/comms returns 403 Forbidden", $assertions, $passes);
+    assertSuite(httpGet($siteUrl . '/admin/reports', $batchMgrCookie)['code'] === 403, "cnm_batch_manager access to /admin/reports returns 403 Forbidden", $assertions, $passes);
+
+    foreach (['/admin/comms', '/admin/reports', '/admin/batches'] as $w2AdminRoute) {
+        assertSuite(httpGet($siteUrl . $w2AdminRoute, $adminCookie)['code'] === 200, "Administrator access to {$w2AdminRoute} returns 200 OK", $assertions, $passes);
+        assertSuite(httpGet($siteUrl . $w2AdminRoute, $studentCookie)['code'] === 403, "Student access to {$w2AdminRoute} returns 403 Forbidden", $assertions, $passes);
+        assertSuite(httpGet($siteUrl . $w2AdminRoute, $parentCookie)['code'] === 403, "Parent access to {$w2AdminRoute} returns 403 Forbidden", $assertions, $passes);
+    }
+
     // Subtest 3.7: Privileged Actions Protection with Valid Nonces
     echo "\n  [Privileged Actions Authorization with Valid Nonces]\n";
 

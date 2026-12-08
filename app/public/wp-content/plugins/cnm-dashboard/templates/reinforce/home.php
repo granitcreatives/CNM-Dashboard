@@ -84,7 +84,7 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
         <!-- Unentitled State -->
         <div class="cnm-reinforce-unentitled-card" id="cnm-reinforce-unentitled-card">
             <div class="cnm-unentitled-badge">REINFORCE PROGRAMME</div>
-            <div class="cnm-unentitled-actions cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap cnm-u-justify-center cnm-u-mt-4">
+            <div class="cnm-unentitled-actions cnm-u-flex cnm-s-g-10px cnm-u-flex-wrap cnm-u-justify-center cnm-u-mt-4">
                 <?php $rfTrial = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTrial['can_start_trial'])): ?>
                     <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="reinforce_gate">Start 7-Day Free Trial</button>
                 <?php endif; ?>
@@ -137,7 +137,7 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
                     <span class="cnm-btn-icon" aria-hidden="true">🗺️</span>
                     <span>Topic &amp; Practice Map</span>
                 </a>
-                <a href="<?php echo esc_url(site_url('/dashboard/reinforce/doubts') . $buildScopeQuery()); ?>" class="cnm-btn cnm-btn-outline cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-x63af93" id="cnm-btn-view-execution-doubts">
+                <a href="<?php echo esc_url(site_url('/dashboard/reinforce/doubts') . $buildScopeQuery()); ?>" class="cnm-btn cnm-btn-outline cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-s-g-6px" id="cnm-btn-view-execution-doubts">
                     <span>Ask Execution Doubt &rarr;</span>
                 </a>
             </div>
@@ -182,7 +182,7 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
                         </div>
                     </div>
 
-                    <p class="cnm-u-x309466 cnm-u-x648508 cnm-u-x35208e"><?php echo esc_html($effectiveSuggestedAction['reason'] ?? 'Focused practice set based on your curriculum pace.'); ?></p>
+                    <p class="cnm-s-fs-13p5px cnm-u-color-muted cnm-s-m-0-0-14px"><?php echo esc_html($effectiveSuggestedAction['reason'] ?? 'Focused practice set based on your curriculum pace.'); ?></p>
 
                     <div class="cnm-suggested-cta">
                         <?php if ($isParentView): ?>
@@ -290,7 +290,7 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
                      data-cnm-chart="segmented-xp-bar"
                      data-cnm-chart-data="<?php echo esc_attr($rfEnergyJson); ?>">
                 </div>
-                <p class="cnm-gchart-sub cnm-u-xffbfcc cnm-u-x7a4594 cnm-u-x1c43e4">
+                <p class="cnm-gchart-sub cnm-s-m-8px-0-0 cnm-s-fs-12px cnm-s-op-0p82">
                     <?php echo esc_html($rfReassessDue > 0 ? ('Clear ' . $rfReassessDue . ' reassessment ' . ($rfReassessDue === 1 ? 'item' : 'items') . ' for bonus mastery XP.') : 'Solve graded sets to charge your arena execution meter.'); ?>
                 </p>
             </div>
@@ -375,20 +375,20 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
             <div class="cnm-progressive-drawer__body">
 
                 <!-- Quick Program Jump Navigation -->
-                <div class="cnm-reinforce-quick-nav cnm-u-flex cnm-u-xa6798b cnm-u-mb-5 cnm-u-flex-wrap">
-                    <a href="<?php echo esc_url(site_url('/dashboard/reinforce/map')); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm cnm-u-iflex cnm-u-items-center cnm-u-x63af93">
+                <div class="cnm-reinforce-quick-nav cnm-u-flex cnm-s-g-10px cnm-u-mb-5 cnm-u-flex-wrap">
+                    <a href="<?php echo esc_url(site_url('/dashboard/reinforce/map')); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm cnm-u-iflex cnm-u-items-center cnm-s-g-6px">
                         🗺️ Topic &amp; Practice Map
                     </a>
-                    <a href="<?php echo esc_url($drillsUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm cnm-u-iflex cnm-u-items-center cnm-u-x63af93">
+                    <a href="<?php echo esc_url($drillsUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm cnm-u-iflex cnm-u-items-center cnm-s-g-6px">
                         ⚡ Timed Sectional Drills
                     </a>
-                    <a href="<?php echo esc_url($resourcesUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm cnm-u-iflex cnm-u-items-center cnm-u-x63af93">
+                    <a href="<?php echo esc_url($resourcesUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm cnm-u-iflex cnm-u-items-center cnm-s-g-6px">
                         📖 Cheat-Sheet &amp; Formula Vault
                     </a>
-                    <a href="<?php echo esc_url(site_url('/dashboard/reinforce/doubts') . $buildScopeQuery()); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm cnm-u-iflex cnm-u-items-center cnm-u-x63af93">
+                    <a href="<?php echo esc_url(site_url('/dashboard/reinforce/doubts') . $buildScopeQuery()); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm cnm-u-iflex cnm-u-items-center cnm-s-g-6px">
                         💬 Execution Doubts
                     </a>
-                    <a href="<?php echo esc_url($recoverUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm cnm-u-iflex cnm-u-items-center cnm-u-x63af93">
+                    <a href="<?php echo esc_url($recoverUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm cnm-u-iflex cnm-u-items-center cnm-s-g-6px">
                         🎯 Mistake Redemption Arena
                     </a>
                 </div>

@@ -43,20 +43,20 @@
         <main class="cnm-main-content">
             <h1 class="cnm-title-dashboard cnm-u-mb-6" id="pageTitle">Test Scorecard</h1>
 
-            <div class="cnm-container py-8 max-w-3xl mx-auto cnm-u-x872b66">
+            <div class="cnm-container py-8 max-w-3xl mx-auto cnm-s-p-16px">
                 <!-- Breadcrumbs -->
                 <div class="mb-6 cnm-u-mb-6">
-                    <a href="<?php echo esc_url(site_url('/dashboard#test-history')); ?>" onmouseover="this.style.opacity=0.8" onmouseout="this.style.opacity=1" class="cnm-u-x38ae72 cnm-u-xdf6710 cnm-u-font-semi cnm-u-xbc605c cnm-u-iflex cnm-u-items-center cnm-u-x63af93 cnm-u-x655cd6">
+                    <a href="<?php echo esc_url(site_url('/dashboard#test-history')); ?>" onmouseover="this.style.opacity=0.8" onmouseout="this.style.opacity=1" class="cnm-s-c-primary-gold cnm-s-fs-14px cnm-u-font-semi cnm-s-td-none cnm-u-iflex cnm-u-items-center cnm-s-g-6px cnm-s-tr-opacity-0p2s">
                         ← Back to Test History
                     </a>
                 </div>
 
                 <!-- Header Card with elegant glow & hierarchy -->
-                <div class="cnm-card p-6 bg-slate-900 border border-slate-800 rounded-xl shadow-xl mb-8 cnm-u-xcee304 cnm-u-xb6a983 cnm-u-x87cb09 cnm-u-xf72a45 cnm-u-x1f0ea6 cnm-u-x7316ba cnm-u-xfb4411">
+                <div class="cnm-card p-6 bg-slate-900 border border-slate-800 rounded-xl shadow-xl mb-8 cnm-s-p-32px cnm-s-bg-rgba-30-41-59-0p25 cnm-s-b-1px-solid-border-color cnm-s-rad-card-radius cnm-s-bf-blur-16px cnm-s-mb-32px cnm-s-sh-0-8px-32px-rgba-0-0-0-0p2">
                     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-gap-5">
                         <div>
-                            <span class="cnm-u-xcdc34a cnm-u-x6b1af0 cnm-u-x38ae72 cnm-u-x4342a5 cnm-u-x8f933d cnm-u-block cnm-u-mb-2 cnm-u-x2ecb57">Performance Scorecard</span>
-                            <h1 class="cnm-u-xe48a4a cnm-u-x1b959d cnm-u-xbbd2b8 cnm-u-m-0 cnm-u-x973ba1 cnm-u-xe386e2"><?php echo esc_html($attempt->testName); ?></h1>
+                            <span class="cnm-u-text-10 cnm-s-fw-800 cnm-s-c-primary-gold cnm-s-tt-uppercase cnm-s-tracking-widest-1p5px cnm-u-block cnm-u-mb-2 cnm-s-ls-1px-2">Performance Scorecard</span>
+                            <h1 class="cnm-s-fs-26px cnm-s-fw-900 cnm-s-c-white cnm-u-m-0 cnm-s-lh-1p2 cnm-s-ls-0p5px"><?php echo esc_html($attempt->testName); ?></h1>
                             
                             <!-- Prominent custom badges with curated brand styling -->
                             <div class="cnm-u-flex cnm-u-gap-2 cnm-u-mt-4 cnm-u-flex-wrap">
@@ -95,55 +95,55 @@
                                 </span>
                             </div>
                         </div>
-                        <div class="cnm-u-text-right cnm-u-xf3d512 cnm-u-xab97eb cnm-u-xf9fa07 cnm-u-x86fcca">
-                            <span class="cnm-u-x1c3abd cnm-u-x1b959d cnm-u-xbbd2b8 cnm-u-x6b9c27 cnm-u-block"><?php echo esc_html(round($attempt->scorePercentage, 1)); ?><span class="cnm-u-x35868d cnm-u-x38ae72 cnm-u-font-bold cnm-u-x39bb1b">%</span></span>
-                            <span class="cnm-u-block cnm-u-x900fb8 cnm-u-x4342a5 cnm-u-xbf4b67 cnm-u-x2ecb57 cnm-u-x082f6e cnm-u-font-bold">Percentage</span>
+                        <div class="cnm-u-text-right cnm-s-bg-rgba-0-0-0-0p15 cnm-s-p-12px-24px cnm-s-rad-12px cnm-s-b-1px-solid-rgba-255-255-255-0p04">
+                            <span class="cnm-s-fs-38px cnm-s-fw-900 cnm-s-c-white cnm-s-lh-1 cnm-u-block"><?php echo esc_html(round($attempt->scorePercentage, 1)); ?><span class="cnm-s-fs-18px cnm-s-c-primary-gold cnm-u-font-bold cnm-s-ml-2px">%</span></span>
+                            <span class="cnm-u-block cnm-s-fs-9px cnm-s-tt-uppercase cnm-s-c-text-muted cnm-s-ls-1px-2 cnm-s-mt-6px cnm-u-font-bold">Percentage</span>
                         </div>
                     </div>
                 </div>
 
                 <!-- Spacing improvements around score metrics cards -->
-                <div class="cnm-card p-6 bg-slate-900 border border-slate-800 rounded-xl shadow-lg mb-8 cnm-u-x263cc9 cnm-u-xb6a983 cnm-u-x87cb09 cnm-u-xf72a45 cnm-u-x7316ba">
-                    <h2 class="cnm-u-xb87efa cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-x337e09 cnm-u-x87b838">Performance Metrics</h2>
+                <div class="cnm-card p-6 bg-slate-900 border border-slate-800 rounded-xl shadow-lg mb-8 cnm-s-p-28px cnm-s-bg-rgba-30-41-59-0p25 cnm-s-b-1px-solid-border-color cnm-s-rad-card-radius cnm-s-mb-32px">
+                    <h2 class="cnm-s-fs-16px cnm-s-fw-800 cnm-s-c-white cnm-s-m-0-0-20px-0 cnm-s-ls-0p2px">Performance Metrics</h2>
                     
-                    <div class="cnm-u-grid cnm-u-x722e9a cnm-u-gap-5">
-                        <div class="cnm-u-xf8d354 cnm-u-xa321fa cnm-u-xeb850d cnm-u-x420aab cnm-u-flex cnm-u-flex-col cnm-u-justify-center">
-                            <span class="cnm-u-xcdc34a cnm-u-xbf4b67 cnm-u-x4342a5 cnm-u-x5db9ed cnm-u-block cnm-u-x4feedf cnm-u-font-bold">Score Obtained</span>
-                            <span class="cnm-u-x7f0901 cnm-u-x6b1af0 cnm-u-xbbd2b8"><?php echo esc_html($attempt->scoreObtained); ?> <span class="cnm-u-xeefff2 cnm-u-xbf4b67 cnm-u-xaf5bb0">/ <?php echo esc_html($attempt->maxScoreDisplay); ?></span></span>
+                    <div class="cnm-u-grid cnm-s-gtc-rep-auto-fit-mm-200px-1fr cnm-u-gap-5">
+                        <div class="cnm-s-p-20px cnm-s-bg-rgba-0-0-0-0p2 cnm-s-b-1px-solid-rgba-255-255-255-0p05 cnm-s-rad-10px cnm-u-flex cnm-u-flex-col cnm-u-justify-center">
+                            <span class="cnm-u-text-10 cnm-s-c-text-muted cnm-s-tt-uppercase cnm-s-ls-0p5px-2 cnm-u-block cnm-s-mb-6px cnm-u-font-bold">Score Obtained</span>
+                            <span class="cnm-s-fs-24px cnm-s-fw-800 cnm-s-c-white"><?php echo esc_html($attempt->scoreObtained); ?> <span class="cnm-s-fs-13px cnm-s-c-text-muted cnm-s-fw-500">/ <?php echo esc_html($attempt->maxScoreDisplay); ?></span></span>
                         </div>
-                        <div class="cnm-u-xf8d354 cnm-u-xa321fa cnm-u-xeb850d cnm-u-x420aab cnm-u-flex cnm-u-flex-col cnm-u-justify-center">
-                            <span class="cnm-u-xcdc34a cnm-u-xbf4b67 cnm-u-x4342a5 cnm-u-x5db9ed cnm-u-block cnm-u-x4feedf cnm-u-font-bold">Attempt Date</span>
-                            <span class="cnm-u-x4ef9d2 cnm-u-x6b1af0 cnm-u-x38ae72"><?php echo esc_html($attempt->attemptDate); ?></span>
+                        <div class="cnm-s-p-20px cnm-s-bg-rgba-0-0-0-0p2 cnm-s-b-1px-solid-rgba-255-255-255-0p05 cnm-s-rad-10px cnm-u-flex cnm-u-flex-col cnm-u-justify-center">
+                            <span class="cnm-u-text-10 cnm-s-c-text-muted cnm-s-tt-uppercase cnm-s-ls-0p5px-2 cnm-u-block cnm-s-mb-6px cnm-u-font-bold">Attempt Date</span>
+                            <span class="cnm-s-fs-20px cnm-s-fw-800 cnm-s-c-primary-gold"><?php echo esc_html($attempt->attemptDate); ?></span>
                         </div>
-                        <div class="cnm-u-xf8d354 cnm-u-xa321fa cnm-u-xeb850d cnm-u-x420aab cnm-u-flex cnm-u-flex-col cnm-u-justify-center">
-                            <span class="cnm-u-xcdc34a cnm-u-xbf4b67 cnm-u-x4342a5 cnm-u-x5db9ed cnm-u-block cnm-u-x4feedf cnm-u-font-bold">Attempt Status</span>
-                            <span class="cnm-u-x4ef9d2 cnm-u-x6b1af0 cnm-u-x08c79a">Completed</span>
+                        <div class="cnm-s-p-20px cnm-s-bg-rgba-0-0-0-0p2 cnm-s-b-1px-solid-rgba-255-255-255-0p05 cnm-s-rad-10px cnm-u-flex cnm-u-flex-col cnm-u-justify-center">
+                            <span class="cnm-u-text-10 cnm-s-c-text-muted cnm-s-tt-uppercase cnm-s-ls-0p5px-2 cnm-u-block cnm-s-mb-6px cnm-u-font-bold">Attempt Status</span>
+                            <span class="cnm-s-fs-20px cnm-s-fw-800 cnm-s-c-primary-emerald">Completed</span>
                         </div>
                     </div>
                 </div>
 
                 <!-- Syllabus Mapping & Topics Needing Improvement -->
-                <div class="cnm-card p-6 bg-slate-900 border border-slate-800 rounded-xl shadow-lg cnm-u-x263cc9 cnm-u-xb6a983 cnm-u-x87cb09 cnm-u-xf72a45">
-                    <h2 class="cnm-u-xb87efa cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-x337e09 cnm-u-x87b838">Syllabus Mapping</h2>
+                <div class="cnm-card p-6 bg-slate-900 border border-slate-800 rounded-xl shadow-lg cnm-s-p-28px cnm-s-bg-rgba-30-41-59-0p25 cnm-s-b-1px-solid-border-color cnm-s-rad-card-radius">
+                    <h2 class="cnm-s-fs-16px cnm-s-fw-800 cnm-s-c-white cnm-s-m-0-0-20px-0 cnm-s-ls-0p2px">Syllabus Mapping</h2>
                     
-                    <div class="cnm-u-flex cnm-u-flex-wrap cnm-u-xa6798b cnm-u-mb-6">
+                    <div class="cnm-u-flex cnm-u-flex-wrap cnm-s-g-10px cnm-u-mb-6">
                         <?php if (!empty($attempt->subjectName)) : ?>
-                            <span class="cnm-u-x0cda5b cnm-u-x88f238 cnm-u-x21b55e cnm-u-x7a4594 cnm-u-xc53472 cnm-u-x59f7bc cnm-u-font-bold">
+                            <span class="cnm-s-bg-rgba-139-92-246-0p1 cnm-s-b-1px-solid-rgba-139-92-246-0p25 cnm-s-c-purple-text cnm-s-fs-12px cnm-s-p-6px-14px cnm-s-rad-20px cnm-u-font-bold">
                                 Subject: <?php echo esc_html($attempt->subjectName); ?>
                             </span>
                         <?php endif; ?>
                         <?php if (!empty($attempt->topicName)) : ?>
-                            <span class="cnm-u-x5ef3be cnm-u-x87cb09 cnm-u-x0f6b1e cnm-u-x7a4594 cnm-u-xc53472 cnm-u-x59f7bc cnm-u-font-bold">
+                            <span class="cnm-s-bg-rgba-0-0-0-0p3 cnm-s-b-1px-solid-border-color cnm-s-c-text-secondary cnm-s-fs-12px cnm-s-p-6px-14px cnm-s-rad-20px cnm-u-font-bold">
                                 Topic: <?php echo esc_html($attempt->topicName); ?>
                             </span>
                         <?php endif; ?>
                         <?php if (!empty($attempt->subTopicName)) : ?>
-                            <span class="cnm-u-x5ef3be cnm-u-x87cb09 cnm-u-x0f6b1e cnm-u-x7a4594 cnm-u-xc53472 cnm-u-x59f7bc cnm-u-font-bold">
+                            <span class="cnm-s-bg-rgba-0-0-0-0p3 cnm-s-b-1px-solid-border-color cnm-s-c-text-secondary cnm-s-fs-12px cnm-s-p-6px-14px cnm-s-rad-20px cnm-u-font-bold">
                                 Sub-topic: <?php echo esc_html($attempt->subTopicName); ?>
                             </span>
                         <?php endif; ?>
                         <?php if ($attempt->isManual && $attempt->testScope === 'full_syllabus') : ?>
-                            <span class="cnm-u-x0cda5b cnm-u-xf463ec cnm-u-x21b55e cnm-u-x7a4594 cnm-u-xc53472 cnm-u-x59f7bc cnm-u-font-bold">
+                            <span class="cnm-s-bg-rgba-139-92-246-0p1 cnm-s-b-1px-solid-rgba-139-92-246-0p2 cnm-s-c-purple-text cnm-s-fs-12px cnm-s-p-6px-14px cnm-s-rad-20px cnm-u-font-bold">
                                 Scope: Full Syllabus (<?php echo esc_html($attempt->subjectStream ?: 'JEE'); ?>)
                             </span>
                         <?php endif; ?>
@@ -151,30 +151,30 @@
 
                     <!-- Subject Marks Breakdown layout improvements -->
                     <?php if ($attempt->testScope === 'full_syllabus') : ?>
-                        <div class="cnm-u-xf9a8b1 cnm-u-x87cb09 cnm-u-xf9fa07 cnm-u-x0acd09 cnm-u-mb-6">
-                            <h3 class="cnm-u-xeefff2 cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-mb-5 cnm-u-x4342a5 cnm-u-x5db9ed">Subject Marks Breakdown</h3>
-                            <div class="cnm-u-grid cnm-u-x59cd03 cnm-u-gap-5">
-                                <div class="cnm-u-xe3eb56 cnm-u-xeb850d cnm-u-x872b66 cnm-u-x76ed9a">
-                                    <span class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-block cnm-u-mb-1 cnm-u-font-semi">Physics</span>
-                                    <strong class="cnm-u-x4ef9d2 cnm-u-xbbd2b8"><?php echo esc_html($attempt->physicsMarks); ?></strong>
+                        <div class="cnm-s-bg-rgba-0-0-0-0p25 cnm-s-b-1px-solid-border-color cnm-s-rad-12px cnm-s-p-24px cnm-u-mb-6">
+                            <h3 class="cnm-s-fs-13px cnm-s-fw-800 cnm-s-c-white cnm-u-mb-5 cnm-s-tt-uppercase cnm-s-ls-0p5px-2">Subject Marks Breakdown</h3>
+                            <div class="cnm-u-grid cnm-s-gtc-rep-auto-fit-mm-130px-1fr cnm-u-gap-5">
+                                <div class="cnm-s-bg-rgba-255-255-255-0p01 cnm-s-b-1px-solid-rgba-255-255-255-0p05 cnm-s-p-16px cnm-s-rad-8px">
+                                    <span class="cnm-s-fs-11px cnm-s-c-text-muted cnm-u-block cnm-u-mb-1 cnm-u-font-semi">Physics</span>
+                                    <strong class="cnm-s-fs-20px cnm-s-c-white"><?php echo esc_html($attempt->physicsMarks); ?></strong>
                                 </div>
-                                <div class="cnm-u-xe3eb56 cnm-u-xeb850d cnm-u-x872b66 cnm-u-x76ed9a">
-                                    <span class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-block cnm-u-mb-1 cnm-u-font-semi">Chemistry</span>
-                                    <strong class="cnm-u-x4ef9d2 cnm-u-xbbd2b8"><?php echo esc_html($attempt->chemistryMarks); ?></strong>
+                                <div class="cnm-s-bg-rgba-255-255-255-0p01 cnm-s-b-1px-solid-rgba-255-255-255-0p05 cnm-s-p-16px cnm-s-rad-8px">
+                                    <span class="cnm-s-fs-11px cnm-s-c-text-muted cnm-u-block cnm-u-mb-1 cnm-u-font-semi">Chemistry</span>
+                                    <strong class="cnm-s-fs-20px cnm-s-c-white"><?php echo esc_html($attempt->chemistryMarks); ?></strong>
                                 </div>
-                                <div class="cnm-u-xe3eb56 cnm-u-xeb850d cnm-u-x872b66 cnm-u-x76ed9a">
-                                    <span class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-block cnm-u-mb-1 cnm-u-font-semi">
+                                <div class="cnm-s-bg-rgba-255-255-255-0p01 cnm-s-b-1px-solid-rgba-255-255-255-0p05 cnm-s-p-16px cnm-s-rad-8px">
+                                    <span class="cnm-s-fs-11px cnm-s-c-text-muted cnm-u-block cnm-u-mb-1 cnm-u-font-semi">
                                         <?php echo $attempt->subjectStream === 'NEET' ? 'Biology' : 'Mathematics'; ?>
                                     </span>
-                                    <strong class="cnm-u-x4ef9d2 cnm-u-xbbd2b8"><?php echo esc_html($attempt->mathBioMarks); ?></strong>
+                                    <strong class="cnm-s-fs-20px cnm-s-c-white"><?php echo esc_html($attempt->mathBioMarks); ?></strong>
                                 </div>
-                                <div class="cnm-u-x805941 cnm-u-x27affa cnm-u-x872b66 cnm-u-x76ed9a">
-                                    <span class="cnm-u-xe9e0e4 cnm-u-x38ae72 cnm-u-block cnm-u-mb-1 cnm-u-font-bold">Total Score</span>
-                                    <strong class="cnm-u-x4ef9d2 cnm-u-x38ae72"><?php echo esc_html($attempt->scoreObtained); ?> <span class="cnm-u-x7a4594 cnm-u-xbf4b67">/ <?php echo esc_html($attempt->maxScoreDisplay); ?></span></strong>
+                                <div class="cnm-s-bg-rgba-245-158-11-0p04 cnm-s-b-1px-solid-rgba-245-158-11-0p15 cnm-s-p-16px cnm-s-rad-8px">
+                                    <span class="cnm-s-fs-11px cnm-s-c-primary-gold cnm-u-block cnm-u-mb-1 cnm-u-font-bold">Total Score</span>
+                                    <strong class="cnm-s-fs-20px cnm-s-c-primary-gold"><?php echo esc_html($attempt->scoreObtained); ?> <span class="cnm-s-fs-12px cnm-s-c-text-muted">/ <?php echo esc_html($attempt->maxScoreDisplay); ?></span></strong>
                                 </div>
-                                <div class="cnm-u-x11fb3b cnm-u-x57aa28 cnm-u-x872b66 cnm-u-x76ed9a">
-                                    <span class="cnm-u-xe9e0e4 cnm-u-x08c79a cnm-u-block cnm-u-mb-1 cnm-u-font-bold">Percentage</span>
-                                    <strong class="cnm-u-x4ef9d2 cnm-u-x08c79a"><?php echo esc_html(round($attempt->scorePercentage, 1)); ?>%</strong>
+                                <div class="cnm-s-bg-rgba-16-185-129-0p04 cnm-s-b-1px-solid-rgba-16-185-129-0p15 cnm-s-p-16px cnm-s-rad-8px">
+                                    <span class="cnm-s-fs-11px cnm-s-c-primary-emerald cnm-u-block cnm-u-mb-1 cnm-u-font-bold">Percentage</span>
+                                    <strong class="cnm-s-fs-20px cnm-s-c-primary-emerald"><?php echo esc_html(round($attempt->scorePercentage, 1)); ?>%</strong>
                                 </div>
                             </div>
                         </div>
@@ -182,31 +182,31 @@
 
                     <?php if ($attempt->incorrectCount > 0) : ?>
                         <!-- Actionable Weakness detection widget linking to Refocus module -->
-                        <div class="cnm-u-x0acd09 cnm-u-x94958c cnm-u-xdc332f cnm-u-xf9fa07 cnm-u-flex cnm-u-items-start cnm-u-gap-4 cnm-u-flex-col cnm-u-justify-between cnm-u-x8a4b80">
+                        <div class="cnm-s-p-24px cnm-s-bg-rgba-239-68-68-0p04 cnm-s-b-1px-solid-rgba-239-68-68-0p2 cnm-s-rad-12px cnm-u-flex cnm-u-items-start cnm-u-gap-4 cnm-u-flex-col cnm-u-justify-between cnm-s-bl-4px-solid-status-error">
                             <div class="cnm-u-flex cnm-u-gap-3 cnm-u-items-start">
-                                <span class="cnm-u-x253abc cnm-u-x6b9c27">⚠️</span>
+                                <span class="cnm-s-fs-22px cnm-s-lh-1">⚠️</span>
                                 <div>
-                                    <h4 class="cnm-u-xdf6710 cnm-u-x6b1af0 cnm-u-x8b328e cnm-u-m-0 cnm-u-x4342a5 cnm-u-x5db9ed">Knowledge Gaps Detected</h4>
-                                    <p class="cnm-u-xad2a2a cnm-u-xdafa35 cnm-u-mt-2 cnm-u-x6dbc24">
+                                    <h4 class="cnm-s-fs-14px cnm-s-fw-800 cnm-s-c-error-text cnm-u-m-0 cnm-s-tt-uppercase cnm-s-ls-0p5px-2">Knowledge Gaps Detected</h4>
+                                    <p class="cnm-s-fs-12p5px cnm-u-text-error cnm-u-mt-2 cnm-s-lh-1p6">
                                         One or more concept items were flagged during this attempt. These topics have been registered as active knowledge gaps in your Weakness Radar.
                                     </p>
-                                    <p class="cnm-u-x7a4594 cnm-u-xbf4b67 cnm-u-x54d32d cnm-u-x6dbc24 cnm-u-x419d9d cnm-u-xc27e65">
+                                    <p class="cnm-s-fs-12px cnm-s-c-text-muted cnm-s-mt-10px cnm-s-lh-1p6 cnm-s-bl-2px-solid-rgba-255-255-255-0p1 cnm-s-pl-10px">
                                         <strong>Recommended Action:</strong> Launch a 25-minute Pomodoro block in <strong>REFOCUS</strong> targeting these specific subtopics to review notes, solve practice problems, and clear these gaps.
                                     </p>
                                 </div>
                             </div>
                             <div class="cnm-u-mt-4 cnm-u-w-full cnm-u-text-right">
-                                <a href="<?php echo esc_url(site_url('/refocus')); ?>" class="cnm-btn cnm-btn-primary cnm-u-x9f2af7 cnm-u-x452328 cnm-u-x7a4594 cnm-u-xe51076 cnm-u-x067d8a cnm-u-xbbd2b8 cnm-u-x6b1af0 cnm-u-xb08f71 cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-u-xbc605c cnm-u-x8410c9 cnm-u-x4342a5 cnm-u-x5db9ed cnm-u-x5625f5 cnm-u-x37488e" onmouseover="this.style.background='#dc2626'; this.style.transform='translateY(-1px)';" onmouseout="this.style.background='#ef4444'; this.style.transform='translateY(0)';">
+                                <a href="<?php echo esc_url(site_url('/refocus')); ?>" class="cnm-btn cnm-btn-primary cnm-s-h-38px cnm-s-p-0-20px cnm-s-fs-12px cnm-s-bg-danger-cta cnm-s-b-none cnm-s-c-white cnm-s-fw-800 cnm-s-rad-6px cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-s-td-none cnm-u-cursor-pointer cnm-s-tt-uppercase cnm-s-ls-0p5px-2 cnm-s-tr-all-0p2s cnm-s-sh-0-4px-12px-rgba-239-68-68-0p25" onmouseover="this.style.background='#dc2626'; this.style.transform='translateY(-1px)';" onmouseout="this.style.background='#ef4444'; this.style.transform='translateY(0)';">
                                     Launch Refocus Timer →
                                 </a>
                             </div>
                         </div>
                     <?php else : ?>
-                        <div class="cnm-u-x0acd09 cnm-u-x11fb3b cnm-u-xfd0e18 cnm-u-xf9fa07 cnm-u-flex cnm-u-items-start cnm-u-gap-4 cnm-u-xd42548">
-                            <span class="cnm-u-x253abc cnm-u-x6b9c27">🎉</span>
+                        <div class="cnm-s-p-24px cnm-s-bg-rgba-16-185-129-0p04 cnm-s-b-1px-solid-rgba-16-185-129-0p2 cnm-s-rad-12px cnm-u-flex cnm-u-items-start cnm-u-gap-4 cnm-s-bl-4px-solid-primary-emerald">
+                            <span class="cnm-s-fs-22px cnm-s-lh-1">🎉</span>
                             <div>
-                                <h4 class="cnm-u-xdf6710 cnm-u-x6b1af0 cnm-u-xf2aefd cnm-u-m-0 cnm-u-x4342a5 cnm-u-x5db9ed">Excellent Accuracy</h4>
-                                <p class="cnm-u-xad2a2a cnm-u-x254d0c cnm-u-mt-2 cnm-u-x6dbc24">
+                                <h4 class="cnm-s-fs-14px cnm-s-fw-800 cnm-u-color-emerald cnm-u-m-0 cnm-s-tt-uppercase cnm-s-ls-0p5px-2">Excellent Accuracy</h4>
+                                <p class="cnm-s-fs-12p5px cnm-u-text-success cnm-u-mt-2 cnm-s-lh-1p6">
                                     No incorrect sub-topic entries logged. Continue submitting your external mock test outcomes to monitor and calibrate your performance trends.
                                 </p>
                             </div>

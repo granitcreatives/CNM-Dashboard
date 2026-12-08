@@ -47,9 +47,9 @@ $sourceStatus     = $profile['source_status'] ?? [];
                 <span class="cnm-op-pill-label">Exam:</span>
                 <span class="cnm-op-pill-val"><?php echo esc_html($userTargetExam); ?></span>
             </div>
-            <div class="cnm-op-meta-pill cnm-op-pill-stale cnm-u-hidden cnm-u-xb1ca10 cnm-u-x83fc74 cnm-u-xdafa35" id="cnmOpStaleBadge">
-                <span class="cnm-op-pill-label cnm-u-xdafa35">⚠️</span>
-                <span class="cnm-op-pill-val cnm-u-x8b328e cnm-u-font-semi" id="cnmOpStaleVal">Data Stale (Sync Failed)</span>
+            <div class="cnm-op-meta-pill cnm-op-pill-stale cnm-u-hidden cnm-s-bc-rgba-239-68-68-0p5 cnm-s-bg-rgba-239-68-68-0p12 cnm-u-text-error" id="cnmOpStaleBadge">
+                <span class="cnm-op-pill-label cnm-u-text-error">⚠️</span>
+                <span class="cnm-op-pill-val cnm-s-c-error-text cnm-u-font-semi" id="cnmOpStaleVal">Data Stale (Sync Failed)</span>
             </div>
         </div>
     </div>

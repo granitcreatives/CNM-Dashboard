@@ -8,6 +8,7 @@ if (!defined('ABSPATH')) {
 
 $verdict         = is_array($parentPayload['verdict'] ?? null) ? $parentPayload['verdict'] : [];
 $scoreTrend      = is_array($parentPayload['score_trend'] ?? null) ? $parentPayload['score_trend'] : [];
+$subjectScores   = is_array($parentPayload['subject_scores'] ?? null) ? $parentPayload['subject_scores'] : [];
 $heatmap         = is_array($parentPayload['heatmap'] ?? null) ? $parentPayload['heatmap'] : [];
 $coverage        = is_array($parentPayload['syllabus_coverage'] ?? null) ? $parentPayload['syllabus_coverage'] : [];
 $batchAvg        = is_array($parentPayload['batch_average'] ?? null) ? $parentPayload['batch_average'] : [];
@@ -131,6 +132,34 @@ $missionsDelta = (int) ($parentSummary['missions_wow_delta'] ?? 0);
                     </svg>
                 </div>
             <?php endif; ?>
+
+            <div class="cnm-u-mt-4" id="cnmParentSubjectScoresBox">
+                <p class="cnm-parent-kpi-sub cnm-u-mb-2">
+                    <?php echo cnm_esc_t('Subject-wise Assessed Scores (separate from lesson completion %):', $activeLang); ?>
+                </p>
+                <?php if (empty($subjectScores)): ?>
+                    <p class="cnm-parent-muted"><?php echo cnm_esc_t('Subject-wise test trends appear after subject-tagged tests are logged.', $activeLang); ?></p>
+                <?php else: ?>
+                    <div class="cnm-parent-heatmap-grid">
+                        <?php foreach ($subjectScores as $ss): ?>
+                            <div class="cnm-parent-heat-cell">
+                                <div class="cnm-parent-heat-subj"><?php echo esc_html((string) $ss['subject_name']); ?></div>
+                                <div class="cnm-parent-heat-chap">
+                                    <?php echo esc_html((string) $ss['avg_pct']); ?>% <?php echo cnm_esc_t('avg', $activeLang); ?>
+                                    <?php if ($ss['delta_pct'] !== null): ?>
+                                        <span class="cnm-parent-wow-delta">
+                                            (<?php echo esc_html(((float) $ss['delta_pct'] >= 0 ? '+' : '') . $ss['delta_pct'] . '%'); ?>)
+                                        </span>
+                                    <?php endif; ?>
+                                </div>
+                                <div class="cnm-parent-heat-meta">
+                                    <?php echo (int) $ss['attempts']; ?> <?php echo cnm_esc_t('test(s)', $activeLang); ?> · <?php echo esc_html((string) $ss['source_label']); ?>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
         </section>
 
         <section class="cnm-parent-section-card" id="cnmParentCoverageCard" aria-label="<?php echo cnm_esc_t('Syllabus Coverage & Cohort Context', $activeLang); ?>">

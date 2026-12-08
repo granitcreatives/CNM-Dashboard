@@ -2256,21 +2256,21 @@ $renderNavIcon = static function (string $key): string {
                         $rsRadarJson = '{"axes":[],"accent":"cyan"}';
                     }
                 ?>
-                    <div class="cnm-gamified-only cnm-u-xb26aec cnm-u-x872b66 cnm-u-x41655f cnm-u-x13f399 cnm-u-xe70519 cnm-u-xeac9eb" id="cnmRsXpMomentumCard">
+                    <div class="cnm-gamified-only cnm-s-mt-14px cnm-s-p-16px cnm-s-rad-14px cnm-s-bg-rh-gold-soft-rgba-242-184-75-0p09 cnm-s-b-1px-solid-rh-gold-border-rgba-242-184-75 cnm-s-c-rh-text" id="cnmRsXpMomentumCard">
                         <div class="cnm-rs-xp-momentum-head cnm-u-flex cnm-u-flex-wrap cnm-u-items-center cnm-u-justify-between cnm-u-gap-3">
-                            <div class="cnm-u-x2cd52a">
-                                <div class="cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-xcedb2e cnm-u-x4342a5 cnm-u-x499f68">RANK RADAR TELEMETRY &middot; 14-DAY XP MOMENTUM</div>
-                                <div class="cnm-u-xdf6710 cnm-u-font-bold cnm-u-xaeb83f cnm-u-xeac9eb">
+                            <div class="cnm-s-minw-0">
+                                <div class="cnm-s-fs-11px cnm-s-fw-800 cnm-s-ls-0p06em cnm-s-tt-uppercase cnm-s-c-rh-gold-text-gold-text">RANK RADAR TELEMETRY &middot; 14-DAY XP MOMENTUM</div>
+                                <div class="cnm-s-fs-14px cnm-u-font-bold cnm-s-mt-2px cnm-s-c-rh-text">
                                     Momentum Index: <strong><?php echo (int) $rsMomentumScore; ?>/100</strong> &middot;
                                     Marks Reclaimed: <strong>+<?php echo (int) $rsMarksReclaimed; ?></strong> &middot;
                                     Estimated Lift: <strong>+<?php echo (int) $rsEstLift; ?> spots</strong>
                                 </div>
                             </div>
-                            <a href="<?php echo esc_url(site_url('/dashboard/arena')); ?>" class="cnm-rs-btn cnm-rs-btn--gold cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-xbc605c">Open Rank Arena &rarr;</a>
+                            <a href="<?php echo esc_url(site_url('/dashboard/arena')); ?>" class="cnm-rs-btn cnm-rs-btn--gold cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-s-td-none">Open Rank Arena &rarr;</a>
                         </div>
 
                         <!-- Rank Radar 3-Card Telemetry Deck (Strictly inside .cnm-gamified-only) -->
-                        <div id="cnmRankRadarCharts" class="cnm-gchart-grid cnm-gchart-grid--3 cnm-u-xb26aec" aria-label="Rank Radar Visual Telemetry">
+                        <div id="cnmRankRadarCharts" class="cnm-gchart-grid cnm-gchart-grid--3 cnm-s-mt-14px" aria-label="Rank Radar Visual Telemetry">
                             <div class="cnm-gchart-card">
                                 <div class="cnm-gchart-head">
                                     <span class="cnm-gchart-eyebrow">PROJECTED RANK WEIGHTAGE</span>
@@ -2307,16 +2307,16 @@ $renderNavIcon = static function (string $key): string {
             </header>
 
             <?php if ($status === 'restricted'): ?>
-                <section class="cnm-rs-card cnm-u-x0acd09" id="cnmRsRestrictedCard" aria-labelledby="cnmRsRestrictedTitle">
-                    <h2 id="cnmRsRestrictedTitle" class="cnm-u-x508e57 cnm-u-x253abc">REFOCUS entitlement required</h2>
-                    <p class="cnm-u-xf56b89 cnm-u-xb8f15f">
+                <section class="cnm-rs-card cnm-s-p-24px" id="cnmRsRestrictedCard" aria-labelledby="cnmRsRestrictedTitle">
+                    <h2 id="cnmRsRestrictedTitle" class="cnm-s-m-0-0-10px cnm-s-fs-22px">REFOCUS entitlement required</h2>
+                    <p class="cnm-s-m-0-0-18px cnm-s-c-rh-muted">
                         <?php echo esc_html((string) ($snapshot['error_message'] ?? 'Active REFOCUS program entitlement is required to access Rank Snapshot.')); ?>
                     </p>
                     <a class="cnm-rs-btn cnm-rs-btn--gold" href="<?php echo esc_url((string) $backWorkspace['url']); ?>">
                         Return to My workspace &rarr;
                     </a>
                 
-                <div class="cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap cnm-u-xb26aec">
+                <div class="cnm-u-flex cnm-s-g-10px cnm-u-flex-wrap cnm-s-mt-14px">
                     <?php $rfTr = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTr['can_start_trial'])): ?>
                         <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="refocus_gate">Start 7-Day Free Trial</button>
                     <?php endif; ?>
@@ -2326,9 +2326,9 @@ $renderNavIcon = static function (string $key): string {
 </section>
 
             <?php elseif ($status === 'unavailable'): ?>
-                <section class="cnm-rs-card cnm-u-x0acd09" id="cnmRsUnavailableCard" role="alert" aria-labelledby="cnmRsUnavailableTitle">
-                    <h2 id="cnmRsUnavailableTitle" class="cnm-u-x508e57 cnm-u-x253abc">Unable to load Rank Snapshot right now</h2>
-                    <p class="cnm-u-xf56b89 cnm-u-xb8f15f">
+                <section class="cnm-rs-card cnm-s-p-24px" id="cnmRsUnavailableCard" role="alert" aria-labelledby="cnmRsUnavailableTitle">
+                    <h2 id="cnmRsUnavailableTitle" class="cnm-s-m-0-0-10px cnm-s-fs-22px">Unable to load Rank Snapshot right now</h2>
+                    <p class="cnm-s-m-0-0-18px cnm-s-c-rh-muted">
                         <?php echo esc_html((string) ($snapshot['error_message'] ?? 'Your topic readiness assessment is temporarily unavailable. Your saved ratings are untouched.')); ?>
                     </p>
                     <div class="cnm-u-flex cnm-u-flex-wrap cnm-u-gap-3">
@@ -2345,9 +2345,9 @@ $renderNavIcon = static function (string $key): string {
                 <?php if (!$isParentView): ?>
                     <!-- Rate Just 3 Chapters Now (90 Seconds) Guided Sprint Bar -->
                     <div class="cnm-sprint3-bar" id="cnmRankSnapshotSprintBar" role="region" aria-label="90-Second Chapter Rating Sprint">
-                        <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b cnm-u-flex-wrap">
+                        <div class="cnm-u-flex cnm-u-items-center cnm-s-g-10px cnm-u-flex-wrap">
                             <button type="button"
-                                    class="cnm-rs-btn cnm-rs-btn--gold cnm-u-minh-44 cnm-u-x93c6e1"
+                                    class="cnm-rs-btn cnm-rs-btn--gold cnm-u-minh-44 cnm-s-ws-nowrap"
                                     id="cnmRankSnapshotSprint3Btn"
                                     aria-pressed="false"
                                    >
@@ -2555,7 +2555,7 @@ $renderNavIcon = static function (string $key): string {
                                 <span class="cnm-rs-conf-stat" id="cnmRsConfStat">0% rated</span>
                             </div>
                             <div class="cnm-rs-conf-track" role="progressbar" aria-label="Overall syllabus assessment confidence" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="cnmRsConfTrack">
-                                <div class="cnm-rs-conf-fill cnm-u-xa8a534" id="cnmRsConfFill"></div>
+                                <div class="cnm-rs-conf-fill cnm-s-w-0pct" id="cnmRsConfFill"></div>
                             </div>
                             <div class="cnm-rs-filter-pills" id="cnmRsFilterPills" role="group" aria-label="Filter subtopics by rating tier">
                                 <button type="button" class="cnm-rs-filter-pill is-active" data-rs-filter="all" aria-pressed="true">
@@ -2662,7 +2662,7 @@ $renderNavIcon = static function (string $key): string {
     </div>
     <div class="cnm-rs-drawer__body" id="cnmRsEvidenceBody"></div>
     <div class="cnm-rs-drawer__footer">
-        <span class="cnm-u-xdf6710 cnm-u-xb8f15f">Self-assessments are never overwritten by test scores.</span>
+        <span class="cnm-s-fs-14px cnm-s-c-rh-muted">Self-assessments are never overwritten by test scores.</span>
         <button type="button" class="cnm-rs-btn cnm-rs-btn--outline cnm-rs-btn--sm" id="cnmRsEvidenceCloseBottom">
             Close evidence
         </button>

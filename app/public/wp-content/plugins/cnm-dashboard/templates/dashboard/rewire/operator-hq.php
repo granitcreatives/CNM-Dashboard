@@ -19,9 +19,9 @@ $weeklyReview   = $analytics->getWeeklyReviewCeremony($studentId);
 
 <div class="cnm-rewire-container" id="rewireOperatorHQWrapper">
     <!-- Header -->
-    <div class="cnm-rewire-header cnm-u-mb-5 cnm-u-x26cef2">
-        <span class="cnm-rewire-eyebrow cnm-u-x984182">BEHAVIOURAL OPERATING SYSTEM</span>
-        <h2 class="cnm-rewire-title cnm-u-x264028">Operator HQ</h2>
+    <div class="cnm-rewire-header cnm-u-mb-5 cnm-s-ta-left">
+        <span class="cnm-rewire-eyebrow cnm-u-text-info">BEHAVIOURAL OPERATING SYSTEM</span>
+        <h2 class="cnm-rewire-title cnm-s-fs-28px">Operator HQ</h2>
         <p class="cnm-rewire-subtitle">Welcome back, <?php echo esc_html($dto->userName); ?>. Your study system is active.</p>
     </div>
 
@@ -29,33 +29,33 @@ $weeklyReview   = $analytics->getWeeklyReviewCeremony($studentId);
     <div class="cnm-system-status-strip">
         <div class="cnm-status-node">
             <span class="cnm-status-lbl">Readiness</span>
-            <span class="cnm-status-val cnm-u-x1b1142"><?php echo (int)$systemStatus['readiness']; ?></span>
+            <span class="cnm-status-val cnm-u-color-emerald"><?php echo (int)$systemStatus['readiness']; ?></span>
         </div>
         <div class="cnm-status-node">
             <span class="cnm-status-lbl">Operator Level</span>
-            <span class="cnm-status-val cnm-u-xb2467b">Lvl <?php echo (int)$systemStatus['operator_level']; ?></span>
+            <span class="cnm-status-val cnm-u-text-warning">Lvl <?php echo (int)$systemStatus['operator_level']; ?></span>
         </div>
         <div class="cnm-status-node">
             <span class="cnm-status-lbl">Behaviour</span>
-            <span class="cnm-status-val cnm-u-x984182"><?php echo esc_html($systemStatus['behaviour']); ?></span>
+            <span class="cnm-status-val cnm-u-text-info"><?php echo esc_html($systemStatus['behaviour']); ?></span>
         </div>
         <div class="cnm-status-node">
             <span class="cnm-status-lbl">Risk</span>
-            <span class="cnm-status-val cnm-u-x1b1142"><?php echo esc_html($systemStatus['risk']); ?></span>
+            <span class="cnm-status-val cnm-u-color-emerald"><?php echo esc_html($systemStatus['risk']); ?></span>
         </div>
         <div class="cnm-status-node">
             <span class="cnm-status-lbl">Momentum</span>
-            <span class="cnm-status-val cnm-u-xb8e6bb"><?php echo esc_html($systemStatus['momentum']); ?></span>
+            <span class="cnm-status-val cnm-s-c-purple-bright"><?php echo esc_html($systemStatus['momentum']); ?></span>
         </div>
     </div>
 
     <!-- 2. Today's Command (PRIMARY FOCUS) -->
-    <div class="cnm-rewire-section cnm-todays-command-card cnm-u-x5bcd6d cnm-u-x313b8a">
-        <div class="cnm-card-label cnm-u-x984182 cnm-u-xe9e0e4">🎯 TODAY'S PRIMARY COMMAND</div>
-        <p class="cnm-coach-narrative-text cnm-u-xf11276 cnm-u-x6dbc24 cnm-u-x6a0f6c cnm-u-x29773d">
+    <div class="cnm-rewire-section cnm-todays-command-card cnm-s-b-1p5px-solid-rgba-56-189-248-0p4 cnm-s-bg-rgrad-circle-at-top-left-rgba-56-189-248">
+        <div class="cnm-card-label cnm-u-text-info cnm-s-fs-11px">🎯 TODAY'S PRIMARY COMMAND</div>
+        <p class="cnm-coach-narrative-text cnm-s-fs-15px cnm-s-lh-1p6 cnm-s-c-ink-bright cnm-s-m-12px-0-20px-0">
             "<?php echo esc_html($coachMessage); ?>"
         </p>
-        <button class="cnm-primary-save-btn cnm-u-x89613d cnm-u-x0f094d cnm-u-x6b1af0 cnm-u-xdf6710 cnm-u-xab97eb" id="todays-primary-cta">
+        <button class="cnm-primary-save-btn cnm-s-bg-status-info cnm-s-c-gold-ink cnm-s-fw-800 cnm-s-fs-14px cnm-s-p-12px-24px" id="todays-primary-cta">
             ▶ Execute Physics Mission
         </button>
     </div>
@@ -104,20 +104,20 @@ $weeklyReview   = $analytics->getWeeklyReviewCeremony($studentId);
     </div>
 
     <!-- 5. Daily Scorecard -->
-    <div class="cnm-rewire-section cnm-scorecard-card cnm-u-xb9c0cd cnm-u-x3c2114">
-        <div class="cnm-card-label cnm-u-x1b1142">📊 DAILY SCORECARD</div>
+    <div class="cnm-rewire-section cnm-scorecard-card cnm-s-bg-rgrad-circle-at-top-right-rgba-16-185-12 cnm-s-bc-rgba-16-185-129-0p2">
+        <div class="cnm-card-label cnm-u-color-emerald">📊 DAILY SCORECARD</div>
         <div class="cnm-stats-row cnm-u-mb-4">
-            <div class="cnm-stat-block"><span class="cnm-stat-num cnm-u-x1b1142"><?php echo (int)$scorecard['score']; ?></span><span class="cnm-stat-lbl">Today's Score</span></div>
-            <div class="cnm-stat-block"><span class="cnm-stat-num cnm-u-x1b1142">3/3</span><span class="cnm-stat-lbl">Checklist</span></div>
-            <div class="cnm-stat-block"><span class="cnm-stat-num cnm-u-xb2467b">+<?php echo (int)$scorecard['operator_xp_gained']; ?></span><span class="cnm-stat-lbl">Operator XP</span></div>
-            <div class="cnm-stat-block"><span class="cnm-stat-num cnm-u-x1b1142"><?php echo (int)$scorecard['readiness_before']; ?> → <?php echo (int)$scorecard['readiness_after']; ?></span><span class="cnm-stat-lbl">Readiness Delta</span></div>
+            <div class="cnm-stat-block"><span class="cnm-stat-num cnm-u-color-emerald"><?php echo (int)$scorecard['score']; ?></span><span class="cnm-stat-lbl">Today's Score</span></div>
+            <div class="cnm-stat-block"><span class="cnm-stat-num cnm-u-color-emerald">3/3</span><span class="cnm-stat-lbl">Checklist</span></div>
+            <div class="cnm-stat-block"><span class="cnm-stat-num cnm-u-text-warning">+<?php echo (int)$scorecard['operator_xp_gained']; ?></span><span class="cnm-stat-lbl">Operator XP</span></div>
+            <div class="cnm-stat-block"><span class="cnm-stat-num cnm-u-color-emerald"><?php echo (int)$scorecard['readiness_before']; ?> → <?php echo (int)$scorecard['readiness_after']; ?></span><span class="cnm-stat-lbl">Readiness Delta</span></div>
         </div>
-        <div class="cnm-u-x6930dc cnm-u-xe850a7 cnm-u-x76ed9a cnm-u-x688241 cnm-u-flex cnm-u-justify-between cnm-u-items-center">
+        <div class="cnm-s-bg-rgba-255-255-255-0p03 cnm-s-p-12px cnm-s-rad-8px cnm-s-bl-3px-solid-emerald cnm-u-flex cnm-u-justify-between cnm-u-items-center">
             <div>
-                <span class="cnm-u-xcdc34a cnm-u-x648508 cnm-u-font-bold cnm-u-x2ecb57 cnm-u-x4342a5">TOMORROW'S FIRST ACTION</span>
-                <div class="cnm-u-xeefff2 cnm-u-font-bold cnm-u-xbbd2b8 cnm-u-xaeb83f"><?php echo esc_html($scorecard['tomorrow_first_action']); ?></div>
+                <span class="cnm-u-text-10 cnm-u-color-muted cnm-u-font-bold cnm-s-ls-1px-2 cnm-s-tt-uppercase">TOMORROW'S FIRST ACTION</span>
+                <div class="cnm-s-fs-13px cnm-u-font-bold cnm-s-c-white cnm-s-mt-2px"><?php echo esc_html($scorecard['tomorrow_first_action']); ?></div>
             </div>
-            <span class="cnm-u-x35868d">🎯</span>
+            <span class="cnm-s-fs-18px">🎯</span>
         </div>
     </div>
 
@@ -132,7 +132,7 @@ $weeklyReview   = $analytics->getWeeklyReviewCeremony($studentId);
                     <div class="cnm-tf-content">
                         <div class="cnm-tf-title"><?php echo esc_html($item['title']); ?> <span class="cnm-tf-detail">• <?php echo esc_html($item['detail']); ?></span></div>
                         <div class="cnm-tf-impact" style="color:<?php echo esc_attr($item['color']); ?>;"><?php echo esc_html($item['impact']); ?></div>
-                        <div class="cnm-tf-reason"><span class="cnm-u-x648508 cnm-u-font-bold">Reason:</span> <?php echo esc_html($item['reason']); ?></div>
+                        <div class="cnm-tf-reason"><span class="cnm-u-color-muted cnm-u-font-bold">Reason:</span> <?php echo esc_html($item['reason']); ?></div>
                     </div>
                 </div>
             <?php endforeach; ?>
@@ -140,26 +140,26 @@ $weeklyReview   = $analytics->getWeeklyReviewCeremony($studentId);
     </div>
 
     <!-- 7. Weekly Review Ceremony -->
-    <div class="cnm-rewire-section cnm-weekly-ceremony-card cnm-u-x4f3e0c cnm-u-x7b21bf">
-        <div class="cnm-card-label cnm-u-x21b55e">📜 WEEKLY REVIEW CEREMONY (<?php echo esc_html($weeklyReview['week_title']); ?>)</div>
-        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x390758">
+    <div class="cnm-rewire-section cnm-weekly-ceremony-card cnm-s-bg-rgrad-circle-at-top-right-rgba-168-85-24 cnm-s-b-1px-solid-rgba-168-85-247-0p2">
+        <div class="cnm-card-label cnm-s-c-purple-text">📜 WEEKLY REVIEW CEREMONY (<?php echo esc_html($weeklyReview['week_title']); ?>)</div>
+        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-mb-14px">
             <div>
-                <span class="cnm-u-x7a4594 cnm-u-x648508">Theme</span>
-                <div class="cnm-u-xb87efa cnm-u-x6b1af0 cnm-u-xbbd2b8"><?php echo esc_html($weeklyReview['theme']); ?></div>
+                <span class="cnm-s-fs-12px cnm-u-color-muted">Theme</span>
+                <div class="cnm-s-fs-16px cnm-s-fw-800 cnm-s-c-white"><?php echo esc_html($weeklyReview['theme']); ?></div>
             </div>
             <div class="cnm-u-text-right">
-                <span class="cnm-u-x7a4594 cnm-u-x648508">Overall Grade</span>
-                <div class="cnm-u-x7f0901 cnm-u-x1b959d cnm-u-x21b55e"><?php echo esc_html($weeklyReview['grade']); ?></div>
+                <span class="cnm-s-fs-12px cnm-u-color-muted">Overall Grade</span>
+                <div class="cnm-s-fs-24px cnm-s-fw-900 cnm-s-c-purple-text"><?php echo esc_html($weeklyReview['grade']); ?></div>
             </div>
         </div>
-        <p class="cnm-u-xeefff2 cnm-u-x475438 cnm-u-xb99638 cnm-u-xf9c077 cnm-u-x6930dc cnm-u-x801160 cnm-u-x76ed9a">
+        <p class="cnm-s-fs-13px cnm-u-color-secondary cnm-s-fst-italic cnm-s-m-0-0-14px-0 cnm-s-bg-rgba-255-255-255-0p03 cnm-s-p-10px cnm-s-rad-8px">
             "<?php echo esc_html($weeklyReview['coach_note']); ?>"
         </p>
         <div class="cnm-stats-row">
-            <div class="cnm-stat-block"><span class="cnm-stat-num cnm-u-x21b55e"><?php echo esc_html($weeklyReview['readiness_change']); ?></span><span class="cnm-stat-lbl">Readiness</span></div>
-            <div class="cnm-stat-block"><span class="cnm-stat-num cnm-u-x1b1142"><?php echo esc_html($weeklyReview['biggest_improvement']); ?></span><span class="cnm-stat-lbl">Top Win</span></div>
-            <div class="cnm-stat-block"><span class="cnm-stat-num cnm-u-x21b55e"><?php echo esc_html($weeklyReview['operator_identity']); ?></span><span class="cnm-stat-lbl">Identity</span></div>
-            <div class="cnm-stat-block"><span class="cnm-stat-num cnm-u-x984182"><?php echo esc_html($weeklyReview['next_week_goal']); ?></span><span class="cnm-stat-lbl">Next Goal</span></div>
+            <div class="cnm-stat-block"><span class="cnm-stat-num cnm-s-c-purple-text"><?php echo esc_html($weeklyReview['readiness_change']); ?></span><span class="cnm-stat-lbl">Readiness</span></div>
+            <div class="cnm-stat-block"><span class="cnm-stat-num cnm-u-color-emerald"><?php echo esc_html($weeklyReview['biggest_improvement']); ?></span><span class="cnm-stat-lbl">Top Win</span></div>
+            <div class="cnm-stat-block"><span class="cnm-stat-num cnm-s-c-purple-text"><?php echo esc_html($weeklyReview['operator_identity']); ?></span><span class="cnm-stat-lbl">Identity</span></div>
+            <div class="cnm-stat-block"><span class="cnm-stat-num cnm-u-text-info"><?php echo esc_html($weeklyReview['next_week_goal']); ?></span><span class="cnm-stat-lbl">Next Goal</span></div>
         </div>
     </div>
 

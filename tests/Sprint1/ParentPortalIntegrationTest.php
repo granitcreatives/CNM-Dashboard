@@ -100,15 +100,15 @@ try {
     $onboardSvc = new ParentOnboardingAndConsentService($wpdb, $otpSvc);
 
     $parentPhone = '98' . sprintf('%08d', random_int(10000000, 99999999));
-    $sendRes = $onboardSvc->sendParentOtp($parentPhone, '127.0.0.1');
+    $sendRes = $onboardSvc->sendParentOtp($parentPhone, $syntheticTestIp);
     $cliOtp = $otpSvc->getLastTestOtp();
     assertParentTest(!empty($sendRes['ok']) && !empty($sendRes['is_new_parent']), 'sendParentOtp succeeds for new parent mobile');
     assertParentTest($cliOtp !== null && preg_match('/^\d{6}$/', $cliOtp) === 1, 'CLI test OTP generated (6 digits)');
 
-    $badOtpRes = $onboardSvc->verifyParentOtp($parentPhone, '000000', 'Parent OTP Test');
+    $badOtpRes = $onboardSvc->verifyParentOtp($parentPhone, '000000', 'Parent OTP Test', '', $syntheticTestIp);
     assertParentTest(empty($badOtpRes['ok']) && (int) $badOtpRes['status'] === 401, 'Invalid OTP rejected (401)');
 
-    $okOtpRes = $onboardSvc->verifyParentOtp($parentPhone, (string) $cliOtp, 'Sunita Sharma ' . $uid, 'sunita_' . $uid . '@cnm-local-test.internal');
+    $okOtpRes = $onboardSvc->verifyParentOtp($parentPhone, (string) $cliOtp, 'Sunita Sharma ' . $uid, 'sunita_' . $uid . '@cnm-local-test.internal', $syntheticTestIp);
     assertParentTest(!empty($okOtpRes['ok']) && !empty($okOtpRes['is_new_parent']) && ($okOtpRes['role'] ?? '') === 'parent', 'verifyParentOtp creates new parent account with parent role');
     $otpParentId = (int) ($okOtpRes['user_id'] ?? 0);
     if ($otpParentId > 0) {
@@ -139,9 +139,9 @@ try {
     // Non-parent student mobile cannot hijack parent OTP login
     $stuPhone = '97' . sprintf('%08d', random_int(10000000, 99999999));
     update_user_meta($minorStudentId, 'cnm_mobile_number', $stuPhone);
-    $onboardSvc->sendParentOtp($stuPhone, '127.0.0.1');
+    $onboardSvc->sendParentOtp($stuPhone, $syntheticTestIp);
     $stuOtp = $otpSvc->getLastTestOtp();
-    $stuOtpRes = $onboardSvc->verifyParentOtp($stuPhone, (string) $stuOtp);
+    $stuOtpRes = $onboardSvc->verifyParentOtp($stuPhone, (string) $stuOtp, '', '', $syntheticTestIp);
     assertParentTest(empty($stuOtpRes['ok']) && (int) ($stuOtpRes['status'] ?? 0) === 403, 'Non-parent mobile blocked from parent OTP login (403)');
 
     // -------------------------------------------------------------------------
@@ -271,7 +271,27 @@ try {
         'updated_at'   => current_time('mysql'),
     ]);
 
-    // Seed paid order + GST invoice
+    // Seed subject-tagged test score if academic_subjects exists (P03)
+    $firstSubjectId = (int) $wpdb->get_var("SELECT subject_id FROM {$p}cnm_academic_subjects ORDER BY subject_id ASC LIMIT 1");
+    if ($firstSubjectId > 0) {
+        $wpdb->insert("{$p}cnm_test_scores", [
+            'student_id'       => $minorStudentId,
+            'subject_id'       => $firstSubjectId,
+            'submitted_at'     => current_time('mysql'),
+            'correct_count'    => 21,
+            'incorrect_count'  => 4,
+            'unattempted_count'=> 0,
+            'score_obtained'   => 84.00,
+            'score_percentage' => 84.00,
+            'max_marks'        => 100.00,
+            'attempt_date'     => gmdate('Y-m-d'),
+            'test_source'      => 'cbt_engine',
+            'is_manual'        => 0,
+            'test_name_custom' => 'Parent Test Subject Mock #2',
+        ]);
+    }
+
+    // Seed paid order + GST invoice + pending fee instalment (P07)
     $orderRepo = new CommerceOrderRepository();
     $ord = $orderRepo->createOrder($minorStudentId, 'refocus_full', 'refocus', 299900, 'INR', 'razorpay', 'gw_ord_' . $uid, ['payer_user_id' => $otpParentId, 'buyer_state' => 'Maharashtra'], 'chk_' . $uid);
     $createdOrderIds[] = (int) $ord['id'];
@@ -280,9 +300,30 @@ try {
     $inv = $gstSvc->issueInvoiceForOrder((int) $ord['id']);
     assertParentTest(!empty($inv['invoice_number']), 'GST invoice issued for parent-paid order');
 
+    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', "{$p}cnm_fee_instalments")) === "{$p}cnm_fee_instalments") {
+        $wpdb->insert("{$p}cnm_fee_instalments", [
+            'student_id'        => $minorStudentId,
+            'order_id'          => (int) $ord['id'],
+            'plan_title'        => 'All-5R Instalment Plan',
+            'instalment_no'     => 2,
+            'total_instalments' => 3,
+            'amount_paise'      => 150000,
+            'due_date'          => gmdate('Y-m-d', strtotime('+10 days')),
+            'status'            => 'pending',
+            'created_at'        => current_time('mysql'),
+            'updated_at'        => current_time('mysql'),
+        ]);
+    }
+
     $parentDashSvc = new ParentDashboardService($wpdb);
     $cohort = $parentDashSvc->getBatchAverageSummary($minorStudentId);
     assertParentTest($cohort['visible'] === false || (int) $cohort['cohort_size'] >= 30, 'Cohort batch average strictly enforces >= 30 student threshold');
+    $commerceView = $parentDashSvc->getCommerceAndInvoices($otpParentId, $minorStudentId, []);
+    assertParentTest(!empty($commerceView['instalments']) && (int) ($commerceView['instalment_summary']['pending_count'] ?? 0) === 1, 'Parent commerce view surfaces pending fee instalments');
+    if ($firstSubjectId > 0) {
+        $subjSummary = $parentDashSvc->getSubjectTestSummary($minorStudentId);
+        assertParentTest(!empty($subjSummary) && (float) ($subjSummary[0]['avg_pct'] ?? 0) === 84.0, 'Parent subject-wise test summary aggregates wp_cnm_test_scores');
+    }
 
     // -------------------------------------------------------------------------
     // 6. Cross-Child IDOR Checks
@@ -365,9 +406,9 @@ try {
     $shellHtml = (string) ob_get_clean();
     $_GET = [];
 
-    assertParentTest(str_contains($shellHtml, 'id="cnmParentVerdictBanner"') && str_contains($shellHtml, 'id="cnmParentScoreTrendCard"'), 'Rendered /parent includes Headline Verdict and Score Trend Chart');
+    assertParentTest(str_contains($shellHtml, 'id="cnmParentVerdictBanner"') && str_contains($shellHtml, 'id="cnmParentScoreTrendCard"') && str_contains($shellHtml, 'id="cnmParentSubjectScoresBox"'), 'Rendered /parent includes Headline Verdict, Score Trend Chart, and Subject Scores');
     assertParentTest(str_contains($shellHtml, 'id="cnmParentHeatmapCard"') && str_contains($shellHtml, 'id="cnmParentCoverageCard"') && str_contains($shellHtml, 'id="cnmParentBatchAvgBox"'), 'Rendered /parent includes Heatmap, Syllabus Coverage, and Cohort Gate');
-    assertParentTest(str_contains($shellHtml, 'id="cnmParentRenewalAlert"') && str_contains($shellHtml, '/checkout/invoice/' . rawurlencode((string) $ord['order_number'])), 'Rendered /parent includes 7-day renewal alert and GST invoice link');
+    assertParentTest(str_contains($shellHtml, 'id="cnmParentRenewalAlert"') && str_contains($shellHtml, 'id="cnmParentInstalmentsCard"') && str_contains($shellHtml, '/checkout/invoice/' . rawurlencode((string) $ord['order_number'])), 'Rendered /parent includes 7-day renewal alert, instalments card, and GST invoice link');
     assertParentTest(str_contains($shellHtml, 'id="cnmParentCallbackForm"') && str_contains($shellHtml, 'id="cnmParentPtmForm"') && str_contains($shellHtml, 'id="cnmParentMobileNav"'), 'Rendered /parent includes Callback form, PTM booking form, and mobile bottom nav');
     assertParentTest(!str_contains($shellHtml, 'WordPress database error') && !str_contains($shellHtml, 'wpdberror'), 'Rendered /parent produces zero WPDB SQL errors (including syllabus coverage)');
 
@@ -422,7 +463,9 @@ try {
 } finally {
     $rlCleanup = new AuthRateLimiter();
     foreach ([AuthRateLimiter::ACTION_OTP_SEND, AuthRateLimiter::ACTION_OTP_VERIFY, AuthRateLimiter::ACTION_PARENT_LINK_CHILD] as $rlAct) {
-        $rlCleanup->clear($rlAct, $otpMobile ?? '', $syntheticTestIp);
+        foreach ([$parentPhone ?? '', $stuPhone ?? '', ''] as $rlIdent) {
+            $rlCleanup->clear($rlAct, $rlIdent, $syntheticTestIp);
+        }
     }
     wp_set_current_user(0);
     if (!empty($createdOrderIds)) {
@@ -443,6 +486,9 @@ try {
         $wpdb->query("DELETE FROM {$p}cnm_consent_ledger WHERE user_id IN ({$idList})");
         $wpdb->query("DELETE FROM {$p}cnm_focus_sessions WHERE student_id IN ({$idList})");
         $wpdb->query("DELETE FROM {$p}cnm_test_scores WHERE student_id IN ({$idList})");
+        if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', "{$p}cnm_fee_instalments")) === "{$p}cnm_fee_instalments") {
+            $wpdb->query("DELETE FROM {$p}cnm_fee_instalments WHERE student_id IN ({$idList})");
+        }
         $wpdb->query("DELETE FROM {$p}cnm_entitlements WHERE student_id IN ({$idList})");
         foreach ($createdUserIds as $uidDel) {
             wp_delete_user((int) $uidDel);

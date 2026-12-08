@@ -95,21 +95,23 @@ class ParentDashboardService
      */
     public function buildFullParentPayload(int $parentId, int $studentId, array $testHistory = [], ?object $dto = null): array
     {
-        $summary  = $this->buildWeeklySummary($studentId, $testHistory, $dto);
-        $verdict  = $this->buildHeadlineVerdict($studentId, $summary, $testHistory);
-        $trend    = $this->getScoreTrend($studentId, $testHistory);
-        $heatmap  = $this->getSubjectChapterHeatmap($studentId);
-        $coverage = $this->getSyllabusCoverage($studentId);
-        $cohort   = $this->getBatchAverageSummary($studentId);
-        $guidance = $this->buildWeeklyHelpGuidance($studentId, $summary, $verdict, $heatmap);
-        $commerce = $this->getCommerceAndInvoices($parentId, $studentId, $summary['plan_status'] ?? []);
-        $notifPrefs = $this->getNotificationPrefs($parentId);
-        $notifLogs  = $this->getNotificationLogs($parentId, 25);
+        $summary       = $this->buildWeeklySummary($studentId, $testHistory, $dto);
+        $verdict       = $this->buildHeadlineVerdict($studentId, $summary, $testHistory);
+        $trend         = $this->getScoreTrend($studentId, $testHistory);
+        $subjectScores = $this->getSubjectTestSummary($studentId);
+        $heatmap       = $this->getSubjectChapterHeatmap($studentId);
+        $coverage      = $this->getSyllabusCoverage($studentId);
+        $cohort        = $this->getBatchAverageSummary($studentId);
+        $guidance      = $this->buildWeeklyHelpGuidance($studentId, $summary, $verdict, $heatmap);
+        $commerce      = $this->getCommerceAndInvoices($parentId, $studentId, $summary['plan_status'] ?? []);
+        $notifPrefs    = $this->getNotificationPrefs($parentId);
+        $notifLogs     = $this->getNotificationLogs($parentId, 25);
 
         return [
             'summary'           => $summary,
             'verdict'           => $verdict,
             'score_trend'       => $trend,
+            'subject_scores'    => $subjectScores,
             'heatmap'           => $heatmap,
             'syllabus_coverage' => $coverage,
             'batch_average'     => $cohort,
@@ -483,6 +485,90 @@ class ParentDashboardService
     }
 
     /**
+     * Subject-wise test score trend & verified vs manual separation from `wp_cnm_test_scores` (P03).
+     * Never fabricates scores when a subject has 0 logged tests.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getSubjectTestSummary(int $studentId): array
+    {
+        if ($studentId <= 0 || !$this->hasTable('cnm_test_scores') || !$this->hasTable('cnm_academic_subjects')) {
+            return [];
+        }
+
+        $tScores   = $this->wpdb->prefix . 'cnm_test_scores';
+        $tSubjects = $this->wpdb->prefix . 'cnm_academic_subjects';
+        $rows = $this->wpdb->get_results($this->wpdb->prepare(
+            "SELECT s.subject_id, COALESCE(sub.subject_name, 'General') AS subject_name,
+                    CASE WHEN s.score_percentage > 0 THEN s.score_percentage
+                         WHEN COALESCE(s.max_marks, 0) > 0 THEN ROUND((s.score_obtained / s.max_marks) * 100, 2)
+                         ELSE 0 END AS score_percentage,
+                    s.is_manual, s.attempt_date, s.score_id
+             FROM {$tScores} s
+             INNER JOIN {$tSubjects} sub ON sub.subject_id = s.subject_id
+             WHERE s.student_id = %d
+               AND s.subject_id IS NOT NULL
+               AND s.subject_id > 0
+             ORDER BY s.attempt_date ASC, s.score_id ASC",
+            $studentId
+        ), ARRAY_A) ?: [];
+
+        if (empty($rows)) {
+            return [];
+        }
+
+        $grouped = [];
+        foreach ($rows as $r) {
+            $sid = (int) ($r['subject_id'] ?? 0);
+            if ($sid <= 0) {
+                continue;
+            }
+            if (!isset($grouped[$sid])) {
+                $grouped[$sid] = [
+                    'subject_id'     => $sid,
+                    'subject_name'   => (string) ($r['subject_name'] ?? 'General'),
+                    'scores'         => [],
+                    'verified_count' => 0,
+                    'manual_count'   => 0,
+                ];
+            }
+            $pct = max(0.0, min(100.0, (float) ($r['score_percentage'] ?? 0)));
+            $grouped[$sid]['scores'][] = $pct;
+            if (!empty($r['is_manual'])) {
+                $grouped[$sid]['manual_count']++;
+            } else {
+                $grouped[$sid]['verified_count']++;
+            }
+        }
+
+        $out = [];
+        foreach ($grouped as $g) {
+            $scores = $g['scores'];
+            $cnt = count($scores);
+            $latest = round((float) $scores[$cnt - 1], 1);
+            $prev = $cnt >= 2 ? round((float) $scores[$cnt - 2], 1) : null;
+            $delta = $prev !== null ? round($latest - $prev, 1) : null;
+            $avg = round(array_sum($scores) / $cnt, 1);
+
+            $out[] = [
+                'subject_name'   => $g['subject_name'],
+                'attempts'       => $cnt,
+                'verified_count' => $g['verified_count'],
+                'manual_count'   => $g['manual_count'],
+                'avg_pct'        => $avg,
+                'latest_pct'     => $latest,
+                'delta_pct'      => $delta,
+                'has_manual'     => $g['manual_count'] > 0,
+                'source_label'   => $g['manual_count'] > 0
+                    ? ($g['verified_count'] > 0 ? 'Mixed (CBT + Self-reported)' : 'Self-reported')
+                    : 'Verified CBT',
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
      * Build Subject / Chapter strength heat-map from WeaknessRadar & verified test scores.
      * Never fabricates fallback numbers.
      *
@@ -808,10 +894,64 @@ class ParentDashboardService
             }
         }
 
+        $instalments = [];
+        $instalmentSummary = [
+            'total_count'     => 0,
+            'paid_count'      => 0,
+            'pending_count'   => 0,
+            'overdue_count'   => 0,
+            'outstanding_inr' => '0.00',
+        ];
+        if ($this->hasTable('cnm_fee_instalments')) {
+            $tInst = $this->wpdb->prefix . 'cnm_fee_instalments';
+            $instRows = $this->wpdb->get_results($this->wpdb->prepare(
+                "SELECT id, order_id, plan_title, instalment_no, total_instalments,
+                        amount_paise, due_date, status, paid_at, payment_reference
+                 FROM {$tInst}
+                 WHERE student_id = %d
+                 ORDER BY due_date ASC, id ASC
+                 LIMIT 50",
+                $studentId
+            ), ARRAY_A) ?: [];
+            $today = current_time('Y-m-d');
+            $outstandingPaise = 0;
+            foreach ($instRows as $ir) {
+                $status = (string) ($ir['status'] ?? 'pending');
+                $dueDate = (string) ($ir['due_date'] ?? '');
+                $isOverdue = ($status === 'overdue') || ($status === 'pending' && $dueDate !== '' && $dueDate < $today);
+                $amtPaise = max(0, (int) ($ir['amount_paise'] ?? 0));
+                $instalmentSummary['total_count']++;
+                if ($status === 'paid') {
+                    $instalmentSummary['paid_count']++;
+                } elseif ($status !== 'waived') {
+                    $instalmentSummary['pending_count']++;
+                    $outstandingPaise += $amtPaise;
+                    if ($isOverdue) {
+                        $instalmentSummary['overdue_count']++;
+                    }
+                }
+                $instalments[] = [
+                    'id'                => (int) ($ir['id'] ?? 0),
+                    'plan_title'        => (string) ($ir['plan_title'] ?? 'Fee Instalment Plan'),
+                    'instalment_no'     => (int) ($ir['instalment_no'] ?? 1),
+                    'total_instalments' => (int) ($ir['total_instalments'] ?? 1),
+                    'amount_inr'        => number_format($amtPaise / 100, 2),
+                    'due_date'          => $dueDate,
+                    'status'            => $isOverdue ? 'overdue' : $status,
+                    'is_overdue'        => $isOverdue,
+                    'paid_at'           => !empty($ir['paid_at']) ? (string) $ir['paid_at'] : null,
+                    'payment_reference' => !empty($ir['payment_reference']) ? (string) $ir['payment_reference'] : null,
+                ];
+            }
+            $instalmentSummary['outstanding_inr'] = number_format($outstandingPaise / 100, 2);
+        }
+
         return [
-            'plan_status'      => $planStatus,
-            'renewal_reminder' => $renewalReminder,
-            'orders'           => $orders,
+            'plan_status'        => $planStatus,
+            'renewal_reminder'   => $renewalReminder,
+            'orders'             => $orders,
+            'instalments'        => $instalments,
+            'instalment_summary' => $instalmentSummary,
         ];
     }
 

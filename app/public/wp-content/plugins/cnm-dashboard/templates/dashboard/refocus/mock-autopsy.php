@@ -384,10 +384,10 @@ $restNonce = wp_create_nonce('wp_rest');
     </style>
 
     <!-- Connected REFOCUS Mock Autopsy v1 Workspace Banner -->
-    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-gap-3 cnm-u-xc03cc3 cnm-u-xe4a847 cnm-u-x420aab cnm-u-xfb77ce">
+    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-gap-3 cnm-s-bg-rgba-17-26-43-0p96 cnm-s-b-1px-solid-rgba-242-184-75-0p35 cnm-s-rad-10px cnm-s-p-14px-18px">
         <div>
-            <strong class="cnm-u-x6a0f6c cnm-u-x309466">Connected REFOCUS Mock Autopsy Workspace</strong>
-            <div class="cnm-u-x648508 cnm-u-x7a4594 cnm-u-xaeb83f">Analyse completed REINFORCE assessments and manual test logs with question-level classifications and planner linkage.</div>
+            <strong class="cnm-s-c-ink-bright cnm-s-fs-13p5px">Connected REFOCUS Mock Autopsy Workspace</strong>
+            <div class="cnm-u-color-muted cnm-s-fs-12px cnm-s-mt-2px">Analyse completed REINFORCE assessments and manual test logs with question-level classifications and planner linkage.</div>
         </div>
         <a href="<?php echo esc_url($selectedScoreId > 0 ? add_query_arg('score_id', $selectedScoreId, site_url('/dashboard/refocus/mock-autopsy')) : site_url('/dashboard/refocus/mock-autopsy')); ?>"
            class="cnm-autopsy-btn-gold">
@@ -408,7 +408,7 @@ $restNonce = wp_create_nonce('wp_rest');
         <div class="cnm-autopsy-chips">
             <div class="cnm-autopsy-chip">
                 <span class="cnm-autopsy-chip-lbl">Aspirant</span>
-                <span class="cnm-autopsy-chip-val cnm-u-x4b9ce8"><?php echo esc_html($dto->userName ?? 'Student'); ?></span>
+                <span class="cnm-autopsy-chip-val cnm-u-text-gold"><?php echo esc_html($dto->userName ?? 'Student'); ?></span>
             </div>
             <div class="cnm-autopsy-chip">
                 <span class="cnm-autopsy-chip-lbl">Saved Tests</span>
@@ -430,9 +430,9 @@ $restNonce = wp_create_nonce('wp_rest');
 
     <!-- 2. TOOLBAR: TEST SELECTOR & SHORTCUTS -->
     <div class="cnm-autopsy-toolbar">
-        <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-3 cnm-u-flex-wrap cnm-u-xee3d55 cnm-u-x2cd52a cnm-u-xeef7ea">
-            <label for="cnmAutopsyTestSelect" class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x648508 cnm-u-x93c6e1">Select Test Attempt:</label>
-            <select id="cnmAutopsyTestSelect" class="cnm-autopsy-select cnm-u-x2cd52a cnm-u-xeef7ea cnm-u-w-full">
+        <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-3 cnm-u-flex-wrap cnm-s-fx-1 cnm-s-minw-0 cnm-s-maxw-100pct">
+            <label for="cnmAutopsyTestSelect" class="cnm-s-fs-12px cnm-u-font-bold cnm-u-color-muted cnm-s-ws-nowrap">Select Test Attempt:</label>
+            <select id="cnmAutopsyTestSelect" class="cnm-autopsy-select cnm-s-minw-0 cnm-s-maxw-100pct cnm-u-w-full">
                 <?php if (empty($tests)): ?>
                     <option value="">No tests logged yet</option>
                 <?php else: ?>
@@ -450,7 +450,7 @@ $restNonce = wp_create_nonce('wp_rest');
             </select>
         </div>
 
-        <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b">
+        <div class="cnm-u-flex cnm-u-items-center cnm-s-g-10px">
             <a href="<?php echo esc_url(site_url('/tests/add')); ?>" class="cnm-autopsy-btn-secondary" title="Record a new test score in the authoritative test log">
                 <span>➕</span> Log Test Result
             </a>
@@ -464,14 +464,14 @@ $restNonce = wp_create_nonce('wp_rest');
 
     <?php if (empty($tests)): ?>
     <!-- EMPTY STATE: NO TESTS IN DB -->
-    <div class="cnm-autopsy-card cnm-u-text-center cnm-u-xa60198">
-        <div class="cnm-u-x2db830 cnm-u-mb-3">📊</div>
-        <h2 class="cnm-u-x35868d cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-xee3d77">No Test Attempts Logged Yet</h2>
-        <p class="cnm-u-xeefff2 cnm-u-x648508 cnm-u-xffa089 cnm-u-x7045c5 cnm-u-xc09af2">
+    <div class="cnm-autopsy-card cnm-u-text-center cnm-s-p-48px-24px">
+        <div class="cnm-s-fs-36px cnm-u-mb-3">📊</div>
+        <h2 class="cnm-s-fs-18px cnm-s-fw-800 cnm-s-c-white cnm-s-m-0-0-8px-0">No Test Attempts Logged Yet</h2>
+        <p class="cnm-s-fs-13px cnm-u-color-muted cnm-s-maxw-520px cnm-s-m-0-auto-20px-auto cnm-s-lh-1p5">
             Mock Autopsy links to your saved test scores from the authoritative test log.
             Log your first test attempt with total marks, subject scores, and question counts to diagnose mistakes and fix score leaks.
         </p>
-        <a href="<?php echo esc_url(site_url('/tests/add')); ?>" class="cnm-autopsy-btn-gold cnm-u-xeefff2 cnm-u-x89f798">
+        <a href="<?php echo esc_url(site_url('/tests/add')); ?>" class="cnm-autopsy-btn-gold cnm-s-fs-13px cnm-s-p-10px-22px">
             ➕ Log Your First Test Result
         </a>
     </div>
@@ -492,43 +492,43 @@ $restNonce = wp_create_nonce('wp_rest');
             <h3 class="cnm-autopsy-section-title">
                 <span>📋</span> Saved Test Result Overview
             </h3>
-            <span class="cnm-autopsy-badge cnm-u-xa53942 cnm-u-x4b9ce8 cnm-u-x480d7f">
+            <span class="cnm-autopsy-badge cnm-s-bg-rgba-214-175-54-0p15 cnm-u-text-gold cnm-s-b-1px-solid-rgba-214-175-54-0p3">
                 Saved test result
             </span>
         </div>
 
-        <div class="cnm-u-grid cnm-u-xa393f4 cnm-u-x1e4e71 cnm-u-mb-4">
+        <div class="cnm-u-grid cnm-s-gtc-rep-auto-fit-mm-180px-1fr cnm-s-g-14px cnm-u-mb-4">
             <div>
                 <span class="cnm-autopsy-chip-lbl">Test Name</span>
-                <div id="cnmTestNameVal" class="cnm-u-xf11276 cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-x45f395"><?php echo esc_html($test['display_name']); ?></div>
+                <div id="cnmTestNameVal" class="cnm-s-fs-15px cnm-s-fw-800 cnm-s-c-white cnm-s-mt-3px"><?php echo esc_html($test['display_name']); ?></div>
             </div>
             <div>
                 <span class="cnm-autopsy-chip-lbl">Attempt Date</span>
-                <div id="cnmTestDateVal" class="cnm-u-xdf6710 cnm-u-font-bold cnm-u-x475438 cnm-u-x45f395"><?php echo esc_html($test['attempt_date']); ?></div>
+                <div id="cnmTestDateVal" class="cnm-s-fs-14px cnm-u-font-bold cnm-u-color-secondary cnm-s-mt-3px"><?php echo esc_html($test['attempt_date']); ?></div>
             </div>
             <div>
                 <span class="cnm-autopsy-chip-lbl">Score Obtained</span>
-                <div id="cnmTestScoreVal" class="cnm-u-x35868d cnm-u-x1b959d cnm-u-x4b9ce8 cnm-u-xaeb83f">
-                    <?php echo esc_html((string) $test['score_obtained']); ?> <span class="cnm-u-x7a4594 cnm-u-x648508 cnm-u-font-semi">/ <?php echo esc_html((string) $test['max_marks']); ?> (<?php echo esc_html((string) $test['score_percentage']); ?>%)</span>
+                <div id="cnmTestScoreVal" class="cnm-s-fs-18px cnm-s-fw-900 cnm-u-text-gold cnm-s-mt-2px">
+                    <?php echo esc_html((string) $test['score_obtained']); ?> <span class="cnm-s-fs-12px cnm-u-color-muted cnm-u-font-semi">/ <?php echo esc_html((string) $test['max_marks']); ?> (<?php echo esc_html((string) $test['score_percentage']); ?>%)</span>
                 </div>
             </div>
             <div>
                 <span class="cnm-autopsy-chip-lbl">Total Paper Questions</span>
-                <div id="cnmPaperQuestionsVal" class="cnm-u-xf11276 cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-x45f395">
+                <div id="cnmPaperQuestionsVal" class="cnm-s-fs-15px cnm-s-fw-800 cnm-s-c-white cnm-s-mt-3px">
                     <?php echo $test['total_paper_questions'] > 0 ? "{$test['total_paper_questions']} Questions" : "Not specified"; ?>
                 </div>
             </div>
             <div>
                 <span class="cnm-autopsy-chip-lbl">Recorded Breakdown</span>
-                <div id="cnmSavedBreakdownVal" class="cnm-u-xad2a2a cnm-u-x475438 cnm-u-mt-1">
-                    <span class="cnm-u-x254d0c cnm-u-font-bold"><?php echo (int) $test['correct_count']; ?> Correct</span> • 
-                    <span class="cnm-u-xdafa35 cnm-u-font-bold"><?php echo (int) $test['incorrect_count']; ?> Incorrect</span> • 
-                    <span class="cnm-u-xb2467b cnm-u-font-bold"><?php echo (int) $test['unattempted_count']; ?> Unattempted</span>
+                <div id="cnmSavedBreakdownVal" class="cnm-s-fs-12p5px cnm-u-color-secondary cnm-u-mt-1">
+                    <span class="cnm-u-text-success cnm-u-font-bold"><?php echo (int) $test['correct_count']; ?> Correct</span> • 
+                    <span class="cnm-u-text-error cnm-u-font-bold"><?php echo (int) $test['incorrect_count']; ?> Incorrect</span> • 
+                    <span class="cnm-u-text-warning cnm-u-font-bold"><?php echo (int) $test['unattempted_count']; ?> Unattempted</span>
                 </div>
             </div>
             <div>
                 <span class="cnm-autopsy-chip-lbl">Percentile</span>
-                <div id="cnmPercentileVal" class="cnm-u-xeefff2 cnm-u-x475438 cnm-u-mt-1">
+                <div id="cnmPercentileVal" class="cnm-s-fs-13px cnm-u-color-secondary cnm-u-mt-1">
                     <?php 
                     // Honest percentile labeling: only display if verified in record; NEVER infer from raw marks!
                     if (!empty($test['percentile_recorded'])) {
@@ -544,15 +544,15 @@ $restNonce = wp_create_nonce('wp_rest');
 
     <!-- 4. RECONCILIATION WARNING BANNER (CONDITIONAL) -->
     <div id="cnmReconciliationBanner" class="cnm-autopsy-reconciliation-alert" style="<?php echo $reconciliation['has_conflict'] ? '' : 'display: none;'; ?>">
-        <div class="cnm-u-x4ef9d2 cnm-u-x6b9c27">⚠️</div>
-        <div class="cnm-u-xee3d55">
-            <strong class="cnm-u-xce8662 cnm-u-xeefff2">Reconciliation Notice: Reviewed Counts Conflict with Saved Test Totals</strong>
-            <ul id="cnmReconciliationList" class="cnm-u-xde108e cnm-u-xbcb0a0">
+        <div class="cnm-s-fs-20px cnm-s-lh-1">⚠️</div>
+        <div class="cnm-s-fx-1">
+            <strong class="cnm-s-c-amber cnm-s-fs-13px">Reconciliation Notice: Reviewed Counts Conflict with Saved Test Totals</strong>
+            <ul id="cnmReconciliationList" class="cnm-s-m-6px-0-0-16px cnm-s-p-0">
                 <?php foreach ($reconciliation['conflict_messages'] as $msg): ?>
                     <li><?php echo esc_html($msg); ?></li>
                 <?php endforeach; ?>
             </ul>
-            <div class="cnm-u-xe9e0e4 cnm-u-x475438 cnm-u-x082f6e">
+            <div class="cnm-s-fs-11px cnm-u-color-secondary cnm-s-mt-6px">
                 Please verify question numbers and outcome types. Partial analysis is fully supported, but reviewed counts should not exceed total paper counts.
             </div>
         </div>
@@ -563,7 +563,7 @@ $restNonce = wp_create_nonce('wp_rest');
         <!-- Card 1: Partial Coverage -->
         <div class="cnm-autopsy-card">
             <span class="cnm-autopsy-chip-lbl">Reviewed Coverage</span>
-            <div id="cnmCoverageVal" class="cnm-u-x7f0901 cnm-u-x1b959d cnm-u-x4b9ce8 cnm-u-xba9c2b">
+            <div id="cnmCoverageVal" class="cnm-s-fs-24px cnm-s-fw-900 cnm-u-text-gold cnm-s-m-6px-0-2px-0">
                 <?php 
                 if ($metrics['coverage_percentage'] !== null) {
                     echo "{$metrics['coverage_percentage']}%";
@@ -572,7 +572,7 @@ $restNonce = wp_create_nonce('wp_rest');
                 }
                 ?>
             </div>
-            <div id="cnmCoverageSub" class="cnm-u-x556be5 cnm-u-x648508">
+            <div id="cnmCoverageSub" class="cnm-s-fs-11p5px cnm-u-color-muted">
                 <?php 
                 if ($metrics['total_paper_questions'] > 0) {
                     echo "{$metrics['reviewed_count']} of {$metrics['total_paper_questions']} paper questions reviewed";
@@ -581,7 +581,7 @@ $restNonce = wp_create_nonce('wp_rest');
                 }
                 ?>
             </div>
-            <div class="cnm-u-xe9e0e4 cnm-u-x648508 cnm-u-x082f6e cnm-u-xb99638">
+            <div class="cnm-s-fs-11px cnm-u-color-muted cnm-s-mt-6px cnm-s-fst-italic">
                 Never extrapolated: reflects reviewed questions only.
             </div>
         </div>
@@ -589,16 +589,16 @@ $restNonce = wp_create_nonce('wp_rest');
         <!-- Card 2: Fully Correct Rate & Credit Earned -->
         <div class="cnm-autopsy-card">
             <span class="cnm-autopsy-chip-lbl">Fully Correct Rate</span>
-            <div id="cnmAccuracyVal" class="cnm-u-x7f0901 cnm-u-x1b959d cnm-u-x254d0c cnm-u-xba9c2b">
+            <div id="cnmAccuracyVal" class="cnm-s-fs-24px cnm-s-fw-900 cnm-u-text-success cnm-s-m-6px-0-2px-0">
                 <?php 
                 if ($metrics['fully_correct_rate'] !== null) {
                     echo "{$metrics['fully_correct_rate']}%";
                 } else {
-                    echo "<span class='cnm-u-xdf6710 cnm-u-color-muted'>Unavailable</span>";
+                    echo "<span class='cnm-s-fs-14px cnm-u-color-muted'>Unavailable</span>";
                 }
                 ?>
             </div>
-            <div id="cnmAccuracySub" class="cnm-u-x556be5 cnm-u-x648508">
+            <div id="cnmAccuracySub" class="cnm-s-fs-11p5px cnm-u-color-muted">
                 <?php 
                 if ($metrics['reviewed_attempted'] > 0) {
                     echo "{$metrics['reviewed_correct']} fully correct of {$metrics['reviewed_attempted']} attempted reviewed questions";
@@ -607,17 +607,17 @@ $restNonce = wp_create_nonce('wp_rest');
                 }
                 ?>
             </div>
-            <div id="cnmCreditEarnedBox" class="cnm-u-x556be5 cnm-u-x475438 cnm-u-x082f6e cnm-u-x443c60 cnm-u-x794732">
-                Credit earned: <strong id="cnmCreditEarnedVal" class="cnm-u-xb2467b"><?php 
+            <div id="cnmCreditEarnedBox" class="cnm-s-fs-11p5px cnm-u-color-secondary cnm-s-mt-6px cnm-s-pt-6px cnm-s-bt-1px-solid-rgba-255-255-255-0p06">
+                Credit earned: <strong id="cnmCreditEarnedVal" class="cnm-u-text-warning"><?php 
                     echo ($metrics['credit_earned_on_reviewed_attempts'] !== null) 
                         ? "{$metrics['credit_earned_on_reviewed_attempts']}%" 
                         : 'Unavailable'; 
                 ?></strong>
-                <span id="cnmCreditEarnedSub" class="cnm-u-xe9e0e4 cnm-u-x648508">
+                <span id="cnmCreditEarnedSub" class="cnm-s-fs-11px cnm-u-color-muted">
                     (<?php echo esc_html((string) $metrics['attempted_awarded_marks_sum']); ?> / <?php echo esc_html((string) $metrics['attempted_max_marks_sum']); ?> marks on marked attempts)
                 </span>
             </div>
-            <div class="cnm-u-xe9e0e4 cnm-u-x648508 cnm-u-mt-1 cnm-u-xb99638">
+            <div class="cnm-s-fs-11px cnm-u-color-muted cnm-u-mt-1 cnm-s-fst-italic">
                 Excludes unattempted & unknown. Credit reflects net marks after negative marking penalties.
             </div>
         </div>
@@ -625,38 +625,38 @@ $restNonce = wp_create_nonce('wp_rest');
         <!-- Card 3: Mistakes Reviewed -->
         <div class="cnm-autopsy-card">
             <span class="cnm-autopsy-chip-lbl">Mistakes Reviewed</span>
-            <div id="cnmMistakesCountVal" class="cnm-u-x7f0901 cnm-u-x1b959d cnm-u-xdafa35 cnm-u-xba9c2b">
+            <div id="cnmMistakesCountVal" class="cnm-s-fs-24px cnm-s-fw-900 cnm-u-text-error cnm-s-m-6px-0-2px-0">
                 <?php echo (int) $metrics['mistakes_count']; ?>
             </div>
-            <div id="cnmMistakesSub" class="cnm-u-x556be5 cnm-u-x648508">
+            <div id="cnmMistakesSub" class="cnm-s-fs-11p5px cnm-u-color-muted">
                 <?php echo "{$metrics['reviewed_incorrect']} incorrect • {$metrics['reviewed_partially_correct']} partial • {$metrics['reviewed_unattempted']} unattempted"; ?>
             </div>
-            <div class="cnm-u-x556be5 cnm-u-x648508 cnm-u-x082f6e">
-                Top cause: <strong id="cnmTopCauseVal" class="cnm-u-xa13c09"><?php echo esc_html($metrics['top_primary_cause_display'] ?? $metrics['top_primary_cause'] ?? 'None recorded'); ?></strong>
+            <div class="cnm-s-fs-11p5px cnm-u-color-muted cnm-s-mt-6px">
+                Top cause: <strong id="cnmTopCauseVal" class="cnm-s-c-amber-bright"><?php echo esc_html($metrics['top_primary_cause_display'] ?? $metrics['top_primary_cause'] ?? 'None recorded'); ?></strong>
             </div>
         </div>
 
         <!-- Card 4: Corrective Action Status -->
         <div class="cnm-autopsy-card">
             <span class="cnm-autopsy-chip-lbl">Corrective Actions</span>
-            <div id="cnmActionsVal" class="cnm-u-x7f0901 cnm-u-x1b959d cnm-u-x21b55e cnm-u-xba9c2b">
-                <?php echo (int) $metrics['published_tasks_count']; ?> <span class="cnm-u-xdf6710 cnm-u-x648508">/ <?php echo (int) $metrics['mistakes_count']; ?></span>
+            <div id="cnmActionsVal" class="cnm-s-fs-24px cnm-s-fw-900 cnm-s-c-purple-text cnm-s-m-6px-0-2px-0">
+                <?php echo (int) $metrics['published_tasks_count']; ?> <span class="cnm-s-fs-14px cnm-u-color-muted">/ <?php echo (int) $metrics['mistakes_count']; ?></span>
             </div>
-            <div id="cnmActionsSub" class="cnm-u-x556be5 cnm-u-x648508">
+            <div id="cnmActionsSub" class="cnm-s-fs-11p5px cnm-u-color-muted">
                 <?php echo "{$metrics['published_tasks_count']} scheduled in Planner • {$metrics['linked_review_queue_count']} in Review Queue"; ?>
             </div>
-            <div class="cnm-u-x556be5 cnm-u-x648508 cnm-u-x082f6e">
-                Follow-up practice entries: <strong id="cnmFollowupCountVal" class="cnm-u-x984182"><?php echo count($followups); ?></strong>
+            <div class="cnm-s-fs-11p5px cnm-u-color-muted cnm-s-mt-6px">
+                Follow-up practice entries: <strong id="cnmFollowupCountVal" class="cnm-u-text-info"><?php echo count($followups); ?></strong>
             </div>
         </div>
     </div>
 
     <!-- 5.1 ALL 5 OUTCOMES SEPARATELY DISPLAYED -->
-    <div class="cnm-u-x0f0af8 cnm-u-x778029 cnm-u-x76ed9a cnm-u-x98ff73 cnm-u-xb26aec cnm-u-flex cnm-u-flex-wrap cnm-u-items-center cnm-u-justify-between cnm-u-gap-3">
-        <div class="cnm-u-x7a4594 cnm-u-x6b1af0 cnm-u-x648508 cnm-u-x4342a5 cnm-u-xbd092b cnm-u-flex cnm-u-items-center cnm-u-x63af93">
+    <div class="cnm-s-bg-rgba-15-15-17-0p7 cnm-s-b-1px-solid-rgba-255-255-255-0p08 cnm-s-rad-8px cnm-s-p-12px-18px cnm-s-mt-14px cnm-u-flex cnm-u-flex-wrap cnm-u-items-center cnm-u-justify-between cnm-u-gap-3">
+        <div class="cnm-s-fs-12px cnm-s-fw-800 cnm-u-color-muted cnm-s-tt-uppercase cnm-s-ls-0p05em cnm-u-flex cnm-u-items-center cnm-s-g-6px">
             <span>📊</span> Reviewed outcomes:
         </div>
-        <div id="cnmOutcomePillsWrap" class="cnm-u-flex cnm-u-flex-wrap cnm-u-xa6798b cnm-u-x7a4594">
+        <div id="cnmOutcomePillsWrap" class="cnm-u-flex cnm-u-flex-wrap cnm-s-g-10px cnm-s-fs-12px">
             <span class="cnm-autopsy-badge cnm-badge-correct" id="pillCorrect">✓ Correct: <?php echo (int) $metrics['reviewed_correct']; ?></span>
             <span class="cnm-autopsy-badge cnm-badge-partial" id="pillPartial">🌓 Partial Credit: <?php echo (int) $metrics['reviewed_partially_correct']; ?></span>
             <span class="cnm-autopsy-badge cnm-badge-incorrect" id="pillIncorrect">✗ Incorrect: <?php echo (int) $metrics['reviewed_incorrect']; ?></span>
@@ -672,59 +672,59 @@ $restNonce = wp_create_nonce('wp_rest');
                 <h3 class="cnm-autopsy-section-title">
                     <span>🧮</span> Reviewed Score Breakdown (Marks Accounting)
                 </h3>
-                <span class="cnm-u-x556be5 cnm-u-x648508">
+                <span class="cnm-s-fs-11p5px cnm-u-color-muted">
                     Exact arithmetic from reviewed questions — not guaranteed recoverable marks.
                 </span>
             </div>
-            <div class="cnm-u-x556be5 cnm-u-x475438 cnm-u-xa38688 cnm-u-x348ff7 cnm-u-xb08f71 cnm-u-x2acde7">
+            <div class="cnm-s-fs-11p5px cnm-u-color-secondary cnm-s-bg-rgba-255-255-255-0p04 cnm-s-p-4px-10px cnm-s-rad-6px cnm-s-b-1px-solid-rgba-255-255-255-0p08">
                 Rule: <strong>+4 / -1 Question = 5 Marks Difference</strong> (4 Unearned + 1 Penalty)
             </div>
         </div>
 
         <!-- 3 Score Metric Tiles -->
-        <div class="cnm-u-grid cnm-u-x722e9a cnm-u-x1e4e71 cnm-u-mb-5">
-            <div class="cnm-u-x5ef3be cnm-u-x267a80 cnm-u-x76ed9a cnm-u-xbb27b9">
+        <div class="cnm-u-grid cnm-s-gtc-rep-auto-fit-mm-200px-1fr cnm-s-g-14px cnm-u-mb-5">
+            <div class="cnm-s-bg-rgba-0-0-0-0p3 cnm-s-b-1px-solid-rgba-214-175-54-0p25 cnm-s-rad-8px cnm-s-p-14px">
                 <span class="cnm-autopsy-chip-lbl">Difference from full credit</span>
-                <div id="cnmTotalDiffVal" class="cnm-u-xe48a4a cnm-u-x1b959d cnm-u-x4b9ce8 cnm-u-mt-1">
-                    <?php echo esc_html((string) $marks['total_marks_difference']); ?> <span class="cnm-u-xeefff2 cnm-u-x648508">Marks</span>
+                <div id="cnmTotalDiffVal" class="cnm-s-fs-26px cnm-s-fw-900 cnm-u-text-gold cnm-u-mt-1">
+                    <?php echo esc_html((string) $marks['total_marks_difference']); ?> <span class="cnm-s-fs-13px cnm-u-color-muted">Marks</span>
                 </div>
-                <div id="cnmTotalDiffSub" class="cnm-u-x556be5 cnm-u-x648508 cnm-u-xaeb83f">
+                <div id="cnmTotalDiffSub" class="cnm-s-fs-11p5px cnm-u-color-muted cnm-s-mt-2px">
                     <?php echo esc_html((string) $marks['total_unearned_marks']); ?> unearned + <?php echo esc_html((string) $marks['total_penalty_marks']); ?> penalty across <?php echo (int) $marks['entries_with_marking']; ?> marked questions
                 </div>
             </div>
 
-            <div class="cnm-u-x5ef3be cnm-u-x31396c cnm-u-x76ed9a cnm-u-xbb27b9">
+            <div class="cnm-s-bg-rgba-0-0-0-0p3 cnm-s-b-1px-solid-rgba-245-158-11-0p25 cnm-s-rad-8px cnm-s-p-14px">
                 <span class="cnm-autopsy-chip-lbl">Unearned Marks (Positive Credit Lost)</span>
-                <div id="cnmUnearnedVal" class="cnm-u-xe48a4a cnm-u-x1b959d cnm-u-xce8662 cnm-u-mt-1">
-                    <?php echo esc_html((string) $marks['total_unearned_marks']); ?> <span class="cnm-u-xeefff2 cnm-u-x648508">Marks</span>
+                <div id="cnmUnearnedVal" class="cnm-s-fs-26px cnm-s-fw-900 cnm-s-c-amber cnm-u-mt-1">
+                    <?php echo esc_html((string) $marks['total_unearned_marks']); ?> <span class="cnm-s-fs-13px cnm-u-color-muted">Marks</span>
                 </div>
-                <div class="cnm-u-x556be5 cnm-u-x648508 cnm-u-xaeb83f">
+                <div class="cnm-s-fs-11p5px cnm-u-color-muted cnm-s-mt-2px">
                     Full credit not earned: max(0, max_marks - awarded_marks)
                 </div>
             </div>
 
-            <div class="cnm-u-x5ef3be cnm-u-xea5388 cnm-u-x76ed9a cnm-u-xbb27b9">
+            <div class="cnm-s-bg-rgba-0-0-0-0p3 cnm-s-b-1px-solid-rgba-239-68-68-0p25 cnm-s-rad-8px cnm-s-p-14px">
                 <span class="cnm-autopsy-chip-lbl">Negative Marking Penalty</span>
-                <div id="cnmPenaltyVal" class="cnm-u-xe48a4a cnm-u-x1b959d cnm-u-xe8f3aa cnm-u-mt-1">
-                    <?php echo esc_html((string) $marks['total_penalty_marks']); ?> <span class="cnm-u-xeefff2 cnm-u-x648508">Marks</span>
+                <div id="cnmPenaltyVal" class="cnm-s-fs-26px cnm-s-fw-900 cnm-s-c-error-text cnm-u-mt-1">
+                    <?php echo esc_html((string) $marks['total_penalty_marks']); ?> <span class="cnm-s-fs-13px cnm-u-color-muted">Marks</span>
                 </div>
-                <div class="cnm-u-x556be5 cnm-u-x648508 cnm-u-xaeb83f">
+                <div class="cnm-s-fs-11p5px cnm-u-color-muted cnm-s-mt-2px">
                     Deducted from earned score: max(0, -awarded_marks)
                 </div>
             </div>
         </div>
 
         <?php if ($marks['entries_without_marking'] > 0): ?>
-        <div class="cnm-u-x556be5 cnm-u-x648508 cnm-u-xb99638 cnm-u-x390758 cnm-u-x1f92f6 cnm-u-xd11d5c cnm-u-xb08f71">
+        <div class="cnm-s-fs-11p5px cnm-u-color-muted cnm-s-fst-italic cnm-s-mb-14px cnm-s-bg-rgba-255-255-255-0p02 cnm-s-p-6px-12px cnm-s-rad-6px">
             ℹ️ Note: <?php echo (int) $marks['entries_without_marking']; ?> question<?php echo $marks['entries_without_marking'] > 1 ? 's were' : ' was'; ?> reviewed without marking data and excluded from marks arithmetic. No figures are fabricated.
         </div>
         <?php endif; ?>
 
         <!-- Two Column Layout: Primary Cause Distribution & Subject Breakdown -->
-        <div class="cnm-u-grid cnm-u-x02eca4 cnm-u-gap-5">
+        <div class="cnm-u-grid cnm-s-gtc-rep-auto-fit-mm-320px-1fr cnm-u-gap-5">
             <!-- Primary Cause Breakdown -->
-            <div class="cnm-u-xf9a8b1 cnm-u-xeb850d cnm-u-x76ed9a cnm-u-x872b66">
-                <h4 class="cnm-u-xad2a2a cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-xf31d78 cnm-u-x4342a5">
+            <div class="cnm-s-bg-rgba-0-0-0-0p25 cnm-s-b-1px-solid-rgba-255-255-255-0p05 cnm-s-rad-8px cnm-s-p-16px">
+                <h4 class="cnm-s-fs-12p5px cnm-s-fw-800 cnm-s-c-white cnm-s-m-0-0-12px-0 cnm-s-tt-uppercase">
                     Primary Cause Distribution (1 Cause Per Question)
                 </h4>
                 <div id="cnmCauseDistributionWrap" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-2">
@@ -737,19 +737,19 @@ $restNonce = wp_create_nonce('wp_rest');
                         $cUnearned = $cInfo['marks_unearned'];
                         $cPenalty = $cInfo['marks_penalty'];
                     ?>
-                    <div class="cnm-u-x6720cc cnm-u-xab6d56">
-                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-x7a4594 cnm-u-xcdbb71">
-                            <strong class="cnm-u-xa13c09"><?php echo esc_html($cName); ?></strong>
-                            <span><?php echo (int) $cInfo['count']; ?> Qs • <strong class="cnm-u-x4b9ce8"><?php echo esc_html((string) $cDiff); ?>m diff</strong></span>
+                    <div class="cnm-s-bb-1px-solid-rgba-255-255-255-0p04 cnm-s-pb-6px">
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-s-fs-12px cnm-s-mb-2px">
+                            <strong class="cnm-s-c-amber-bright"><?php echo esc_html($cName); ?></strong>
+                            <span><?php echo (int) $cInfo['count']; ?> Qs • <strong class="cnm-u-text-gold"><?php echo esc_html((string) $cDiff); ?>m diff</strong></span>
                         </div>
-                        <div class="cnm-u-x556be5 cnm-u-x648508 cnm-u-flex cnm-u-justify-between">
+                        <div class="cnm-s-fs-11p5px cnm-u-color-muted cnm-u-flex cnm-u-justify-between">
                             <span>Unearned: <?php echo esc_html((string) $cUnearned); ?>m</span>
                             <span>Penalty: <?php echo esc_html((string) $cPenalty); ?>m</span>
                         </div>
                     </div>
                     <?php endforeach; ?>
                     <?php if (!$hasAnyCauseData): ?>
-                    <div class="cnm-u-x7a4594 cnm-u-x648508 cnm-u-text-center cnm-u-xe850a7">
+                    <div class="cnm-s-fs-12px cnm-u-color-muted cnm-u-text-center cnm-s-p-12px">
                         No question causes recorded yet.
                     </div>
                     <?php endif; ?>
@@ -757,29 +757,29 @@ $restNonce = wp_create_nonce('wp_rest');
             </div>
 
             <!-- Subject Concentration Breakdown -->
-            <div class="cnm-u-xf9a8b1 cnm-u-xeb850d cnm-u-x76ed9a cnm-u-x872b66">
-                <h4 class="cnm-u-xad2a2a cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-xf31d78 cnm-u-x4342a5">
+            <div class="cnm-s-bg-rgba-0-0-0-0p25 cnm-s-b-1px-solid-rgba-255-255-255-0p05 cnm-s-rad-8px cnm-s-p-16px">
+                <h4 class="cnm-s-fs-12p5px cnm-s-fw-800 cnm-s-c-white cnm-s-m-0-0-12px-0 cnm-s-tt-uppercase">
                     Subject Leakage Breakdown
                 </h4>
-                <div id="cnmSubjectBreakdownWrap" class="cnm-u-flex cnm-u-flex-col cnm-u-xa6798b">
+                <div id="cnmSubjectBreakdownWrap" class="cnm-u-flex cnm-u-flex-col cnm-s-g-10px">
                     <?php 
                     $hasAnySubjectData = false;
                     foreach ($marks['subject_breakdown'] as $sName => $sInfo): 
                         $hasAnySubjectData = true;
                     ?>
-                    <div class="cnm-u-x6720cc cnm-u-xab6d56">
-                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-x7a4594 cnm-u-xcdbb71">
-                            <strong class="cnm-u-xc5021f"><?php echo esc_html($sName); ?></strong>
-                            <span><?php echo (int) $sInfo['mistakes_count']; ?> Mistakes • <strong class="cnm-u-x4b9ce8"><?php echo esc_html((string) $sInfo['marks_difference']); ?>m diff</strong></span>
+                    <div class="cnm-s-bb-1px-solid-rgba-255-255-255-0p04 cnm-s-pb-6px">
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-s-fs-12px cnm-s-mb-2px">
+                            <strong class="cnm-s-c-blue-bright"><?php echo esc_html($sName); ?></strong>
+                            <span><?php echo (int) $sInfo['mistakes_count']; ?> Mistakes • <strong class="cnm-u-text-gold"><?php echo esc_html((string) $sInfo['marks_difference']); ?>m diff</strong></span>
                         </div>
-                        <div class="cnm-u-x556be5 cnm-u-x648508 cnm-u-flex cnm-u-justify-between">
-                            <span>Top cause: <em class="cnm-u-xa13c09"><?php echo esc_html($sInfo['top_cause']); ?></em></span>
+                        <div class="cnm-s-fs-11p5px cnm-u-color-muted cnm-u-flex cnm-u-justify-between">
+                            <span>Top cause: <em class="cnm-s-c-amber-bright"><?php echo esc_html($sInfo['top_cause']); ?></em></span>
                             <span>Unearned: <?php echo esc_html((string) $sInfo['marks_unearned']); ?>m • Penalty: <?php echo esc_html((string) $sInfo['marks_penalty']); ?>m</span>
                         </div>
                     </div>
                     <?php endforeach; ?>
                     <?php if (!$hasAnySubjectData): ?>
-                    <div class="cnm-u-x7a4594 cnm-u-x648508 cnm-u-text-center cnm-u-xe850a7">
+                    <div class="cnm-s-fs-12px cnm-u-color-muted cnm-u-text-center cnm-s-p-12px">
                         No subject mistake entries recorded yet.
                     </div>
                     <?php endif; ?>
@@ -795,11 +795,11 @@ $restNonce = wp_create_nonce('wp_rest');
                 <h3 class="cnm-autopsy-section-title">
                     <span>💡</span> Evidence-Based Observations & Action Plan
                 </h3>
-                <span class="cnm-u-x556be5 cnm-u-x648508">
+                <span class="cnm-s-fs-11p5px cnm-u-color-muted">
                     Deterministic observations based strictly on reviewed question evidence.
                 </span>
             </div>
-            <div class="cnm-u-xe9e0e4 cnm-u-x648508">
+            <div class="cnm-s-fs-11px cnm-u-color-muted">
                 Product Rule: <strong>Min. 3 reviewed mistakes with causes</strong>
             </div>
         </div>
@@ -807,29 +807,29 @@ $restNonce = wp_create_nonce('wp_rest');
         <div id="cnmObservationsContainer">
             <?php if ($observations['is_sample_sparse']): ?>
             <!-- Sparse Sample State -->
-            <div class="cnm-u-x1f92f6 cnm-u-x51012d cnm-u-x76ed9a cnm-u-x28f4a2 cnm-u-text-center cnm-u-x648508">
-                <div class="cnm-u-x253abc cnm-u-x4feedf">⚖️</div>
-                <strong class="cnm-u-xb2467b cnm-u-xeefff2 cnm-u-block cnm-u-mb-1">Minimum Sample Size Not Reached</strong>
-                <p class="cnm-u-x7a4594 cnm-u-m-0 cnm-u-xd34b0d cnm-u-xce8ec9 cnm-u-xc09af2">
+            <div class="cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-dashed-rgba-255-255-255-0p1 cnm-s-rad-8px cnm-s-p-18px-20px cnm-u-text-center cnm-u-color-muted">
+                <div class="cnm-s-fs-22px cnm-s-mb-6px">⚖️</div>
+                <strong class="cnm-u-text-warning cnm-s-fs-13px cnm-u-block cnm-u-mb-1">Minimum Sample Size Not Reached</strong>
+                <p class="cnm-s-fs-12px cnm-u-m-0 cnm-s-maxw-480px cnm-s-m-0-auto cnm-s-lh-1p5">
                     <?php echo esc_html($observations['sparse_message']); ?>
                     Recording at least 3 reviewed mistakes with causes provides sufficient evidence to display descriptive student-reported patterns.
                 </p>
             </div>
             <?php else: ?>
             <!-- Observations List -->
-            <div class="cnm-u-grid cnm-u-x850b08 cnm-u-x1e4e71 cnm-u-mb-5">
+            <div class="cnm-u-grid cnm-s-gtc-rep-auto-fit-mm-280px-1fr cnm-s-g-14px cnm-u-mb-5">
                 <?php foreach ($observations['items'] as $obs): ?>
-                <div class="cnm-u-x5ef3be cnm-u-x267a80 cnm-u-x6ce36f cnm-u-x76ed9a cnm-u-xae39ed">
-                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x4feedf">
-                        <span class="cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-x4342a5 cnm-u-x4b9ce8 cnm-u-xbe57a0">
+                <div class="cnm-s-bg-rgba-0-0-0-0p3 cnm-s-b-1px-solid-rgba-214-175-54-0p25 cnm-s-bl-4px-solid-gold-text cnm-s-rad-8px cnm-s-p-14px-16px">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-mb-6px">
+                        <span class="cnm-s-fs-11px cnm-s-fw-800 cnm-s-tt-uppercase cnm-u-text-gold cnm-s-ls-0p04em">
                             <?php echo esc_html($obs['category']); ?>
                         </span>
-                        <span class="cnm-u-xe9e0e4 cnm-u-x648508">Scope: <?php echo esc_html($obs['scope']); ?></span>
+                        <span class="cnm-s-fs-11px cnm-u-color-muted">Scope: <?php echo esc_html($obs['scope']); ?></span>
                     </div>
-                    <div class="cnm-u-x309466 cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-xc86ad6 cnm-u-x4feedf">
+                    <div class="cnm-s-fs-13p5px cnm-s-fw-800 cnm-s-c-white cnm-s-lh-1p35 cnm-s-mb-6px">
                         <?php echo esc_html($obs['title']); ?>
                     </div>
-                    <div class="cnm-u-x7a4594 cnm-u-x475438 cnm-u-x0c84f6">
+                    <div class="cnm-s-fs-12px cnm-u-color-secondary cnm-u-leading-14">
                         <?php echo esc_html($obs['detail']); ?>
                     </div>
                 </div>
@@ -842,16 +842,16 @@ $restNonce = wp_create_nonce('wp_rest');
         <?php if (!empty($suggested)): 
             $sAction = $suggested[0];
         ?>
-        <div id="cnmSuggestedActionBox" class="cnm-u-mt-4 cnm-u-x03dcca cnm-u-x5f5334 cnm-u-x76ed9a cnm-u-x72286c">
+        <div id="cnmSuggestedActionBox" class="cnm-u-mt-4 cnm-s-bg-rgba-16-185-129-0p05 cnm-s-b-1px-solid-rgba-16-185-129-0p25 cnm-s-rad-8px cnm-s-p-16px-18px">
             <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-gap-3">
                 <div>
-                    <div class="cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-x4342a5 cnm-u-x254d0c cnm-u-xcdbb71">
+                    <div class="cnm-s-fs-11px cnm-s-fw-800 cnm-s-tt-uppercase cnm-u-text-success cnm-s-mb-2px">
                         🎯 Recommended Corrective Plan for: <?php echo esc_html($sAction['primary_cause']); ?>
                     </div>
-                    <div class="cnm-u-xdf6710 cnm-u-x6b1af0 cnm-u-xbbd2b8">
+                    <div class="cnm-s-fs-14px cnm-s-fw-800 cnm-s-c-white">
                         <?php echo esc_html($sAction['title']); ?>
                     </div>
-                    <div class="cnm-u-x7a4594 cnm-u-x648508 cnm-u-mt-1">
+                    <div class="cnm-s-fs-12px cnm-u-color-muted cnm-u-mt-1">
                         ⏱️ Duration: <strong><?php echo (int) $sAction['duration']; ?> mins</strong> • Slot: <strong><?php echo esc_html((string) $sAction['slot']); ?></strong> • Criterion: <?php echo esc_html($sAction['criterion']); ?>
                     </div>
                 </div>
@@ -881,23 +881,23 @@ $restNonce = wp_create_nonce('wp_rest');
             </button>
         </div>
 
-        <div class="cnm-u-x42d445">
+        <div class="cnm-s-ovx-auto">
             <table class="cnm-autopsy-table" id="cnmQuestionsTable">
                 <thead>
                     <tr>
-                        <th class="cnm-u-xd4260d">Ref</th>
-                        <th class="cnm-u-x0ff0f3">Subject & Topic</th>
-                        <th class="cnm-u-x9ed99d">Outcome</th>
-                        <th class="cnm-u-x611bf9">Primary Cause</th>
-                        <th class="cnm-u-x3854f2">Marks Math</th>
+                        <th class="cnm-s-w-60px">Ref</th>
+                        <th class="cnm-s-w-140px">Subject & Topic</th>
+                        <th class="cnm-s-w-110px">Outcome</th>
+                        <th class="cnm-s-w-160px">Primary Cause</th>
+                        <th class="cnm-s-w-130px">Marks Math</th>
                         <th>Diagnosis & Corrective Action</th>
-                        <th class="cnm-u-x5cb571 cnm-u-text-right">Actions</th>
+                        <th class="cnm-s-w-150px cnm-u-text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody id="cnmQuestionsTableBody">
                     <?php if (empty($items)): ?>
                     <tr id="cnmEmptyQuestionsRow">
-                        <td colspan="7" class="cnm-u-text-center cnm-u-x75631d cnm-u-x648508">
+                        <td colspan="7" class="cnm-u-text-center cnm-s-p-32px-14px cnm-u-color-muted">
                             No questions reviewed yet for this test. Click <strong>"Fast Mistake Entry"</strong> to record reviewed questions.
                         </td>
                     </tr>
@@ -914,13 +914,13 @@ $restNonce = wp_create_nonce('wp_rest');
                         ?>
                         <tr data-entry-uid="<?php echo esc_attr($it['entry_uid']); ?>">
                             <td>
-                                <strong class="cnm-u-xbbd2b8 cnm-u-xeefff2"><?php echo esc_html($it['question_ref']); ?></strong>
-                                <div class="cnm-u-xe9e0e4 cnm-u-x648508"><?php echo esc_html($it['question_type']); ?></div>
+                                <strong class="cnm-s-c-white cnm-s-fs-13px"><?php echo esc_html($it['question_ref']); ?></strong>
+                                <div class="cnm-s-fs-11px cnm-u-color-muted"><?php echo esc_html($it['question_type']); ?></div>
                             </td>
                             <td>
-                                <strong class="cnm-u-xc5021f"><?php echo esc_html($it['subject']); ?></strong>
+                                <strong class="cnm-s-c-blue-bright"><?php echo esc_html($it['subject']); ?></strong>
                                 <?php if (!empty($it['chapter_link'])): ?>
-                                    <div class="cnm-u-x556be5 cnm-u-x648508"><?php echo esc_html($it['chapter_link']); ?></div>
+                                    <div class="cnm-s-fs-11p5px cnm-u-color-muted"><?php echo esc_html($it['chapter_link']); ?></div>
                                 <?php endif; ?>
                             </td>
                             <td>
@@ -928,7 +928,7 @@ $restNonce = wp_create_nonce('wp_rest');
                                     <?php echo esc_html(str_replace('_', ' ', $it['outcome'])); ?>
                                 </span>
                                 <?php if ($it['outcome'] === 'unattempted' && !empty($it['unattempted_reason'])): ?>
-                                    <div class="cnm-u-xe9e0e4 cnm-u-x648508 cnm-u-x45f395">
+                                    <div class="cnm-s-fs-11px cnm-u-color-muted cnm-s-mt-3px">
                                         (<?php echo esc_html(str_replace('_', ' ', $it['unattempted_reason'])); ?>)
                                     </div>
                                 <?php endif; ?>
@@ -938,68 +938,68 @@ $restNonce = wp_create_nonce('wp_rest');
                                     <?php echo esc_html($it['primary_cause']); ?>
                                 </span>
                                 <?php if (!empty($it['contributing_causes_list'])): ?>
-                                    <div class="cnm-u-xe9e0e4 cnm-u-x648508 cnm-u-mt-1">
+                                    <div class="cnm-s-fs-11px cnm-u-color-muted cnm-u-mt-1">
                                         + <?php echo esc_html(implode(', ', $it['contributing_causes_list'])); ?>
                                     </div>
                                 <?php endif; ?>
                             </td>
                             <td>
                                 <?php if (!empty($it['has_marking_data'])): ?>
-                                    <div class="cnm-u-x7a4594 cnm-u-x6b1af0 cnm-u-x4b9ce8">
+                                    <div class="cnm-s-fs-12px cnm-s-fw-800 cnm-u-text-gold">
                                         Diff: <?php echo esc_html((string) $it['marks_difference']); ?>m
                                     </div>
-                                    <div class="cnm-u-xe9e0e4 cnm-u-x648508">
+                                    <div class="cnm-s-fs-11px cnm-u-color-muted">
                                         Unearned: <?php echo esc_html((string) $it['marks_unearned']); ?>m • Pen: <?php echo esc_html((string) $it['marks_penalty']); ?>m
                                     </div>
-                                    <div class="cnm-u-xe9e0e4 cnm-u-x475438">
+                                    <div class="cnm-s-fs-11px cnm-u-color-secondary">
                                         (<?php echo esc_html((string) $it['awarded_marks']); ?> / <?php echo esc_html((string) $it['max_marks']); ?>)
                                     </div>
                                 <?php else: ?>
-                                    <span class="cnm-u-x556be5 cnm-u-x648508 cnm-u-xb99638">Omitted</span>
+                                    <span class="cnm-s-fs-11p5px cnm-u-color-muted cnm-s-fst-italic">Omitted</span>
                                 <?php endif; ?>
                             </td>
                             <td>
                                 <?php if (!empty($it['what_happened'])): ?>
-                                    <div class="cnm-u-x7a4594 cnm-u-x475438 cnm-u-mb-1">
-                                        <strong class="cnm-u-x648508">Happened:</strong> <?php echo esc_html($it['what_happened']); ?>
+                                    <div class="cnm-s-fs-12px cnm-u-color-secondary cnm-u-mb-1">
+                                        <strong class="cnm-u-color-muted">Happened:</strong> <?php echo esc_html($it['what_happened']); ?>
                                     </div>
                                 <?php endif; ?>
                                 <?php if (!empty($it['corrective_action'])): ?>
-                                    <div class="cnm-u-x556be5 cnm-u-x254d0c">
+                                    <div class="cnm-s-fs-11p5px cnm-u-text-success">
                                         <strong>Fix:</strong> <?php echo esc_html($it['corrective_action']); ?>
                                     </div>
                                 <?php endif; ?>
                             </td>
                             <td class="cnm-u-text-right">
-                                <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-1 cnm-u-xd6573b">
+                                <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-1 cnm-s-ai-flex-end">
                                     <?php if ($isScheduled): ?>
-                                        <span class="cnm-autopsy-badge cnm-u-x83b80b cnm-u-x254d0c cnm-u-x53abad" title="Corrective task scheduled in Weekly Power Planner">
+                                        <span class="cnm-autopsy-badge cnm-s-bg-rgba-16-185-129-0p15 cnm-u-text-success cnm-s-b-1px-solid-rgba-16-185-129-0p3" title="Corrective task scheduled in Weekly Power Planner">
                                             ✓ In Planner
                                         </span>
                                     <?php else: ?>
-                                        <button type="button" class="cnm-autopsy-btn-secondary cnm-btn-schedule-task cnm-u-xc19378 cnm-u-xe9e0e4" data-entry-uid="<?php echo esc_attr($it['entry_uid']); ?>" title="Preview and schedule corrective task into Power Planner">
+                                        <button type="button" class="cnm-autopsy-btn-secondary cnm-btn-schedule-task cnm-s-p-4px-8px cnm-s-fs-11px" data-entry-uid="<?php echo esc_attr($it['entry_uid']); ?>" title="Preview and schedule corrective task into Power Planner">
                                             ⚡ Plan Task
                                         </button>
                                     <?php endif; ?>
 
                                     <?php if ($isReviewQueue): ?>
-                                        <span class="cnm-autopsy-badge cnm-u-xa53942 cnm-u-xa13c09 cnm-u-x480d7f" title="Concept added to Review Queue for active recall">
+                                        <span class="cnm-autopsy-badge cnm-s-bg-rgba-214-175-54-0p15 cnm-s-c-amber-bright cnm-s-b-1px-solid-rgba-214-175-54-0p3" title="Concept added to Review Queue for active recall">
                                             🔁 In Review
                                         </span>
                                     <?php else: ?>
-                                        <button type="button" class="cnm-autopsy-btn-secondary cnm-btn-add-review cnm-u-xc19378 cnm-u-xe9e0e4" data-entry-uid="<?php echo esc_attr($it['entry_uid']); ?>" title="1-click add to Review Queue for active recall">
+                                        <button type="button" class="cnm-autopsy-btn-secondary cnm-btn-add-review cnm-s-p-4px-8px cnm-s-fs-11px" data-entry-uid="<?php echo esc_attr($it['entry_uid']); ?>" title="1-click add to Review Queue for active recall">
                                             🔁 Review Queue
                                         </button>
                                     <?php endif; ?>
 
-                                    <div class="cnm-u-flex cnm-u-gap-1 cnm-u-xaeb83f">
-                                        <button type="button" class="cnm-autopsy-btn-secondary cnm-btn-log-followup cnm-u-x972689 cnm-u-xcdc34a" data-entry-uid="<?php echo esc_attr($it['entry_uid']); ?>" title="Log follow-up practice attempt">
+                                    <div class="cnm-u-flex cnm-u-gap-1 cnm-s-mt-2px">
+                                        <button type="button" class="cnm-autopsy-btn-secondary cnm-btn-log-followup cnm-s-p-3px-6px cnm-u-text-10" data-entry-uid="<?php echo esc_attr($it['entry_uid']); ?>" title="Log follow-up practice attempt">
                                             🎯 Follow-Up
                                         </button>
-                                        <button type="button" class="cnm-autopsy-btn-secondary cnm-btn-edit-entry cnm-u-x972689 cnm-u-xcdc34a" data-entry-uid="<?php echo esc_attr($it['entry_uid']); ?>" title="Edit entry">
+                                        <button type="button" class="cnm-autopsy-btn-secondary cnm-btn-edit-entry cnm-s-p-3px-6px cnm-u-text-10" data-entry-uid="<?php echo esc_attr($it['entry_uid']); ?>" title="Edit entry">
                                             ✏️
                                         </button>
-                                        <button type="button" class="cnm-autopsy-btn-secondary cnm-btn-delete-entry cnm-u-x972689 cnm-u-xcdc34a cnm-u-xdafa35" data-entry-uid="<?php echo esc_attr($it['entry_uid']); ?>" title="Delete entry">
+                                        <button type="button" class="cnm-autopsy-btn-secondary cnm-btn-delete-entry cnm-s-p-3px-6px cnm-u-text-10 cnm-u-text-error" data-entry-uid="<?php echo esc_attr($it['entry_uid']); ?>" title="Delete entry">
                                             🗑️
                                         </button>
                                     </div>
@@ -1019,27 +1019,27 @@ $restNonce = wp_create_nonce('wp_rest');
             <h3 class="cnm-autopsy-section-title">
                 <span>🎯</span> Follow-Up Practice Log (<span id="cnmFollowupCountHeader"><?php echo count($followups); ?></span>)
             </h3>
-            <span class="cnm-u-xe9e0e4 cnm-u-x648508">
+            <span class="cnm-s-fs-11px cnm-u-color-muted">
                 Separate from historical test score • Re-solve original vs new practice
             </span>
         </div>
 
-        <div class="cnm-u-x42d445">
+        <div class="cnm-s-ovx-auto">
             <table class="cnm-autopsy-table" id="cnmFollowupTable">
                 <thead>
                     <tr>
-                        <th class="cnm-u-x807e51">Date</th>
+                        <th class="cnm-s-w-100px">Date</th>
                         <th>Topic / Reference</th>
-                        <th class="cnm-u-x0ff0f3">Type</th>
-                        <th class="cnm-u-x3b3384">Attempted / Correct</th>
-                        <th class="cnm-u-x807e51">Accuracy</th>
+                        <th class="cnm-s-w-140px">Type</th>
+                        <th class="cnm-s-w-120px">Attempted / Correct</th>
+                        <th class="cnm-s-w-100px">Accuracy</th>
                         <th>Notes</th>
                     </tr>
                 </thead>
                 <tbody id="cnmFollowupTableBody">
                     <?php if (empty($followups)): ?>
                     <tr id="cnmEmptyFollowupRow">
-                        <td colspan="6" class="cnm-u-text-center cnm-u-x062d59 cnm-u-x648508">
+                        <td colspan="6" class="cnm-u-text-center cnm-s-p-24px-14px cnm-u-color-muted">
                             No follow-up practice sessions logged yet. Click "Follow-Up" on any reviewed mistake to record follow-up practice.
                         </td>
                     </tr>
@@ -1049,15 +1049,15 @@ $restNonce = wp_create_nonce('wp_rest');
                         ?>
                         <tr>
                             <td><?php echo esc_html($fl['practice_date']); ?></td>
-                            <td><strong class="cnm-u-xbbd2b8"><?php echo esc_html($fl['topic']); ?></strong></td>
+                            <td><strong class="cnm-s-c-white"><?php echo esc_html($fl['topic']); ?></strong></td>
                             <td>
-                                <span class="cnm-autopsy-badge cnm-u-x6afe1f cnm-u-xc5021f cnm-u-x7ea2f5">
+                                <span class="cnm-autopsy-badge cnm-s-bg-rgba-59-130-246-0p15 cnm-s-c-blue-bright cnm-s-b-1px-solid-rgba-59-130-246-0p3">
                                     <?php echo !empty($fl['is_repeat_of_original']) ? 'Re-solved Original' : 'New Fresh Practice'; ?>
                                 </span>
                             </td>
                             <td><?php echo (int) $fl['questions_correct']; ?> / <?php echo (int) $fl['questions_attempted']; ?> Qs</td>
-                            <td><strong class="cnm-u-x254d0c"><?php echo (float) $pct; ?>%</strong></td>
-                            <td class="cnm-u-x475438 cnm-u-x556be5"><?php echo esc_html($fl['notes']); ?></td>
+                            <td><strong class="cnm-u-text-success"><?php echo (float) $pct; ?>%</strong></td>
+                            <td class="cnm-u-color-secondary cnm-s-fs-11p5px"><?php echo esc_html($fl['notes']); ?></td>
                         </tr>
                         <?php endforeach; ?>
                     <?php endif; ?>
@@ -1071,17 +1071,17 @@ $restNonce = wp_create_nonce('wp_rest');
     <!-- MODAL 1: FAST MISTAKE ENTRY / EDIT MODAL -->
     <div id="cnmMistakeModal" class="cnm-autopsy-modal-backdrop cnm-u-hidden">
         <div class="cnm-autopsy-modal-box">
-            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-xad0718 cnm-u-x9800b6">
-                <h3 id="cnmMistakeModalTitle" class="cnm-u-xb87efa cnm-u-x6b1af0 cnm-u-x4b9ce8 cnm-u-m-0">
+            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-bb-1px-solid-rgba-255-255-255-0p08 cnm-s-pb-12px">
+                <h3 id="cnmMistakeModalTitle" class="cnm-s-fs-16px cnm-s-fw-800 cnm-u-text-gold cnm-u-m-0">
                     ⚡ Fast Mistake Entry
                 </h3>
-                <button type="button" class="cnm-autopsy-btn-secondary cnm-u-x348ff7" id="cnmBtnCloseMistakeModal">✕</button>
+                <button type="button" class="cnm-autopsy-btn-secondary cnm-s-p-4px-10px" id="cnmBtnCloseMistakeModal">✕</button>
             </div>
 
             <form id="cnmMistakeForm">
                 <input type="hidden" id="entryUidInput" name="entry_uid" value="">
                 
-                <div class="cnm-u-grid cnm-u-x80ed41 cnm-u-gap-3 cnm-u-mb-3">
+                <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-u-gap-3 cnm-u-mb-3">
                     <div class="cnm-autopsy-form-row">
                         <label for="questionRefInput">Question Ref / Number *</label>
                         <input type="text" id="questionRefInput" class="cnm-autopsy-input" placeholder="e.g. Q14" required>
@@ -1097,7 +1097,7 @@ $restNonce = wp_create_nonce('wp_rest');
                     </div>
                 </div>
 
-                <div class="cnm-u-grid cnm-u-xf3e356 cnm-u-gap-3 cnm-u-mb-3">
+                <div class="cnm-u-grid cnm-s-gtc-2fr-1fr cnm-u-gap-3 cnm-u-mb-3">
                     <div class="cnm-autopsy-form-row">
                         <label for="chapterLinkInput">Canonical Chapter / Topic (Optional)</label>
                         <input type="text" id="chapterLinkInput" class="cnm-autopsy-input" placeholder="e.g. 04 Chemical Kinetics">
@@ -1113,7 +1113,7 @@ $restNonce = wp_create_nonce('wp_rest');
                     </div>
                 </div>
 
-                <div class="cnm-u-grid cnm-u-x80ed41 cnm-u-gap-3 cnm-u-mb-3">
+                <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-u-gap-3 cnm-u-mb-3">
                     <div class="cnm-autopsy-form-row">
                         <label for="outcomeInput">Outcome *</label>
                         <select id="outcomeInput" class="cnm-autopsy-select" required>
@@ -1146,15 +1146,15 @@ $restNonce = wp_create_nonce('wp_rest');
                 </div>
 
                 <!-- Marks Math Section -->
-                <div class="cnm-u-x5ef3be cnm-u-x2acde7 cnm-u-x76ed9a cnm-u-xe850a7 cnm-u-mb-3">
+                <div class="cnm-s-bg-rgba-0-0-0-0p3 cnm-s-b-1px-solid-rgba-255-255-255-0p08 cnm-s-rad-8px cnm-s-p-12px cnm-u-mb-3">
                     <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-2">
-                        <span class="cnm-u-x556be5 cnm-u-font-bold cnm-u-x4b9ce8 cnm-u-x4342a5">Marks Accounting</span>
-                        <label class="cnm-u-xe9e0e4 cnm-u-x648508 cnm-u-flex cnm-u-items-center cnm-u-gap-1 cnm-u-x8410c9">
+                        <span class="cnm-s-fs-11p5px cnm-u-font-bold cnm-u-text-gold cnm-s-tt-uppercase">Marks Accounting</span>
+                        <label class="cnm-s-fs-11px cnm-u-color-muted cnm-u-flex cnm-u-items-center cnm-u-gap-1 cnm-u-cursor-pointer">
                             <input type="checkbox" id="hasMarkingDataInput" checked> Include marking data
                         </label>
                     </div>
 
-                    <div id="markingFieldsWrap" class="cnm-u-grid cnm-u-x80ed41 cnm-u-gap-3">
+                    <div id="markingFieldsWrap" class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-u-gap-3">
                         <div class="cnm-autopsy-form-row">
                             <label for="maxMarksInput">Max Marks</label>
                             <input type="number" step="0.5" id="maxMarksInput" class="cnm-autopsy-input" value="4.0">
@@ -1164,7 +1164,7 @@ $restNonce = wp_create_nonce('wp_rest');
                             <input type="number" step="0.5" id="awardedMarksInput" class="cnm-autopsy-input" value="-1.0">
                         </div>
                     </div>
-                    <div id="marksPreviewBox" class="cnm-u-xe9e0e4 cnm-u-x648508 cnm-u-mt-2 cnm-u-x2ec7ac cnm-u-x443c60">
+                    <div id="marksPreviewBox" class="cnm-s-fs-11px cnm-u-color-muted cnm-u-mt-2 cnm-s-bt-1px-solid-rgba-255-255-255-0p04 cnm-s-pt-6px">
                         Preview: <strong>5.0 Marks Difference</strong> = 4.0 Unearned + 1.0 Negative Penalty
                     </div>
                 </div>
@@ -1179,7 +1179,7 @@ $restNonce = wp_create_nonce('wp_rest');
                     <textarea id="correctiveActionInput" rows="2" class="cnm-autopsy-textarea" placeholder="e.g. Always write down the algebraic expression before plugging in numerical constants."></textarea>
                 </div>
 
-                <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b cnm-u-mt-4 cnm-u-x87dc2b cnm-u-xcd6488">
+                <div class="cnm-u-flex cnm-u-justify-end cnm-s-g-10px cnm-u-mt-4 cnm-s-bt-1px-solid-rgba-255-255-255-0p08 cnm-s-pt-14px">
                     <button type="button" class="cnm-autopsy-btn-secondary" id="cnmBtnCancelMistakeModal">Cancel</button>
                     <button type="submit" class="cnm-autopsy-btn-gold" id="cnmBtnSaveMistake">
                         💾 Save Mistake Entry
@@ -1192,11 +1192,11 @@ $restNonce = wp_create_nonce('wp_rest');
     <!-- MODAL 2: SCHEDULE CORRECTIVE TASK IN PLANNER -->
     <div id="cnmScheduleTaskModal" class="cnm-autopsy-modal-backdrop cnm-u-hidden">
         <div class="cnm-autopsy-modal-box">
-            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-xad0718 cnm-u-x9800b6">
-                <h3 class="cnm-u-xb87efa cnm-u-x6b1af0 cnm-u-x4b9ce8 cnm-u-m-0">
+            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-bb-1px-solid-rgba-255-255-255-0p08 cnm-s-pb-12px">
+                <h3 class="cnm-s-fs-16px cnm-s-fw-800 cnm-u-text-gold cnm-u-m-0">
                     ⚡ Schedule Corrective Task in Power Planner
                 </h3>
-                <button type="button" class="cnm-autopsy-btn-secondary cnm-u-x348ff7" id="cnmBtnCloseScheduleModal">✕</button>
+                <button type="button" class="cnm-autopsy-btn-secondary cnm-s-p-4px-10px" id="cnmBtnCloseScheduleModal">✕</button>
             </div>
 
             <form id="cnmScheduleTaskForm">
@@ -1207,7 +1207,7 @@ $restNonce = wp_create_nonce('wp_rest');
                     <input type="text" id="schedObjectiveInput" class="cnm-autopsy-input" required>
                 </div>
 
-                <div class="cnm-u-grid cnm-u-x80ed41 cnm-u-gap-3 cnm-u-mb-3">
+                <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-u-gap-3 cnm-u-mb-3">
                     <div class="cnm-autopsy-form-row">
                         <label>Target Date</label>
                         <input type="date" id="schedDateInput" class="cnm-autopsy-input" required>
@@ -1229,12 +1229,12 @@ $restNonce = wp_create_nonce('wp_rest');
                     <input type="number" id="schedDurationInput" class="cnm-autopsy-input" value="45" min="15" max="240" step="15" required>
                 </div>
 
-                <div class="cnm-u-x9a6576 cnm-u-x5f5334 cnm-u-x76ed9a cnm-u-xe850a7 cnm-u-x556be5 cnm-u-x475438 cnm-u-mb-3">
+                <div class="cnm-s-bg-rgba-16-185-129-0p06 cnm-s-b-1px-solid-rgba-16-185-129-0p25 cnm-s-rad-8px cnm-s-p-12px cnm-s-fs-11p5px cnm-u-color-secondary cnm-u-mb-3">
                     📌 <strong>Workflow Rule:</strong> Publishing this task adds it to your Weekly Power Planner and Daily Missions.
                     Completing this task records <em>"Corrective task completed"</em> (not "Mistake resolved").
                 </div>
 
-                <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b">
+                <div class="cnm-u-flex cnm-u-justify-end cnm-s-g-10px">
                     <button type="button" class="cnm-autopsy-btn-secondary" id="cnmBtnCancelScheduleModal">Cancel</button>
                     <button type="submit" class="cnm-autopsy-btn-gold">
                         🚀 Publish to Weekly Planner
@@ -1247,11 +1247,11 @@ $restNonce = wp_create_nonce('wp_rest');
     <!-- MODAL 3: 1-CLICK ADD TO REVIEW QUEUE -->
     <div id="cnmReviewQueueModal" class="cnm-autopsy-modal-backdrop cnm-u-hidden">
         <div class="cnm-autopsy-modal-box">
-            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-xad0718 cnm-u-x9800b6">
-                <h3 class="cnm-u-xb87efa cnm-u-x6b1af0 cnm-u-x4b9ce8 cnm-u-m-0">
+            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-bb-1px-solid-rgba-255-255-255-0p08 cnm-s-pb-12px">
+                <h3 class="cnm-s-fs-16px cnm-s-fw-800 cnm-u-text-gold cnm-u-m-0">
                     🔁 Add to Review Queue (Active Recall)
                 </h3>
-                <button type="button" class="cnm-autopsy-btn-secondary cnm-u-x348ff7" id="cnmBtnCloseReviewModal">✕</button>
+                <button type="button" class="cnm-autopsy-btn-secondary cnm-s-p-4px-10px" id="cnmBtnCloseReviewModal">✕</button>
             </div>
 
             <form id="cnmReviewQueueForm">
@@ -1267,11 +1267,11 @@ $restNonce = wp_create_nonce('wp_rest');
                     <textarea id="rqNoteInput" rows="3" class="cnm-autopsy-textarea" required></textarea>
                 </div>
 
-                <div class="cnm-u-x556be5 cnm-u-x648508 cnm-u-mb-3">
+                <div class="cnm-s-fs-11p5px cnm-u-color-muted cnm-u-mb-3">
                     Default scheduled date: <strong>Tomorrow</strong> in Asia/Kolkata (Interval: 1 day).
                 </div>
 
-                <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b">
+                <div class="cnm-u-flex cnm-u-justify-end cnm-s-g-10px">
                     <button type="button" class="cnm-autopsy-btn-secondary" id="cnmBtnCancelReviewModal">Cancel</button>
                     <button type="submit" class="cnm-autopsy-btn-gold">
                         ➕ Add to Review Queue
@@ -1284,11 +1284,11 @@ $restNonce = wp_create_nonce('wp_rest');
     <!-- MODAL 4: LOG FOLLOW-UP PRACTICE -->
     <div id="cnmFollowupModal" class="cnm-autopsy-modal-backdrop cnm-u-hidden">
         <div class="cnm-autopsy-modal-box">
-            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-xad0718 cnm-u-x9800b6">
-                <h3 class="cnm-u-xb87efa cnm-u-x6b1af0 cnm-u-x984182 cnm-u-m-0">
+            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-bb-1px-solid-rgba-255-255-255-0p08 cnm-s-pb-12px">
+                <h3 class="cnm-s-fs-16px cnm-s-fw-800 cnm-u-text-info cnm-u-m-0">
                     🎯 Log Follow-Up Practice Attempt
                 </h3>
-                <button type="button" class="cnm-autopsy-btn-secondary cnm-u-x348ff7" id="cnmBtnCloseFollowupModal">✕</button>
+                <button type="button" class="cnm-autopsy-btn-secondary cnm-s-p-4px-10px" id="cnmBtnCloseFollowupModal">✕</button>
             </div>
 
             <form id="cnmFollowupForm">
@@ -1312,7 +1312,7 @@ $restNonce = wp_create_nonce('wp_rest');
                     </select>
                 </div>
 
-                <div class="cnm-u-grid cnm-u-x80ed41 cnm-u-gap-3 cnm-u-mb-3">
+                <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-u-gap-3 cnm-u-mb-3">
                     <div class="cnm-autopsy-form-row">
                         <label>Questions Attempted</label>
                         <input type="number" id="folAttemptedInput" class="cnm-autopsy-input" value="1" min="1" required>
@@ -1328,7 +1328,7 @@ $restNonce = wp_create_nonce('wp_rest');
                     <textarea id="folNotesInput" rows="2" class="cnm-autopsy-textarea" placeholder="e.g. Re-solved cleanly in 90 seconds without algebra slips."></textarea>
                 </div>
 
-                <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b">
+                <div class="cnm-u-flex cnm-u-justify-end cnm-s-g-10px">
                     <button type="button" class="cnm-autopsy-btn-secondary" id="cnmBtnCancelFollowupModal">Cancel</button>
                     <button type="submit" class="cnm-autopsy-btn-gold">
                         💾 Record Practice Session
@@ -1396,7 +1396,7 @@ $restNonce = wp_create_nonce('wp_rest');
 
         if (!hasMarking) {
             markingWrap.style.display = 'none';
-            previewBox.innerHTML = '<em class="cnm-u-x648508">Marking data omitted for this question. Excluded from numerical aggregates.</em>';
+            previewBox.innerHTML = '<em class="cnm-u-color-muted">Marking data omitted for this question. Excluded from numerical aggregates.</em>';
             return;
         }
 
@@ -1408,7 +1408,7 @@ $restNonce = wp_create_nonce('wp_rest');
         const penalty = Math.max(0, -awardedM);
         const diff = maxM - awardedM;
 
-        previewBox.innerHTML = `Preview: <strong class="cnm-u-x4b9ce8">${diff.toFixed(1)} Marks Difference</strong> = ${unearned.toFixed(1)} Unearned + ${penalty.toFixed(1)} Penalty`;
+        previewBox.innerHTML = `Preview: <strong class="cnm-u-text-gold">${diff.toFixed(1)} Marks Difference</strong> = ${unearned.toFixed(1)} Unearned + ${penalty.toFixed(1)} Penalty`;
     }
 
     const maxMInput = document.getElementById('maxMarksInput');
@@ -1811,7 +1811,7 @@ $restNonce = wp_create_nonce('wp_rest');
 
             const accEl = document.getElementById('cnmAccuracyVal');
             const accSub = document.getElementById('cnmAccuracySub');
-            if (accEl) accEl.innerHTML = (m.fully_correct_rate !== null) ? `${m.fully_correct_rate}%` : '<span class="cnm-u-xb87efa cnm-u-x648508">Unavailable</span>';
+            if (accEl) accEl.innerHTML = (m.fully_correct_rate !== null) ? `${m.fully_correct_rate}%` : '<span class="cnm-s-fs-16px cnm-u-color-muted">Unavailable</span>';
             if (accSub) accSub.textContent = (m.reviewed_attempted > 0) ? `${m.reviewed_correct} fully correct of ${m.reviewed_attempted} attempted reviewed questions` : '0 attempted questions reviewed (denominator unavailable)';
 
             const creditVal = document.getElementById('cnmCreditEarnedVal');
@@ -1828,7 +1828,7 @@ $restNonce = wp_create_nonce('wp_rest');
 
             const actEl = document.getElementById('cnmActionsVal');
             const actSub = document.getElementById('cnmActionsSub');
-            if (actEl) actEl.innerHTML = `${m.published_tasks_count} <span class="cnm-u-xdf6710 cnm-u-x648508">/ ${m.mistakes_count}</span>`;
+            if (actEl) actEl.innerHTML = `${m.published_tasks_count} <span class="cnm-s-fs-14px cnm-u-color-muted">/ ${m.mistakes_count}</span>`;
             if (actSub) actSub.textContent = `${m.published_tasks_count} scheduled in Planner • ${m.linked_review_queue_count} in Review Queue`;
 
             // Update Outcome Pills
@@ -1849,35 +1849,35 @@ $restNonce = wp_create_nonce('wp_rest');
             const diffSub = document.getElementById('cnmTotalDiffSub');
             const unearnEl = document.getElementById('cnmUnearnedVal');
             const penEl = document.getElementById('cnmPenaltyVal');
-            if (diffEl) diffEl.innerHTML = `${mk.total_marks_difference} <span class="cnm-u-xeefff2 cnm-u-x648508">Marks</span>`;
+            if (diffEl) diffEl.innerHTML = `${mk.total_marks_difference} <span class="cnm-s-fs-13px cnm-u-color-muted">Marks</span>`;
             if (diffSub) diffSub.textContent = `${mk.total_unearned_marks} unearned + ${mk.total_penalty_marks} penalty across ${mk.entries_with_marking} marked questions`;
-            if (unearnEl) unearnEl.innerHTML = `${mk.total_unearned_marks} <span class="cnm-u-xeefff2 cnm-u-x648508">Marks</span>`;
-            if (penEl) penEl.innerHTML = `${mk.total_penalty_marks} <span class="cnm-u-xeefff2 cnm-u-x648508">Marks</span>`;
+            if (unearnEl) unearnEl.innerHTML = `${mk.total_unearned_marks} <span class="cnm-s-fs-13px cnm-u-color-muted">Marks</span>`;
+            if (penEl) penEl.innerHTML = `${mk.total_penalty_marks} <span class="cnm-s-fs-13px cnm-u-color-muted">Marks</span>`;
 
             // Update Observations Card
             const obsContainer = document.getElementById('cnmObservationsContainer');
             if (obsContainer && data.observations) {
                 if (data.observations.is_sample_sparse) {
                     obsContainer.innerHTML = `
-                    <div class="cnm-u-x1f92f6 cnm-u-x51012d cnm-u-x76ed9a cnm-u-x28f4a2 cnm-u-text-center cnm-u-x648508">
-                        <div class="cnm-u-x253abc cnm-u-x4feedf">⚖️</div>
-                        <strong class="cnm-u-xb2467b cnm-u-xeefff2 cnm-u-block cnm-u-mb-1">Minimum Sample Size Not Reached</strong>
-                        <p class="cnm-u-x7a4594 cnm-u-m-0 cnm-u-xd34b0d cnm-u-xce8ec9 cnm-u-xc09af2">
+                    <div class="cnm-s-bg-rgba-255-255-255-0p02 cnm-s-b-1px-dashed-rgba-255-255-255-0p1 cnm-s-rad-8px cnm-s-p-18px-20px cnm-u-text-center cnm-u-color-muted">
+                        <div class="cnm-s-fs-22px cnm-s-mb-6px">⚖️</div>
+                        <strong class="cnm-u-text-warning cnm-s-fs-13px cnm-u-block cnm-u-mb-1">Minimum Sample Size Not Reached</strong>
+                        <p class="cnm-s-fs-12px cnm-u-m-0 cnm-s-maxw-480px cnm-s-m-0-auto cnm-s-lh-1p5">
                             ${escapeHtml(data.observations.sparse_message)}
                             Recording at least 3 reviewed mistakes with causes provides sufficient evidence to display descriptive student-reported patterns.
                         </p>
                     </div>`;
                 } else {
                     obsContainer.innerHTML = `
-                    <div class="cnm-u-grid cnm-u-x850b08 cnm-u-x1e4e71 cnm-u-mb-5">
+                    <div class="cnm-u-grid cnm-s-gtc-rep-auto-fit-mm-280px-1fr cnm-s-g-14px cnm-u-mb-5">
                         ${data.observations.items.map(obs => `
-                            <div class="cnm-u-x5ef3be cnm-u-x267a80 cnm-u-x6ce36f cnm-u-x76ed9a cnm-u-xae39ed">
-                                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x4feedf">
-                                    <span class="cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-x4342a5 cnm-u-x4b9ce8 cnm-u-xbe57a0">${escapeHtml(obs.category)}</span>
-                                    <span class="cnm-u-xe9e0e4 cnm-u-x648508">Scope: ${escapeHtml(obs.scope)}</span>
+                            <div class="cnm-s-bg-rgba-0-0-0-0p3 cnm-s-b-1px-solid-rgba-214-175-54-0p25 cnm-s-bl-4px-solid-gold-text cnm-s-rad-8px cnm-s-p-14px-16px">
+                                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-mb-6px">
+                                    <span class="cnm-s-fs-11px cnm-s-fw-800 cnm-s-tt-uppercase cnm-u-text-gold cnm-s-ls-0p04em">${escapeHtml(obs.category)}</span>
+                                    <span class="cnm-s-fs-11px cnm-u-color-muted">Scope: ${escapeHtml(obs.scope)}</span>
                                 </div>
-                                <div class="cnm-u-x309466 cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-xc86ad6 cnm-u-x4feedf">${escapeHtml(obs.title)}</div>
-                                <div class="cnm-u-x7a4594 cnm-u-x475438 cnm-u-x0c84f6">${escapeHtml(obs.detail)}</div>
+                                <div class="cnm-s-fs-13p5px cnm-s-fw-800 cnm-s-c-white cnm-s-lh-1p35 cnm-s-mb-6px">${escapeHtml(obs.title)}</div>
+                                <div class="cnm-s-fs-12px cnm-u-color-secondary cnm-u-leading-14">${escapeHtml(obs.detail)}</div>
                             </div>
                         `).join('')}
                     </div>`;
@@ -1893,7 +1893,7 @@ $restNonce = wp_create_nonce('wp_rest');
                 if (currentItems.length === 0) {
                     tbody.innerHTML = `
                     <tr id="cnmEmptyQuestionsRow">
-                        <td colspan="7" class="cnm-u-text-center cnm-u-x75631d cnm-u-x648508">
+                        <td colspan="7" class="cnm-u-text-center cnm-s-p-32px-14px cnm-u-color-muted">
                             No questions reviewed yet for this test. Click <strong>"Fast Mistake Entry"</strong> to record reviewed questions.
                         </td>
                     </tr>`;
@@ -1912,18 +1912,18 @@ $restNonce = wp_create_nonce('wp_rest');
                         return `
                         <tr data-entry-uid="${safeEntryUid}">
                             <td>
-                                <strong class="cnm-u-xbbd2b8 cnm-u-xeefff2">${escapeHtml(it.question_ref)}</strong>
-                                <div class="cnm-u-xe9e0e4 cnm-u-x648508">${escapeHtml(it.question_type || 'MCQ')}</div>
+                                <strong class="cnm-s-c-white cnm-s-fs-13px">${escapeHtml(it.question_ref)}</strong>
+                                <div class="cnm-s-fs-11px cnm-u-color-muted">${escapeHtml(it.question_type || 'MCQ')}</div>
                             </td>
                             <td>
-                                <strong class="cnm-u-xc5021f">${escapeHtml(it.subject)}</strong>
-                                ${it.chapter_link ? `<div class="cnm-u-x556be5 cnm-u-x648508">${escapeHtml(it.chapter_link)}</div>` : ''}
+                                <strong class="cnm-s-c-blue-bright">${escapeHtml(it.subject)}</strong>
+                                ${it.chapter_link ? `<div class="cnm-s-fs-11p5px cnm-u-color-muted">${escapeHtml(it.chapter_link)}</div>` : ''}
                             </td>
                             <td>
                                 <span class="cnm-autopsy-badge ${badgeClass}">
                                     ${escapeHtml((it.outcome || '').replace('_', ' '))}
                                 </span>
-                                ${(it.outcome === 'unattempted' && it.unattempted_reason) ? `<div class="cnm-u-xe9e0e4 cnm-u-x648508 cnm-u-x45f395">(${escapeHtml(String(it.unattempted_reason).replace('_', ' '))})</div>` : ''}
+                                ${(it.outcome === 'unattempted' && it.unattempted_reason) ? `<div class="cnm-s-fs-11px cnm-u-color-muted cnm-s-mt-3px">(${escapeHtml(String(it.unattempted_reason).replace('_', ' '))})</div>` : ''}
                             </td>
                             <td>
                                 <span class="cnm-autopsy-badge cnm-badge-cause">
@@ -1932,29 +1932,29 @@ $restNonce = wp_create_nonce('wp_rest');
                             </td>
                             <td>
                                 ${it.has_marking_data ? `
-                                    <div class="cnm-u-x7a4594 cnm-u-x6b1af0 cnm-u-x4b9ce8">Diff: ${escapeHtml(it.marks_difference)}m</div>
-                                    <div class="cnm-u-xe9e0e4 cnm-u-x648508">Unearned: ${escapeHtml(it.marks_unearned)}m • Pen: ${escapeHtml(it.marks_penalty)}m</div>
-                                    <div class="cnm-u-xe9e0e4 cnm-u-x475438">(${escapeHtml(it.awarded_marks)} / ${escapeHtml(it.max_marks)})</div>
-                                ` : `<span class="cnm-u-x556be5 cnm-u-x648508 cnm-u-xb99638">Omitted</span>`}
+                                    <div class="cnm-s-fs-12px cnm-s-fw-800 cnm-u-text-gold">Diff: ${escapeHtml(it.marks_difference)}m</div>
+                                    <div class="cnm-s-fs-11px cnm-u-color-muted">Unearned: ${escapeHtml(it.marks_unearned)}m • Pen: ${escapeHtml(it.marks_penalty)}m</div>
+                                    <div class="cnm-s-fs-11px cnm-u-color-secondary">(${escapeHtml(it.awarded_marks)} / ${escapeHtml(it.max_marks)})</div>
+                                ` : `<span class="cnm-s-fs-11p5px cnm-u-color-muted cnm-s-fst-italic">Omitted</span>`}
                             </td>
                             <td>
-                                ${it.what_happened ? `<div class="cnm-u-x7a4594 cnm-u-x475438 cnm-u-mb-1"><strong class="cnm-u-x648508">Happened:</strong> ${escapeHtml(it.what_happened)}</div>` : ''}
-                                ${it.corrective_action ? `<div class="cnm-u-x556be5 cnm-u-x254d0c"><strong>Fix:</strong> ${escapeHtml(it.corrective_action)}</div>` : ''}
+                                ${it.what_happened ? `<div class="cnm-s-fs-12px cnm-u-color-secondary cnm-u-mb-1"><strong class="cnm-u-color-muted">Happened:</strong> ${escapeHtml(it.what_happened)}</div>` : ''}
+                                ${it.corrective_action ? `<div class="cnm-s-fs-11p5px cnm-u-text-success"><strong>Fix:</strong> ${escapeHtml(it.corrective_action)}</div>` : ''}
                             </td>
                             <td class="cnm-u-text-right">
-                                <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-1 cnm-u-xd6573b">
+                                <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-1 cnm-s-ai-flex-end">
                                     ${isScheduled 
-                                        ? `<span class="cnm-autopsy-badge cnm-u-x83b80b cnm-u-x254d0c cnm-u-x53abad">✓ In Planner</span>`
-                                        : `<button type="button" class="cnm-autopsy-btn-secondary cnm-btn-schedule-task cnm-u-xc19378 cnm-u-xe9e0e4" data-entry-uid="${safeEntryUid}">⚡ Plan Task</button>`}
+                                        ? `<span class="cnm-autopsy-badge cnm-s-bg-rgba-16-185-129-0p15 cnm-u-text-success cnm-s-b-1px-solid-rgba-16-185-129-0p3">✓ In Planner</span>`
+                                        : `<button type="button" class="cnm-autopsy-btn-secondary cnm-btn-schedule-task cnm-s-p-4px-8px cnm-s-fs-11px" data-entry-uid="${safeEntryUid}">⚡ Plan Task</button>`}
 
                                     ${isReviewQueue
-                                        ? `<span class="cnm-autopsy-badge cnm-u-xa53942 cnm-u-xa13c09 cnm-u-x480d7f">🔁 In Review</span>`
-                                        : `<button type="button" class="cnm-autopsy-btn-secondary cnm-btn-add-review cnm-u-xc19378 cnm-u-xe9e0e4" data-entry-uid="${safeEntryUid}">🔁 Review Queue</button>`}
+                                        ? `<span class="cnm-autopsy-badge cnm-s-bg-rgba-214-175-54-0p15 cnm-s-c-amber-bright cnm-s-b-1px-solid-rgba-214-175-54-0p3">🔁 In Review</span>`
+                                        : `<button type="button" class="cnm-autopsy-btn-secondary cnm-btn-add-review cnm-s-p-4px-8px cnm-s-fs-11px" data-entry-uid="${safeEntryUid}">🔁 Review Queue</button>`}
 
-                                    <div class="cnm-u-flex cnm-u-gap-1 cnm-u-xaeb83f">
-                                        <button type="button" class="cnm-autopsy-btn-secondary cnm-btn-log-followup cnm-u-x972689 cnm-u-xcdc34a" data-entry-uid="${safeEntryUid}">🎯 Follow-Up</button>
-                                        <button type="button" class="cnm-autopsy-btn-secondary cnm-btn-edit-entry cnm-u-x972689 cnm-u-xcdc34a" data-entry-uid="${safeEntryUid}">✏️</button>
-                                        <button type="button" class="cnm-autopsy-btn-secondary cnm-btn-delete-entry cnm-u-x972689 cnm-u-xcdc34a cnm-u-xdafa35" data-entry-uid="${safeEntryUid}">🗑️</button>
+                                    <div class="cnm-u-flex cnm-u-gap-1 cnm-s-mt-2px">
+                                        <button type="button" class="cnm-autopsy-btn-secondary cnm-btn-log-followup cnm-s-p-3px-6px cnm-u-text-10" data-entry-uid="${safeEntryUid}">🎯 Follow-Up</button>
+                                        <button type="button" class="cnm-autopsy-btn-secondary cnm-btn-edit-entry cnm-s-p-3px-6px cnm-u-text-10" data-entry-uid="${safeEntryUid}">✏️</button>
+                                        <button type="button" class="cnm-autopsy-btn-secondary cnm-btn-delete-entry cnm-s-p-3px-6px cnm-u-text-10 cnm-u-text-error" data-entry-uid="${safeEntryUid}">🗑️</button>
                                     </div>
                                 </div>
                             </td>
@@ -1972,7 +1972,7 @@ $restNonce = wp_create_nonce('wp_rest');
                 if (currentFollowups.length === 0) {
                     folBody.innerHTML = `
                     <tr id="cnmEmptyFollowupRow">
-                        <td colspan="6" class="cnm-u-text-center cnm-u-x062d59 cnm-u-x648508">
+                        <td colspan="6" class="cnm-u-text-center cnm-s-p-24px-14px cnm-u-color-muted">
                             No follow-up practice sessions logged yet. Click "Follow-Up" on any reviewed mistake to record follow-up practice.
                         </td>
                     </tr>`;
@@ -1982,15 +1982,15 @@ $restNonce = wp_create_nonce('wp_rest');
                         return `
                         <tr>
                             <td>${escapeHtml(fl.practice_date)}</td>
-                            <td><strong class="cnm-u-xbbd2b8">${escapeHtml(fl.topic)}</strong></td>
+                            <td><strong class="cnm-s-c-white">${escapeHtml(fl.topic)}</strong></td>
                             <td>
-                                <span class="cnm-autopsy-badge cnm-u-x6afe1f cnm-u-xc5021f cnm-u-x7ea2f5">
+                                <span class="cnm-autopsy-badge cnm-s-bg-rgba-59-130-246-0p15 cnm-s-c-blue-bright cnm-s-b-1px-solid-rgba-59-130-246-0p3">
                                     ${fl.is_repeat_of_original ? 'Re-solved Original' : 'New Fresh Practice'}
                                 </span>
                             </td>
                             <td>${escapeHtml(fl.questions_correct)} / ${escapeHtml(fl.questions_attempted)} Qs</td>
-                            <td><strong class="cnm-u-x254d0c">${pct}%</strong></td>
-                            <td class="cnm-u-x475438 cnm-u-x556be5">${escapeHtml(fl.notes || '')}</td>
+                            <td><strong class="cnm-u-text-success">${pct}%</strong></td>
+                            <td class="cnm-u-color-secondary cnm-s-fs-11p5px">${escapeHtml(fl.notes || '')}</td>
                         </tr>`;
                     }).join('');
                 }

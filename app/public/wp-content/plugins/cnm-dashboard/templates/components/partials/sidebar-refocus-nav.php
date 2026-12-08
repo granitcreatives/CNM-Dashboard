@@ -111,9 +111,9 @@ $rhLexMap = [
         <span><?php echo esc_html((string) ($backWorkspace['label'] ?? 'My workspace')); ?></span>
     </a>
 
-    <div class="cnm-rh-sidebar-hud cnm-u-x146f6e cnm-u-flex cnm-u-flex-col cnm-u-gap-2">
-        <button type="button" class="cnm-header-search-btn cnm-u-w-full cnm-u-iflex cnm-u-items-center cnm-u-x7eb60b cnm-u-gap-2 cnm-u-x966836 cnm-u-minh-44 cnm-u-xad3f45 cnm-u-xa6c68f cnm-u-x76ed9a cnm-u-x648508 cnm-u-xad2a2a cnm-u-xaf5bb0 cnm-u-x8410c9 cnm-u-x3de000" id="cnmOpenCommandPalette" title="Search">
-            <span class="cnm-u-iflex cnm-u-items-center cnm-u-x63af93">
+    <div class="cnm-rh-sidebar-hud cnm-s-p-0-14px-12px cnm-u-flex cnm-u-flex-col cnm-u-gap-2">
+        <button type="button" class="cnm-header-search-btn cnm-u-w-full cnm-u-iflex cnm-u-items-center cnm-s-jc-flex-start cnm-u-gap-2 cnm-s-p-8px-12px cnm-u-minh-44 cnm-s-bg-rgba-17-26-43-0p85 cnm-s-b-1px-solid-surface-border cnm-s-rad-8px cnm-u-color-muted cnm-s-fs-12p5px cnm-s-fw-500 cnm-u-cursor-pointer cnm-s-tr-all-0p15s-ease" id="cnmOpenCommandPalette" title="Search">
+            <span class="cnm-u-iflex cnm-u-items-center cnm-s-g-6px">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                 <span><?php echo function_exists('cnm_esc_t') ? cnm_esc_t('Search') : 'Search'; ?></span>
             </span>
@@ -121,13 +121,13 @@ $rhLexMap = [
         <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-2">
             <a href="<?php echo esc_url(site_url('/dashboard/refocus/progress-wins')); ?>"
                id="cnmShellStreakPill"
-               class="cnm-shell-streak-pill<?php echo $sidebarStreakDays >= 3 ? ' is-hot' : ''; ?> cnm-u-xee3d55 cnm-u-minh-44 cnm-u-x7a4594 cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-u-x63af93 cnm-u-x5d9a1b cnm-u-x12116b cnm-u-x1f3c95 cnm-u-x76ed9a cnm-u-xce8662 cnm-u-xbc605c cnm-u-font-bold"
+               class="cnm-shell-streak-pill<?php echo $sidebarStreakDays >= 3 ? ' is-hot' : ''; ?> cnm-s-fx-1 cnm-u-minh-44 cnm-s-fs-12px cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-s-g-6px cnm-s-p-6px-10px cnm-s-bg-rgba-245-158-11-0p12 cnm-s-b-1px-solid-rgba-245-158-11-0p3 cnm-s-rad-8px cnm-s-c-amber cnm-s-td-none cnm-u-font-bold"
                aria-label="<?php echo esc_attr($sidebarStreakLabel . ' — view progress'); ?>"
                title="<?php echo esc_attr($sidebarStreakLabel); ?>">
                 <span class="cnm-shell-streak-flame" aria-hidden="true">🔥</span>
                 <span class="cnm-shell-streak-days" id="cnmShellStreakDays"><?php echo esc_html($sidebarStreakLabel); ?></span>
             </a>
-            <a href="<?php echo esc_url(site_url('/dashboard/profile?tab=programs')); ?>" class="cnm-header-programs-btn cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-gap-1 cnm-u-x5d9a1b cnm-u-x3e542b cnm-u-xe0a50d cnm-u-x76ed9a cnm-u-x5aa9fd cnm-u-x7a4594 cnm-u-font-semi cnm-u-xbc605c">
+            <a href="<?php echo esc_url(site_url('/dashboard/profile?tab=programs')); ?>" class="cnm-header-programs-btn cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-gap-1 cnm-s-p-6px-10px cnm-s-bg-surface-card cnm-s-b-1px-solid-surface-border-mid cnm-s-rad-8px cnm-s-c-ink-soft cnm-s-fs-12px cnm-u-font-semi cnm-s-td-none">
                 <?php echo function_exists('cnm_esc_t') ? cnm_esc_t('Programs') : 'Programs'; ?>
             </a>
         </div>

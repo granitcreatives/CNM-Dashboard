@@ -10,7 +10,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const pageTitleHeader = document.getElementById('pageTitle');
     const breadcrumb = document.getElementById('breadcrumb');
 
-    const isSPAPage = pages.length > 0;
+    const isParentPortal = Boolean(document.querySelector('.cnm-parent-exec-shell'));
+    const isSPAPage = pages.length > 0 && !isParentPortal;
     
     // Explicit white-list of enabled Phase 1 tools and primary sections
     const ALLOWED_ROUTES = [

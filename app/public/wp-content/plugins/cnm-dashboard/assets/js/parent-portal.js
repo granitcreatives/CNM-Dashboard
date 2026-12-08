@@ -111,6 +111,7 @@
             doc.querySelectorAll('.cnm-content-page').forEach(function (pane) {
                 var show = (pane.id === 'page-' + target);
                 pane.classList.toggle('is-hidden', !show);
+                pane.classList.toggle('active', show);
                 pane.hidden = !show;
             });
             var mainEl = doc.getElementById('main-content');

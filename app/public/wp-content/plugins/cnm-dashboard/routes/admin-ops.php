@@ -18,7 +18,9 @@ use CNM\Dashboard\App\Controllers\BatchAdminController;
 use CNM\Dashboard\App\Controllers\CommerceController;
 use CNM\Dashboard\App\Controllers\CourseAdminController;
 use CNM\Dashboard\App\Controllers\DoubtController;
-use CNM\Dashboard\Routing\Middleware\AdminRoleMiddleware;
+use CNM\Dashboard\Routing\Middleware\BatchManagerRoleMiddleware;
+use CNM\Dashboard\Routing\Middleware\CounsellorRoleMiddleware;
+use CNM\Dashboard\Routing\Middleware\FinanceRoleMiddleware;
 use CNM\Dashboard\Routing\Middleware\LoginMiddleware;
 use CNM\Dashboard\Services\Auth\AuthorizationService;
 
@@ -57,9 +59,9 @@ $canReports = static function (): bool {
     if (!is_user_logged_in() || get_user_meta(get_current_user_id(), 'cnm_account_disabled', true)) {
         return false;
     }
-    return method_exists(AuthorizationService::class, 'canViewReports')
-        ? AuthorizationService::canViewReports()
-        : (current_user_can('manage_options') || current_user_can('manage_cnm_commerce') || current_user_can('manage_cnm_crm'));
+    return method_exists(AuthorizationService::class, 'canManageReports')
+        ? AuthorizationService::canManageReports()
+        : (current_user_can('manage_options') || current_user_can('manage_cnm_reports') || current_user_can('manage_cnm_commerce'));
 };
 
 $canBatches = static function (): bool {
@@ -82,7 +84,7 @@ $router->post('/courses/admin/doubts/routing-rules', DoubtController::class . '@
 // 2. Broadcast & Comms Centre (/admin/comms — Staged Adapters Only)
 $router->web('/admin/comms', AdminCommsController::class . '@showAdminCommsWeb', [
     LoginMiddleware::class,
-    AdminRoleMiddleware::class,
+    CounsellorRoleMiddleware::class,
 ]);
 $router->get('/admin/comms/campaigns', AdminCommsController::class . '@listCampaigns', $canComms);
 $router->post('/admin/comms/preview', AdminCommsController::class . '@previewSegment', $canComms);
@@ -103,7 +105,7 @@ $router->get('/commerce/admin/gst-report', CommerceController::class . '@adminGs
 // 4. Reporting, Formula-Safe CSV Exports & Scheduled Digests (/admin/reports — A08)
 $router->web('/admin/reports', AdminReportingController::class . '@showAdminReportsWeb', [
     LoginMiddleware::class,
-    AdminRoleMiddleware::class,
+    FinanceRoleMiddleware::class,
 ]);
 $router->get('/admin/reports/export', AdminReportingController::class . '@exportReport', $canReports);
 $router->get('/admin/reports/cohort-analytics', AdminReportingController::class . '@getCohortAnalytics', $canReports);
@@ -122,7 +124,7 @@ $router->post('/courses/admin/revisions/{revision_id}/rollback', CourseAdminCont
 // 6. Batch / Cohort Management & Timetable Slots (/admin/batches — A04)
 $router->web('/admin/batches', BatchAdminController::class . '@showAdminBatchesWeb', [
     LoginMiddleware::class,
-    AdminRoleMiddleware::class,
+    BatchManagerRoleMiddleware::class,
 ]);
 $router->get('/admin/batches/list', BatchAdminController::class . '@listBatches', $canBatches);
 $router->post('/admin/batches', BatchAdminController::class . '@saveBatch', $canBatches);

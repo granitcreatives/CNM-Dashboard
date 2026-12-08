@@ -51,7 +51,7 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
     <?php if (!$hasAccess): ?>
         <div class="cnm-reinforce-unentitled-card" id="cnm-queue-unentitled-card">
             <div class="cnm-unentitled-badge">REINFORCE PROGRAMME</div>
-            <div class="cnm-unentitled-actions cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap cnm-u-justify-center cnm-u-mt-4">
+            <div class="cnm-unentitled-actions cnm-u-flex cnm-s-g-10px cnm-u-flex-wrap cnm-u-justify-center cnm-u-mt-4">
                 <?php $rfTrial = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTrial['can_start_trial'])): ?>
                     <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="reinforce_gate">Start 7-Day Free Trial</button>
                 <?php endif; ?>
@@ -189,7 +189,7 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
                     </div>
                     <h3 class="cnm-warmup-title">Redeem Your First Concept in 2 Minutes</h3>
                     <p class="cnm-warmup-context">Target: <strong><?php echo esc_html($firstWarmupItem['lesson_title'] ?? 'Queued Mistake'); ?></strong> &middot; <?php echo esc_html($firstWarmupItem['source'] ?? 'Drill'); ?></p>
-                    <p class="cnm-u-x309466 cnm-u-x648508 cnm-u-x55fb90">Solving 1 past mistake independently locks in +4 recoverable marks in ~2 minutes.</p>
+                    <p class="cnm-s-fs-13p5px cnm-u-color-muted cnm-s-m-8px-0-16px">Solving 1 past mistake independently locks in +4 recoverable marks in ~2 minutes.</p>
 
                     <div class="cnm-warmup-actions">
                         <button type="button" class="cnm-btn cnm-btn-primary cnm-u-minh-44 cnm-u-font-bold" id="cnmBtnReassessWarmup" data-target-id="<?php echo (int) ($firstWarmupItem['id'] ?? 0); ?>">
@@ -199,11 +199,11 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
                 </div>
 
                 <?php if (count($items) > 5): ?>
-                    <div class="cnm-batch-cap-container cnm-u-xe12e1b cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-flex-wrap cnm-u-xa6798b">
+                    <div class="cnm-batch-cap-container cnm-s-m-14px-0-16px cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-flex-wrap cnm-s-g-10px">
                         <div class="cnm-batch-cap-info">
-                            <span class="cnm-u-xeefff2 cnm-u-x1fdb9a">Backlog Shield Active: You have <?php echo count($items); ?> queued items. Avoid overwhelm with Top-5 focus.</span>
+                            <span class="cnm-s-fs-13px cnm-s-c-text-muted-ink-muted">Backlog Shield Active: You have <?php echo count($items); ?> queued items. Avoid overwhelm with Top-5 focus.</span>
                         </div>
-                        <button type="button" class="cnm-btn cnm-btn-outline cnm-u-minh-44 cnm-u-xeefff2 cnm-u-xffc0ab" id="cnmReassessBatchCapToggle" data-capped="1">
+                        <button type="button" class="cnm-btn cnm-btn-outline cnm-u-minh-44 cnm-s-fs-13px cnm-s-p-0-16px" id="cnmReassessBatchCapToggle" data-capped="1">
                             Focus on Top 5 Today (Calm Mode)
                         </button>
                     </div>
@@ -597,9 +597,9 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
                           });
                       }
 
-                      feedbackWrap.innerHTML = '<div class="cnm-u-mt-3 cnm-u-xe850a7 cnm-u-x76ed9a cnm-u-x46b231 cnm-u-x1fc8aa cnm-u-x254d0c">' +
+                      feedbackWrap.innerHTML = '<div class="cnm-u-mt-3 cnm-s-p-12px cnm-s-rad-8px cnm-s-bg-rgba-52-211-153-0p12 cnm-s-b-1px-solid-rgba-52-211-153-0p3 cnm-u-text-success">' +
                           '<strong>✓ Passed Independently!</strong>' +
-                          (safeExplanationHtml ? '<div data-no-i18n="1" class="cnm-u-xeefff2 cnm-u-x1a1048 cnm-u-mt-1">' + safeExplanationHtml + '</div>' : '') +
+                          (safeExplanationHtml ? '<div data-no-i18n="1" class="cnm-s-fs-13px cnm-u-color-primary cnm-u-mt-1">' + safeExplanationHtml + '</div>' : '') +
                       '</div>';
                   } else {
                       sessionStreak = 0;
@@ -607,12 +607,12 @@ $drillsUrl    = site_url('/dashboard/reinforce/drills') . ($isParentView && $stu
                       say('⚠️ ' + verdict.label + ' — Review the idea and try again when the question reopens.', false);
 
                       var lessonLinkHtml = lessonId > 0
-                          ? '<div class="cnm-u-mt-2"><a href="/dashboard/courses/lesson/' + lessonId + '" class="cnm-btn cnm-btn-sm cnm-u-x09272e cnm-u-x675301 cnm-u-xa13c09">📖 Revise Source Lesson →</a></div>'
+                          ? '<div class="cnm-u-mt-2"><a href="/dashboard/courses/lesson/' + lessonId + '" class="cnm-btn cnm-btn-sm cnm-s-bg-rgba-245-158-11-0p15 cnm-s-b-1px-solid-rgba-245-158-11-0p3 cnm-s-c-amber-bright">📖 Revise Source Lesson →</a></div>'
                           : '';
 
-                      feedbackWrap.innerHTML = '<div class="cnm-u-mt-3 cnm-u-xe850a7 cnm-u-x76ed9a cnm-u-x2d601d cnm-u-x52457a cnm-u-xdafa35">' +
+                      feedbackWrap.innerHTML = '<div class="cnm-u-mt-3 cnm-s-p-12px cnm-s-rad-8px cnm-s-bg-rgba-239-68-68-0p12 cnm-s-b-1px-solid-rgba-239-68-68-0p3 cnm-u-text-error">' +
                           '<strong>⚠️ Needs Revision</strong>' +
-                          '<div data-no-i18n="1" class="cnm-u-xeefff2 cnm-u-x1a1048 cnm-u-mt-1">' +
+                          '<div data-no-i18n="1" class="cnm-s-fs-13px cnm-u-color-primary cnm-u-mt-1">' +
                               (safeExplanationHtml || 'Blind spot captured. Review the concept and formula before this question re-opens for your next spaced attempt.') +
                           '</div>' +
                           lessonLinkHtml +

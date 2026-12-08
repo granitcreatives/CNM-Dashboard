@@ -161,14 +161,14 @@ if ($completedCount >= 3) {
 }
 ?>
 
-<div class="cnm-focus-wrapper cnm-u-w-full cnm-u-xeb2509 cnm-u-xce8ec9 cnm-u-xf1f5d1 cnm-u-x9da40e cnm-u-xbbd2b8 cnm-u-x5e6d40" id="focusBlockLauncherWrapper">
+<div class="cnm-focus-wrapper cnm-u-w-full cnm-s-maxw-1360px cnm-s-m-0-auto cnm-s-p-10px-24px-40px-24px cnm-s-bs-border-box cnm-s-c-white cnm-s-ff-apple-system-blinkmacsystemfont-segoe-ui" id="focusBlockLauncherWrapper">
 
     <!-- ═══════════════════════════════════════
          1. CLEAN HEADER BAR
     ════════════════════════════════════════ -->
-    <div class="cnm-focus-header cnm-u-flex cnm-u-items-center cnm-u-flex-wrap cnm-u-gap-4 cnm-u-mb-6 cnm-u-xad0718 cnm-u-x486736">
+    <div class="cnm-focus-header cnm-u-flex cnm-u-items-center cnm-u-flex-wrap cnm-u-gap-4 cnm-u-mb-6 cnm-s-bb-1px-solid-rgba-255-255-255-0p08 cnm-s-pb-18px">
         <div>
-            <div class="cnm-u-flex cnm-u-items-center cnm-u-x1e4e71 cnm-u-x4feedf cnm-u-flex-wrap">
+            <div class="cnm-u-flex cnm-u-items-center cnm-s-g-14px cnm-s-mb-6px cnm-u-flex-wrap">
                 <?php if ($requestedReturnTo === 'daily_missions'):
                     $dmBackArgs = [];
                     if ($requestedReturnDate !== '') {
@@ -179,35 +179,35 @@ if ($completedCount >= 3) {
                     }
                     $dmBackUrl = add_query_arg($dmBackArgs, site_url('/dashboard/refocus/daily-missions'));
                 ?>
-                    <a href="<?php echo esc_url($dmBackUrl); ?>" id="cnm-focus-back-daily-missions-link" class="cnm-u-xce8662 cnm-u-xbc605c cnm-u-xeefff2 cnm-u-font-bold cnm-u-iflex cnm-u-items-center cnm-u-gap-1">
+                    <a href="<?php echo esc_url($dmBackUrl); ?>" id="cnm-focus-back-daily-missions-link" class="cnm-s-c-amber cnm-s-td-none cnm-s-fs-13px cnm-u-font-bold cnm-u-iflex cnm-u-items-center cnm-u-gap-1">
                         ← Back to Daily Missions
                     </a>
                 <?php elseif (!empty($_GET['return_to']) && $_GET['return_to'] === 'weekly_planner'): ?>
-                    <a href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-planner')); ?>" id="cnm-focus-back-weekly-planner-link" class="cnm-u-xce8662 cnm-u-xbc605c cnm-u-xeefff2 cnm-u-font-bold cnm-u-iflex cnm-u-items-center cnm-u-gap-1">
+                    <a href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-planner')); ?>" id="cnm-focus-back-weekly-planner-link" class="cnm-s-c-amber cnm-s-td-none cnm-s-fs-13px cnm-u-font-bold cnm-u-iflex cnm-u-items-center cnm-u-gap-1">
                         ← Back to Weekly Planner
                     </a>
                 <?php endif; ?>
-                <a href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>" id="cnm-focus-back-refocus-link" class="cnm-u-xce8662 cnm-u-xbc605c cnm-u-xeefff2 cnm-u-font-bold cnm-u-iflex cnm-u-items-center cnm-u-gap-1">
+                <a href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>" id="cnm-focus-back-refocus-link" class="cnm-s-c-amber cnm-s-td-none cnm-s-fs-13px cnm-u-font-bold cnm-u-iflex cnm-u-items-center cnm-u-gap-1">
                     ← Back to REFOCUS Overview
                 </a>
             </div>
-            <h1 class="cnm-u-x264028 cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-m-0 cnm-u-x5db9ed cnm-u-x973ba1">
+            <h1 class="cnm-s-fs-28px cnm-s-fw-800 cnm-s-c-white cnm-u-m-0 cnm-s-ls-0p5px-2 cnm-s-lh-1p2">
                 FOCUS BLOCK LAUNCHER™
             </h1>
-            <p class="cnm-u-xe055ae cnm-u-xdf6710 cnm-u-xbd940d">
+            <p class="cnm-s-c-rgba-255-255-255-0p7 cnm-s-fs-14px cnm-s-m-4px-0-0-0">
                 Deep work. Zero distractions. Maximum output.
             </p>
         </div>
 
         <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-3 cnm-u-flex-wrap">
-            <div class="cnm-u-xe67cfd cnm-u-x675301 cnm-u-x398bc3 cnm-u-x420aab cnm-u-flex cnm-u-items-center cnm-u-x1e4e71 cnm-u-x333cfb">
+            <div class="cnm-s-bg-rgba-15-23-42-0p85 cnm-s-b-1px-solid-rgba-245-158-11-0p3 cnm-s-p-8px-16px cnm-s-rad-10px cnm-u-flex cnm-u-items-center cnm-s-g-14px cnm-s-sh-0-4px-12px-rgba-0-0-0-0p3">
                 <div>
-                    <span class="cnm-u-x175d91 cnm-u-block cnm-u-xcdc34a cnm-u-font-bold cnm-u-x4342a5">Student</span>
-                    <strong class="cnm-u-xbbd2b8 cnm-u-xeefff2"><?php echo esc_html((string) $studentName); ?></strong>
+                    <span class="cnm-s-c-rgba-255-255-255-0p5 cnm-u-block cnm-u-text-10 cnm-u-font-bold cnm-s-tt-uppercase">Student</span>
+                    <strong class="cnm-s-c-white cnm-s-fs-13px"><?php echo esc_html((string) $studentName); ?></strong>
                 </div>
-                <div class="cnm-u-x73c4ce cnm-u-x6da8d3">
-                    <span class="cnm-u-x175d91 cnm-u-block cnm-u-xcdc34a cnm-u-font-bold cnm-u-x4342a5">Target Exam</span>
-                    <strong class="cnm-u-xce8662 cnm-u-xeefff2"><?php echo esc_html($targetExam); ?></strong>
+                <div class="cnm-s-bl-1px-solid-rgba-255-255-255-0p15 cnm-s-pl-14px">
+                    <span class="cnm-s-c-rgba-255-255-255-0p5 cnm-u-block cnm-u-text-10 cnm-u-font-bold cnm-s-tt-uppercase">Target Exam</span>
+                    <strong class="cnm-s-c-amber cnm-s-fs-13px"><?php echo esc_html($targetExam); ?></strong>
                 </div>
             </div>
         </div>
@@ -216,76 +216,76 @@ if ($completedCount >= 3) {
     <!-- ACTIVE SESSION RECOVERY BANNER (Hidden unless active session exists) -->
     <div id="focusActiveRecoveryBanner" style="display:<?php echo $dbActiveSession ? 'flex' : 'none'; ?>; background:rgba(245,158,11,0.12); border:1.5px solid #F59E0B; color:#FDE68A; padding:16px 20px; border-radius:12px; margin-bottom:24px; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; box-shadow:0 8px 24px rgba(245,158,11,0.15);">
         <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-3">
-            <span class="cnm-u-x7f0901">⚡</span>
+            <span class="cnm-s-fs-24px">⚡</span>
             <div>
-                <strong class="cnm-u-xf11276 cnm-u-xbbd2b8 cnm-u-block">Active Focus Block Found</strong>
-                <div id="focusActiveRecoveryText" class="cnm-u-xad2a2a cnm-u-x1fd7aa cnm-u-xaeb83f">
+                <strong class="cnm-s-fs-15px cnm-s-c-white cnm-u-block">Active Focus Block Found</strong>
+                <div id="focusActiveRecoveryText" class="cnm-s-fs-12p5px cnm-s-c-rgba-255-255-255-0p85 cnm-s-mt-2px">
                     You have an active session in progress. Server timestamp tracking preserves your exact countdown state.
                 </div>
             </div>
         </div>
-        <div class="cnm-u-flex cnm-u-xa6798b">
-            <button type="button" id="btnBannerResume" onclick="resumeActiveFocusSession();" class="cnm-u-x3e057c cnm-u-x0f094d cnm-u-x067d8a cnm-u-x3c4a19 cnm-u-x76ed9a cnm-u-x6b1af0 cnm-u-xeefff2 cnm-u-x8410c9 cnm-u-x0fa97b">
+        <div class="cnm-u-flex cnm-s-g-10px">
+            <button type="button" id="btnBannerResume" onclick="resumeActiveFocusSession();" class="cnm-s-bg-amber cnm-s-c-gold-ink cnm-s-b-none cnm-s-p-10px-18px cnm-s-rad-8px cnm-s-fw-800 cnm-s-fs-13px cnm-u-cursor-pointer cnm-s-sh-0-4px-12px-rgba-245-158-11-0p3">
                 ▶ Resume Session
             </button>
-            <button type="button" id="btnBannerEnd" onclick="abandonActiveFocusSession();" class="cnm-u-x78a854 cnm-u-xbbd2b8 cnm-u-xf01b52 cnm-u-x237f7c cnm-u-x76ed9a cnm-u-xeefff2 cnm-u-font-semi cnm-u-x8410c9">
+            <button type="button" id="btnBannerEnd" onclick="abandonActiveFocusSession();" class="cnm-s-bg-rgba-255-255-255-0p1 cnm-s-c-white cnm-s-b-1px-solid-rgba-255-255-255-0p25 cnm-s-p-10px-16px cnm-s-rad-8px cnm-s-fs-13px cnm-u-font-semi cnm-u-cursor-pointer">
                 ⏹️ End Session
             </button>
         </div>
     </div>
 
     <!-- SUCCESS / NOTIFICATION TOAST BANNER -->
-    <div id="focusNotificationBanner" class="cnm-u-hidden cnm-u-x83b80b cnm-u-x5bfcc6 cnm-u-xf2aefd cnm-u-x98ff73 cnm-u-x420aab cnm-u-mb-5 cnm-u-xeefff2 cnm-u-justify-between cnm-u-items-center">
+    <div id="focusNotificationBanner" class="cnm-u-hidden cnm-s-bg-rgba-16-185-129-0p15 cnm-s-b-1px-solid-emerald cnm-u-color-emerald cnm-s-p-12px-18px cnm-s-rad-10px cnm-u-mb-5 cnm-s-fs-13px cnm-u-justify-between cnm-u-items-center">
         <span id="focusNotificationMessage">✓ Action successful.</span>
-        <button type="button" onclick="document.getElementById('focusNotificationBanner').style.display='none';" class="cnm-u-x44a448 cnm-u-x067d8a cnm-u-xf2aefd cnm-u-x35868d cnm-u-x8410c9 cnm-u-xd54ea9">✕</button>
+        <button type="button" onclick="document.getElementById('focusNotificationBanner').style.display='none';" class="cnm-s-bg-none cnm-s-b-none cnm-u-color-emerald cnm-s-fs-18px cnm-u-cursor-pointer cnm-s-p-0-4px">✕</button>
     </div>
 
     <!-- ═══════════════════════════════════════
          2. DURATION SELECTOR + TODAY'S MISSION (TOP GRID)
     ════════════════════════════════════════ -->
-    <div id="focusTopConfigGrid" class="cnm-u-grid cnm-u-x80ed41 cnm-u-gap-6 cnm-u-x3e43f6 cnm-u-xc92fbb">
+    <div id="focusTopConfigGrid" class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-u-gap-6 cnm-s-mb-28px cnm-s-tr-opacity-0p3s">
 
         <!-- DURATION SELECTOR CARD -->
-        <div class="cnm-card cnm-glass-card cnm-u-x0acd09 cnm-u-xe67cfd cnm-u-x701142 cnm-u-x41655f cnm-u-flex cnm-u-flex-col cnm-u-justify-between cnm-u-xf6527f">
+        <div class="cnm-card cnm-glass-card cnm-s-p-24px cnm-s-bg-rgba-15-23-42-0p85 cnm-s-b-1px-solid-rgba-255-255-255-0p12 cnm-s-rad-14px cnm-u-flex cnm-u-flex-col cnm-u-justify-between cnm-s-sh-0-8px-24px-rgba-0-0-0-0p4">
             <div>
-                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x390758">
-                    <h3 class="cnm-u-xf11276 cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-m-0 cnm-u-x5db9ed cnm-u-x4342a5">
+                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-mb-14px">
+                    <h3 class="cnm-s-fs-15px cnm-s-fw-800 cnm-s-c-amber cnm-u-m-0 cnm-s-ls-0p5px-2 cnm-s-tt-uppercase">
                         FOCUS BLOCK DURATION
                     </h3>
-                    <span class="cnm-u-xe9e0e4 cnm-u-x4c72ce cnm-u-xb08f71 cnm-u-x09272e cnm-u-x965037 cnm-u-xce8662 cnm-u-font-bold">
+                    <span class="cnm-s-fs-11px cnm-s-p-3px-9px cnm-s-rad-6px cnm-s-bg-rgba-245-158-11-0p15 cnm-s-b-1px-solid-rgba-245-158-11-0p4 cnm-s-c-amber cnm-u-font-bold">
                         Recommended: <?php echo (int) $recDuration; ?> mins
                     </span>
                 </div>
-                <p class="cnm-u-x7a4594 cnm-u-x78ff66 cnm-u-x41f4e7 cnm-u-x0c84f6">
+                <p class="cnm-s-fs-12px cnm-s-c-rgba-255-255-255-0p65 cnm-s-m-0-0-16px-0 cnm-u-leading-14">
                     Select your focus execution block. <?php echo esc_html((string) $recReason); ?>
                 </p>
 
                 <!-- DURATION BUTTONS GRID -->
-                <div id="focusDurationButtonsGrid" class="cnm-u-grid cnm-u-x30f3d6 cnm-u-xa6798b cnm-u-mb-4">
-                    <button type="button" class="cnm-duration-btn cnm-u-x87bbc0 cnm-u-x50a0db cnm-u-xbbd2b8 cnm-u-x9a3174 cnm-u-x76ed9a cnm-u-x8410c9 cnm-u-text-center cnm-u-x5625f5" id="btnDuration60" data-mins="60">
-                        <div class="cnm-u-xb87efa cnm-u-x1b959d">60m</div>
-                        <div class="cnm-u-xcdc34a cnm-u-xd8f0f0 cnm-u-xaeb83f">Standard</div>
+                <div id="focusDurationButtonsGrid" class="cnm-u-grid cnm-s-gtc-rep-4-1fr cnm-s-g-10px cnm-u-mb-4">
+                    <button type="button" class="cnm-duration-btn cnm-s-bg-rgba-0-0-0-0p4 cnm-s-b-1px-solid-rgba-255-255-255-0p15 cnm-s-c-white cnm-s-p-12px-8px cnm-s-rad-8px cnm-u-cursor-pointer cnm-u-text-center cnm-s-tr-all-0p2s" id="btnDuration60" data-mins="60">
+                        <div class="cnm-s-fs-16px cnm-s-fw-900">60m</div>
+                        <div class="cnm-u-text-10 cnm-s-c-rgba-255-255-255-0p6 cnm-s-mt-2px">Standard</div>
                     </button>
 
-                    <button type="button" class="cnm-duration-btn active cnm-u-x09272e cnm-u-xf28461 cnm-u-xce8662 cnm-u-x9a3174 cnm-u-x76ed9a cnm-u-x8410c9 cnm-u-text-center cnm-u-x5625f5 cnm-u-xab6f1e" id="btnDuration90" data-mins="90">
-                        <div class="cnm-u-xb87efa cnm-u-x1b959d">90m</div>
-                        <div class="cnm-u-xcdc34a cnm-u-xce8662 cnm-u-xaeb83f cnm-u-font-bold">Deep Work</div>
+                    <button type="button" class="cnm-duration-btn active cnm-s-bg-rgba-245-158-11-0p15 cnm-s-b-1p5px-solid-amber cnm-s-c-amber cnm-s-p-12px-8px cnm-s-rad-8px cnm-u-cursor-pointer cnm-u-text-center cnm-s-tr-all-0p2s cnm-s-sh-0-0-12px-rgba-245-158-11-0p2" id="btnDuration90" data-mins="90">
+                        <div class="cnm-s-fs-16px cnm-s-fw-900">90m</div>
+                        <div class="cnm-u-text-10 cnm-s-c-amber cnm-s-mt-2px cnm-u-font-bold">Deep Work</div>
                     </button>
 
-                    <button type="button" class="cnm-duration-btn cnm-u-x87bbc0 cnm-u-x50a0db cnm-u-xbbd2b8 cnm-u-x9a3174 cnm-u-x76ed9a cnm-u-x8410c9 cnm-u-text-center cnm-u-x5625f5" id="btnDuration120" data-mins="120">
-                        <div class="cnm-u-xb87efa cnm-u-x1b959d">120m</div>
-                        <div class="cnm-u-xcdc34a cnm-u-xd8f0f0 cnm-u-xaeb83f">Power</div>
+                    <button type="button" class="cnm-duration-btn cnm-s-bg-rgba-0-0-0-0p4 cnm-s-b-1px-solid-rgba-255-255-255-0p15 cnm-s-c-white cnm-s-p-12px-8px cnm-s-rad-8px cnm-u-cursor-pointer cnm-u-text-center cnm-s-tr-all-0p2s" id="btnDuration120" data-mins="120">
+                        <div class="cnm-s-fs-16px cnm-s-fw-900">120m</div>
+                        <div class="cnm-u-text-10 cnm-s-c-rgba-255-255-255-0p6 cnm-s-mt-2px">Power</div>
                     </button>
 
-                    <button type="button" class="cnm-duration-btn cnm-u-x87bbc0 cnm-u-x50a0db cnm-u-xbbd2b8 cnm-u-x9a3174 cnm-u-x76ed9a cnm-u-x8410c9 cnm-u-text-center cnm-u-x5625f5" id="btnDurationCustom" data-mins="custom">
-                        <div class="cnm-u-xb87efa cnm-u-x1b959d">Custom</div>
-                        <div id="lblCustomDurationValue" class="cnm-u-xcdc34a cnm-u-xd8f0f0 cnm-u-xaeb83f">15–300m</div>
+                    <button type="button" class="cnm-duration-btn cnm-s-bg-rgba-0-0-0-0p4 cnm-s-b-1px-solid-rgba-255-255-255-0p15 cnm-s-c-white cnm-s-p-12px-8px cnm-s-rad-8px cnm-u-cursor-pointer cnm-u-text-center cnm-s-tr-all-0p2s" id="btnDurationCustom" data-mins="custom">
+                        <div class="cnm-s-fs-16px cnm-s-fw-900">Custom</div>
+                        <div id="lblCustomDurationValue" class="cnm-u-text-10 cnm-s-c-rgba-255-255-255-0p6 cnm-s-mt-2px">15–300m</div>
                     </button>
                 </div>
             </div>
 
-            <div class="cnm-u-x556be5 cnm-u-xbe478d cnm-u-text-right cnm-u-x87dc2b cnm-u-x885f72">
-                Selected: <strong id="lblSelectedDurationText" class="cnm-u-xbbd2b8">90 Minutes Deep Work Session</strong>
+            <div class="cnm-s-fs-11p5px cnm-s-c-rgba-255-255-255-0p55 cnm-u-text-right cnm-s-bt-1px-solid-rgba-255-255-255-0p08 cnm-s-pt-10px">
+                Selected: <strong id="lblSelectedDurationText" class="cnm-s-c-white">90 Minutes Deep Work Session</strong>
             </div>
         </div>
 
@@ -297,43 +297,43 @@ if ($completedCount >= 3) {
                 : 0);
         ?>
         <!-- TODAY'S FOCUS MISSION CARD -->
-        <div class="cnm-card cnm-glass-card cnm-u-x0acd09 cnm-u-xe67cfd cnm-u-x701142 cnm-u-x41655f cnm-u-flex cnm-u-flex-col cnm-u-justify-between cnm-u-xf6527f" id="focusLinkedMissionCard" data-canonical-task-id="<?php echo esc_attr($linkedCanonicalTask['id'] ?? ''); ?>" data-canonical-objective="<?php echo esc_attr($linkedCanonicalTask['objective'] ?? ''); ?>" data-canonical-source="<?php echo esc_attr($linkedCanonicalTask['source'] ?? $requestedFocusSource); ?>" data-suggested-duration="<?php echo (int) $effectiveSuggestedDuration; ?>" data-linked-activity="<?php echo esc_attr($requestedLinkedActivity); ?>">
+        <div class="cnm-card cnm-glass-card cnm-s-p-24px cnm-s-bg-rgba-15-23-42-0p85 cnm-s-b-1px-solid-rgba-255-255-255-0p12 cnm-s-rad-14px cnm-u-flex cnm-u-flex-col cnm-u-justify-between cnm-s-sh-0-8px-24px-rgba-0-0-0-0p4" id="focusLinkedMissionCard" data-canonical-task-id="<?php echo esc_attr($linkedCanonicalTask['id'] ?? ''); ?>" data-canonical-objective="<?php echo esc_attr($linkedCanonicalTask['objective'] ?? ''); ?>" data-canonical-source="<?php echo esc_attr($linkedCanonicalTask['source'] ?? $requestedFocusSource); ?>" data-suggested-duration="<?php echo (int) $effectiveSuggestedDuration; ?>" data-linked-activity="<?php echo esc_attr($requestedLinkedActivity); ?>">
             <div>
                 <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-3">
-                    <h3 class="cnm-u-xf11276 cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-m-0 cnm-u-x5db9ed cnm-u-x4342a5">
+                    <h3 class="cnm-s-fs-15px cnm-s-fw-800 cnm-s-c-amber cnm-u-m-0 cnm-s-ls-0p5px-2 cnm-s-tt-uppercase">
                         TODAY'S FOCUS MISSION
                     </h3>
-                    <span id="focusMissionSourceBadge" class="cnm-u-x05998e cnm-u-x4c72ce cnm-u-xb08f71 cnm-u-x83b80b cnm-u-x3e8255 cnm-u-x1b1142 cnm-u-font-bold">
+                    <span id="focusMissionSourceBadge" class="cnm-s-fs-10p5px cnm-s-p-3px-9px cnm-s-rad-6px cnm-s-bg-rgba-16-185-129-0p15 cnm-s-b-1px-solid-rgba-16-185-129-0p35 cnm-u-color-emerald cnm-u-font-bold">
                         <?php echo $linkedCanonicalTask ? 'REFOCUS Mission Linked' : ($todayMission ? 'Daily Mission Linked' : 'Manual Objective'); ?>
                     </span>
                 </div>
 
                 <?php if ($linkedCanonicalTask): ?>
-                    <div id="focusCanonicalMissionBox" class="cnm-u-x87bbc0 cnm-u-x6453fd cnm-u-x76ed9a cnm-u-xbb27b9 cnm-u-mb-3">
-                        <div id="focusCanonicalMissionMeta" class="cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-xce8662 cnm-u-x4342a5 cnm-u-x5db9ed cnm-u-mb-1">
+                    <div id="focusCanonicalMissionBox" class="cnm-s-bg-rgba-0-0-0-0p4 cnm-s-b-1px-solid-rgba-245-158-11-0p35 cnm-s-rad-8px cnm-s-p-14px cnm-u-mb-3">
+                        <div id="focusCanonicalMissionMeta" class="cnm-s-fs-11px cnm-u-font-bold cnm-s-c-amber cnm-s-tt-uppercase cnm-s-ls-0p5px-2 cnm-u-mb-1">
                             <?php echo esc_html($linkedCanonicalTask['subject']); ?> &middot; <?php echo esc_html($linkedCanonicalTask['task_type']); ?>
                             <?php if (!empty($linkedCanonicalTask['duration'])): ?>
                                 &middot; <?php echo (int) $linkedCanonicalTask['duration']; ?>m planned
                             <?php endif; ?>
                         </div>
-                        <div id="focusCanonicalMissionTitle" class="cnm-u-x22baad cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-x4feedf cnm-u-xc86ad6">
+                        <div id="focusCanonicalMissionTitle" class="cnm-s-fs-14p5px cnm-s-fw-800 cnm-s-c-white cnm-s-mb-6px cnm-s-lh-1p35">
                             <?php echo esc_html($linkedCanonicalTask['title']); ?>
                         </div>
                         <?php if (!empty($linkedCanonicalTask['objective'])): ?>
-                            <div id="focusCanonicalMissionObjective" class="cnm-u-xad2a2a cnm-u-xb364d7 cnm-u-x0c84f6 cnm-u-mb-1">
-                                <strong class="cnm-u-x8d8b4c">Objective:</strong> <?php echo esc_html($linkedCanonicalTask['objective']); ?>
+                            <div id="focusCanonicalMissionObjective" class="cnm-s-fs-12p5px cnm-s-c-rgba-255-255-255-0p88 cnm-u-leading-14 cnm-u-mb-1">
+                                <strong class="cnm-s-c-gold-text-strong">Objective:</strong> <?php echo esc_html($linkedCanonicalTask['objective']); ?>
                             </div>
                         <?php endif; ?>
                         <?php if (!empty($linkedCanonicalTask['completion_criterion'])): ?>
-                            <div id="focusCanonicalMissionCriterion" class="cnm-u-x7a4594 cnm-u-xcb8d41 cnm-u-x0c84f6">
-                                <strong class="cnm-u-x8d8b4c">Done means:</strong> <?php echo esc_html($linkedCanonicalTask['completion_criterion']); ?>
+                            <div id="focusCanonicalMissionCriterion" class="cnm-s-fs-12px cnm-s-c-rgba-255-255-255-0p75 cnm-u-leading-14">
+                                <strong class="cnm-s-c-gold-text-strong">Done means:</strong> <?php echo esc_html($linkedCanonicalTask['completion_criterion']); ?>
                             </div>
                         <?php endif; ?>
                         <?php if ($requestedLinkedActivity !== ''): ?>
-                            <div id="focusCanonicalMissionActivity" class="cnm-u-x7a4594 cnm-u-xee0034 cnm-u-x0c84f6 cnm-u-x082f6e">
-                                <strong class="cnm-u-xee0034">Linked activity:</strong>
+                            <div id="focusCanonicalMissionActivity" class="cnm-s-fs-12px cnm-s-c-status-info-text cnm-u-leading-14 cnm-s-mt-6px">
+                                <strong class="cnm-s-c-status-info-text">Linked activity:</strong>
                                 <?php if ($requestedLinkedActivityUrl !== ''): ?>
-                                    <a href="<?php echo esc_url($requestedLinkedActivityUrl); ?>" class="cnm-u-xee0034 cnm-u-x744734"><?php echo esc_html($requestedLinkedActivity); ?></a>
+                                    <a href="<?php echo esc_url($requestedLinkedActivityUrl); ?>" class="cnm-s-c-status-info-text cnm-s-td-underline"><?php echo esc_html($requestedLinkedActivity); ?></a>
                                 <?php else: ?>
                                     <?php echo esc_html($requestedLinkedActivity); ?>
                                 <?php endif; ?>
@@ -348,26 +348,26 @@ if ($completedCount >= 3) {
                     ?>
                     <input type="hidden" id="focusObjectiveInput" value="<?php echo esc_attr($focusCombinedObjective); ?>">
                 <?php elseif ($todayMission): ?>
-                    <div class="cnm-u-x87bbc0 cnm-u-x82d3c8 cnm-u-x76ed9a cnm-u-xbb27b9 cnm-u-mb-3">
-                        <div class="cnm-u-xdf6710 cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-mb-1">
+                    <div class="cnm-s-bg-rgba-0-0-0-0p4 cnm-s-b-1px-solid-rgba-255-255-255-0p1 cnm-s-rad-8px cnm-s-p-14px cnm-u-mb-3">
+                        <div class="cnm-s-fs-14px cnm-s-fw-800 cnm-s-c-white cnm-u-mb-1">
                             <?php echo esc_html($todayMission['subject'] ?? 'Chemistry'); ?> — <?php echo esc_html($todayMission['title'] ?? 'Chemical Bonding Practice'); ?>
                         </div>
-                        <div class="cnm-u-x7a4594 cnm-u-xe055ae cnm-u-x0c84f6">
+                        <div class="cnm-s-fs-12px cnm-s-c-rgba-255-255-255-0p7 cnm-u-leading-14">
                             <?php echo esc_html($todayMission['notes'] ?? 'Master key concepts and build problem-solving speed.'); ?>
                         </div>
                     </div>
                     <input type="hidden" id="focusObjectiveInput" value="<?php echo esc_attr(($todayMission['subject'] ?? 'Study') . ' — ' . ($todayMission['title'] ?? 'Focus Session')); ?>">
                 <?php else: ?>
                     <div class="cnm-u-mb-3">
-                        <label for="focusObjectiveInput" class="cnm-u-x556be5 cnm-u-font-bold cnm-u-x1fd7aa cnm-u-block cnm-u-x4feedf">WHAT WILL YOU WORK ON?</label>
-                        <input type="text" id="focusObjectiveInput" value="Chemical Bonding — 20 Questions Practice" placeholder="Enter your study objective for this block..." class="cnm-u-w-full cnm-u-xb2255a cnm-u-x20f19d cnm-u-xbbd2b8 cnm-u-x8070b4 cnm-u-x76ed9a cnm-u-xeefff2 cnm-u-x9da40e cnm-u-x7d5edc">
+                        <label for="focusObjectiveInput" class="cnm-s-fs-11p5px cnm-u-font-bold cnm-s-c-rgba-255-255-255-0p85 cnm-u-block cnm-s-mb-6px">WHAT WILL YOU WORK ON?</label>
+                        <input type="text" id="focusObjectiveInput" value="Chemical Bonding — 20 Questions Practice" placeholder="Enter your study objective for this block..." class="cnm-u-w-full cnm-s-bg-rgba-0-0-0-0p5 cnm-s-b-1px-solid-rgba-255-255-255-0p2 cnm-s-c-white cnm-s-p-11px-14px cnm-s-rad-8px cnm-s-fs-13px cnm-s-bs-border-box cnm-s-out-none">
                     </div>
                 <?php endif; ?>
             </div>
 
-            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x556be5 cnm-u-xe055ae cnm-u-x87dc2b cnm-u-x885f72">
+            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-fs-11p5px cnm-s-c-rgba-255-255-255-0p7 cnm-s-bt-1px-solid-rgba-255-255-255-0p08 cnm-s-pt-10px">
                 <span><?php echo $linkedCanonicalTask ? 'Outcome confirmation stays in your planner after timer completes.' : 'Priority: <strong style="color:#F59E0B;">Priority 1</strong>'; ?></span>
-                <span>Expected Reward: <strong id="lblExpectedXpReward" class="cnm-u-x1b1142">+50 XP</strong></span>
+                <span>Expected Reward: <strong id="lblExpectedXpReward" class="cnm-u-color-emerald">+50 XP</strong></span>
             </div>
         </div>
 
@@ -376,83 +376,83 @@ if ($completedCount >= 3) {
     <!-- ═══════════════════════════════════════
          3. HERO RADIAL TIMER & FOCUS AREA (CENTER HERO)
     ════════════════════════════════════════ -->
-    <div class="cnm-card cnm-glass-card cnm-u-xeff7c2 cnm-u-x704c69 cnm-u-x0cab54 cnm-u-xdc21f9 cnm-u-x7316ba cnm-u-text-center cnm-u-x8c7a92 cnm-u-x50666a" id="focusHeroTimerCard">
+    <div class="cnm-card cnm-glass-card cnm-s-p-40px-24px cnm-s-bg-rgrad-circle-at-center-surface-elevated cnm-s-b-1p5px-solid-rgba-245-158-11-0p35 cnm-s-rad-18px cnm-s-mb-32px cnm-u-text-center cnm-s-sh-0-16px-48px-rgba-0-0-0-0p6 cnm-s-pos-relative" id="focusHeroTimerCard">
         
-        <div id="focusSessionStateTitle" class="cnm-u-xeefff2 cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-xbcadaa cnm-u-x4342a5 cnm-u-mb-4">
+        <div id="focusSessionStateTitle" class="cnm-s-fs-13px cnm-s-fw-800 cnm-s-c-amber cnm-s-ls-2p5px cnm-s-tt-uppercase cnm-u-mb-4">
             GET READY TO FOCUS
         </div>
 
         <!-- RADIAL TIMER SVG CONTAINER -->
-        <div class="cnm-u-x50666a cnm-u-xe26cbf cnm-u-xdd2113 cnm-u-x7cbb9c">
-            <svg width="280" height="280" viewBox="0 0 280 280" class="cnm-u-x6e5e6d">
+        <div class="cnm-s-pos-relative cnm-s-w-280px cnm-s-h-280px cnm-s-m-0-auto-24px-auto">
+            <svg width="280" height="280" viewBox="0 0 280 280" class="cnm-u-rot-neg90">
                 <!-- Background Circle -->
                 <circle cx="140" cy="140" r="115" stroke="rgba(255,255,255,0.08)" stroke-width="14" fill="none" />
                 <!-- Animated Progress Arc (Radius=115, Circumference = 2 * PI * 115 = 722.56) -->
-                <circle id="focusTimerProgressArc" cx="140" cy="140" r="115" stroke="#F59E0B" stroke-width="14" stroke-linecap="round" fill="none" stroke-dasharray="722.56" stroke-dashoffset="722.56" class="cnm-u-x58f489" />
+                <circle id="focusTimerProgressArc" cx="140" cy="140" r="115" stroke="#F59E0B" stroke-width="14" stroke-linecap="round" fill="none" stroke-dasharray="722.56" stroke-dashoffset="722.56" class="cnm-s-tr-stroke-dashoffset-0p5s-linear-stroke-0p3" />
             </svg>
 
             <!-- CENTER TIMER TEXT -->
-            <div class="cnm-u-x9eb582 cnm-u-x6ff034 cnm-u-x818d7f cnm-u-w-full cnm-u-x5e11b4 cnm-u-flex cnm-u-flex-col cnm-u-items-center cnm-u-justify-center">
-                <div id="focusTimerDisplay" class="cnm-u-x67c575 cnm-u-x1b959d cnm-u-xbbd2b8 cnm-u-x2ecb57 cnm-u-tabular cnm-u-x6b9c27">
+            <div class="cnm-s-pos-absolute cnm-s-top-0 cnm-s-left-0 cnm-u-w-full cnm-s-h-100pct cnm-u-flex cnm-u-flex-col cnm-u-items-center cnm-u-justify-center">
+                <div id="focusTimerDisplay" class="cnm-s-fs-56px cnm-s-fw-900 cnm-s-c-white cnm-s-ls-1px-2 cnm-u-tabular cnm-s-lh-1">
                     90:00
                 </div>
-                <div id="focusTimerSubLabel" class="cnm-u-xad2a2a cnm-u-xe055ae cnm-u-mt-2 cnm-u-font-semi">
+                <div id="focusTimerSubLabel" class="cnm-s-fs-12p5px cnm-s-c-rgba-255-255-255-0p7 cnm-u-mt-2 cnm-u-font-semi">
                     Deep Work Session
                 </div>
             </div>
         </div>
 
-        <p id="focusQuoteText" class="cnm-u-x309466 cnm-u-xcb8d41 cnm-u-x3d2751 cnm-u-xb99638">
+        <p id="focusQuoteText" class="cnm-s-fs-13p5px cnm-s-c-rgba-255-255-255-0p75 cnm-s-m-0-0-28px-0 cnm-s-fst-italic">
             "No breaks. No notifications. Just progress."
         </p>
 
         <!-- ═══════════════════════════════════════
              4. PRE-BLOCK CHECKLIST & PRIMARY CONTROLS
         ════════════════════════════════════════ -->
-        <div id="focusPreblockCheckSection" class="cnm-u-xeb1967 cnm-u-x7cbb9c cnm-u-x3327a4 cnm-u-x701142 cnm-u-xf9fa07 cnm-u-xf8d354 cnm-u-x26cef2">
+        <div id="focusPreblockCheckSection" class="cnm-s-maxw-560px cnm-s-m-0-auto-24px-auto cnm-s-bg-rgba-0-0-0-0p35 cnm-s-b-1px-solid-rgba-255-255-255-0p12 cnm-s-rad-12px cnm-s-p-20px cnm-s-ta-left">
             <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-3">
-                <div class="cnm-u-x7a4594 cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-x2ecb57 cnm-u-x4342a5">
+                <div class="cnm-s-fs-12px cnm-s-fw-800 cnm-s-c-amber cnm-s-ls-1px-2 cnm-s-tt-uppercase">
                     PRE-BLOCK READINESS CHECK
                 </div>
-                <span id="lblReadinessProgressCount" class="cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-x648508 cnm-u-x99cb54 cnm-u-xebf01a cnm-u-x903ce3">
+                <span id="lblReadinessProgressCount" class="cnm-s-fs-11px cnm-u-font-bold cnm-u-color-muted cnm-s-bg-rgba-255-255-255-0p06 cnm-s-p-2px-8px cnm-s-rad-4px">
                     0 / 5 Required Checks
                 </span>
             </div>
-            <div class="cnm-u-grid cnm-u-x80ed41 cnm-u-gap-3 cnm-u-xad2a2a cnm-u-x4dc0d7">
-                <label class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b cnm-u-x8410c9">
-                    <input type="checkbox" class="focus-check-item cnm-u-xcaa783 cnm-u-x1bde8b cnm-u-x32aeee" data-readiness-check="phone"> Phone away
+            <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-u-gap-3 cnm-s-fs-12p5px cnm-s-c-rgba-255-255-255-0p9">
+                <label class="cnm-u-flex cnm-u-items-center cnm-s-g-10px cnm-u-cursor-pointer">
+                    <input type="checkbox" class="focus-check-item cnm-s-acc-amber cnm-s-w-16px cnm-s-h-16px" data-readiness-check="phone"> Phone away
                 </label>
-                <label class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b cnm-u-x8410c9">
-                    <input type="checkbox" class="focus-check-item cnm-u-xcaa783 cnm-u-x1bde8b cnm-u-x32aeee" data-readiness-check="notebook"> Notebook & pen ready
+                <label class="cnm-u-flex cnm-u-items-center cnm-s-g-10px cnm-u-cursor-pointer">
+                    <input type="checkbox" class="focus-check-item cnm-s-acc-amber cnm-s-w-16px cnm-s-h-16px" data-readiness-check="notebook"> Notebook & pen ready
                 </label>
-                <label class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b cnm-u-x8410c9">
-                    <input type="checkbox" class="focus-check-item cnm-u-xcaa783 cnm-u-x1bde8b cnm-u-x32aeee" data-readiness-check="quietPlace"> Quiet environment
+                <label class="cnm-u-flex cnm-u-items-center cnm-s-g-10px cnm-u-cursor-pointer">
+                    <input type="checkbox" class="focus-check-item cnm-s-acc-amber cnm-s-w-16px cnm-s-h-16px" data-readiness-check="quietPlace"> Quiet environment
                 </label>
-                <label class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b cnm-u-x8410c9">
-                    <input type="checkbox" class="focus-check-item cnm-u-xcaa783 cnm-u-x1bde8b cnm-u-x32aeee" data-readiness-check="water"> Water nearby
+                <label class="cnm-u-flex cnm-u-items-center cnm-s-g-10px cnm-u-cursor-pointer">
+                    <input type="checkbox" class="focus-check-item cnm-s-acc-amber cnm-s-w-16px cnm-s-h-16px" data-readiness-check="water"> Water nearby
                 </label>
-                <label class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b cnm-u-x8410c9 cnm-u-x90e9d2">
-                    <input type="checkbox" class="focus-check-item cnm-u-xcaa783 cnm-u-x1bde8b cnm-u-x32aeee" data-readiness-check="objectiveCheck"> Clear objective established
+                <label class="cnm-u-flex cnm-u-items-center cnm-s-g-10px cnm-u-cursor-pointer cnm-s-gc-1-1-2">
+                    <input type="checkbox" class="focus-check-item cnm-s-acc-amber cnm-s-w-16px cnm-s-h-16px" data-readiness-check="objectiveCheck"> Clear objective established
                 </label>
             </div>
         </div>
 
         <!-- MAIN ACTION BUTTONS -->
-        <div id="focusControlsContainer" class="cnm-u-x72fca9 cnm-u-xce8ec9 cnm-u-flex cnm-u-flex-col cnm-u-gap-3">
+        <div id="focusControlsContainer" class="cnm-s-maxw-500px cnm-s-m-0-auto cnm-u-flex cnm-u-flex-col cnm-u-gap-3">
             <!-- IDLE STATE BUTTON (Disabled initially until 5/5 readiness checks selected) -->
-            <button type="button" id="btnStartFocusBlock" disabled class="cnm-u-w-full cnm-u-xa6369a cnm-u-x648508 cnm-u-x067d8a cnm-u-x872b66 cnm-u-x420aab cnm-u-x6b1af0 cnm-u-xb87efa cnm-u-xeba8ef cnm-u-xdb9ab8 cnm-u-x791d01 cnm-u-x5625f5">
+            <button type="button" id="btnStartFocusBlock" disabled class="cnm-u-w-full cnm-s-bg-slate-700 cnm-u-color-muted cnm-s-b-none cnm-s-p-16px cnm-s-rad-10px cnm-s-fw-800 cnm-s-fs-16px cnm-u-cursor-disabled cnm-s-op-0p5 cnm-s-sh-none cnm-s-tr-all-0p2s">
                 I'M READY → START BLOCK
             </button>
 
             <!-- ACTIVE / RUNNING CONTROLS (Hidden by default) -->
             <div id="focusActiveControls" class="cnm-u-hidden cnm-u-gap-3">
-                <button type="button" id="btnPauseFocusBlock" class="cnm-u-xee3d55 cnm-u-x5d4f1f cnm-u-xf28461 cnm-u-xce8662 cnm-u-xbb27b9 cnm-u-x420aab cnm-u-x6b1af0 cnm-u-xdf6710 cnm-u-x8410c9">
+                <button type="button" id="btnPauseFocusBlock" class="cnm-s-fx-1 cnm-s-bg-rgba-245-158-11-0p2 cnm-s-b-1p5px-solid-amber cnm-s-c-amber cnm-s-p-14px cnm-s-rad-10px cnm-s-fw-800 cnm-s-fs-14px cnm-u-cursor-pointer">
                     ⏸️ PAUSE
                 </button>
-                <button type="button" id="btnLogDistraction" class="cnm-u-xee3d55 cnm-u-x0881c5 cnm-u-xf01b52 cnm-u-xbbd2b8 cnm-u-xbb27b9 cnm-u-x420aab cnm-u-font-bold cnm-u-xdf6710 cnm-u-x8410c9">
+                <button type="button" id="btnLogDistraction" class="cnm-s-fx-1 cnm-s-bg-rgba-255-255-255-0p08 cnm-s-b-1px-solid-rgba-255-255-255-0p25 cnm-s-c-white cnm-s-p-14px cnm-s-rad-10px cnm-u-font-bold cnm-s-fs-14px cnm-u-cursor-pointer">
                     ⚡ LOG DISTRACTION
                 </button>
-                <button type="button" id="btnEndFocusBlock" class="cnm-u-xee3d55 cnm-u-xfb0a5b cnm-u-x1c8f91 cnm-u-x8b328e cnm-u-xbb27b9 cnm-u-x420aab cnm-u-x6b1af0 cnm-u-xdf6710 cnm-u-x8410c9">
+                <button type="button" id="btnEndFocusBlock" class="cnm-s-fx-1 cnm-s-bg-rgba-239-68-68-0p2 cnm-s-b-1p5px-solid-danger cnm-s-c-error-text cnm-s-p-14px cnm-s-rad-10px cnm-s-fw-800 cnm-s-fs-14px cnm-u-cursor-pointer">
                     ⏹️ END BLOCK
                 </button>
             </div>
@@ -463,27 +463,27 @@ if ($completedCount >= 3) {
     <!-- ═══════════════════════════════════════
          5. TODAY + WEEKLY EXECUTION SUMMARY
     ════════════════════════════════════════ -->
-    <div class="cnm-u-grid cnm-u-x80ed41 cnm-u-gap-6 cnm-u-x7316ba">
-        <div class="cnm-card cnm-glass-card cnm-u-xf4a962 cnm-u-xe67cfd cnm-u-x82d3c8 cnm-u-x41655f cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x2f6205">
+    <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-u-gap-6 cnm-s-mb-32px">
+        <div class="cnm-card cnm-glass-card cnm-s-p-22px-24px cnm-s-bg-rgba-15-23-42-0p85 cnm-s-b-1px-solid-rgba-255-255-255-0p1 cnm-s-rad-14px cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-sh-0-4px-16px-rgba-0-0-0-0p3">
             <div>
-                <span class="cnm-u-x05998e cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-x2ecb57 cnm-u-block cnm-u-mb-1 cnm-u-x4342a5">TODAY'S EXECUTION</span>
-                <div class="cnm-u-x7f0901 cnm-u-x1b959d cnm-u-xbbd2b8">
-                    <span id="todayBlocksVal"><?php echo (int) $todayCompletedCount; ?></span> <span id="todayBlocksLabel"><?php echo $todayCompletedCount === 1 ? 'Block' : 'Blocks'; ?></span> <span class="cnm-u-xdf6710 cnm-u-font-semi cnm-u-x78ff66">/ <span id="todayMinsVal"><?php echo (int) $todayFocusMins; ?></span> min focused</span>
+                <span class="cnm-s-fs-10p5px cnm-s-fw-800 cnm-s-c-amber cnm-s-ls-1px-2 cnm-u-block cnm-u-mb-1 cnm-s-tt-uppercase">TODAY'S EXECUTION</span>
+                <div class="cnm-s-fs-24px cnm-s-fw-900 cnm-s-c-white">
+                    <span id="todayBlocksVal"><?php echo (int) $todayCompletedCount; ?></span> <span id="todayBlocksLabel"><?php echo $todayCompletedCount === 1 ? 'Block' : 'Blocks'; ?></span> <span class="cnm-s-fs-14px cnm-u-font-semi cnm-s-c-rgba-255-255-255-0p65">/ <span id="todayMinsVal"><?php echo (int) $todayFocusMins; ?></span> min focused</span>
                 </div>
             </div>
-            <div class="cnm-u-x2935c9 cnm-u-x317192 cnm-u-x420aab cnm-u-x09272e cnm-u-x5c5439 cnm-u-xce8662 cnm-u-x4ef9d2 cnm-u-flex cnm-u-items-center cnm-u-justify-center">
+            <div class="cnm-s-w-44px cnm-s-h-44px cnm-s-rad-10px cnm-s-bg-rgba-245-158-11-0p15 cnm-s-b-1px-solid-amber cnm-s-c-amber cnm-s-fs-20px cnm-u-flex cnm-u-items-center cnm-u-justify-center">
                 🎯
             </div>
         </div>
 
-        <div class="cnm-card cnm-glass-card cnm-u-xf4a962 cnm-u-xe67cfd cnm-u-x82d3c8 cnm-u-x41655f cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x2f6205">
+        <div class="cnm-card cnm-glass-card cnm-s-p-22px-24px cnm-s-bg-rgba-15-23-42-0p85 cnm-s-b-1px-solid-rgba-255-255-255-0p1 cnm-s-rad-14px cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-sh-0-4px-16px-rgba-0-0-0-0p3">
             <div>
-                <span class="cnm-u-x05998e cnm-u-x6b1af0 cnm-u-x1b1142 cnm-u-x2ecb57 cnm-u-block cnm-u-mb-1 cnm-u-x4342a5">THIS WEEK'S EXECUTION</span>
-                <div class="cnm-u-x7f0901 cnm-u-x1b959d cnm-u-xbbd2b8">
-                    <span id="weekBlocksVal"><?php echo (int) $weekBlocksCount; ?></span> <span id="weekBlocksLabel"><?php echo $weekBlocksCount === 1 ? 'Block' : 'Blocks'; ?></span> <span class="cnm-u-xdf6710 cnm-u-font-semi cnm-u-x78ff66">/ <span id="weekHoursVal"><?php echo (float) $weekFocusHours; ?></span> hrs focused</span>
+                <span class="cnm-s-fs-10p5px cnm-s-fw-800 cnm-u-color-emerald cnm-s-ls-1px-2 cnm-u-block cnm-u-mb-1 cnm-s-tt-uppercase">THIS WEEK'S EXECUTION</span>
+                <div class="cnm-s-fs-24px cnm-s-fw-900 cnm-s-c-white">
+                    <span id="weekBlocksVal"><?php echo (int) $weekBlocksCount; ?></span> <span id="weekBlocksLabel"><?php echo $weekBlocksCount === 1 ? 'Block' : 'Blocks'; ?></span> <span class="cnm-s-fs-14px cnm-u-font-semi cnm-s-c-rgba-255-255-255-0p65">/ <span id="weekHoursVal"><?php echo (float) $weekFocusHours; ?></span> hrs focused</span>
                 </div>
             </div>
-            <div class="cnm-u-x2935c9 cnm-u-x317192 cnm-u-x420aab cnm-u-x83b80b cnm-u-x5bfcc6 cnm-u-x1b1142 cnm-u-x4ef9d2 cnm-u-flex cnm-u-items-center cnm-u-justify-center">
+            <div class="cnm-s-w-44px cnm-s-h-44px cnm-s-rad-10px cnm-s-bg-rgba-16-185-129-0p15 cnm-s-b-1px-solid-emerald cnm-u-color-emerald cnm-s-fs-20px cnm-u-flex cnm-u-items-center cnm-u-justify-center">
                 ⚡
             </div>
         </div>
@@ -492,23 +492,23 @@ if ($completedCount >= 3) {
     <!-- ═══════════════════════════════════════
          6. YOUR FOCUS BLOCK HISTORY
     ════════════════════════════════════════ -->
-    <div class="cnm-card cnm-glass-card cnm-u-x263cc9 cnm-u-xe67cfd cnm-u-x701142 cnm-u-x41655f cnm-u-xbf952b cnm-u-xf6527f">
-        <div class="cnm-u-xa497bb cnm-u-x3ac866 cnm-u-mb-5 cnm-u-flex cnm-u-justify-between cnm-u-items-center">
+    <div class="cnm-card cnm-glass-card cnm-s-p-28px cnm-s-bg-rgba-15-23-42-0p85 cnm-s-b-1px-solid-rgba-255-255-255-0p12 cnm-s-rad-14px cnm-s-mb-40px cnm-s-sh-0-8px-24px-rgba-0-0-0-0p4">
+        <div class="cnm-s-bb-1px-solid-rgba-255-255-255-0p1 cnm-s-pb-14px cnm-u-mb-5 cnm-u-flex cnm-u-justify-between cnm-u-items-center">
             <div>
-                <h3 class="cnm-u-x35868d cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-xa238d6 cnm-u-x5db9ed">YOUR FOCUS BLOCK HISTORY</h3>
-                <p class="cnm-u-xeefff2 cnm-u-xe055ae cnm-u-m-0">
+                <h3 class="cnm-s-fs-18px cnm-s-fw-800 cnm-s-c-amber cnm-s-m-0-0-4px-0 cnm-s-ls-0p5px-2">YOUR FOCUS BLOCK HISTORY</h3>
+                <p class="cnm-s-fs-13px cnm-s-c-rgba-255-255-255-0p7 cnm-u-m-0">
                     Permanent database history of completed and recorded focus sessions.
                 </p>
             </div>
-            <span id="focusHistoryCountBadge" class="cnm-u-xe9e0e4 cnm-u-x2be79f cnm-u-xf9fa07 cnm-u-x09272e cnm-u-x965037 cnm-u-xce8662 cnm-u-font-bold">
+            <span id="focusHistoryCountBadge" class="cnm-s-fs-11px cnm-s-p-4px-12px cnm-s-rad-12px cnm-s-bg-rgba-245-158-11-0p15 cnm-s-b-1px-solid-rgba-245-158-11-0p4 cnm-s-c-amber cnm-u-font-bold">
                 <?php echo count($dbHistory); ?> Recorded Sessions
             </span>
         </div>
 
-        <div id="focusHistoryContainer" class="cnm-u-x2dd138 cnm-u-xdb6e0e cnm-u-xb41964 cnm-u-x9d37a2">
-            <div id="focusHistoryGrid" class="cnm-u-grid cnm-u-x2c0dfe cnm-u-gap-4">
+        <div id="focusHistoryContainer" class="cnm-s-maxh-320px cnm-s-ovy-auto cnm-s-ovx-hidden cnm-s-pr-6px">
+            <div id="focusHistoryGrid" class="cnm-u-grid cnm-s-gtc-rep-auto-fill-mm-320px-1fr cnm-u-gap-4">
                 <?php if (empty($dbHistory)): ?>
-                    <div class="cnm-u-x90e9d2 cnm-u-text-center cnm-u-xcee304 cnm-u-x175d91 cnm-u-x309466">
+                    <div class="cnm-s-gc-1-1-2 cnm-u-text-center cnm-s-p-32px cnm-s-c-rgba-255-255-255-0p5 cnm-s-fs-13p5px">
                         🎯 No focus sessions completed yet. Select your duration above and start your first block!
                     </div>
                 <?php else: ?>
@@ -520,13 +520,13 @@ if ($completedCount >= 3) {
                         $plannedMins = round(($item['planned_duration_seconds'] ?? 5400) / 60);
                         $obj        = esc_html($item['objective'] ?? 'Focus Session');
                     ?>
-                        <div class="cnm-u-x4750e4 cnm-u-x675301 cnm-u-x420aab cnm-u-x72286c">
-                            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-2 cnm-u-xad0718 cnm-u-xa2525a">
-                                <span class="cnm-u-x7a4594 cnm-u-x6b1af0 cnm-u-xce8662"><?php echo (int) $plannedMins; ?> MIN BLOCK</span>
-                                <span class="cnm-u-xe9e0e4 cnm-u-x175d91"><?php echo esc_html((string) $dateStr); ?></span>
+                        <div class="cnm-s-bg-grad-145deg-rgba-15-23-42-0p95-rgba-30-4 cnm-s-b-1px-solid-rgba-245-158-11-0p3 cnm-s-rad-10px cnm-s-p-16px-18px">
+                            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-2 cnm-s-bb-1px-solid-rgba-255-255-255-0p08 cnm-s-pb-8px">
+                                <span class="cnm-s-fs-12px cnm-s-fw-800 cnm-s-c-amber"><?php echo (int) $plannedMins; ?> MIN BLOCK</span>
+                                <span class="cnm-s-fs-11px cnm-s-c-rgba-255-255-255-0p5"><?php echo esc_html((string) $dateStr); ?></span>
                             </div>
-                            <div class="cnm-u-x309466 cnm-u-font-bold cnm-u-xbbd2b8 cnm-u-mb-2 cnm-u-x93c6e1 cnm-u-x9e7cc8 cnm-u-x9f3798"><?php echo esc_html((string) $obj); ?></div>
-                            <div class="cnm-u-x556be5 cnm-u-x1fd7aa cnm-u-flex cnm-u-justify-between">
+                            <div class="cnm-s-fs-13p5px cnm-u-font-bold cnm-s-c-white cnm-u-mb-2 cnm-s-ws-nowrap cnm-s-ov-hidden cnm-s-text-overflow-ellipsis"><?php echo esc_html((string) $obj); ?></div>
+                            <div class="cnm-s-fs-11p5px cnm-s-c-rgba-255-255-255-0p85 cnm-u-flex cnm-u-justify-between">
                                 <span>Status: <?php echo esc_html((string) $statusBadge); ?></span>
                                 <span>Focused: <strong><?php echo (int) $actualMins; ?> mins</strong></span>
                             </div>
@@ -542,19 +542,19 @@ if ($completedCount >= 3) {
 <!-- ═══════════════════════════════════════
      7. CUSTOM DURATION MODAL
 ════════════════════════════════════════ -->
-<div id="focusCustomDurationModal" class="cnm-u-hidden cnm-u-x8c08ae cnm-u-x6ff034 cnm-u-x818d7f cnm-u-w-full cnm-u-x5e11b4 cnm-u-x7e211f cnm-u-x865a05 cnm-u-justify-center cnm-u-items-center">
-    <div class="cnm-u-xb3d20e cnm-u-xf28461 cnm-u-x41655f cnm-u-x0acd09 cnm-u-x2c8110 cnm-u-x950cc1 cnm-u-xbbd2b8 cnm-u-xf84e79">
-        <h3 class="cnm-u-xee3d77 cnm-u-xb87efa cnm-u-xce8662">⏱️ Set Custom Duration</h3>
-        <p class="cnm-u-x7a4594 cnm-u-xe055ae cnm-u-mb-4">
+<div id="focusCustomDurationModal" class="cnm-u-hidden cnm-s-pos-fixed cnm-s-top-0 cnm-s-left-0 cnm-u-w-full cnm-s-h-100pct cnm-s-bg-rgba-0-0-0-0p8 cnm-s-z-99999 cnm-u-justify-center cnm-u-items-center">
+    <div class="cnm-s-bg-surface-card cnm-s-b-1p5px-solid-amber cnm-s-rad-14px cnm-s-p-24px cnm-s-maxw-400px cnm-s-w-90pct cnm-s-c-white cnm-s-sh-0-16px-48px-rgba-0-0-0-0p8">
+        <h3 class="cnm-s-m-0-0-8px-0 cnm-s-fs-16px cnm-s-c-amber">⏱️ Set Custom Duration</h3>
+        <p class="cnm-s-fs-12px cnm-s-c-rgba-255-255-255-0p7 cnm-u-mb-4">
             Specify your custom focus block length (15 to 300 minutes).
         </p>
-        <div class="cnm-u-xeb7e85">
-            <label for="focusCustomMinsInput" class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-block cnm-u-x4feedf">Duration (Minutes)</label>
-            <input type="number" id="focusCustomMinsInput" min="15" max="300" value="45" class="cnm-u-w-full cnm-u-xb2255a cnm-u-xf01b52 cnm-u-xbbd2b8 cnm-u-x8ebf6e cnm-u-x76ed9a cnm-u-xdf6710 cnm-u-x9da40e cnm-u-x7d5edc">
+        <div class="cnm-s-mb-18px">
+            <label for="focusCustomMinsInput" class="cnm-s-fs-12px cnm-u-font-bold cnm-u-block cnm-s-mb-6px">Duration (Minutes)</label>
+            <input type="number" id="focusCustomMinsInput" min="15" max="300" value="45" class="cnm-u-w-full cnm-s-bg-rgba-0-0-0-0p5 cnm-s-b-1px-solid-rgba-255-255-255-0p25 cnm-s-c-white cnm-s-p-10px-14px cnm-s-rad-8px cnm-s-fs-14px cnm-s-bs-border-box cnm-s-out-none">
         </div>
-        <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b">
-            <button type="button" id="btnCancelCustomDuration" class="cnm-u-x78a854 cnm-u-xbbd2b8 cnm-u-x067d8a cnm-u-x398bc3 cnm-u-xb08f71 cnm-u-x8410c9">Cancel</button>
-            <button type="button" id="btnApplyCustomDuration" class="cnm-u-x3e057c cnm-u-x0f094d cnm-u-x067d8a cnm-u-x398bc3 cnm-u-xb08f71 cnm-u-x6b1af0 cnm-u-x8410c9">Apply Duration</button>
+        <div class="cnm-u-flex cnm-u-justify-end cnm-s-g-10px">
+            <button type="button" id="btnCancelCustomDuration" class="cnm-s-bg-rgba-255-255-255-0p1 cnm-s-c-white cnm-s-b-none cnm-s-p-8px-16px cnm-s-rad-6px cnm-u-cursor-pointer">Cancel</button>
+            <button type="button" id="btnApplyCustomDuration" class="cnm-s-bg-amber cnm-s-c-gold-ink cnm-s-b-none cnm-s-p-8px-16px cnm-s-rad-6px cnm-s-fw-800 cnm-u-cursor-pointer">Apply Duration</button>
         </div>
     </div>
 </div>
@@ -562,20 +562,20 @@ if ($completedCount >= 3) {
 <!-- ═══════════════════════════════════════
      8. DISTRACTION LOG MODAL
 ════════════════════════════════════════ -->
-<div id="focusDistractionModal" class="cnm-u-hidden cnm-u-x8c08ae cnm-u-x6ff034 cnm-u-x818d7f cnm-u-w-full cnm-u-x5e11b4 cnm-u-x7e211f cnm-u-x865a05 cnm-u-justify-center cnm-u-items-center">
-    <div class="cnm-u-xb3d20e cnm-u-x3ea82d cnm-u-x41655f cnm-u-x0acd09 cnm-u-xaf383d cnm-u-x950cc1 cnm-u-xbbd2b8 cnm-u-xf84e79">
-        <h3 class="cnm-u-xee3d77 cnm-u-xb87efa cnm-u-xce8662">⚡ Log Distraction</h3>
-        <p class="cnm-u-x7a4594 cnm-u-xe055ae cnm-u-mb-4">Quickly record what interrupted your focus.</p>
+<div id="focusDistractionModal" class="cnm-u-hidden cnm-s-pos-fixed cnm-s-top-0 cnm-s-left-0 cnm-u-w-full cnm-s-h-100pct cnm-s-bg-rgba-0-0-0-0p8 cnm-s-z-99999 cnm-u-justify-center cnm-u-items-center">
+    <div class="cnm-s-bg-surface-card cnm-s-b-1p5px-solid-rgba-255-255-255-0p25 cnm-s-rad-14px cnm-s-p-24px cnm-s-maxw-420px cnm-s-w-90pct cnm-s-c-white cnm-s-sh-0-16px-48px-rgba-0-0-0-0p8">
+        <h3 class="cnm-s-m-0-0-8px-0 cnm-s-fs-16px cnm-s-c-amber">⚡ Log Distraction</h3>
+        <p class="cnm-s-fs-12px cnm-s-c-rgba-255-255-255-0p7 cnm-u-mb-4">Quickly record what interrupted your focus.</p>
         
-        <div class="cnm-u-grid cnm-u-x80ed41 cnm-u-xa6798b cnm-u-xeb7e85">
-            <button type="button" class="btn-distraction-cat cnm-u-x0881c5 cnm-u-x50a0db cnm-u-xbbd2b8 cnm-u-xe850a7 cnm-u-x76ed9a cnm-u-xad2a2a cnm-u-x8410c9 cnm-u-font-semi" data-cat="Phone / Notifications">📱 Phone</button>
-            <button type="button" class="btn-distraction-cat cnm-u-x0881c5 cnm-u-x50a0db cnm-u-xbbd2b8 cnm-u-xe850a7 cnm-u-x76ed9a cnm-u-xad2a2a cnm-u-x8410c9 cnm-u-font-semi" data-cat="Mind Wandering">🧠 Mind Wandering</button>
-            <button type="button" class="btn-distraction-cat cnm-u-x0881c5 cnm-u-x50a0db cnm-u-xbbd2b8 cnm-u-xe850a7 cnm-u-x76ed9a cnm-u-xad2a2a cnm-u-x8410c9 cnm-u-font-semi" data-cat="Break / Fatigue">☕ Break</button>
-            <button type="button" class="btn-distraction-cat cnm-u-x0881c5 cnm-u-x50a0db cnm-u-xbbd2b8 cnm-u-xe850a7 cnm-u-x76ed9a cnm-u-xad2a2a cnm-u-x8410c9 cnm-u-font-semi" data-cat="Environment / Noise">🔊 Environment</button>
+        <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-s-g-10px cnm-s-mb-18px">
+            <button type="button" class="btn-distraction-cat cnm-s-bg-rgba-255-255-255-0p08 cnm-s-b-1px-solid-rgba-255-255-255-0p15 cnm-s-c-white cnm-s-p-12px cnm-s-rad-8px cnm-s-fs-12p5px cnm-u-cursor-pointer cnm-u-font-semi" data-cat="Phone / Notifications">📱 Phone</button>
+            <button type="button" class="btn-distraction-cat cnm-s-bg-rgba-255-255-255-0p08 cnm-s-b-1px-solid-rgba-255-255-255-0p15 cnm-s-c-white cnm-s-p-12px cnm-s-rad-8px cnm-s-fs-12p5px cnm-u-cursor-pointer cnm-u-font-semi" data-cat="Mind Wandering">🧠 Mind Wandering</button>
+            <button type="button" class="btn-distraction-cat cnm-s-bg-rgba-255-255-255-0p08 cnm-s-b-1px-solid-rgba-255-255-255-0p15 cnm-s-c-white cnm-s-p-12px cnm-s-rad-8px cnm-s-fs-12p5px cnm-u-cursor-pointer cnm-u-font-semi" data-cat="Break / Fatigue">☕ Break</button>
+            <button type="button" class="btn-distraction-cat cnm-s-bg-rgba-255-255-255-0p08 cnm-s-b-1px-solid-rgba-255-255-255-0p15 cnm-s-c-white cnm-s-p-12px cnm-s-rad-8px cnm-s-fs-12p5px cnm-u-cursor-pointer cnm-u-font-semi" data-cat="Environment / Noise">🔊 Environment</button>
         </div>
 
         <div class="cnm-u-flex cnm-u-justify-end">
-            <button type="button" id="btnCloseDistractionModal" class="cnm-u-x78a854 cnm-u-xbbd2b8 cnm-u-x067d8a cnm-u-x398bc3 cnm-u-xb08f71 cnm-u-x8410c9">Close</button>
+            <button type="button" id="btnCloseDistractionModal" class="cnm-s-bg-rgba-255-255-255-0p1 cnm-s-c-white cnm-s-b-none cnm-s-p-8px-16px cnm-s-rad-6px cnm-u-cursor-pointer">Close</button>
         </div>
     </div>
 </div>
@@ -583,16 +583,16 @@ if ($completedCount >= 3) {
 <!-- ═══════════════════════════════════════
      9. SESSION COMPLETION MODAL
 ════════════════════════════════════════ -->
-<div id="focusCompletionModal" class="cnm-u-hidden cnm-u-x8c08ae cnm-u-x6ff034 cnm-u-x818d7f cnm-u-w-full cnm-u-x5e11b4 cnm-u-xeabbde cnm-u-x865a05 cnm-u-justify-center cnm-u-items-center">
-    <div class="cnm-u-xb3d20e cnm-u-xc04368 cnm-u-x96e646 cnm-u-x263cc9 cnm-u-xd34b0d cnm-u-x950cc1 cnm-u-xbbd2b8 cnm-u-x4380b2">
-        <h3 class="cnm-u-x98fa46 cnm-u-x35868d cnm-u-x1b1142">🎉 FOCUS BLOCK COMPLETE ✓</h3>
-        <p id="lblCompletionModalSummary" class="cnm-u-xeefff2 cnm-u-xcb8d41 cnm-u-xeb7e85">
+<div id="focusCompletionModal" class="cnm-u-hidden cnm-s-pos-fixed cnm-s-top-0 cnm-s-left-0 cnm-u-w-full cnm-s-h-100pct cnm-s-bg-rgba-0-0-0-0p85 cnm-s-z-99999 cnm-u-justify-center cnm-u-items-center">
+    <div class="cnm-s-bg-surface-card cnm-s-b-1p5px-solid-emerald cnm-s-rad-16px cnm-s-p-28px cnm-s-maxw-480px cnm-s-w-90pct cnm-s-c-white cnm-s-sh-0-16px-48px-rgba-0-0-0-0p9">
+        <h3 class="cnm-s-m-0-0-6px-0 cnm-s-fs-18px cnm-u-color-emerald">🎉 FOCUS BLOCK COMPLETE ✓</h3>
+        <p id="lblCompletionModalSummary" class="cnm-s-fs-13px cnm-s-c-rgba-255-255-255-0p75 cnm-s-mb-18px">
             Great job! You completed your focus block.
         </p>
 
-        <div class="cnm-u-x390758">
-            <label for="focusCompletionLevelSelect" class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-block cnm-u-x4feedf">How much did you accomplish?</label>
-            <select id="focusCompletionLevelSelect" class="cnm-u-w-full cnm-u-xb2255a cnm-u-x20f19d cnm-u-xbbd2b8 cnm-u-x801160 cnm-u-x76ed9a cnm-u-xeefff2 cnm-u-x7d5edc">
+        <div class="cnm-s-mb-14px">
+            <label for="focusCompletionLevelSelect" class="cnm-s-fs-12px cnm-u-font-bold cnm-u-block cnm-s-mb-6px">How much did you accomplish?</label>
+            <select id="focusCompletionLevelSelect" class="cnm-u-w-full cnm-s-bg-rgba-0-0-0-0p5 cnm-s-b-1px-solid-rgba-255-255-255-0p2 cnm-s-c-white cnm-s-p-10px cnm-s-rad-8px cnm-s-fs-13px cnm-s-out-none">
                 <option value="fully" selected>Fully completed objective</option>
                 <option value="mostly">Mostly completed (75%+)</option>
                 <option value="partially">Partially completed (50%+)</option>
@@ -600,25 +600,25 @@ if ($completedCount >= 3) {
             </select>
         </div>
 
-        <div class="cnm-u-grid cnm-u-x80ed41 cnm-u-gap-3 cnm-u-x390758">
+        <div class="cnm-u-grid cnm-s-gtc-1fr-1fr cnm-u-gap-3 cnm-s-mb-14px">
             <div>
-                <label for="focusQuestionsAttInput" class="cnm-u-x556be5 cnm-u-font-bold cnm-u-block cnm-u-mb-1">Questions Attempted</label>
-                <input type="number" id="focusQuestionsAttInput" value="20" class="cnm-u-w-full cnm-u-xb2255a cnm-u-x20f19d cnm-u-xbbd2b8 cnm-u-xa3dd7f cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x7d5edc">
+                <label for="focusQuestionsAttInput" class="cnm-s-fs-11p5px cnm-u-font-bold cnm-u-block cnm-u-mb-1">Questions Attempted</label>
+                <input type="number" id="focusQuestionsAttInput" value="20" class="cnm-u-w-full cnm-s-bg-rgba-0-0-0-0p5 cnm-s-b-1px-solid-rgba-255-255-255-0p2 cnm-s-c-white cnm-s-p-9px cnm-s-rad-6px cnm-s-fs-13px cnm-s-out-none">
             </div>
             <div>
-                <label for="focusQuestionsSolvInput" class="cnm-u-x556be5 cnm-u-font-bold cnm-u-block cnm-u-mb-1">Questions Solved</label>
-                <input type="number" id="focusQuestionsSolvInput" value="18" class="cnm-u-w-full cnm-u-xb2255a cnm-u-x20f19d cnm-u-xbbd2b8 cnm-u-xa3dd7f cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x7d5edc">
+                <label for="focusQuestionsSolvInput" class="cnm-s-fs-11p5px cnm-u-font-bold cnm-u-block cnm-u-mb-1">Questions Solved</label>
+                <input type="number" id="focusQuestionsSolvInput" value="18" class="cnm-u-w-full cnm-s-bg-rgba-0-0-0-0p5 cnm-s-b-1px-solid-rgba-255-255-255-0p2 cnm-s-c-white cnm-s-p-9px cnm-s-rad-6px cnm-s-fs-13px cnm-s-out-none">
             </div>
         </div>
 
-        <div class="cnm-u-x5bcf6a">
-            <label for="focusCompletionNotesInput" class="cnm-u-x556be5 cnm-u-font-bold cnm-u-block cnm-u-mb-1">Short Note / Accomplishment</label>
-            <textarea id="focusCompletionNotesInput" placeholder="Mastered key formulas for Chemical Bonding..." class="cnm-u-w-full cnm-u-xe94b03 cnm-u-xb2255a cnm-u-x20f19d cnm-u-xbbd2b8 cnm-u-xa3dd7f cnm-u-xb08f71 cnm-u-xad2a2a cnm-u-xe83667 cnm-u-x7d5edc"></textarea>
+        <div class="cnm-s-mb-22px">
+            <label for="focusCompletionNotesInput" class="cnm-s-fs-11p5px cnm-u-font-bold cnm-u-block cnm-u-mb-1">Short Note / Accomplishment</label>
+            <textarea id="focusCompletionNotesInput" placeholder="Mastered key formulas for Chemical Bonding..." class="cnm-u-w-full cnm-s-h-54px cnm-s-bg-rgba-0-0-0-0p5 cnm-s-b-1px-solid-rgba-255-255-255-0p2 cnm-s-c-white cnm-s-p-9px cnm-s-rad-6px cnm-s-fs-12p5px cnm-s-resize-none cnm-s-out-none"></textarea>
         </div>
 
         <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center">
-            <span id="lblEarnedXpBadge" class="cnm-u-x309466 cnm-u-x6b1af0 cnm-u-x1b1142">+50 XP Earned</span>
-            <button type="button" id="btnSaveCompletionModal" class="cnm-u-x5213f5 cnm-u-x0f094d cnm-u-x067d8a cnm-u-x58faa1 cnm-u-x76ed9a cnm-u-x6b1af0 cnm-u-xdf6710 cnm-u-x8410c9 cnm-u-xc17042">
+            <span id="lblEarnedXpBadge" class="cnm-s-fs-13p5px cnm-s-fw-800 cnm-u-color-emerald">+50 XP Earned</span>
+            <button type="button" id="btnSaveCompletionModal" class="cnm-s-bg-emerald cnm-s-c-gold-ink cnm-s-b-none cnm-s-p-11px-22px cnm-s-rad-8px cnm-s-fw-800 cnm-s-fs-14px cnm-u-cursor-pointer cnm-s-sh-0-4px-16px-rgba-16-185-129-0p3">
                 🚀 SAVE SESSION
             </button>
         </div>
@@ -1186,7 +1186,7 @@ if ($completedCount >= 3) {
         if (!gridEl) return;
 
         if (!items || items.length === 0) {
-            gridEl.innerHTML = '<div class="cnm-u-x90e9d2 cnm-u-text-center cnm-u-xcee304 cnm-u-x175d91 cnm-u-x309466">🎯 No focus sessions completed yet. Select your duration above and start your first block!</div>';
+            gridEl.innerHTML = '<div class="cnm-s-gc-1-1-2 cnm-u-text-center cnm-s-p-32px cnm-s-c-rgba-255-255-255-0p5 cnm-s-fs-13p5px">🎯 No focus sessions completed yet. Select your duration above and start your first block!</div>';
             return;
         }
 
@@ -1194,27 +1194,27 @@ if ($completedCount >= 3) {
         items.forEach(item => {
             const status = item.completion_status || 'completed';
             const statusBadge = status === 'completed' 
-                ? '<span class="cnm-u-x1b1142 cnm-u-font-bold">Completed ✓</span>' 
-                : '<span class="cnm-u-xce8662 cnm-u-font-bold">Abandoned / Partial</span>';
+                ? '<span class="cnm-u-color-emerald cnm-u-font-bold">Completed ✓</span>' 
+                : '<span class="cnm-s-c-amber cnm-u-font-bold">Abandoned / Partial</span>';
             const dateStr = item.completed_at ? item.completed_at.substring(0, 10) : 'Recent';
             const actualMins = Math.round((parseInt(item.duration_seconds, 10) || 0) / 60);
             const rawObj = item.objective || 'Focus Block Session';
             const obj = String(rawObj).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
             html += `
-                <div class="cnm-u-xa38688 cnm-u-x2acde7 cnm-u-x420aab cnm-u-x872b66 cnm-u-flex cnm-u-flex-col cnm-u-justify-between">
-                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start cnm-u-x2d98ad">
+                <div class="cnm-s-bg-rgba-255-255-255-0p04 cnm-s-b-1px-solid-rgba-255-255-255-0p08 cnm-s-rad-10px cnm-s-p-16px cnm-u-flex cnm-u-flex-col cnm-u-justify-between">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start cnm-s-mb-10px">
                         <div>
-                            <div class="cnm-u-font-bold cnm-u-x22baad cnm-u-xbbd2b8 cnm-u-xcdbb71">${obj}</div>
-                            <div class="cnm-u-x7a4594 cnm-u-x175d91">${dateStr}</div>
+                            <div class="cnm-u-font-bold cnm-s-fs-14p5px cnm-s-c-white cnm-s-mb-2px">${obj}</div>
+                            <div class="cnm-s-fs-12px cnm-s-c-rgba-255-255-255-0p5">${dateStr}</div>
                         </div>
-                        <div class="cnm-u-x7a4594 cnm-u-xebf01a cnm-u-xb08f71 cnm-u-x99cb54">
+                        <div class="cnm-s-fs-12px cnm-s-p-2px-8px cnm-s-rad-6px cnm-s-bg-rgba-255-255-255-0p06">
                             ${statusBadge}
                         </div>
                     </div>
-                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x794732 cnm-u-x885f72 cnm-u-xad2a2a cnm-u-xe055ae">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-bt-1px-solid-rgba-255-255-255-0p06 cnm-s-pt-10px cnm-s-fs-12p5px cnm-s-c-rgba-255-255-255-0p7">
                         <span>⏱️ <strong>${actualMins} mins</strong> focused</span>
-                        <span class="cnm-u-xce8662 cnm-u-font-bold">+${item.xp_earned || 0} XP</span>
+                        <span class="cnm-s-c-amber cnm-u-font-bold">+${item.xp_earned || 0} XP</span>
                     </div>
                 </div>
             `;

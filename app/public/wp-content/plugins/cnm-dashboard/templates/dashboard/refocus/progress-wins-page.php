@@ -176,7 +176,7 @@ $bootPayload = [
                     <p class="cnm-pw-body-copy">
                         <?php echo esc_html((string) ($pw_envelope['error_message'] ?? 'Active REFOCUS program entitlement is required to access Progress & Wins.')); ?>
                     </p>
-                    <div class="cnm-pw-state-actions cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap cnm-u-items-center">
+                    <div class="cnm-pw-state-actions cnm-u-flex cnm-s-g-10px cnm-u-flex-wrap cnm-u-items-center">
                         <?php $rfTr = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTr['can_start_trial'])): ?>
                             <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="refocus_gate">Start 7-Day Free Trial</button>
                         <?php endif; ?>

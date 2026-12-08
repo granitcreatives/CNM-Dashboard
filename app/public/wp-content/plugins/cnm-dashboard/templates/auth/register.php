@@ -71,7 +71,7 @@ html[data-cnm-theme="light"] .cnm-auth-trial-badge {
 <a href="#main-content" class="cnm-skip-link">Skip to main content</a>
 <main id="main-content" class="cnm-auth-stage" tabindex="-1">
     <div class="cnm-auth-shell">
-        <div class="cnm-card cnm-glass-card cnm-auth-card cnm-u-w-full cnm-u-xffa089 cnm-u-x73fc9c cnm-u-x96e646">
+        <div class="cnm-card cnm-glass-card cnm-auth-card cnm-u-w-full cnm-s-maxw-520px cnm-s-p-40px cnm-s-rad-16px">
             <?php if (function_exists('cnm_render_lang_toggle_html')): ?>
                 <div class="cnm-auth-lang-bar cnm-auth-card-topbar">
                     <?php echo cnm_render_lang_toggle_html($cnmAuthLang, 'auth'); ?>
@@ -84,12 +84,12 @@ html[data-cnm-theme="light"] .cnm-auth-trial-badge {
                         <span>7-Day Free Trial Ready After Setup &middot; &#8377;0 Today</span>
                     </div>
                 <?php endif; ?>
-                <h1 class="cnm-title-page cnm-text-gradient cnm-u-x425b32 cnm-u-mb-2">Create Student Account</h1>
-                <p class="cnm-text-body cnm-u-x0f6b1e">Join CNM Student Portal to organize and track your prep</p>
+                <h1 class="cnm-title-page cnm-text-gradient cnm-s-fs-32px cnm-u-mb-2">Create Student Account</h1>
+                <p class="cnm-text-body cnm-s-c-text-secondary">Join CNM Student Portal to organize and track your prep</p>
             </div>
 
             <?php if (!empty($error)): ?>
-                <div role="alert" aria-live="assertive" class="cnm-u-xf77bdb cnm-u-xeaf0d2 cnm-u-x1f6293 cnm-u-xe850a7 cnm-u-x76ed9a cnm-u-xdf6710 cnm-u-mb-5">
+                <div role="alert" aria-live="assertive" class="cnm-s-bg-rgba-220-53-69-0p1 cnm-s-b-1px-solid-color-danger cnm-s-c-color-danger cnm-s-p-12px cnm-s-rad-8px cnm-s-fs-14px cnm-u-mb-5">
                     <?php echo esc_html($error); ?>
                 </div>
             <?php endif; ?>
@@ -103,19 +103,19 @@ html[data-cnm-theme="light"] .cnm-auth-trial-badge {
                 <div>
                     <label for="reg-name" class="cnm-label-small cnm-u-block cnm-u-mb-2">Full Name</label>
                     <input type="text" name="name" id="reg-name" autocomplete="name" class="cnm-input cnm-u-w-full" placeholder="e.g. Rahul Sharma" required>
-                    <div class="cnm-inline-error cnm-u-x1f6293 cnm-u-x7a4594 cnm-u-mt-1 cnm-u-hidden" id="error-reg-name" role="alert" aria-live="assertive"></div>
+                    <div class="cnm-inline-error cnm-s-c-color-danger cnm-s-fs-12px cnm-u-mt-1 cnm-u-hidden" id="error-reg-name" role="alert" aria-live="assertive"></div>
                 </div>
 
                 <div>
                     <label for="reg-email" class="cnm-label-small cnm-u-block cnm-u-mb-2">Email Address</label>
                     <input type="email" name="email" id="reg-email" autocomplete="email" class="cnm-input cnm-u-w-full" placeholder="e.g. rahul@domain.com" required>
-                    <div class="cnm-inline-error cnm-u-x1f6293 cnm-u-x7a4594 cnm-u-mt-1 cnm-u-hidden" id="error-reg-email" role="alert" aria-live="assertive"></div>
+                    <div class="cnm-inline-error cnm-s-c-color-danger cnm-s-fs-12px cnm-u-mt-1 cnm-u-hidden" id="error-reg-email" role="alert" aria-live="assertive"></div>
                 </div>
 
                 <div>
                     <label for="reg-mobile" class="cnm-label-small cnm-u-block cnm-u-mb-2">Mobile Number</label>
                     <input type="tel" name="mobile" id="reg-mobile" autocomplete="tel" class="cnm-input cnm-u-w-full" placeholder="e.g. 98201 45678" required maxlength="10" inputmode="numeric" pattern="[0-9]*" onkeypress="return event.charCode >= 48 && event.charCode <= 57" oninput="this.value = this.value.replace(/[^0-9]/g, '').substring(0, 10)">
-                    <div class="cnm-inline-error cnm-u-x1f6293 cnm-u-x7a4594 cnm-u-mt-1 cnm-u-hidden" id="error-reg-mobile" role="alert" aria-live="assertive"></div>
+                    <div class="cnm-inline-error cnm-s-c-color-danger cnm-s-fs-12px cnm-u-mt-1 cnm-u-hidden" id="error-reg-mobile" role="alert" aria-live="assertive"></div>
                 </div>
 
                 <div>
@@ -142,7 +142,7 @@ html[data-cnm-theme="light"] .cnm-auth-trial-badge {
                         </div>
                         <span class="cnm-reg-pwd-label" id="cnmRegPwdStrengthLabel">Min 8 characters — mix uppercase, numbers &amp; symbols</span>
                     </div>
-                    <div class="cnm-inline-error cnm-u-x1f6293 cnm-u-x7a4594 cnm-u-mt-1 cnm-u-hidden" id="error-reg-pwd" role="alert" aria-live="assertive"></div>
+                    <div class="cnm-inline-error cnm-s-c-color-danger cnm-s-fs-12px cnm-u-mt-1 cnm-u-hidden" id="error-reg-pwd" role="alert" aria-live="assertive"></div>
                 </div>
 
                 <!-- Student Metadata fields -->
@@ -171,47 +171,47 @@ html[data-cnm-theme="light"] .cnm-auth-trial-badge {
                     </div>
 
                     <div>
-                        <label for="reg-dob" class="cnm-label-small cnm-u-block cnm-u-mb-2">Date of Birth <span class="cnm-u-x1c653f cnm-u-x0f6b1e">(India DPDP Act 2023 age check)</span></label>
+                        <label for="reg-dob" class="cnm-label-small cnm-u-block cnm-u-mb-2">Date of Birth <span class="cnm-s-fw-400 cnm-s-c-text-secondary">(India DPDP Act 2023 age check)</span></label>
                         <input type="date" name="dob" id="reg-dob" autocomplete="bday" class="cnm-input cnm-u-w-full" max="<?php echo esc_attr(gmdate('Y-m-d')); ?>">
-                        <div class="cnm-inline-error cnm-u-x1f6293 cnm-u-x7a4594 cnm-u-mt-1 cnm-u-hidden" id="error-reg-dob" role="alert" aria-live="assertive"></div>
+                        <div class="cnm-inline-error cnm-s-c-color-danger cnm-s-fs-12px cnm-u-mt-1 cnm-u-hidden" id="error-reg-dob" role="alert" aria-live="assertive"></div>
                     </div>
 
-                    <div id="cnm-guardian-fields" class="cnm-u-hidden cnm-u-xae39ed cnm-u-x420aab cnm-u-xe35ed5 cnm-u-x197b81 cnm-u-flex-col cnm-u-x1e4e71">
-                        <div class="cnm-u-xad2a2a cnm-u-xc09af2 cnm-u-x29dc4c">
-                            <strong class="cnm-u-x38ae72">Under-18 Parental Consent Notice (DPDP Act 2023):</strong>
+                    <div id="cnm-guardian-fields" class="cnm-u-hidden cnm-s-p-14px-16px cnm-s-rad-10px cnm-s-b-1px-solid-rgba-242-184-75-0p45 cnm-s-bg-rgba-242-184-75-0p08 cnm-u-flex-col cnm-s-g-14px">
+                        <div class="cnm-s-fs-12p5px cnm-s-lh-1p5 cnm-s-c-text-primary">
+                            <strong class="cnm-s-c-primary-gold">Under-18 Parental Consent Notice (DPDP Act 2023):</strong>
                             Because you are under 18, we will email a 72-hour verifiable consent link to your Parent or Lawful Guardian.
                         </div>
                         <div>
-                            <label for="reg-guardian-name" class="cnm-label-small cnm-u-block cnm-u-x4feedf">Parent / Guardian Full Name</label>
+                            <label for="reg-guardian-name" class="cnm-label-small cnm-u-block cnm-s-mb-6px">Parent / Guardian Full Name</label>
                             <input type="text" name="guardian_name" id="reg-guardian-name" class="cnm-input cnm-u-w-full" placeholder="e.g. Rajesh Sharma">
-                            <div class="cnm-inline-error cnm-u-x1f6293 cnm-u-x7a4594 cnm-u-mt-1 cnm-u-hidden" id="error-reg-guardian-name" role="alert" aria-live="assertive"></div>
+                            <div class="cnm-inline-error cnm-s-c-color-danger cnm-s-fs-12px cnm-u-mt-1 cnm-u-hidden" id="error-reg-guardian-name" role="alert" aria-live="assertive"></div>
                         </div>
                         <div>
-                            <label for="reg-guardian-email" class="cnm-label-small cnm-u-block cnm-u-x4feedf">Parent / Guardian Email Address</label>
+                            <label for="reg-guardian-email" class="cnm-label-small cnm-u-block cnm-s-mb-6px">Parent / Guardian Email Address</label>
                             <input type="email" name="guardian_email" id="reg-guardian-email" class="cnm-input cnm-u-w-full" placeholder="e.g. parent@domain.com">
-                            <div class="cnm-inline-error cnm-u-x1f6293 cnm-u-x7a4594 cnm-u-mt-1 cnm-u-hidden" id="error-reg-guardian-email" role="alert" aria-live="assertive"></div>
+                            <div class="cnm-inline-error cnm-s-c-color-danger cnm-s-fs-12px cnm-u-mt-1 cnm-u-hidden" id="error-reg-guardian-email" role="alert" aria-live="assertive"></div>
                         </div>
                     </div>
                 </div>
 
                 <div>
-                    <label for="reg-accept-legal" class="cnm-u-flex cnm-u-items-start cnm-u-xa6798b cnm-u-xeefff2 cnm-u-xc09af2 cnm-u-x0f6b1e cnm-u-x8410c9">
-                        <input type="checkbox" name="accept_legal" id="reg-accept-legal" value="1" required class="cnm-u-x45f395 cnm-u-x3b6ded cnm-u-xa654c1 cnm-u-xc2bafe">
+                    <label for="reg-accept-legal" class="cnm-u-flex cnm-u-items-start cnm-s-g-10px cnm-s-fs-13px cnm-s-lh-1p5 cnm-s-c-text-secondary cnm-u-cursor-pointer">
+                        <input type="checkbox" name="accept_legal" id="reg-accept-legal" value="1" required class="cnm-s-mt-3px cnm-s-w-18px cnm-s-h-18px cnm-u-shrink-0">
                         <span>
                             I agree to the
-                            <a href="<?php echo esc_url(home_url('/terms')); ?>" target="_blank" rel="noopener noreferrer" class="cnm-u-x38ae72 cnm-u-font-semi">Terms of Service</a>,
-                            <a href="<?php echo esc_url(home_url('/privacy-policy')); ?>" target="_blank" rel="noopener noreferrer" class="cnm-u-x38ae72 cnm-u-font-semi">Privacy Policy (DPDP Act 2023)</a>, and
-                            <a href="<?php echo esc_url(home_url('/refund-policy')); ?>" target="_blank" rel="noopener noreferrer" class="cnm-u-x38ae72 cnm-u-font-semi">Refund Policy</a>.
+                            <a href="<?php echo esc_url(home_url('/terms')); ?>" target="_blank" rel="noopener noreferrer" class="cnm-s-c-primary-gold cnm-u-font-semi">Terms of Service</a>,
+                            <a href="<?php echo esc_url(home_url('/privacy-policy')); ?>" target="_blank" rel="noopener noreferrer" class="cnm-s-c-primary-gold cnm-u-font-semi">Privacy Policy (DPDP Act 2023)</a>, and
+                            <a href="<?php echo esc_url(home_url('/refund-policy')); ?>" target="_blank" rel="noopener noreferrer" class="cnm-s-c-primary-gold cnm-u-font-semi">Refund Policy</a>.
                         </span>
                     </label>
-                    <div class="cnm-inline-error cnm-u-x1f6293 cnm-u-x7a4594 cnm-u-mt-1 cnm-u-hidden" id="error-reg-legal" role="alert" aria-live="assertive"></div>
+                    <div class="cnm-inline-error cnm-s-c-color-danger cnm-s-fs-12px cnm-u-mt-1 cnm-u-hidden" id="error-reg-legal" role="alert" aria-live="assertive"></div>
                 </div>
 
-                <button type="submit" class="cnm-btn cnm-btn-primary cnm-u-w-full cnm-u-x74d961 cnm-u-xf11276 cnm-u-mt-2">Create Account</button>
+                <button type="submit" class="cnm-btn cnm-btn-primary cnm-u-w-full cnm-s-h-46px cnm-s-fs-15px cnm-u-mt-2">Create Account</button>
             </form>
 
-            <div class="cnm-u-text-center cnm-u-x59caaa cnm-u-x882a3e cnm-u-x8322aa">
-                <p class="cnm-text-body cnm-u-xdf6710">Already have an account? <a href="<?php echo esc_url(home_url('/login')); ?>" class="cnm-auth-link-hit cnm-u-x38ae72 cnm-u-xbc605c cnm-u-font-semi">Sign In</a></p>
+            <div class="cnm-u-text-center cnm-s-mt-28px cnm-s-bt-1px-solid-border-color cnm-s-pt-24px">
+                <p class="cnm-text-body cnm-s-fs-14px">Already have an account? <a href="<?php echo esc_url(home_url('/login')); ?>" class="cnm-auth-link-hit cnm-s-c-primary-gold cnm-s-td-none cnm-u-font-semi">Sign In</a></p>
             </div>
         </div>
 
@@ -258,8 +258,8 @@ html[data-cnm-theme="light"] .cnm-auth-trial-badge {
                 <span>·</span>
                 <span>Private Reflections</span>
             </div>
-            <div class="cnm-u-xb26aec">
-                <a href="<?php echo esc_url(home_url('/plans')); ?>" class="cnm-auth-trial-explore-link cnm-u-iflex cnm-u-items-center cnm-u-minh-44 cnm-u-x4d580a cnm-u-x420aab cnm-u-xeefff2 cnm-u-font-bold cnm-u-xbc605c">Explore 7-Day Free Trial &amp; Pro Plans &rarr;</a>
+            <div class="cnm-s-mt-14px">
+                <a href="<?php echo esc_url(home_url('/plans')); ?>" class="cnm-auth-trial-explore-link cnm-u-iflex cnm-u-items-center cnm-u-minh-44 cnm-s-p-8px-14px cnm-s-rad-10px cnm-s-fs-13px cnm-u-font-bold cnm-s-td-none">Explore 7-Day Free Trial &amp; Pro Plans &rarr;</a>
             </div>
         </section>
     </div>

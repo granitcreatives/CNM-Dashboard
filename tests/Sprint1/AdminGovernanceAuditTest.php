@@ -68,6 +68,9 @@ if (!$hasLocalPlugins && is_file($mainWpLoad)) {
 }
 require_once ABSPATH . 'wp-admin/includes/user.php';
 
+use CNM\Dashboard\App\Controllers\AdminCommsController;
+use CNM\Dashboard\App\Controllers\AdminReportingController;
+use CNM\Dashboard\App\Controllers\BatchAdminController;
 use CNM\Dashboard\App\Controllers\BulkImportAdminController;
 use CNM\Dashboard\App\Controllers\LiveSessionAdminController;
 use CNM\Dashboard\App\Controllers\OpsHealthController;
@@ -236,6 +239,47 @@ try {
     wp_set_current_user($studentId);
     assertGov($router->checkPermissions(new WP_REST_Request('GET', '/cnm-dashboard/v1/ops/queues')) === false, 'Router blocks student on /ops/queues');
     assertGov($router->checkPermissions(new WP_REST_Request('GET', '/cnm-dashboard/v1/ops/audit')) === false, 'Router blocks student on /ops/audit');
+
+    // Wave-2 Admin Ops granular staff RBAC (W2-A-2-FIX)
+    wp_set_current_user($counsId);
+    assertGov($router->checkPermissions(new WP_REST_Request('GET', '/cnm-dashboard/v1/admin/comms/campaigns')) === true, 'Router allows cnm_counsellor on /admin/comms/campaigns');
+    assertGov($router->checkPermissions(new WP_REST_Request('GET', '/cnm-dashboard/v1/admin/reports/export')) === false, 'Router blocks cnm_counsellor on /admin/reports/export');
+    assertGov($router->checkPermissions(new WP_REST_Request('GET', '/cnm-dashboard/v1/admin/batches/list')) === false, 'Router blocks cnm_counsellor on /admin/batches/list');
+
+    wp_set_current_user($financeId);
+    assertGov($router->checkPermissions(new WP_REST_Request('GET', '/cnm-dashboard/v1/admin/reports/export')) === true, 'Router allows cnm_finance on /admin/reports/export');
+    assertGov($router->checkPermissions(new WP_REST_Request('GET', '/cnm-dashboard/v1/admin/comms/campaigns')) === false, 'Router blocks cnm_finance on /admin/comms/campaigns');
+    assertGov($router->checkPermissions(new WP_REST_Request('GET', '/cnm-dashboard/v1/admin/batches/list')) === false, 'Router blocks cnm_finance on /admin/batches/list');
+
+    wp_set_current_user($batchId);
+    assertGov($router->checkPermissions(new WP_REST_Request('GET', '/cnm-dashboard/v1/admin/batches/list')) === true, 'Router allows cnm_batch_manager on /admin/batches/list');
+    assertGov($router->checkPermissions(new WP_REST_Request('GET', '/cnm-dashboard/v1/admin/comms/campaigns')) === false, 'Router blocks cnm_batch_manager on /admin/comms/campaigns');
+    assertGov($router->checkPermissions(new WP_REST_Request('GET', '/cnm-dashboard/v1/admin/reports/export')) === false, 'Router blocks cnm_batch_manager on /admin/reports/export');
+
+    $reportsOnlyId = $makeUser('gov_rep', 'subscriber');
+    (new WP_User($reportsOnlyId))->add_cap('manage_cnm_reports');
+    $commsOnlyId = $makeUser('gov_com', 'subscriber');
+    (new WP_User($commsOnlyId))->add_cap('manage_cnm_comms');
+
+    wp_set_current_user($reportsOnlyId);
+    assertGov((new FinanceRoleMiddleware())->handle() === true, 'FinanceRoleMiddleware allows manage_cnm_reports capability');
+    assertGov($router->checkPermissions(new WP_REST_Request('GET', '/cnm-dashboard/v1/admin/reports/export')) === true, 'Router allows manage_cnm_reports on /admin/reports/export');
+    assertGov($router->checkPermissions(new WP_REST_Request('GET', '/cnm-dashboard/v1/commerce/admin/orders')) === false, 'Router blocks manage_cnm_reports-only user on /commerce/admin/orders');
+    $repCtrl = new AdminReportingController();
+    $repResp = $repCtrl->exportReport(new WP_REST_Request('GET', '/cnm-dashboard/v1/admin/reports/export'));
+    assertGov($repResp->get_status() === 200, 'AdminReportingController allows manage_cnm_reports user');
+
+    wp_set_current_user($commsOnlyId);
+    assertGov((new CounsellorRoleMiddleware())->handle() === true, 'CounsellorRoleMiddleware allows manage_cnm_comms capability');
+    assertGov($router->checkPermissions(new WP_REST_Request('GET', '/cnm-dashboard/v1/admin/comms/campaigns')) === true, 'Router allows manage_cnm_comms on /admin/comms/campaigns');
+    $commsCtrl = new AdminCommsController();
+    $commsResp = $commsCtrl->listCampaigns(new WP_REST_Request('GET', '/cnm-dashboard/v1/admin/comms/campaigns'));
+    assertGov($commsResp->get_status() === 200, 'AdminCommsController allows manage_cnm_comms user');
+
+    wp_set_current_user($batchId);
+    $batchCtrl = new BatchAdminController();
+    $batchResp = $batchCtrl->listBatches(new WP_REST_Request('GET', '/cnm-dashboard/v1/admin/batches/list'));
+    assertGov($batchResp->get_status() === 200, 'Admin BatchAdminController allows cnm_batch_manager');
 
     // Controller granular checks
     wp_set_current_user($batchId);

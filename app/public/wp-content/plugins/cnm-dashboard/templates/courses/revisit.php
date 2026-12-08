@@ -113,44 +113,44 @@ foreach ($lessonIdsForRecall as $lid) {
      data-preview="<?php echo $isPreviewMode ? '1' : '0'; ?>">
 
     <?php if ($isPreviewMode): ?>
-        <div class="card cnm-u-x628601 cnm-u-x76fef5 cnm-u-x98ff73 cnm-u-mb-4 cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-xa6798b" id="cnm-revisit-preview-banner">
+        <div class="card cnm-s-bg-rgba-242-184-75-0p12 cnm-s-b-1px-solid-rgba-242-184-75-0p45 cnm-s-p-12px-18px cnm-u-mb-4 cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-s-g-10px" id="cnm-revisit-preview-banner">
             <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap">
-                <strong class="cnm-u-x4b9ce8">Admin Preview Mode (?preview=1)</strong>
-                <span class="mini cnm-u-x1a1048">Previewing My Revisit List across RECONNECT lessons.</span>
+                <strong class="cnm-u-text-gold">Admin Preview Mode (?preview=1)</strong>
+                <span class="mini cnm-u-color-primary">Previewing My Revisit List across RECONNECT lessons.</span>
             </div>
             <a href="<?php echo esc_url(site_url('/admin/curriculum')); ?>" class="btn">Return to Curriculum Studio</a>
         </div>
     <?php endif; ?>
 
     <?php if ($isParentReadOnly): ?>
-        <div class="card cnm-u-x9ca68b cnm-u-x69ba7a cnm-u-x98ff73 cnm-u-mb-4 cnm-u-x1a1048" id="cnm-revisit-parent-readonly-banner" role="note">
-            <strong class="cnm-u-xee0034">Parent Read-Only View:</strong>
-            <span class="mini cnm-u-x5aa9fd">You are viewing this student’s revisit items in read-only mode. Private student notes and reflections are hidden, and item modifications are disabled.</span>
+        <div class="card cnm-s-bg-rgba-59-130-246-0p10 cnm-s-b-1px-solid-rgba-96-165-250-0p45 cnm-s-p-12px-18px cnm-u-mb-4 cnm-u-color-primary" id="cnm-revisit-parent-readonly-banner" role="note">
+            <strong class="cnm-s-c-status-info-text">Parent Read-Only View:</strong>
+            <span class="mini cnm-s-c-ink-soft">You are viewing this student’s revisit items in read-only mode. Private student notes and reflections are hidden, and item modifications are disabled.</span>
         </div>
     <?php endif; ?>
 
     <!-- Top Header Card -->
     <section class="cnm-revisit-header-card" aria-labelledby="cnm-revisit-page-title">
-        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start cnm-u-x1e4e71 cnm-u-flex-wrap">
-            <div class="cnm-u-x2cd52a cnm-u-xaa878b">
-                <div class="eyebrow cnm-u-x4b9ce8 cnm-u-x6b1af0 cnm-u-xcedb2e cnm-u-x7a4594 cnm-u-x4feedf">
+        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start cnm-s-g-14px cnm-u-flex-wrap">
+            <div class="cnm-s-minw-0 cnm-s-fx-1-1-280px">
+                <div class="eyebrow cnm-u-text-gold cnm-s-fw-800 cnm-s-ls-0p06em cnm-s-fs-12px cnm-s-mb-6px">
                     CNM RECONNECT · MY REVISIT LIST
                 </div>
-                <h1 id="cnm-revisit-page-title" class="cnm-u-x98fa46 cnm-u-x7f0901 cnm-u-x6b1af0 cnm-u-x1a1048 cnm-u-xcee16d">
+                <h1 id="cnm-revisit-page-title" class="cnm-s-m-0-0-6px-0 cnm-s-fs-24px cnm-s-fw-800 cnm-u-color-primary cnm-s-lh-1p25">
                     My Revisit List
                 </h1>
-                <p class="cnm-u-m-0 cnm-u-x5aa9fd cnm-u-xdf6710 cnm-u-xc09af2 cnm-u-x9a4253">
+                <p class="cnm-u-m-0 cnm-s-c-ink-soft cnm-s-fs-14px cnm-s-lh-1p5 cnm-s-maxw-72ch">
                     Your calm personal study return list: saved video moments and references, concepts you explicitly marked Still unclear, and completed concept or chapter checks ready to revisit.
                 </p>
             </div>
-            <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b cnm-u-flex-wrap">
-                <span id="cnm-revisit-total-summary-pill" class="tag gold cnm-u-xad2a2a cnm-u-xd11d5c">
+            <div class="cnm-u-flex cnm-u-items-center cnm-s-g-10px cnm-u-flex-wrap">
+                <span id="cnm-revisit-total-summary-pill" class="tag gold cnm-s-fs-12p5px cnm-s-p-6px-12px">
                     <?php echo esc_html((string) $totalUnfiltered); ?> <?php echo $totalUnfiltered === 1 ? 'revisit item' : 'revisit items'; ?>
                 </span>
-                <a href="<?php echo esc_url(site_url('/dashboard/courses/library')); ?>" class="btn cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-x63af93" id="cnm-revisit-open-library-btn">
+                <a href="<?php echo esc_url(site_url('/dashboard/courses/library')); ?>" class="btn cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-s-g-6px" id="cnm-revisit-open-library-btn">
                     Concept Library
                 </a>
-                <a href="<?php echo esc_url(site_url('/dashboard/courses')); ?>" class="btn cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-x63af93" id="cnm-revisit-back-home-btn">
+                <a href="<?php echo esc_url(site_url('/dashboard/courses')); ?>" class="btn cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-s-g-6px" id="cnm-revisit-back-home-btn">
                     &larr; RECONNECT Home
                 </a>
             </div>
@@ -228,7 +228,7 @@ foreach ($lessonIdsForRecall as $lid) {
 
     <!-- Active-Recall Formula Quick-Flip Occlusion Bar -->
     <section id="cnm-revisit-occlusion-bar" class="cnm-rcx-occlusion-bar" aria-label="Self-Test Active-Recall Occlusion Mode">
-        <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-3 cnm-u-flex-wrap cnm-u-x2cd52a">
+        <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-3 cnm-u-flex-wrap cnm-s-minw-0">
             <button type="button"
                     id="cnm-revisit-btn-toggle-occlusion"
                     class="cnm-rcx-occlusion-toggle-btn"
@@ -237,14 +237,14 @@ foreach ($lessonIdsForRecall as $lid) {
                 <span>🧠 Self-Test Occlusion Mode</span>
                 <span id="cnm-revisit-occlusion-state-pill" class="cnm-rcx-roi-badge is-cyan">OFF</span>
             </button>
-            <span class="mini cnm-u-xa4d73f cnm-u-xad2a2a">
+            <span class="mini cnm-s-c-ink-subtle cnm-s-fs-12p5px">
                 Turn your revisit queue into active flashcards — occludes formula RHS &amp; key takeaways for instant self-testing.
             </span>
         </div>
         <div class="cnm-rcx-occlusion-counters">
             <span class="cnm-rcx-counter-pill is-got-it">Got It ✓: <strong id="cnm-revisit-got-it-count">0</strong></span>
             <span class="cnm-rcx-counter-pill is-review-again">Review Again ↻: <strong id="cnm-revisit-review-again-count">0</strong></span>
-            <button type="button" id="cnm-revisit-btn-reset-occlusion" class="btn cnm-u-minh-44 cnm-u-xd11d5c cnm-u-x7a4594">Reset Deck</button>
+            <button type="button" id="cnm-revisit-btn-reset-occlusion" class="btn cnm-u-minh-44 cnm-s-p-6px-12px cnm-s-fs-12px">Reset Deck</button>
         </div>
     </section>
 
@@ -253,39 +253,39 @@ foreach ($lessonIdsForRecall as $lid) {
          role="status"
          aria-live="polite"
          style="display: <?php echo $restoredItem !== '' ? 'flex' : 'none'; ?>; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; background: rgba(242,184,75,0.10); border: 1px solid rgba(242,184,75,0.40); border-radius: 10px; padding: 10px 14px; margin-bottom: 14px;">
-        <span class="mini cnm-u-x1a1048">
-            <strong class="cnm-u-x4b9ce8">Returned to My Revisit List:</strong> Your active filter selection and list position have been restored.
+        <span class="mini cnm-u-color-primary">
+            <strong class="cnm-u-text-gold">Returned to My Revisit List:</strong> Your active filter selection and list position have been restored.
         </span>
-        <button type="button" id="cnm-btn-dismiss-restored-revisit" class="btn sm cnm-u-minh-44 cnm-u-x121dd7">Dismiss</button>
+        <button type="button" id="cnm-btn-dismiss-restored-revisit" class="btn sm cnm-u-minh-44 cnm-s-minw-44px">Dismiss</button>
     </div>
 
     <!-- Global Status Feedback Toast / Notice -->
     <div id="cnm-revisit-global-feedback"
          role="status"
-         aria-live="polite" class="cnm-u-hidden cnm-u-xf64aa7 cnm-u-xa911a4 cnm-u-x420aab cnm-u-x8ebf6e cnm-u-x390758 cnm-u-x254d0c cnm-u-x309466 cnm-u-font-semi"></div>
+         aria-live="polite" class="cnm-u-hidden cnm-s-bg-rgba-16-185-129-0p12 cnm-s-b-1px-solid-rgba-52-211-153-0p45 cnm-s-rad-10px cnm-s-p-10px-14px cnm-s-mb-14px cnm-u-text-success cnm-s-fs-13p5px cnm-u-font-semi"></div>
 
     <!-- Orphaned Pending Recovery Section (when a pending mutation item is not in the currently rendered filter view) -->
-    <div id="cnm-revisit-orphan-recovery-list" class="cnm-u-hidden cnm-u-flex-col cnm-u-xa6798b cnm-u-x390758"></div>
+    <div id="cnm-revisit-orphan-recovery-list" class="cnm-u-hidden cnm-u-flex-col cnm-s-g-10px cnm-s-mb-14px"></div>
 
     <!-- Curriculum Granularity Note (when Still unclear items are tracked at lesson granularity) -->
     <div id="cnm-revisit-granularity-note"
          role="note"
          style="display: <?php echo ($granularityNote !== '' && $revStatus === 'ok') ? 'block' : 'none'; ?>; background: #070E1B; border: 1px dashed #2B3B52; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; color: #9FB0C7; font-size: 12.5px;">
-        <strong class="cnm-u-x5aa9fd">Curriculum granularity note:</strong>
+        <strong class="cnm-s-c-ink-soft">Curriculum granularity note:</strong>
         <span id="cnm-revisit-granularity-note-text"><?php echo esc_html($granularityNote); ?></span>
     </div>
 
     <!-- Result Count Summary Bar -->
     <div id="cnm-revisit-results-bar"
          style="display: <?php echo ($revStatus === 'ok' && $filteredCount > 0) ? 'flex' : 'none'; ?>; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; padding: 0 2px;">
-        <div id="cnm-revisit-results-summary" class="mini cnm-u-x5aa9fd cnm-u-x309466">
-            Showing <strong class="cnm-u-x1a1048"><?php echo esc_html((string) $filteredCount); ?></strong>
+        <div id="cnm-revisit-results-summary" class="mini cnm-s-c-ink-soft cnm-s-fs-13p5px">
+            Showing <strong class="cnm-u-color-primary"><?php echo esc_html((string) $filteredCount); ?></strong>
             <?php echo $filteredCount === 1 ? 'item' : 'items'; ?>
             <?php if ($hasActiveFilters): ?>
                 matching your active filters (out of <?php echo esc_html((string) $totalUnfiltered); ?> total)
             <?php endif; ?>
         </div>
-        <div class="mini cnm-u-xa4d73f cnm-u-xad2a2a">
+        <div class="mini cnm-s-c-ink-subtle cnm-s-fs-12p5px">
             Personal revisit actions never alter check scores or topic ratings
         </div>
     </div>
@@ -293,20 +293,20 @@ foreach ($lessonIdsForRecall as $lid) {
     <!-- Loading State -->
     <div id="cnm-revisit-loading-state"
          role="status"
-         aria-live="polite" class="cnm-u-hidden cnm-u-x3e542b cnm-u-xe0a50d cnm-u-x41655f cnm-u-x3b0fcc cnm-u-text-center cnm-u-mb-4">
-        <strong class="cnm-u-block cnm-u-x1a1048 cnm-u-xb87efa cnm-u-x4feedf">Loading My Revisit List…</strong>
-        <span class="mini cnm-u-x5aa9fd">Fetching your saved references, understanding self-reports, and recorded checks.</span>
+         aria-live="polite" class="cnm-u-hidden cnm-s-bg-surface-card cnm-s-b-1px-solid-surface-border-mid cnm-s-rad-14px cnm-s-p-32px-20px cnm-u-text-center cnm-u-mb-4">
+        <strong class="cnm-u-block cnm-u-color-primary cnm-s-fs-16px cnm-s-mb-6px">Loading My Revisit List…</strong>
+        <span class="mini cnm-s-c-ink-soft">Fetching your saved references, understanding self-reports, and recorded checks.</span>
     </div>
 
     <!-- State 1: Failed Read (`query_failure`) -->
     <div id="cnm-revisit-error-state"
          role="alert"
          style="display: <?php echo $revStatus === 'query_failure' ? 'block' : 'none'; ?>; background: #111A2B; border: 1px solid rgba(248,113,113,0.45); border-radius: 14px; padding: 28px 20px; text-align: center; margin-bottom: 16px;">
-        <strong class="cnm-u-block cnm-u-x8b328e cnm-u-x364996 cnm-u-mb-2">My Revisit List could not be loaded right now</strong>
-        <p id="cnm-revisit-error-message" class="cnm-u-x0d92e5 cnm-u-x6a61df cnm-u-x5aa9fd cnm-u-xdf6710 cnm-u-xc9e8b9">
+        <strong class="cnm-u-block cnm-s-c-error-text cnm-s-fs-17px cnm-u-mb-2">My Revisit List could not be loaded right now</strong>
+        <p id="cnm-revisit-error-message" class="cnm-s-m-0-auto-16px cnm-s-maxw-56ch cnm-s-c-ink-soft cnm-s-fs-14px cnm-s-lh-1p55">
             A temporary server or connection error prevented your revisit items from loading. Your active filter selection is preserved.
         </p>
-        <div class="cnm-u-flex cnm-u-justify-center cnm-u-xa6798b cnm-u-flex-wrap">
+        <div class="cnm-u-flex cnm-u-justify-center cnm-s-g-10px cnm-u-flex-wrap">
             <button type="button" id="cnm-btn-revisit-retry-query" class="btn primary cnm-u-minh-44 cnm-u-font-bold">
                 Retry loading revisit list
             </button>
@@ -316,12 +316,12 @@ foreach ($lessonIdsForRecall as $lid) {
     <!-- State 2: Empty List (`total_unfiltered === 0`) -->
     <div id="cnm-revisit-empty-list-state"
          style="display: <?php echo ($revStatus === 'ok' && $totalUnfiltered === 0) ? 'block' : 'none'; ?>; background: #111A2B; border: 1px solid #2B3B52; border-radius: 14px; padding: 32px 22px; text-align: center; margin-bottom: 16px;">
-        <div class="eyebrow cnm-u-x4b9ce8 cnm-u-x4feedf">NOTHING QUEUED RIGHT NOW</div>
-        <h2 class="cnm-u-x2d71c3 cnm-u-xcbe998 cnm-u-x1a1048">Your Revisit List is currently empty</h2>
-        <p class="cnm-u-x96863c cnm-u-x6cae54 cnm-u-x5aa9fd cnm-u-xdf6710 cnm-u-x6dbc24">
-            Items appear here automatically when you <strong class="cnm-u-x1a1048">save a video moment, visual, formula, or handbook section</strong>, explicitly mark a concept <strong class="cnm-u-x1a1048">Still unclear</strong>, or complete a <strong class="cnm-u-x1a1048">concept or chapter check</strong> with questions to revisit.
+        <div class="eyebrow cnm-u-text-gold cnm-s-mb-6px">NOTHING QUEUED RIGHT NOW</div>
+        <h2 class="cnm-s-m-0-0-10px-0 cnm-s-fs-19px cnm-u-color-primary">Your Revisit List is currently empty</h2>
+        <p class="cnm-s-m-0-auto-18px cnm-s-maxw-60ch cnm-s-c-ink-soft cnm-s-fs-14px cnm-s-lh-1p6">
+            Items appear here automatically when you <strong class="cnm-u-color-primary">save a video moment, visual, formula, or handbook section</strong>, explicitly mark a concept <strong class="cnm-u-color-primary">Still unclear</strong>, or complete a <strong class="cnm-u-color-primary">concept or chapter check</strong> with questions to revisit.
         </p>
-        <div class="cnm-u-flex cnm-u-justify-center cnm-u-xa6798b cnm-u-flex-wrap">
+        <div class="cnm-u-flex cnm-u-justify-center cnm-s-g-10px cnm-u-flex-wrap">
             <a href="<?php echo esc_url($chapterMapHref); ?>" class="btn primary cnm-u-minh-44 cnm-u-iflex cnm-u-items-center" id="cnm-empty-revisit-go-chapters">
                 Explore Chapter Map &rarr;
             </a>
@@ -334,12 +334,12 @@ foreach ($lessonIdsForRecall as $lid) {
     <!-- State 3: No Filter Matches (`total_unfiltered > 0 && filtered_count === 0`) -->
     <div id="cnm-revisit-no-matches-state"
          style="display: <?php echo ($revStatus === 'ok' && $totalUnfiltered > 0 && $filteredCount === 0) ? 'block' : 'none'; ?>; background: #111A2B; border: 1px solid #2B3B52; border-radius: 14px; padding: 30px 22px; text-align: center; margin-bottom: 16px;">
-        <div class="eyebrow cnm-u-x4b9ce8 cnm-u-x4feedf">NO FILTER MATCHES</div>
-        <h2 class="cnm-u-xee3d77 cnm-u-x35868d cnm-u-x1a1048">No revisit items match your selected filters</h2>
-        <p id="cnm-revisit-no-matches-detail" class="cnm-u-x0d92e5 cnm-u-x6a61df cnm-u-x5aa9fd cnm-u-xdf6710 cnm-u-xc9e8b9">
+        <div class="eyebrow cnm-u-text-gold cnm-s-mb-6px">NO FILTER MATCHES</div>
+        <h2 class="cnm-s-m-0-0-8px-0 cnm-s-fs-18px cnm-u-color-primary">No revisit items match your selected filters</h2>
+        <p id="cnm-revisit-no-matches-detail" class="cnm-s-m-0-auto-16px cnm-s-maxw-56ch cnm-s-c-ink-soft cnm-s-fs-14px cnm-s-lh-1p55">
             You have <?php echo esc_html((string) $totalUnfiltered); ?> <?php echo $totalUnfiltered === 1 ? 'item' : 'items'; ?> in My Revisit List overall, none matching the current category and subject filter combination.
         </p>
-        <div class="cnm-u-flex cnm-u-justify-center cnm-u-xa6798b cnm-u-flex-wrap">
+        <div class="cnm-u-flex cnm-u-justify-center cnm-s-g-10px cnm-u-flex-wrap">
             <button type="button" id="cnm-btn-revisit-clear-filters" class="btn primary cnm-u-minh-44 cnm-u-font-bold">
                 Clear filters
             </button>
@@ -1490,7 +1490,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (resultsBar) resultsBar.style.display = 'flex';
         if (resultsSummary) {
             var hasFilt = (activeCategory !== 'all' || activeSubject !== 'all');
-            resultsSummary.innerHTML = 'Showing <strong class="cnm-u-x1a1048">' + String(filteredCount) + '</strong> '
+            resultsSummary.innerHTML = 'Showing <strong class="cnm-u-color-primary">' + String(filteredCount) + '</strong> '
                 + (filteredCount === 1 ? 'item' : 'items')
                 + (hasFilt ? (' matching your active filters (out of ' + String(totalUnfiltered) + ' total)') : '');
         }

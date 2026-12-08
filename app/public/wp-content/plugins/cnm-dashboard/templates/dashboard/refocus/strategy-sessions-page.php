@@ -183,7 +183,7 @@ $bootPayload = [
                     <p class="cnm-ss-body-copy">
                         <?php echo esc_html((string) ($strategy_envelope['error_message'] ?? 'Active REFOCUS program entitlement is required to access Strategy Sessions.')); ?>
                     </p>
-                    <div class="cnm-ss-state-actions cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap cnm-u-items-center">
+                    <div class="cnm-ss-state-actions cnm-u-flex cnm-s-g-10px cnm-u-flex-wrap cnm-u-items-center">
                         <?php $rfTr = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTr['can_start_trial'])): ?>
                             <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="refocus_gate">Start 7-Day Free Trial</button>
                         <?php endif; ?>

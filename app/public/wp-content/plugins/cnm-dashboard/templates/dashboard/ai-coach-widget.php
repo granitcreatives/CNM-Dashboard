@@ -10,19 +10,19 @@ $aiCoachNonce = wp_create_nonce('wp_rest');
 <div class="cnm-card cnm-ai-coach-widget" id="aiCoachWidget">
     <!-- Card Header -->
     <div class="cnm-card-header">
-        <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b">
-            <span class="cnm-u-x4ef9d2">🤖</span>
-            <span class="cnm-title-section cnm-u-x38ae72">AI Study Coach</span>
+        <div class="cnm-u-flex cnm-u-items-center cnm-s-g-10px">
+            <span class="cnm-s-fs-20px">🤖</span>
+            <span class="cnm-title-section cnm-s-c-primary-gold">AI Study Coach</span>
         </div>
-        <span class="cnm-label-small cnm-u-xb39f5c cnm-u-x38ae72 cnm-u-font-bold">
+        <span class="cnm-label-small cnm-s-bg-rgba-245-158-11-0p15 cnm-s-c-primary-gold cnm-u-font-bold">
             YOUR DAILY ADVICE
         </span>
     </div>
 
     <!-- Loading Shimmer -->
     <div class="cnm-ai-coach-skeleton" id="aiCoachSkeleton">
-        <div class="cnm-ai-coach-skeleton-line cnm-u-x5af863 cnm-u-x32aeee"></div>
-        <div class="cnm-ai-coach-skeleton-line cnm-u-xfa9644 cnm-u-x08104d cnm-u-mt-2"></div>
+        <div class="cnm-ai-coach-skeleton-line cnm-s-w-85pct cnm-s-h-16px"></div>
+        <div class="cnm-ai-coach-skeleton-line cnm-s-w-60pct cnm-s-h-12px cnm-u-mt-2"></div>
     </div>
 
     <!-- Content Body -->
@@ -39,7 +39,7 @@ $aiCoachNonce = wp_create_nonce('wp_rest');
         </div>
 
         <!-- Insights List -->
-        <div class="cnm-ai-coach-section cnm-u-xb26aec">
+        <div class="cnm-ai-coach-section cnm-s-mt-14px">
             <span class="cnm-ai-coach-subtitle">💡 STUDY INSIGHTS</span>
             <div class="cnm-ai-coach-insights" id="aiCoachInsights"></div>
         </div>
@@ -159,7 +159,7 @@ document.addEventListener('DOMContentLoaded', function() {
         (advice.daily_priorities || []).forEach(function(p, i) {
             var item = document.createElement('div');
             item.className = 'cnm-ai-priority-item';
-            item.innerHTML = '<span class="cnm-u-x38ae72 cnm-u-font-bold">0' + (i+1) + '</span> ' + escHtml(p);
+            item.innerHTML = '<span class="cnm-s-c-primary-gold cnm-u-font-bold">0' + (i+1) + '</span> ' + escHtml(p);
             prioritiesEl.appendChild(item);
         });
 
@@ -170,7 +170,7 @@ document.addEventListener('DOMContentLoaded', function() {
             var card = document.createElement('div');
             card.className = 'cnm-ai-insight-card';
             var btnHtml = ins.action_label
-                ? '<button class="cnm-btn cnm-u-xfbc1ae cnm-u-xcadae4 cnm-u-xe9e0e4 cnm-u-x25d848 cnm-u-x0f094d cnm-u-font-bold cnm-u-x067d8a cnm-u-x903ce3 cnm-u-x8410c9" onclick="cnmNavigateTo(\'' + escAttr(ins.action_target || 'dashboard') + '\')">' + escHtml(ins.action_label) + '</button>'
+                ? '<button class="cnm-btn cnm-s-h-28px cnm-s-p-0-10px cnm-s-fs-11px cnm-s-bg-primary-gold cnm-s-c-gold-ink cnm-u-font-bold cnm-s-b-none cnm-s-rad-4px cnm-u-cursor-pointer" onclick="cnmNavigateTo(\'' + escAttr(ins.action_target || 'dashboard') + '\')">' + escHtml(ins.action_label) + '</button>'
                 : '';
 
             card.innerHTML =

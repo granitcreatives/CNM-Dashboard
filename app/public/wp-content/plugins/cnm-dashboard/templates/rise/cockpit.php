@@ -116,7 +116,7 @@ $totalQ      = count($questions);
             <!-- Subtle Per-Question Time-Sink Tactical Nudge (>180s) -->
             <div id="cnmTimeSinkAlert" class="cnm-rise-timesink-banner cnm-u-hidden" role="status" aria-live="polite">
                 <div class="cnm-rise-timesink-msg">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class="cnm-u-xd5444d cnm-u-x043e24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class="cnm-s-va-2px cnm-s-mr-4px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                     <span>3m+ on this Q &mdash; Mark for Review &amp; Keep Moving?</span>
                 </div>
                 <div class="cnm-rise-timesink-actions">
@@ -137,10 +137,10 @@ $totalQ      = count($questions);
                     <span id="cnmSkipRuleMsg"><?php echo esc_html($skipRuleLabel); ?></span>
                 </div>
                 <div class="cnm-skip-rule-actions">
-                    <button type="button" class="cnm-rise-btn cnm-rise-btn-sm cnm-skip-rule-btn cnm-u-minh-44 cnm-u-xc53472 cnm-u-font-bold" id="cnmSkipRuleMarkNextBtn">
+                    <button type="button" class="cnm-rise-btn cnm-rise-btn-sm cnm-skip-rule-btn cnm-u-minh-44 cnm-s-p-6px-14px cnm-u-font-bold" id="cnmSkipRuleMarkNextBtn">
                         Mark &amp; Next (M)
                     </button>
-                    <button type="button" class="cnm-rise-btn cnm-rise-btn-secondary cnm-rise-btn-sm cnm-u-minh-44 cnm-u-xd11d5c" id="cnmSkipRuleDismissBtn" aria-label="Dismiss skip rule">
+                    <button type="button" class="cnm-rise-btn cnm-rise-btn-secondary cnm-rise-btn-sm cnm-u-minh-44 cnm-s-p-6px-12px" id="cnmSkipRuleDismissBtn" aria-label="Dismiss skip rule">
                         Dismiss
                     </button>
                 </div>
@@ -206,19 +206,19 @@ $totalQ      = count($questions);
             
             <div class="cnm-rise-palette-legend" aria-label="NTA 5-State Question Palette Legend">
                 <div class="cnm-rise-legend-item">
-                    <span class="cnm-rise-pill-sample cnm-rise-pill-unanswered cnm-u-x51bb70"></span> Not Visited
+                    <span class="cnm-rise-pill-sample cnm-rise-pill-unanswered cnm-s-bg-slate-600"></span> Not Visited
                 </div>
                 <div class="cnm-rise-legend-item">
-                    <span class="cnm-rise-pill-sample cnm-u-xe51076 cnm-u-x903ce3"></span> Not Answered
+                    <span class="cnm-rise-pill-sample cnm-s-bg-danger-cta cnm-s-rad-4px"></span> Not Answered
                 </div>
                 <div class="cnm-rise-legend-item">
                     <span class="cnm-rise-pill-sample cnm-rise-pill-answered"></span> Answered
                 </div>
                 <div class="cnm-rise-legend-item">
-                    <span class="cnm-rise-pill-sample cnm-rise-pill-flagged cnm-u-xbaa133 cnm-u-x84b5b1"></span> Marked for Review
+                    <span class="cnm-rise-pill-sample cnm-rise-pill-flagged cnm-s-bg-purple-bright cnm-s-rad-999px"></span> Marked for Review
                 </div>
-                <div class="cnm-rise-legend-item cnm-u-xd5b433">
-                    <span class="cnm-rise-pill-sample cnm-u-xbaa133 cnm-u-x84b5b1 cnm-u-x3445db"></span> Answered &amp; Marked for Review (Evaluated per NTA rules)
+                <div class="cnm-rise-legend-item cnm-s-gc-1-1">
+                    <span class="cnm-rise-pill-sample cnm-s-bg-purple-bright cnm-s-rad-999px cnm-s-sh-inset-0-0-0-2px-emerald"></span> Answered &amp; Marked for Review (Evaluated per NTA rules)
                 </div>
             </div>
 
@@ -250,15 +250,15 @@ $totalQ      = count($questions);
             <div class="cnm-rise-palette-stats">
                 <div class="cnm-rise-stat-line">
                     <span>Answered:</span>
-                    <strong id="cnmCountAnswered" class="cnm-u-x1b1142"><?php echo (int)$rehearsal['answered_count']; ?></strong>
+                    <strong id="cnmCountAnswered" class="cnm-u-color-emerald"><?php echo (int)$rehearsal['answered_count']; ?></strong>
                 </div>
                 <div class="cnm-rise-stat-line">
                     <span>Marked for Review:</span>
-                    <strong id="cnmCountFlagged" class="cnm-u-xaa2e0e"><?php echo count($flags); ?></strong>
+                    <strong id="cnmCountFlagged" class="cnm-s-c-rose-text"><?php echo count($flags); ?></strong>
                 </div>
                 <div class="cnm-rise-stat-line">
                     <span>Unvisited / Unanswered:</span>
-                    <strong id="cnmCountUnanswered" class="cnm-u-x5aa9fd"><?php echo $totalQ - (int)$rehearsal['answered_count']; ?></strong>
+                    <strong id="cnmCountUnanswered" class="cnm-s-c-ink-soft"><?php echo $totalQ - (int)$rehearsal['answered_count']; ?></strong>
                 </div>
             </div>
         </aside>
@@ -281,15 +281,15 @@ $totalQ      = count($questions);
                 </div>
                 <div class="cnm-rise-modal-row">
                     <span>Answered:</span>
-                    <strong id="cnmModalAnswered" class="cnm-u-x1b1142">0</strong>
+                    <strong id="cnmModalAnswered" class="cnm-u-color-emerald">0</strong>
                 </div>
                 <div class="cnm-rise-modal-row">
                     <span>Marked for Review:</span>
-                    <strong id="cnmModalFlagged" class="cnm-u-xaa2e0e">0</strong>
+                    <strong id="cnmModalFlagged" class="cnm-s-c-rose-text">0</strong>
                 </div>
                 <div class="cnm-rise-modal-row">
                     <span>Unvisited / Unanswered:</span>
-                    <strong id="cnmModalUnanswered" class="cnm-u-x4b9ce8">0</strong>
+                    <strong id="cnmModalUnanswered" class="cnm-u-text-gold">0</strong>
                 </div>
             </div>
 

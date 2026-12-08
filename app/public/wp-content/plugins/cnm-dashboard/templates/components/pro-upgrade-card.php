@@ -41,7 +41,7 @@ $deepDiveUrl  = site_url('/dashboard/upgrade/' . rawurlencode($deepDiveSlug));
 if (!empty($opts['is_readonly_banner'])): ?>
     <div class="cnm-trial-ro-banner" id="cnmTrialExpiredReadonlyBanner" data-cnm-trial-readonly="1" role="status">
         <div class="cnm-trial-ro-banner-copy">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F2B84B" stroke-width="2" aria-hidden="true" class="cnm-u-xc2bafe">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F2B84B" stroke-width="2" aria-hidden="true" class="cnm-u-shrink-0">
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                 <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
             </svg>
@@ -105,14 +105,14 @@ $bullets = is_array($persuasion['bullets'] ?? null) ? $persuasion['bullets'] : [
         <span class="cnm-upg-daily-tag">~&#8377;14 / day &middot; 365 Days Access</span>
     </div>
 
-    <h2 class="cnm-upg-title cnm-u-x253abc"><?php echo esc_html($subtoolTitle); ?></h2>
-    <p class="cnm-upg-sub cnm-u-x390758"><?php echo esc_html($leadCopy); ?></p>
+    <h2 class="cnm-upg-title cnm-s-fs-22px"><?php echo esc_html($subtoolTitle); ?></h2>
+    <p class="cnm-upg-sub cnm-s-mb-14px"><?php echo esc_html($leadCopy); ?></p>
 
     <?php if (!empty($bullets)): ?>
         <ul class="cnm-upg-feat-list cnm-u-mb-4">
             <?php foreach ($bullets as $bItem): ?>
                 <li>
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2.4" aria-hidden="true" class="cnm-u-xaeb83f cnm-u-xc2bafe"><polyline points="20 6 9 17 4 12"/></svg>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2.4" aria-hidden="true" class="cnm-s-mt-2px cnm-u-shrink-0"><polyline points="20 6 9 17 4 12"/></svg>
                     <span><?php echo esc_html((string) $bItem); ?></span>
                 </li>
             <?php endforeach; ?>
@@ -120,12 +120,12 @@ $bullets = is_array($persuasion['bullets'] ?? null) ? $persuasion['bullets'] : [
     <?php endif; ?>
 
     <?php if ($legacyMsg !== ''): ?>
-        <p class="cnm-u-xad2a2a cnm-u-xbc1a44 cnm-u-xf56b89">
+        <p class="cnm-s-fs-12p5px cnm-s-c-refocus-text-subtle-ink-subtle cnm-s-m-0-0-18px">
             <?php echo esc_html($legacyMsg); ?>
         </p>
     <?php endif; ?>
 
-    <div class="cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap cnm-u-items-center">
+    <div class="cnm-u-flex cnm-s-g-10px cnm-u-flex-wrap cnm-u-items-center">
         <?php if ($canStartTrial): ?>
             <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="tool_gate">
                 Start 7-Day Free Trial

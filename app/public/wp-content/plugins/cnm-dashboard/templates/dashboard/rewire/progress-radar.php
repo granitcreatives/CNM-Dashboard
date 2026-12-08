@@ -64,8 +64,8 @@ $allEvidenceRefs  = $evidenceDetails['all_evidence_references'] ?? [];
 
             <?php $hasStaleSources = !empty($meta['has_unavailable_sources']) || !empty($evidenceDetails['has_unavailable_sources']); ?>
             <div class="cnm-op-meta-pill cnm-op-pill-stale" id="cnmRadarStaleBadge" style="<?php echo $hasStaleSources ? 'display: inline-flex;' : 'display: none;'; ?> border-color: rgba(239, 68, 68, 0.5); background: rgba(239, 68, 68, 0.12); color: #f87171;">
-                <span class="cnm-op-pill-label cnm-u-xdafa35">⚠️</span>
-                <span class="cnm-op-pill-val cnm-u-x8b328e cnm-u-font-semi" id="cnmRadarStaleVal">Data Stale (Source Unavailable)</span>
+                <span class="cnm-op-pill-label cnm-u-text-error">⚠️</span>
+                <span class="cnm-op-pill-val cnm-s-c-error-text cnm-u-font-semi" id="cnmRadarStaleVal">Data Stale (Source Unavailable)</span>
             </div>
         </div>
     </div>
@@ -86,7 +86,7 @@ $allEvidenceRefs  = $evidenceDetails['all_evidence_references'] ?? [];
                 <span class="cnm-op-stat-label">Timer-Recorded Study</span>
                 <div class="cnm-op-stat-value" id="cnmRadarTimerVal">
                     <?php if (isset($timerStudy['is_available']) && $timerStudy['is_available'] === false): ?>
-                        <span class="cnm-u-x4ef9d2 cnm-u-xe8f3aa cnm-u-font-bold">Unavailable</span>
+                        <span class="cnm-s-fs-20px cnm-s-c-error-text cnm-u-font-bold">Unavailable</span>
                     <?php else: ?>
                         <?php echo esc_html(number_format((float)($timerStudy['current_hours'] ?? 0), 1)); ?><span class="cnm-op-stat-unit">h</span>
                     <?php endif; ?>
@@ -103,7 +103,7 @@ $allEvidenceRefs  = $evidenceDetails['all_evidence_references'] ?? [];
                 </div>
                 <div class="cnm-radar-manual-pill" id="cnmRadarManualPill">
                     <?php if (isset($manualStudy['is_available']) && $manualStudy['is_available'] === false): ?>
-                        <span>Manual Logs: <strong class="cnm-u-xe8f3aa">Unavailable</strong></span>
+                        <span>Manual Logs: <strong class="cnm-s-c-error-text">Unavailable</strong></span>
                     <?php else: ?>
                         <span>Manual Logs: <strong><?php echo esc_html(number_format((float)($manualStudy['current_hours'] ?? 0), 1)); ?>h</strong> (separate)</span>
                     <?php endif; ?>
@@ -115,7 +115,7 @@ $allEvidenceRefs  = $evidenceDetails['all_evidence_references'] ?? [];
                 <span class="cnm-op-stat-label">Days with Recorded Activity</span>
                 <div class="cnm-op-stat-value" id="cnmRadarQualDaysVal">
                     <?php if (isset($qualifyingDays['is_available']) && $qualifyingDays['is_available'] === false): ?>
-                        <span class="cnm-u-x4ef9d2 cnm-u-xe8f3aa cnm-u-font-bold">Unavailable</span>
+                        <span class="cnm-s-fs-20px cnm-s-c-error-text cnm-u-font-bold">Unavailable</span>
                     <?php else: ?>
                         <?php echo (int)($qualifyingDays['current_count'] ?? 0); ?><span class="cnm-op-stat-unit">/ <?php echo (int)($meta['period_days'] ?? 7); ?> days</span>
                     <?php endif; ?>
@@ -133,14 +133,14 @@ $allEvidenceRefs  = $evidenceDetails['all_evidence_references'] ?? [];
                 <span class="cnm-op-stat-label">Latest Assessment Score</span>
                 <div class="cnm-op-stat-value" id="cnmRadarTestVal">
                     <?php if (isset($latestAssessment['is_available']) && $latestAssessment['is_available'] === false): ?>
-                        <span class="cnm-u-x4ef9d2 cnm-u-xe8f3aa cnm-u-font-bold">Unavailable</span>
+                        <span class="cnm-s-fs-20px cnm-s-c-error-text cnm-u-font-bold">Unavailable</span>
                     <?php elseif (!empty($latestAssessment['has_assessment'])): ?>
                         <?php echo esc_html(number_format((float)$latestAssessment['score_percentage'], 1)); ?><span class="cnm-op-stat-unit">%</span>
                     <?php else: ?>
-                        <span class="cnm-u-xb87efa cnm-u-x648508 cnm-u-font-semi">No Tests</span>
+                        <span class="cnm-s-fs-16px cnm-u-color-muted cnm-u-font-semi">No Tests</span>
                     <?php endif; ?>
                 </div>
-                <div class="cnm-op-stat-subtext cnm-u-x082f6e" id="cnmRadarTestSub">
+                <div class="cnm-op-stat-subtext cnm-s-mt-6px" id="cnmRadarTestSub">
                     <?php echo esc_html($latestAssessment['label'] ?? 'No recorded assessments in window'); ?>
                 </div>
             </div>
@@ -151,7 +151,7 @@ $allEvidenceRefs  = $evidenceDetails['all_evidence_references'] ?? [];
                 <span class="cnm-op-stat-label">Pending Planner Tasks</span>
                 <div class="cnm-op-stat-value" id="cnmRadarTodayTasksVal">
                     <?php if (isset($todayPlanning['is_available']) && $todayPlanning['is_available'] === false): ?>
-                        <span class="cnm-u-x4ef9d2 cnm-u-xe8f3aa cnm-u-font-bold">Unavailable</span>
+                        <span class="cnm-s-fs-20px cnm-s-c-error-text cnm-u-font-bold">Unavailable</span>
                     <?php else: ?>
                         <?php echo (int)($todayPlanning['today_pending_tasks'] ?? 0); ?><span class="cnm-op-stat-unit">pending</span>
                     <?php endif; ?>
@@ -320,7 +320,7 @@ $allEvidenceRefs  = $evidenceDetails['all_evidence_references'] ?? [];
                                                 <span class="cnm-radar-score-pct"><?php echo esc_html($sc['score_percentage']); ?>%</span>
                                                 <span class="cnm-radar-score-marks">(<?php echo esc_html($sc['marks_obtained']); ?> / <?php echo esc_html($sc['max_marks']); ?>)</span>
                                             <?php else: ?>
-                                                <span class="cnm-radar-score-pct cnm-u-xce8662 cnm-u-xe9e0e4"><?php echo esc_html($sc['marks_obtained']); ?> marks (raw)</span>
+                                                <span class="cnm-radar-score-pct cnm-s-c-amber cnm-s-fs-11px"><?php echo esc_html($sc['marks_obtained']); ?> marks (raw)</span>
                                             <?php endif; ?>
                                         </div>
                                     </div>
@@ -337,7 +337,7 @@ $allEvidenceRefs  = $evidenceDetails['all_evidence_references'] ?? [];
         </div>
 
         <!-- Academic Comparison Disclaimer -->
-        <div class="cnm-radar-disclaimer-card cnm-u-mt-4 cnm-u-x556be5">
+        <div class="cnm-radar-disclaimer-card cnm-u-mt-4 cnm-s-fs-11p5px">
             <span class="cnm-radar-disclaimer-icon">ℹ️</span>
             <div><strong>Academic Comparability Principle:</strong> Matching metadata (exam, test type, scope) supports descriptive comparisons across assessments; it does not guarantee identical question difficulty or normalization. Sectional marks from composite mocks without explicit denominators remain raw scores.</div>
         </div>
@@ -367,11 +367,11 @@ $allEvidenceRefs  = $evidenceDetails['all_evidence_references'] ?? [];
                             <span class="cnm-radar-sig-label">Total Revision Scheduled</span>
                         </div>
                         <div class="cnm-radar-sig-stat">
-                            <span class="cnm-radar-sig-num cnm-u-xb4f99a" id="cnmRadarRevCompleted"><?php echo esc_html($revisionTasks['completed'] ?? 0); ?></span>
+                            <span class="cnm-radar-sig-num cnm-s-c-green" id="cnmRadarRevCompleted"><?php echo esc_html($revisionTasks['completed'] ?? 0); ?></span>
                             <span class="cnm-radar-sig-label">Completed</span>
                         </div>
                         <div class="cnm-radar-sig-stat">
-                            <span class="cnm-radar-sig-num cnm-u-xce8662" id="cnmRadarRevPending"><?php echo esc_html($revisionTasks['pending'] ?? 0); ?></span>
+                            <span class="cnm-radar-sig-num cnm-s-c-amber" id="cnmRadarRevPending"><?php echo esc_html($revisionTasks['pending'] ?? 0); ?></span>
                             <span class="cnm-radar-sig-label">Pending</span>
                         </div>
                     </div>
@@ -484,7 +484,7 @@ $allEvidenceRefs  = $evidenceDetails['all_evidence_references'] ?? [];
                 <div class="cnm-op-action-meta">
                     <span class="cnm-op-action-rationale">Rationale: <?php echo esc_html($suggestedAction['rationale']); ?></span>
                 </div>
-                <div class="cnm-u-xb26aec">
+                <div class="cnm-s-mt-14px">
                     <a href="<?php echo esc_attr($suggestedAction['action_url']); ?>" class="cnm-op-btn-gold" id="cnmRadarActionBtn" onclick="if(window.navigateTo){event.preventDefault();window.navigateTo('<?php echo esc_js(ltrim($suggestedAction['action_url'], '#')); ?>');}else{window.location.hash='<?php echo esc_js(ltrim($suggestedAction['action_url'], '#')); ?>';}">
                         ⚡ <?php echo esc_html($suggestedAction['action_label']); ?>
                     </a>
@@ -521,15 +521,15 @@ $allEvidenceRefs  = $evidenceDetails['all_evidence_references'] ?? [];
             </div>
 
             <!-- Technical Standards & Attribution Explanations in Drawer -->
-            <div id="cnmRadarRadarEvalDetails" class="cnm-u-mt-4 cnm-u-x720767 cnm-u-xcd6488">
+            <div id="cnmRadarRadarEvalDetails" class="cnm-u-mt-4 cnm-s-bt-1px-solid-surface-border-subtle cnm-s-pt-14px">
                 <h4 class="cnm-op-drawer-subtitle">Radar Visualization Integrity Standard</h4>
-                <p class="cnm-u-x556be5 cnm-u-x648508 cnm-u-xc09af2 cnm-u-xbd940d">
+                <p class="cnm-s-fs-11p5px cnm-u-color-muted cnm-s-lh-1p5 cnm-s-m-4px-0-0-0">
                     Radar visualization requires at least 3 comparable academic assessment dimensions evaluated on an identical scoring scale. Combining dissimilar metrics (such as timer hours, task counts, and exam percentages) onto a single radial axis produces misleading impressions of progress. Your progress is instead accurately displayed through dedicated subject rows and longitudinal trend streams.
                 </p>
             </div>
             <div class="cnm-u-mt-3">
                 <h4 class="cnm-op-drawer-subtitle">Subject Attribution vs Clustered Deduplication</h4>
-                <p class="cnm-u-x556be5 cnm-u-x648508 cnm-u-xc09af2 cnm-u-xbd940d">
+                <p class="cnm-s-fs-11p5px cnm-u-color-muted cnm-s-lh-1p5 cnm-s-m-4px-0-0-0">
                     Individual subject totals record direct focus duration logged for each subject. Daily and period totals apply clustered deduplication capped by physical wall-span to eliminate concurrent multi-timer inflation. When concurrent sessions occur across different subjects without granular pause timestamps, subject allocations represent direct logged time while daily totals enforce physical wall-clock limits.
                 </p>
             </div>
@@ -547,7 +547,7 @@ $allEvidenceRefs  = $evidenceDetails['all_evidence_references'] ?? [];
                 </div>
             </div>
 
-            <div class="cnm-u-xb26aec cnm-u-xe9e0e4 cnm-u-x648508 cnm-u-xc09af2">
+            <div class="cnm-s-mt-14px cnm-s-fs-11px cnm-u-color-muted cnm-s-lh-1p5">
                 <strong>Privacy Invariant:</strong> Raw reflection entries, cognitive journals, and personal identity beliefs are strictly excluded from analytics summaries.
             </div>
         </div>
@@ -1203,7 +1203,7 @@ $allEvidenceRefs  = $evidenceDetails['all_evidence_references'] ?? [];
         if (timerVal) {
             timerVal.innerHTML = '';
             if (timerStudy.is_available === false || timerStudy.current_hours === 'Unavailable') {
-                timerVal.innerHTML = '<span class="cnm-u-x4ef9d2 cnm-u-xe8f3aa cnm-u-font-bold">Unavailable</span>';
+                timerVal.innerHTML = '<span class="cnm-s-fs-20px cnm-s-c-error-text cnm-u-font-bold">Unavailable</span>';
             } else {
                 timerVal.appendChild(document.createTextNode(Number(timerStudy.current_hours || 0).toFixed(1)));
                 const unit = document.createElement('span');
@@ -1228,7 +1228,7 @@ $allEvidenceRefs  = $evidenceDetails['all_evidence_references'] ?? [];
         if (manualPill) {
             manualPill.innerHTML = '';
             if (manualStudy.is_available === false || manualStudy.current_hours === 'Unavailable') {
-                manualPill.innerHTML = '<span>Manual Logs: <strong class="cnm-u-xe8f3aa">Unavailable</strong></span>';
+                manualPill.innerHTML = '<span>Manual Logs: <strong class="cnm-s-c-error-text">Unavailable</strong></span>';
             } else {
                 const span = document.createElement('span');
                 span.appendChild(document.createTextNode('Manual Logs: '));
@@ -1244,7 +1244,7 @@ $allEvidenceRefs  = $evidenceDetails['all_evidence_references'] ?? [];
         if (qualVal) {
             qualVal.innerHTML = '';
             if (qualDays.is_available === false || qualDays.current_count === 'Unavailable') {
-                qualVal.innerHTML = '<span class="cnm-u-x4ef9d2 cnm-u-xe8f3aa cnm-u-font-bold">Unavailable</span>';
+                qualVal.innerHTML = '<span class="cnm-s-fs-20px cnm-s-c-error-text cnm-u-font-bold">Unavailable</span>';
             } else {
                 qualVal.appendChild(document.createTextNode(qualDays.current_count || 0));
                 const unit = document.createElement('span');
@@ -1265,7 +1265,7 @@ $allEvidenceRefs  = $evidenceDetails['all_evidence_references'] ?? [];
         const testSub = document.getElementById('cnmRadarTestSub');
         if (testVal && testSub) {
             if (latestTest.is_available === false || latestTest.score_percentage === 'Unavailable') {
-                testVal.innerHTML = '<span class="cnm-u-x4ef9d2 cnm-u-xe8f3aa cnm-u-font-bold">Unavailable</span>';
+                testVal.innerHTML = '<span class="cnm-s-fs-20px cnm-s-c-error-text cnm-u-font-bold">Unavailable</span>';
                 testSub.textContent = 'Assessment source unavailable';
             } else if (latestTest.has_assessment) {
                 testVal.innerHTML = '';
@@ -1276,7 +1276,7 @@ $allEvidenceRefs  = $evidenceDetails['all_evidence_references'] ?? [];
                 testVal.appendChild(unit);
                 testSub.textContent = latestTest.label || '';
             } else {
-                testVal.innerHTML = '<span class="cnm-u-xb87efa cnm-u-x648508 cnm-u-font-semi">No Tests</span>';
+                testVal.innerHTML = '<span class="cnm-s-fs-16px cnm-u-color-muted cnm-u-font-semi">No Tests</span>';
                 testSub.textContent = 'No recorded assessments in window';
             }
         }
@@ -1286,7 +1286,7 @@ $allEvidenceRefs  = $evidenceDetails['all_evidence_references'] ?? [];
         if (todayTasksVal) {
             todayTasksVal.innerHTML = '';
             if (todayPlan.is_available === false || todayPlan.today_pending_tasks === 'Unavailable') {
-                todayTasksVal.innerHTML = '<span class="cnm-u-x4ef9d2 cnm-u-xe8f3aa cnm-u-font-bold">Unavailable</span>';
+                todayTasksVal.innerHTML = '<span class="cnm-s-fs-20px cnm-s-c-error-text cnm-u-font-bold">Unavailable</span>';
             } else {
                 todayTasksVal.appendChild(document.createTextNode(todayPlan.today_pending_tasks || 0));
                 const unit = document.createElement('span');
@@ -1519,13 +1519,13 @@ $allEvidenceRefs  = $evidenceDetails['all_evidence_references'] ?? [];
                     sm.textContent = ' active day';
                     metricVal.appendChild(sm);
                 } else {
-                    metricVal.innerHTML = '<span class="cnm-u-x7a4594 cnm-u-x648508 cnm-u-font-semi">No activity recorded</span>';
+                    metricVal.innerHTML = '<span class="cnm-s-fs-12px cnm-u-color-muted cnm-u-font-semi">No activity recorded</span>';
                 }
             } else if (metricKey === 'assessment_scores') {
                 if (d.tests && d.tests.length > 0) {
                     metricVal.textContent = d.tests[0].score_percentage + '%';
                 } else {
-                    metricVal.innerHTML = '<span class="cnm-u-x7a4594 cnm-u-x648508">No tests</span>';
+                    metricVal.innerHTML = '<span class="cnm-s-fs-12px cnm-u-color-muted">No tests</span>';
                 }
             }
             card.appendChild(metricVal);
@@ -1683,7 +1683,7 @@ $allEvidenceRefs  = $evidenceDetails['all_evidence_references'] ?? [];
                                 ${scopeBadge}
                             </div>
                             <div class="cnm-radar-score-right">
-                                <span class="cnm-radar-score-pct cnm-u-xce8662 cnm-u-xe9e0e4">${escapeHtml(sc.marks_obtained || 0)} marks (raw)</span>
+                                <span class="cnm-radar-score-pct cnm-s-c-amber cnm-s-fs-11px">${escapeHtml(sc.marks_obtained || 0)} marks (raw)</span>
                             </div>
                         `;
                     }

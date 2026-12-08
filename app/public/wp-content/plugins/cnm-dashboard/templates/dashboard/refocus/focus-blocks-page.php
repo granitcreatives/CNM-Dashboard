@@ -299,7 +299,7 @@ $renderNavIcon = static function (string $key): string {
                     $fbReactorPct = min(100, (int) round(($fbTodayMins / $fbDailyGoalMins) * 100));
                 ?>
                     <!-- Focus Reactor Gamified Visual Deck (Strictly Gamified Mode Only) -->
-                    <section id="cnmFocusReactorCharts" class="cnm-gchart-grid cnm-gamified-only cnm-u-xf56b89" aria-label="Focus Reactor Visual Telemetry">
+                    <section id="cnmFocusReactorCharts" class="cnm-gchart-grid cnm-gamified-only cnm-s-m-0-0-18px" aria-label="Focus Reactor Visual Telemetry">
                         <div class="cnm-gchart-card">
                             <div class="cnm-gchart-head">
                                 <span class="cnm-gchart-eyebrow">7-DAY FOCUS OUTPUT</span>
@@ -319,7 +319,7 @@ $renderNavIcon = static function (string $key): string {
                                  data-cnm-chart="segmented-xp-bar"
                                  data-cnm-chart-data="<?php echo esc_attr($fbReactorChargeJson); ?>">
                             </div>
-                            <p class="cnm-gchart-sub cnm-u-xffbfcc cnm-u-x7a4594 cnm-u-x1c43e4">
+                            <p class="cnm-gchart-sub cnm-s-m-8px-0-0 cnm-s-fs-12px cnm-s-op-0p82">
                                 <?php echo esc_html($fbTodayMins >= $fbDailyGoalMins ? 'Daily 120 min deep-work target reached · Pauses excluded.' : ('Target: ' . $fbDailyGoalMins . ' min confirmed deep work today · Pauses excluded.')); ?>
                             </p>
                         </div>
@@ -329,7 +329,7 @@ $renderNavIcon = static function (string $key): string {
                 <!-- Deep Focus Lock-In Banner (Visible while a focus session is running) -->
                 <div class="cnm-focus-lockin-banner" id="cnmFocusLockInBanner" role="status" aria-live="polite" hidden>
                     <span>Deep Focus Active &middot; Stay in the Arena</span>
-                    <span class="cnm-u-xad2a2a cnm-u-x475438 cnm-u-font-semi">One uninterrupted block protects your clarity.</span>
+                    <span class="cnm-s-fs-12p5px cnm-u-color-secondary cnm-u-font-semi">One uninterrupted block protects your clarity.</span>
                 </div>
 
                 <!-- Distinct Recovery, Two-Tab, Uncertain-Interval & Conflict Banners -->

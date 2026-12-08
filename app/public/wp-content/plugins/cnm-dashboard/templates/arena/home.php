@@ -341,17 +341,17 @@ html[data-cnm-theme="light"] .cnm-quest-btn:disabled { background: #E2E8F0; colo
         <div class="cnm-arena-card cnm-u-m-0">
             <h2>Operator Identity &amp; Privacy</h2>
             <p class="cnm-arena-desc">Only your Callsign or Anonymous handle is ever shown on cohort leaderboards.</p>
-            <div class="cnm-u-flex cnm-u-flex-col cnm-u-xa6798b">
-                <input type="text" id="cnmArenaCallsignInput" value="<?php echo esc_attr($callsign); ?>" maxlength="22" aria-label="Arena Callsign" <?php disabled($isReadOnly); ?> class="cnm-u-minh-44 cnm-u-x966836 cnm-u-x76ed9a cnm-u-x8dbb53 cnm-u-xad80d5 cnm-u-xdd937f cnm-u-font-bold">
+            <div class="cnm-u-flex cnm-u-flex-col cnm-s-g-10px">
+                <input type="text" id="cnmArenaCallsignInput" value="<?php echo esc_attr($callsign); ?>" maxlength="22" aria-label="Arena Callsign" <?php disabled($isReadOnly); ?> class="cnm-u-minh-44 cnm-s-p-8px-12px cnm-s-rad-8px cnm-s-b-1px-solid-slate-700 cnm-s-bg-rgba-9-17-31-0p6 cnm-s-c-inherit cnm-u-font-bold">
                 <div class="cnm-u-flex cnm-u-gap-2 cnm-u-flex-wrap">
-                    <select id="cnmArenaPrivacySelect" aria-label="Leaderboard Visibility" <?php disabled($isReadOnly); ?> class="cnm-u-xee3d55 cnm-u-minh-44 cnm-u-x24a4ec cnm-u-x76ed9a cnm-u-x8dbb53 cnm-u-x92acff cnm-u-x1a1048 cnm-u-font-semi">
+                    <select id="cnmArenaPrivacySelect" aria-label="Leaderboard Visibility" <?php disabled($isReadOnly); ?> class="cnm-s-fx-1 cnm-u-minh-44 cnm-s-p-8px-10px cnm-s-rad-8px cnm-s-b-1px-solid-slate-700 cnm-s-bg-surface-elevated cnm-u-color-primary cnm-u-font-semi">
                         <option value="callsign" <?php selected($privacyMode, 'callsign'); ?>>Show Callsign</option>
                         <option value="anonymous" <?php selected($privacyMode, 'anonymous'); ?>>Anonymous Scholar</option>
                         <option value="hidden" <?php selected($privacyMode, 'hidden'); ?>>Solo Mode (Hide Me)</option>
                     </select>
                     <button type="button" id="cnmArenaSaveIdentityBtn" class="cnm-quest-btn" <?php disabled($isReadOnly); ?>>Save Identity</button>
                 </div>
-                <div id="cnmArenaIdentityStatus" role="status" aria-live="polite" class="cnm-u-x7a4594 cnm-u-x254d0c cnm-u-x9b81f8"></div>
+                <div id="cnmArenaIdentityStatus" role="status" aria-live="polite" class="cnm-s-fs-12px cnm-u-text-success cnm-s-minh-16px"></div>
             </div>
         </div>
     </section>
@@ -374,7 +374,7 @@ html[data-cnm-theme="light"] .cnm-quest-btn:disabled { background: #E2E8F0; colo
                 $arenaCohortMin      = (int) ($lb['min_cohort_size'] ?? 30);
                 $arenaThresholdNotice = (string) ($lb['threshold_notice'] ?? sprintf('Cohort rankings unlock once %d active %s students participate this week (%d / %d active).', $arenaCohortMin, strtoupper((string) ($lb['exam_label'] ?? 'JEE')), $arenaCohortActive, $arenaCohortMin));
                 ?>
-                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-xa6798b cnm-u-flex-wrap cnm-u-x2d98ad">
+                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-s-g-10px cnm-u-flex-wrap cnm-s-mb-10px">
                     <div>
                         <h2 id="cnmArenaBoardHeading"><?php echo esc_html((string) ($lb['league_label'] ?? 'Bronze League')); ?> · <?php echo esc_html((string) ($lb['exam_label'] ?? 'JEE')); ?> Pod</h2>
                         <p class="cnm-arena-desc cnm-u-mb-0">Top 5 advance to the next league Monday 00:00 IST. Fresh weekly pods keep competition fair for everyone.</p>
@@ -400,12 +400,12 @@ html[data-cnm-theme="light"] .cnm-quest-btn:disabled { background: #E2E8F0; colo
 
                 <div id="cnmArenaLeaderboardList">
                     <?php if (!$arenaCohortUnlocked): ?>
-                        <div class="cnm-arena-threshold-notice cnm-u-xf8d354 cnm-u-xc27cb3 cnm-u-x420aab cnm-u-text-center cnm-u-x475438 cnm-u-x309466 cnm-u-xc09af2">
-                            <div class="cnm-u-font-bold cnm-u-x1a1048 cnm-u-mb-1">Cohort Leaderboard Locked (&lt; <?php echo (int) $arenaCohortMin; ?> Active Students)</div>
+                        <div class="cnm-arena-threshold-notice cnm-s-p-20px cnm-s-b-1px-dashed-rgba-148-163-184-0p3 cnm-s-rad-10px cnm-u-text-center cnm-u-color-secondary cnm-s-fs-13p5px cnm-s-lh-1p5">
+                            <div class="cnm-u-font-bold cnm-u-color-primary cnm-u-mb-1">Cohort Leaderboard Locked (&lt; <?php echo (int) $arenaCohortMin; ?> Active Students)</div>
                             <div><?php echo esc_html($arenaThresholdNotice); ?></div>
                         </div>
                     <?php elseif (empty($lb['entries'])): ?>
-                        <div class="cnm-u-xf8d354 cnm-u-text-center cnm-u-x648508 cnm-u-x309466">
+                        <div class="cnm-s-p-20px cnm-u-text-center cnm-u-color-muted cnm-s-fs-13p5px">
                             Complete your first Focus Reactor block, Lesson Mission, or Bug Squash this week to enter your live <?php echo esc_html((string) ($lb['exam_label'] ?? 'JEE')); ?> Pod!
                         </div>
                     <?php else: ?>
@@ -414,7 +414,7 @@ html[data-cnm-theme="light"] .cnm-quest-btn:disabled { background: #E2E8F0; colo
                                 <div class="cnm-lb-left">
                                     <span class="cnm-lb-rank">#<?php echo (int) $row['rank']; ?></span>
                                     <span class="cnm-lb-crest" aria-hidden="true"><?php echo $renderCrestSvg((string) ($row['crest'] ?? 'nova')); ?></span>
-                                    <div class="cnm-u-x2cd52a">
+                                    <div class="cnm-s-minw-0">
                                         <div class="cnm-lb-name"><?php echo esc_html((string) $row['callsign']); ?><?php echo !empty($row['is_me']) ? ' (You)' : ''; ?></div>
                                         <div class="cnm-lb-meta">LVL <?php echo (int) $row['level']; ?> · <?php echo esc_html((string) $row['rank_title']); ?><?php echo (($row['zone'] ?? '') === 'promotion') ? ' · Promotion Zone' : ''; ?></div>
                                     </div>
@@ -489,7 +489,7 @@ html[data-cnm-theme="light"] .cnm-quest-btn:disabled { background: #E2E8F0; colo
                         </div>
                     </div>
                 <?php endforeach; ?>
-                <div class="cnm-u-mt-3 cnm-u-xeefff2 cnm-u-x254d0c cnm-u-font-bold">
+                <div class="cnm-u-mt-3 cnm-s-fs-13px cnm-u-text-success cnm-u-font-bold">
                     Estimated Trajectory Boost: +<?php echo (int) ($momentum['estimated_rank_lift_spots'] ?? 0); ?> projected spots · Freeze Tokens Banked: <?php echo (int) $freezeToks; ?>
                 </div>
             </section>
@@ -518,10 +518,10 @@ html[data-cnm-theme="light"] .cnm-quest-btn:disabled { background: #E2E8F0; colo
                     ];
                 ?>
                     <div class="cnm-quest-row">
-                        <div class="cnm-u-x2cd52a cnm-u-x35a3c6">
+                        <div class="cnm-s-minw-0 cnm-s-fx-1-1-180px">
                             <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; color: <?php echo ($qScope === 'weekly') ? '#A78BFA' : '#38BDF8'; ?>;"><?php echo esc_html(strtoupper($qScope)); ?> QUEST · +<?php echo (int) $q['reward_xp']; ?> XP</div>
-                            <div class="cnm-u-x309466 cnm-u-font-bold cnm-u-xcbe9ca"><?php echo esc_html((string) $q['title']); ?></div>
-                            <div class="cnm-u-x7a4594 cnm-u-x648508"><?php echo (int) $qCur; ?> / <?php echo (int) $qTgt; ?> completed</div>
+                            <div class="cnm-s-fs-13p5px cnm-u-font-bold cnm-s-m-2px-0"><?php echo esc_html((string) $q['title']); ?></div>
+                            <div class="cnm-s-fs-12px cnm-u-color-muted"><?php echo (int) $qCur; ?> / <?php echo (int) $qTgt; ?> completed</div>
                             <div class="cnm-gchart-mount cnm-quest-segbar cnm-gamified-only"
                                  data-cnm-chart="segmented-xp-bar"
                                  data-cnm-chart-data="<?php echo esc_attr((string) wp_json_encode($qBarPayload)); ?>"
@@ -545,9 +545,9 @@ html[data-cnm-theme="light"] .cnm-quest-btn:disabled { background: #E2E8F0; colo
                 <div class="cnm-badge-grid">
                     <?php foreach ($badges as $b): ?>
                         <div class="cnm-badge-tile<?php echo !empty($b['unlocked']) ? ' is-unlocked' : ''; ?>">
-                            <div class="cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-x4342a5 cnm-u-x4b9ce8 cnm-u-x6c1e6a"><?php echo !empty($b['unlocked']) ? 'UNLOCKED' : 'LOCKED'; ?> · <?php echo esc_html(strtoupper((string) $b['tier'])); ?></div>
-                            <div class="cnm-u-x309466 cnm-u-x6b1af0 cnm-u-x6c1e6a"><?php echo esc_html((string) $b['title']); ?></div>
-                            <div class="cnm-u-x556be5 cnm-u-x648508"><?php echo esc_html((string) $b['desc']); ?></div>
+                            <div class="cnm-s-fs-11px cnm-s-fw-800 cnm-s-tt-uppercase cnm-u-text-gold cnm-s-mb-3px"><?php echo !empty($b['unlocked']) ? 'UNLOCKED' : 'LOCKED'; ?> · <?php echo esc_html(strtoupper((string) $b['tier'])); ?></div>
+                            <div class="cnm-s-fs-13p5px cnm-s-fw-800 cnm-s-mb-3px"><?php echo esc_html((string) $b['title']); ?></div>
+                            <div class="cnm-s-fs-11p5px cnm-u-color-muted"><?php echo esc_html((string) $b['desc']); ?></div>
                         </div>
                     <?php endforeach; ?>
                 </div>

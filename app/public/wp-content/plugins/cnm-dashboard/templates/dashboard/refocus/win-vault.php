@@ -94,7 +94,7 @@ $jsPayload = wp_json_encode([
                     <div class="cnm-wv-student-exam"><?php echo esc_html($targetExamRaw); ?></div>
                 </div>
             </div>
-            <a class="cnm-wv-add-personal-btn cnm-u-iflex cnm-u-items-center cnm-u-xbc605c" href="<?php echo esc_url(site_url('/dashboard/refocus/progress-wins')); ?>">Open Progress &amp; Wins &rarr;</a>
+            <a class="cnm-wv-add-personal-btn cnm-u-iflex cnm-u-items-center cnm-s-td-none" href="<?php echo esc_url(site_url('/dashboard/refocus/progress-wins')); ?>">Open Progress &amp; Wins &rarr;</a>
             <button class="cnm-wv-add-personal-btn" id="wvOpenPersonalModalBtn">+ Add Personal Win</button>
         </div>
     </div>
@@ -925,7 +925,7 @@ $jsPayload = wp_json_encode([
                 <div class="cnm-wv-biggest-icon">${getIconForTool(m.source_tool, m.category)}</div>
                 <div class="cnm-wv-biggest-body">
                     <div class="cnm-wv-biggest-title">${escapeHtml(m.title)}</div>
-                    <div class="cnm-wv-biggest-meta">${m.subject ? escapeHtml(m.subject) + ' · ' : ''}${formatDateLabel(m.date)} ${m.xp > 0 ? `· <span class="cnm-u-xce8662 cnm-u-font-bold">+${m.xp} XP</span>` : ''}</div>
+                    <div class="cnm-wv-biggest-meta">${m.subject ? escapeHtml(m.subject) + ' · ' : ''}${formatDateLabel(m.date)} ${m.xp > 0 ? `· <span class="cnm-s-c-amber cnm-u-font-bold">+${m.xp} XP</span>` : ''}</div>
                 </div>
             </div>
         `).join('')}</div>`;
@@ -994,7 +994,7 @@ $jsPayload = wp_json_encode([
                     </div>
                     <div class="cnm-wv-badge-popover-card">
                         <div class="cnm-wv-badge-popover-label">Next level</div>
-                        <div class="cnm-wv-badge-popover-val cnm-u-xce8662">${escapeHtml(b.next_requirement || 'Max level achieved!')}</div>
+                        <div class="cnm-wv-badge-popover-val cnm-s-c-amber">${escapeHtml(b.next_requirement || 'Max level achieved!')}</div>
                     </div>
                     <div class="cnm-wv-badge-popover-card">
                         <div class="cnm-wv-badge-popover-label">Based on</div>

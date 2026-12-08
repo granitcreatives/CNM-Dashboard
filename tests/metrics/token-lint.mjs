@@ -12,9 +12,12 @@
  *   2. Scans app/public/wp-content/plugins/cnm-dashboard/templates/*.php for
  *      inline `style="..."` or `style='...'` attributes (`inlineStyleCount`).
  *      - `inlineStyleCount` MUST be < 300.
+ *   3. Scans CSS, templates, and JS (excluding assets/dist, vendor, node_modules)
+ *      for hashed utility classes (`.cnm-u-x*` / `cnm-u-x[0-9a-f]{4,}`) (`hashedClassCount`).
+ *      - `hashedClassCount` MUST be < 50.
  *
  * Usage:
- *   node tests/metrics/token-lint.mjs [--json] [--report-only] [--max-hex=200] [--max-style=300]
+ *   node tests/metrics/token-lint.mjs [--json] [--report-only] [--max-hex=200] [--max-style=300] [--max-hashed=50]
  */
 
 import fs from 'node:fs';
@@ -41,6 +44,7 @@ function numArg(prefix, fallback) {
 
 const MAX_CSS_HEX = numArg('--max-hex=', 200);
 const MAX_INLINE_STYLE = numArg('--max-style=', 300);
+const MAX_HASHED_CLASSES = numArg('--max-hashed=', 50);
 
 function walkFiles(dir, extRe) {
   const out = [];
@@ -114,23 +118,50 @@ for (const file of tplFiles) {
 
 styleByFile.sort((a, b) => b.styleCount - a.styleCount);
 
+const JS_DIR = path.join(PLUGIN_DIR, 'assets', 'js');
+const jsFiles = walkFiles(JS_DIR, /\.js$/i);
+const hashedUnique = new Set();
+let hashedOccurrenceCount = 0;
+const hashedByFile = [];
+
+for (const file of [...cssFiles, ...tplFiles, ...jsFiles]) {
+  const rel = path.relative(PLUGIN_DIR, file).split(path.sep).join('/');
+  const content = fs.readFileSync(file, 'utf8');
+  const matches = content.match(/\bcnm-u-x[0-9a-f]{4,}\b/g);
+  if (!matches || matches.length === 0) continue;
+  hashedOccurrenceCount += matches.length;
+  for (const m of matches) hashedUnique.add(m);
+  hashedByFile.push({ file: rel, hashedCount: matches.length });
+}
+hashedByFile.sort((a, b) => b.hashedCount - a.hashedCount);
+const hashedClassCount = hashedUnique.size;
+
 const hexPass = cssHexCount < MAX_CSS_HEX;
 const stylePass = inlineStyleCount < MAX_INLINE_STYLE;
-const passed = hexPass && stylePass;
+const hashedPass = hashedClassCount < MAX_HASHED_CLASSES;
+const passed = hexPass && stylePass && hashedPass;
 
 const summary = {
   tool: 'token-lint',
   passed,
-  thresholds: { maxCssHex: MAX_CSS_HEX - 1, maxInlineStyle: MAX_INLINE_STYLE - 1 },
+  thresholds: {
+    maxCssHex: MAX_CSS_HEX - 1,
+    maxInlineStyle: MAX_INLINE_STYLE - 1,
+    maxHashedClasses: MAX_HASHED_CLASSES - 1,
+  },
   counts: {
     cssFilesScanned: cssFiles.length,
     tokenDefHex,
     cssHexCount,
     tplFilesScanned: tplFiles.length,
     inlineStyleCount,
+    jsFilesScanned: jsFiles.length,
+    hashedClassCount,
+    hashedOccurrenceCount,
   },
   topCssOffenders: cssByFile.slice(0, 15),
   topTemplateOffenders: styleByFile.slice(0, 15),
+  topHashedOffenders: hashedByFile.slice(0, 15),
 };
 
 if (asJson) {
@@ -142,6 +173,7 @@ if (asJson) {
   console.log(`Non-token CSS hexes    : ${cssHexCount} (limit < ${MAX_CSS_HEX}) -> ${hexPass ? 'PASS' : 'FAIL'}`);
   console.log(`Template files scanned : ${tplFiles.length}`);
   console.log(`Inline style= attrs    : ${inlineStyleCount} (limit < ${MAX_INLINE_STYLE}) -> ${stylePass ? 'PASS' : 'FAIL'}`);
+  console.log(`Hashed .cnm-u-x*       : ${hashedClassCount} unique / ${hashedOccurrenceCount} refs (limit < ${MAX_HASHED_CLASSES}) -> ${hashedPass ? 'PASS' : 'FAIL'}`);
 
   if (cssByFile.length > 0) {
     console.log('\nTop CSS hex offenders:');

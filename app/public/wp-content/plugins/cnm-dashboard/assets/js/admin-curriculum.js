@@ -1974,23 +1974,23 @@ document.addEventListener('DOMContentLoaded', function() {
                     resultsBox.style.display = 'block';
                     var sum = d.summary || {};
                     var courses = d.courses || [];
-                    var html = '<div class="cnm-u-x8db752 cnm-u-xdf6710 cnm-u-mb-3"><strong>Student #' + escapeHtml(studentId) + ' Summary:</strong></div>';
+                    var html = '<div class="cnm-s-c-cur-text cnm-s-fs-14px cnm-u-mb-3"><strong>Student #' + escapeHtml(studentId) + ' Summary:</strong></div>';
                     html += '<div class="cnm-u-flex cnm-u-gap-3 cnm-u-mb-4 cnm-u-flex-wrap">';
-                    html += '<div class="cnm-cur-subpanel cnm-u-mb-0 cnm-u-x4d580a"><span class="cnm-u-x9aacd9 cnm-u-xe9e0e4">Enrolled Courses:</span> <strong class="cnm-u-xa02a92">' + escapeHtml(sum.enrolled_courses_count || courses.length) + '</strong></div>';
-                    html += '<div class="cnm-cur-subpanel cnm-u-mb-0 cnm-u-x4d580a"><span class="cnm-u-x9aacd9 cnm-u-xe9e0e4">Completed Lectures:</span> <strong class="cnm-u-x7ceb61">' + escapeHtml(sum.completed_lectures_count || 0) + '</strong></div>';
+                    html += '<div class="cnm-cur-subpanel cnm-u-mb-0 cnm-s-p-8px-14px"><span class="cnm-s-c-cur-muted cnm-s-fs-11px">Enrolled Courses:</span> <strong class="cnm-s-c-cur-accent">' + escapeHtml(sum.enrolled_courses_count || courses.length) + '</strong></div>';
+                    html += '<div class="cnm-cur-subpanel cnm-u-mb-0 cnm-s-p-8px-14px"><span class="cnm-s-c-cur-muted cnm-s-fs-11px">Completed Lectures:</span> <strong class="cnm-s-c-cur-emerald-fg">' + escapeHtml(sum.completed_lectures_count || 0) + '</strong></div>';
                     html += '</div>';
 
                     if (courses.length === 0) {
-                        html += '<p class="cnm-u-x9aacd9 cnm-u-xad2a2a cnm-u-m-0">No active accessible courses for this student.</p>';
+                        html += '<p class="cnm-s-c-cur-muted cnm-s-fs-12p5px cnm-u-m-0">No active accessible courses for this student.</p>';
                     } else {
-                        html += '<table class="cnm-u-w-full cnm-u-x57b942 cnm-u-xad2a2a cnm-u-x017f4b">';
-                        html += '<tr class="cnm-u-x39ed49 cnm-u-x26cef2"><th class="cnm-u-xf14342">Course</th><th class="cnm-u-xf14342">Program</th><th class="cnm-u-xf14342">Lessons</th><th class="cnm-u-xf14342">Progress</th></tr>';
+                        html += '<table class="cnm-u-w-full cnm-s-border-collapse-collapse cnm-s-fs-12p5px cnm-s-c-cur-text-2">';
+                        html += '<tr class="cnm-s-bb-1px-solid-cur-border-strong cnm-s-ta-left"><th class="cnm-s-p-8px-6px">Course</th><th class="cnm-s-p-8px-6px">Program</th><th class="cnm-s-p-8px-6px">Lessons</th><th class="cnm-s-p-8px-6px">Progress</th></tr>';
                         courses.forEach(function(c) {
-                            html += '<tr class="cnm-u-xef133c">';
-                            html += '<td class="cnm-u-xf14342 cnm-u-x8db752 cnm-u-font-semi">' + escapeHtml(c.title) + '</td>';
-                            html += '<td class="cnm-u-xf14342">' + escapeHtml((c.product_code || '').toUpperCase()) + '</td>';
-                            html += '<td class="cnm-u-xf14342">' + escapeHtml(c.completed_lessons) + ' / ' + escapeHtml(c.total_lessons) + '</td>';
-                            html += '<td class="cnm-u-xf14342 cnm-u-x7ceb61 cnm-u-font-bold">' + escapeHtml(c.progress_percent) + '%</td>';
+                            html += '<tr class="cnm-s-bb-1px-solid-cur-border-soft">';
+                            html += '<td class="cnm-s-p-8px-6px cnm-s-c-cur-text cnm-u-font-semi">' + escapeHtml(c.title) + '</td>';
+                            html += '<td class="cnm-s-p-8px-6px">' + escapeHtml((c.product_code || '').toUpperCase()) + '</td>';
+                            html += '<td class="cnm-s-p-8px-6px">' + escapeHtml(c.completed_lessons) + ' / ' + escapeHtml(c.total_lessons) + '</td>';
+                            html += '<td class="cnm-s-p-8px-6px cnm-s-c-cur-emerald-fg cnm-u-font-bold">' + escapeHtml(c.progress_percent) + '%</td>';
                             html += '</tr>';
                         });
                         html += '</table>';
@@ -2055,8 +2055,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
         var html = '<div class="cnm-chk-q-card cnm-cur-chk-card" data-q-index="' + qIndex + '">';
         html += '<div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-3">';
-        html += '<strong class="cnm-u-xa02a92 cnm-u-x309466">Question #' + num + '</strong>';
-        html += '<button type="button" class="cnm-btn-remove-q cnm-adm-btn-danger-quiet cnm-u-x0a8ca1 cnm-u-x2de22f">Remove</button>';
+        html += '<strong class="cnm-s-c-cur-accent cnm-s-fs-13p5px">Question #' + num + '</strong>';
+        html += '<button type="button" class="cnm-btn-remove-q cnm-adm-btn-danger-quiet cnm-s-w-auto cnm-s-p-0-12px">Remove</button>';
         html += '</div>';
 
         html += '<input type="hidden" class="cnm-q-id" value="' + escapeHtml(qId) + '">';
@@ -2066,14 +2066,14 @@ document.addEventListener('DOMContentLoaded', function() {
         html += '<textarea class="cnm-q-prompt cnm-cur-textarea" required rows="2">' + escapeHtml(promptText) + '</textarea>';
         html += '</div>';
 
-        html += '<div class="cnm-cur-grid-2 cnm-u-mb-3 cnm-u-xa6798b">';
+        html += '<div class="cnm-cur-grid-2 cnm-u-mb-3 cnm-s-g-10px">';
         ['A', 'B', 'C', 'D'].forEach(function(letter, idx) {
             var chVal = (choices[idx] && choices[idx].text) ? choices[idx].text : '';
             var isChecked = correctChoice === letter ? 'checked' : '';
             html += '<div class="cnm-cur-chk-choice">';
             html += '<input type="radio" name="chk_correct_choice_' + qIndex + '" value="' + letter + '" ' + isChecked + ' class="cnm-q-correct-radio" title="Mark as correct answer">';
-            html += '<strong class="cnm-u-xa02a92 cnm-u-x7a4594 cnm-u-x9b6556">' + letter + '</strong>';
-            html += '<input type="text" class="cnm-q-choice-text cnm-u-xee3d55 cnm-u-x6572da cnm-u-x8db752 cnm-u-x067d8a cnm-u-xad2a2a" data-choice-id="' + letter + '" value="' + escapeHtml(chVal) + '" placeholder="Choice ' + letter + '" required>';
+            html += '<strong class="cnm-s-c-cur-accent cnm-s-fs-12px cnm-s-w-14px">' + letter + '</strong>';
+            html += '<input type="text" class="cnm-q-choice-text cnm-s-fx-1 cnm-s-bg-transparent cnm-s-c-cur-text cnm-s-b-none cnm-s-fs-12p5px" data-choice-id="' + letter + '" value="' + escapeHtml(chVal) + '" placeholder="Choice ' + letter + '" required>';
             html += '</div>';
         });
         html += '</div>';
@@ -2100,7 +2100,7 @@ document.addEventListener('DOMContentLoaded', function() {
         chkIdInput.value = '';
         chkTitleInput.value = 'Checkpoint: ' + lessonTitle;
         document.getElementById('cnm-chk-lesson-title-display').textContent = lessonTitle;
-        chkQuestionsList.innerHTML = '<div class="cnm-u-x9aacd9 cnm-u-xeefff2">Loading checkpoint...</div>';
+        chkQuestionsList.innerHTML = '<div class="cnm-s-c-cur-muted cnm-s-fs-13px">Loading checkpoint...</div>';
         checkpointModal.style.display = 'block';
 
         fetch('/wp-json/cnm-dashboard/v1/courses/lessons/' + lessonId + '/checkpoint', { headers: restHeaders })

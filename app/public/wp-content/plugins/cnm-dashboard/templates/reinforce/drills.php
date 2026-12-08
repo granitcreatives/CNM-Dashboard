@@ -87,7 +87,7 @@ $hubUrl   = site_url('/dashboard/reinforce/drills') . $qs();
     <?php if (!$hasAccess): ?>
         <div class="cnm-reinforce-unentitled-card" id="cnm-drills-unentitled-card">
             <div class="cnm-unentitled-badge">REINFORCE PROGRAMME</div>
-            <div class="cnm-unentitled-actions cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap cnm-u-justify-center cnm-u-mt-4">
+            <div class="cnm-unentitled-actions cnm-u-flex cnm-s-g-10px cnm-u-flex-wrap cnm-u-justify-center cnm-u-mt-4">
                 <?php $rfTrial = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTrial['can_start_trial'])): ?>
                     <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="reinforce_gate">Start 7-Day Free Trial</button>
                 <?php endif; ?>
@@ -121,7 +121,7 @@ $hubUrl   = site_url('/dashboard/reinforce/drills') . $qs();
                 <a href="<?php echo esc_url($queueUrl); ?>" class="cnm-btn cnm-btn-outline" id="cnm-btn-open-queue">
                     <span>Mistake Queue (<?php echo (int) ($queueSummary['due_now'] ?? 0); ?> due)</span>
                 </a>
-                <a href="<?php echo esc_url(site_url('/dashboard/reinforce/doubts')); ?>" class="cnm-btn cnm-btn-outline cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-x63af93" id="cnm-btn-drills-doubts">
+                <a href="<?php echo esc_url(site_url('/dashboard/reinforce/doubts')); ?>" class="cnm-btn cnm-btn-outline cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-s-g-6px" id="cnm-btn-drills-doubts">
                     <span>Ask Execution Doubt &rarr;</span>
                 </a>
             </div>
@@ -156,14 +156,14 @@ $hubUrl   = site_url('/dashboard/reinforce/drills') . $qs();
                     $isNeetExam = (isset($targetExam) && stripos($targetExam, 'NEET') !== false);
                     $drillTargetPace = $isNeetExam ? '48s/Q' : '90s/Q';
                     ?>
-                    <div class="cnm-drill-pace-bar cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-u-xd37447 cnm-u-xb5edc1 cnm-u-x1dbcea cnm-u-x1515dd cnm-u-x76ed9a cnm-u-flex-wrap" id="cnmDrillPaceBar">
+                    <div class="cnm-drill-pace-bar cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-s-m-12px-0-16px cnm-s-p-12px-16px cnm-s-bg-rgba-22-34-56-0p6 cnm-s-b-1px-solid-rgba-78-205-196-0p25 cnm-s-rad-8px cnm-u-flex-wrap" id="cnmDrillPaceBar">
                         <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2">
-                            <span aria-hidden="true" class="cnm-u-xb87efa">⏱️</span>
-                            <span class="cnm-u-xeefff2 cnm-u-font-semi cnm-u-x5aa9fd">
-                                Target Pace: <strong class="cnm-u-x2178c3">&le; <?php echo esc_html($drillTargetPace); ?></strong>
+                            <span aria-hidden="true" class="cnm-s-fs-16px">⏱️</span>
+                            <span class="cnm-s-fs-13px cnm-u-font-semi cnm-s-c-ink-soft">
+                                Target Pace: <strong class="cnm-s-c-teal">&le; <?php echo esc_html($drillTargetPace); ?></strong>
                             </span>
                         </div>
-                        <button type="button" class="cnm-btn cnm-btn-outline cnm-u-minh-44 cnm-u-xffc0ab cnm-u-xeefff2 cnm-u-font-semi" id="cnmDrillCalmToggle" data-calm="0">
+                        <button type="button" class="cnm-btn cnm-btn-outline cnm-u-minh-44 cnm-s-p-0-16px cnm-s-fs-13px cnm-u-font-semi" id="cnmDrillCalmToggle" data-calm="0">
                             Calm Mode (Hide Pace)
                         </button>
                     </div>
@@ -181,7 +181,7 @@ $hubUrl   = site_url('/dashboard/reinforce/drills') . $qs();
                             <span class="cnm-pace-chip" id="cnmDrillPaceStatusChip">On Target</span>
                         </div>
                         <div class="cnm-pace-track" aria-hidden="true">
-                            <div class="cnm-pace-fill cnm-u-x78f1b3" id="cnmDrillPaceFill"></div>
+                            <div class="cnm-pace-fill cnm-s-w-4pct" id="cnmDrillPaceFill"></div>
                         </div>
                     </div>
                     <div class="cnm-combo-pill <?php echo $drillActiveCombo >= 2 ? 'is-hot' : ''; ?>" id="cnmDrillComboHud">
@@ -237,22 +237,22 @@ $hubUrl   = site_url('/dashboard/reinforce/drills') . $qs();
                     $drillRecoverableMarks = $drillIncorrectCount * 4;
                     ?>
                     <?php if ($drillAccuracyPct < 50.0): ?>
-                        <div class="cnm-decompression-card cnm-u-x3e542b cnm-u-x716bfb cnm-u-xf9fa07 cnm-u-xb516f2 cnm-u-x315f61 cnm-u-x79c01f" id="cnmDrillDecompressionCard">
+                        <div class="cnm-decompression-card cnm-s-bg-surface-card cnm-s-b-1px-solid-rgba-242-184-75-0p3 cnm-s-rad-12px cnm-s-p-20px-24px cnm-s-m-18px-0 cnm-s-sh-0-4px-16px-rgba-0-0-0-0p4" id="cnmDrillDecompressionCard">
                             <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-mb-2">
-                                <span aria-hidden="true" class="cnm-u-x4ef9d2">🛡️</span>
-                                <span class="cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-x7aa761 cnm-u-x4342a5 cnm-u-x4b9ce8">NEXT PRACTICE STEP</span>
+                                <span aria-hidden="true" class="cnm-s-fs-20px">🛡️</span>
+                                <span class="cnm-s-fs-11px cnm-s-fw-800 cnm-s-ls-0p08em cnm-s-tt-uppercase cnm-u-text-gold">NEXT PRACTICE STEP</span>
                             </div>
-                            <h3 class="cnm-u-x35868d cnm-u-font-bold cnm-u-x1a1048 cnm-u-xe9a583">
+                            <h3 class="cnm-s-fs-18px cnm-u-font-bold cnm-u-color-primary cnm-s-m-0-0-8px">
                                 You completed the timed drill — and uncovered +<?php echo (int) $drillRecoverableMarks; ?> Recoverable Marks
                             </h3>
-                            <p class="cnm-u-xdf6710 cnm-u-x5aa9fd cnm-u-xbadf2b cnm-u-xc09af2">
+                            <p class="cnm-s-fs-14px cnm-s-c-ink-soft cnm-s-m-0-0-16px cnm-s-lh-1p5">
                                 Low drill scores highlight where exam traps live before test day. Pick one calm next step:
                             </p>
                             <div class="cnm-u-flex cnm-u-gap-3 cnm-u-flex-wrap">
                                 <button type="button" class="cnm-btn cnm-btn-primary cnm-u-minh-44 cnm-u-font-semi" id="cnmBtnDrillReviewOne" onclick="var firstItem = document.querySelector('.cnm-drill-result-item'); if (firstItem) firstItem.scrollIntoView({behavior: 'smooth', block: 'center'});">
                                     Review Just 1 Slip Below
                                 </button>
-                                <a href="<?php echo esc_url(site_url('/dashboard/rewire/reset')); ?>" class="cnm-btn cnm-btn-outline cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-xbc605c" id="cnmBtnDrillReset">
+                                <a href="<?php echo esc_url(site_url('/dashboard/rewire/reset')); ?>" class="cnm-btn cnm-btn-outline cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-s-td-none" id="cnmBtnDrillReset">
                                     Take a 60-Second Reset First →
                                 </a>
                             </div>

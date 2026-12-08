@@ -180,22 +180,22 @@ unset($rec);
 }
 </style>
 
-<div class="cnm-identity-audit-container cnm-u-w-full cnm-u-xe3b5b0 cnm-u-m-0 cnm-u-x1cb6c5 cnm-u-x6a0f6c cnm-u-x6cd1f3 cnm-u-x9da40e" id="identityAuditWrapper">
+<div class="cnm-identity-audit-container cnm-u-w-full cnm-s-maxw-none cnm-u-m-0 cnm-s-p-16px-24px-80px cnm-s-c-ink-bright cnm-s-ff-inter-system-ui-apple-system-sans-serif cnm-s-bs-border-box" id="identityAuditWrapper">
 
     <!-- ═══════════════════════════════════════
          1. PAGE HEADER
     ════════════════════════════════════════ -->
-    <div class="cnm-u-x3e43f6">
-        <a href="#rewire" onclick="if(window.location.hash!=='#rewire'){window.location.hash='rewire';}" class="cnm-u-iflex cnm-u-items-center cnm-u-x63af93 cnm-u-x984182 cnm-u-xeefff2 cnm-u-font-semi cnm-u-xbc605c cnm-u-mb-4 cnm-u-x4e108a">
+    <div class="cnm-s-mb-28px">
+        <a href="#rewire" onclick="if(window.location.hash!=='#rewire'){window.location.hash='rewire';}" class="cnm-u-iflex cnm-u-items-center cnm-s-g-6px cnm-u-text-info cnm-s-fs-13px cnm-u-font-semi cnm-s-td-none cnm-u-mb-4 cnm-s-tr-all-0p2s-ease">
             ← Back to REWIRE Dashboard
         </a>
-        <div class="cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-x1d24cb cnm-u-x4342a5 cnm-u-x4feedf">
+        <div class="cnm-s-fs-11px cnm-s-fw-800 cnm-s-c-amber cnm-s-ls-1p5px cnm-s-tt-uppercase cnm-s-mb-6px">
             CNM SYSTEM LABS → REWIRE
         </div>
-        <h1 class="cnm-u-x630fae cnm-u-x1b959d cnm-u-xbbd2b8 cnm-u-xee3d77 cnm-u-xe386e2 cnm-u-flex cnm-u-items-center cnm-u-gap-3">
+        <h1 class="cnm-s-fs-30px cnm-s-fw-900 cnm-s-c-white cnm-s-m-0-0-8px-0 cnm-s-ls-0p5px cnm-u-flex cnm-u-items-center cnm-u-gap-3">
             IDENTITY AUDIT™
         </h1>
-        <p class="cnm-u-xf11276 cnm-u-xe055ae cnm-u-m-0 cnm-u-xc09af2">
+        <p class="cnm-s-fs-15px cnm-s-c-rgba-255-255-255-0p7 cnm-u-m-0 cnm-s-lh-1p5">
             "Rewrite the beliefs that are quietly controlling your performance."
         </p>
     </div>
@@ -203,17 +203,17 @@ unset($rec);
     <!-- ═══════════════════════════════════════
          2. SECTION 1 — BELIEF AUDIT INPUT (Full-Width Unboxed Section)
     ════════════════════════════════════════ -->
-    <div class="ia-belief-section cnm-u-x4827bf cnm-u-x50666a cnm-u-w-full">
-        <h2 class="cnm-u-x35868d cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-xa238d6 cnm-u-x5db9ed">
+    <div class="ia-belief-section cnm-s-mb-36px cnm-s-pos-relative cnm-u-w-full">
+        <h2 class="cnm-s-fs-18px cnm-s-fw-800 cnm-s-c-amber cnm-s-m-0-0-4px-0 cnm-s-ls-0p5px-2">
             WHAT BELIEF IS HOLDING YOU BACK?
         </h2>
-        <p class="cnm-u-x309466 cnm-u-xe055ae cnm-u-x337e09 cnm-u-xc09af2">
+        <p class="cnm-s-fs-13p5px cnm-s-c-rgba-255-255-255-0p7 cnm-s-m-0-0-20px-0 cnm-s-lh-1p5">
             Which thought most often gets in the way of your preparation? Select a belief below or describe your own.
         </p>
 
         <!-- Search Bar & Category Chips Container -->
-        <div class="cnm-u-xeb7e85">
-            <div id="iaCategoryChips" class="cnm-u-flex cnm-u-flex-wrap cnm-u-gap-2 cnm-u-x390758">
+        <div class="cnm-s-mb-18px">
+            <div id="iaCategoryChips" class="cnm-u-flex cnm-u-flex-wrap cnm-u-gap-2 cnm-s-mb-14px">
                 <?php foreach (['All', 'Confidence', 'Mistakes', 'Pressure', 'Time', 'Focus', 'Comparison', 'Failure', 'Procrastination', 'Ability'] as $cat): ?>
                     <button type="button" class="ia-chip<?php echo $cat === 'All' ? ' active' : ''; ?>" data-category="<?php echo esc_attr($cat); ?>" style="<?php echo $cat === 'All' ? 'background:rgba(245,158,11,0.2); border:1px solid #F59E0B; color:#F59E0B;' : 'background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.8);'; ?> padding:6px 14px; border-radius:20px; font-size:12.5px; font-weight:600; cursor:pointer; transition:all 0.2s ease;">
                         <?php echo esc_html((string) $cat); ?>
@@ -221,9 +221,9 @@ unset($rec);
                 <?php endforeach; ?>
             </div>
 
-            <div class="cnm-u-x50666a cnm-u-flex cnm-u-items-center">
-                <span class="cnm-u-x9eb582 cnm-u-xb2637e cnm-u-xdf6710 cnm-u-x709770">🔍</span>
-                <input type="text" id="iaBeliefSearch" placeholder="Search limiting beliefs by keyword..." class="cnm-u-w-full cnm-u-x508a87 cnm-u-x87bbc0 cnm-u-x50a0db cnm-u-x420aab cnm-u-xbbd2b8 cnm-u-x309466 cnm-u-x7d5edc cnm-u-x9da40e cnm-u-x828348" />
+            <div class="cnm-s-pos-relative cnm-u-flex cnm-u-items-center">
+                <span class="cnm-s-pos-absolute cnm-s-left-14px cnm-s-fs-14px cnm-s-c-rgba-255-255-255-0p4">🔍</span>
+                <input type="text" id="iaBeliefSearch" placeholder="Search limiting beliefs by keyword..." class="cnm-u-w-full cnm-s-p-11px-14px-11px-38px cnm-s-bg-rgba-0-0-0-0p4 cnm-s-b-1px-solid-rgba-255-255-255-0p15 cnm-s-rad-10px cnm-s-c-white cnm-s-fs-13p5px cnm-s-out-none cnm-s-bs-border-box cnm-s-tr-border-color-0p2s-ease" />
             </div>
         </div>
 
@@ -235,7 +235,7 @@ unset($rec);
                 $bId   = $b['id'] ?? ('belief_' . $bIdx);
             ?>
                 <label class="ia-belief-card" data-belief="<?php echo esc_attr($bText); ?>" data-category="<?php echo esc_attr($bCat); ?>">
-                    <input type="radio" name="ia_limiting_belief" value="<?php echo esc_attr($bText); ?>" class="ia-belief-radio cnm-u-x9eb582 cnm-u-xc5e8ff cnm-u-x8a3031" />
+                    <input type="radio" name="ia_limiting_belief" value="<?php echo esc_attr($bText); ?>" class="ia-belief-radio cnm-s-pos-absolute cnm-s-op-0 cnm-s-pe-none" />
                     <div class="ia-card-inner">
                         <div class="ia-card-checkbox">
                             <span class="ia-check-icon">✓</span>
@@ -249,17 +249,17 @@ unset($rec);
             <?php endforeach; ?>
         </div>
 
-        <div id="iaBeliefNoResults" class="cnm-u-hidden cnm-u-xf8d354 cnm-u-text-center cnm-u-x175d91 cnm-u-xeefff2 cnm-u-xa321fa cnm-u-x420aab cnm-u-mb-4">
+        <div id="iaBeliefNoResults" class="cnm-u-hidden cnm-s-p-20px cnm-u-text-center cnm-s-c-rgba-255-255-255-0p5 cnm-s-fs-13px cnm-s-bg-rgba-0-0-0-0p2 cnm-s-rad-10px cnm-u-mb-4">
             No matching belief found in library. Describe your own belief below!
         </div>
 
-        <div class="cnm-u-text-center cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-x709770 cnm-u-x1d24cb cnm-u-x390758 cnm-u-x4342a5">
+        <div class="cnm-u-text-center cnm-s-fs-11px cnm-s-fw-800 cnm-s-c-rgba-255-255-255-0p4 cnm-s-ls-1p5px cnm-s-mb-14px cnm-s-tt-uppercase">
             OR WRITE YOUR OWN
         </div>
 
-        <textarea id="iaLimitingBeliefInput" rows="3" placeholder="Describe the belief that's holding you back..." class="cnm-u-w-full cnm-u-x872b66 cnm-u-x3327a4 cnm-u-x50a0db cnm-u-xf9fa07 cnm-u-xbbd2b8 cnm-u-x22baad cnm-u-xc09af2 cnm-u-x7d5edc cnm-u-x58ccd1 cnm-u-mb-4 cnm-u-x9da40e cnm-u-x828348"></textarea>
+        <textarea id="iaLimitingBeliefInput" rows="3" placeholder="Describe the belief that's holding you back..." class="cnm-u-w-full cnm-s-p-16px cnm-s-bg-rgba-0-0-0-0p35 cnm-s-b-1px-solid-rgba-255-255-255-0p15 cnm-s-rad-12px cnm-s-c-white cnm-s-fs-14p5px cnm-s-lh-1p5 cnm-s-out-none cnm-s-resize-vertical cnm-u-mb-4 cnm-s-bs-border-box cnm-s-tr-border-color-0p2s-ease"></textarea>
 
-        <button type="button" id="btnAnalyzeBelief" disabled class="cnm-u-w-full cnm-u-xaf3354 cnm-u-x067d8a cnm-u-x0d755c cnm-u-x872b66 cnm-u-xf9fa07 cnm-u-x1b959d cnm-u-xf11276 cnm-u-x5db9ed cnm-u-xeba8ef cnm-u-xdb9ab8 cnm-u-x4e108a cnm-u-xeffdbb">
+        <button type="button" id="btnAnalyzeBelief" disabled class="cnm-u-w-full cnm-s-bg-grad-135deg-amber-0pct-gold-border-100pc cnm-s-b-none cnm-s-c-black cnm-s-p-16px cnm-s-rad-12px cnm-s-fw-900 cnm-s-fs-15px cnm-s-ls-0p5px-2 cnm-u-cursor-disabled cnm-s-op-0p5 cnm-s-tr-all-0p2s-ease cnm-s-sh-0-4px-16px-rgba-245-158-11-0p25">
             🧠 ANALYZE MY BELIEF
         </button>
     </div>
@@ -267,43 +267,43 @@ unset($rec);
     <!-- ═══════════════════════════════════════
          3. SECTION 2 & 3 — CNM COACH ANALYSIS & EMPOWERING BELIEF (Progressive)
     ════════════════════════════════════════ -->
-    <div id="iaAnalysisResultSection" class="cnm-u-hidden cnm-u-x3e43f6">
+    <div id="iaAnalysisResultSection" class="cnm-u-hidden cnm-s-mb-28px">
         
         <!-- CNM Coach Explanation Card -->
-        <div class="cnm-card cnm-glass-card cnm-u-x0acd09 cnm-u-xae08fe cnm-u-x40f839 cnm-u-x96e646 cnm-u-mb-5 cnm-u-x51e344">
-            <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-x390758 cnm-u-xad0718 cnm-u-xb8fb4b">
-                <span class="cnm-u-x7a4594 cnm-u-x6b1af0 cnm-u-x984182 cnm-u-x2ecb57 cnm-u-x4342a5 cnm-u-flex cnm-u-items-center cnm-u-x63af93">
+        <div class="cnm-card cnm-glass-card cnm-s-p-24px cnm-s-bg-rgba-15-23-42-0p9 cnm-s-b-1p5px-solid-rgba-56-189-248-0p3 cnm-s-rad-16px cnm-u-mb-5 cnm-s-sh-0-8px-32px-rgba-0-0-0-0p4">
+            <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-s-mb-14px cnm-s-bb-1px-solid-rgba-255-255-255-0p08 cnm-s-pb-10px">
+                <span class="cnm-s-fs-12px cnm-s-fw-800 cnm-u-text-info cnm-s-ls-1px-2 cnm-s-tt-uppercase cnm-u-flex cnm-u-items-center cnm-s-g-6px">
                     🧠 CNM COACH ANALYSIS
                 </span>
-                <span id="iaMatchTypeBadge" class="cnm-u-xe9e0e4 cnm-u-xdb8a1a cnm-u-xf9fa07 cnm-u-x1e6344 cnm-u-x57cb2c cnm-u-x984182 cnm-u-font-bold">
+                <span id="iaMatchTypeBadge" class="cnm-s-fs-11px cnm-s-p-3px-10px cnm-s-rad-12px cnm-s-bg-rgba-56-189-248-0p15 cnm-s-b-1px-solid-rgba-56-189-248-0p4 cnm-u-text-info cnm-u-font-bold">
                     Approved Library Match
                 </span>
             </div>
 
-            <div class="cnm-u-x390758">
-                <div class="cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-x175d91 cnm-u-x4342a5 cnm-u-mb-1">YOUR LIMITING BELIEF</div>
-                <div id="iaDisplayLimitingBelief" class="cnm-u-xf11276 cnm-u-font-bold cnm-u-x8b328e cnm-u-xb99638">
+            <div class="cnm-s-mb-14px">
+                <div class="cnm-s-fs-11px cnm-u-font-bold cnm-s-c-rgba-255-255-255-0p5 cnm-s-tt-uppercase cnm-u-mb-1">YOUR LIMITING BELIEF</div>
+                <div id="iaDisplayLimitingBelief" class="cnm-s-fs-15px cnm-u-font-bold cnm-s-c-error-text cnm-s-fst-italic">
                     "I'm not smart enough to solve difficult problems."
                 </div>
             </div>
 
             <div>
-                <div class="cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-x175d91 cnm-u-x4342a5 cnm-u-mb-1">WHAT THIS BELIEF IS DOING</div>
-                <p id="iaDisplayCoachAnalysis" class="cnm-u-xdf6710 cnm-u-x6a0f6c cnm-u-m-0 cnm-u-x6dbc24">
+                <div class="cnm-s-fs-11px cnm-u-font-bold cnm-s-c-rgba-255-255-255-0p5 cnm-s-tt-uppercase cnm-u-mb-1">WHAT THIS BELIEF IS DOING</div>
+                <p id="iaDisplayCoachAnalysis" class="cnm-s-fs-14px cnm-s-c-ink-bright cnm-u-m-0 cnm-s-lh-1p6">
                     You're treating difficulty as evidence about your intelligence rather than as feedback about the skill you're currently training.
                 </p>
             </div>
         </div>
 
         <!-- Empowering Belief Hero Card -->
-        <div class="cnm-card cnm-glass-card cnm-u-x263cc9 cnm-u-xbb5a34 cnm-u-x5db5c2 cnm-u-x96e646 cnm-u-xd56c04">
-            <span class="cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-x2ecb57 cnm-u-x4342a5 cnm-u-block cnm-u-mb-2">
+        <div class="cnm-card cnm-glass-card cnm-s-p-28px cnm-s-bg-rgrad-circle-at-top-left-rgba-245-158-11 cnm-s-b-2px-solid-amber cnm-s-rad-16px cnm-s-sh-0-8px-32px-rgba-245-158-11-0p2">
+            <span class="cnm-s-fs-11px cnm-s-fw-800 cnm-s-c-amber cnm-s-ls-1px-2 cnm-s-tt-uppercase cnm-u-block cnm-u-mb-2">
                 YOUR RECOMMENDED EMPOWERING BELIEF
             </span>
-            <div id="iaDisplayEmpoweringBelief" class="cnm-u-x4ef9d2 cnm-u-x1b959d cnm-u-xbbd2b8 cnm-u-x0c84f6 cnm-u-mb-5">
+            <div id="iaDisplayEmpoweringBelief" class="cnm-s-fs-20px cnm-s-fw-900 cnm-s-c-white cnm-u-leading-14 cnm-u-mb-5">
                 "I am a resilient problem-solver who breaks down complex concepts until they yield."
             </div>
-            <button type="button" id="btnUseEmpoweringBelief" class="cnm-u-x3e057c cnm-u-x067d8a cnm-u-x0f094d cnm-u-xab97eb cnm-u-x420aab cnm-u-x6b1af0 cnm-u-x309466 cnm-u-x8410c9 cnm-u-x4e108a">
+            <button type="button" id="btnUseEmpoweringBelief" class="cnm-s-bg-amber cnm-s-b-none cnm-s-c-gold-ink cnm-s-p-12px-24px cnm-s-rad-10px cnm-s-fw-800 cnm-s-fs-13p5px cnm-u-cursor-pointer cnm-s-tr-all-0p2s-ease">
                 ⚡ USE THIS BELIEF
             </button>
         </div>
@@ -312,70 +312,70 @@ unset($rec);
     <!-- ═══════════════════════════════════════
          4. SECTION 4 & 5 — PERSONALIZE & 3 REFERENCES (Progressive)
     ════════════════════════════════════════ -->
-    <div id="iaPersonalizeSection" class="cnm-u-hidden cnm-u-x3e43f6">
+    <div id="iaPersonalizeSection" class="cnm-u-hidden cnm-s-mb-28px">
         
         <!-- Personalize Textarea Card -->
-        <div class="cnm-card cnm-glass-card cnm-u-x263cc9 cnm-u-xe67cfd cnm-u-x701142 cnm-u-x96e646 cnm-u-mb-6 cnm-u-x51e344">
-            <h2 class="cnm-u-x35868d cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-x98fa46 cnm-u-x5db9ed">
+        <div class="cnm-card cnm-glass-card cnm-s-p-28px cnm-s-bg-rgba-15-23-42-0p85 cnm-s-b-1px-solid-rgba-255-255-255-0p12 cnm-s-rad-16px cnm-u-mb-6 cnm-s-sh-0-8px-32px-rgba-0-0-0-0p4">
+            <h2 class="cnm-s-fs-18px cnm-s-fw-800 cnm-s-c-amber cnm-s-m-0-0-6px-0 cnm-s-ls-0p5px-2">
                 MAKE IT YOURS
             </h2>
-            <p class="cnm-u-x309466 cnm-u-xe055ae cnm-u-x41f4e7 cnm-u-xc09af2">
+            <p class="cnm-s-fs-13p5px cnm-s-c-rgba-255-255-255-0p7 cnm-s-m-0-0-16px-0 cnm-s-lh-1p5">
                 Rewrite this belief in words that feel natural and believable to you.
             </p>
 
-            <textarea id="iaStudentEmpoweringInput" rows="3" class="cnm-u-w-full cnm-u-x872b66 cnm-u-x3327a4 cnm-u-x50a0db cnm-u-xf9fa07 cnm-u-x1b1142 cnm-u-font-bold cnm-u-xf11276 cnm-u-xc09af2 cnm-u-x7d5edc cnm-u-x58ccd1 cnm-u-x9da40e"></textarea>
+            <textarea id="iaStudentEmpoweringInput" rows="3" class="cnm-u-w-full cnm-s-p-16px cnm-s-bg-rgba-0-0-0-0p35 cnm-s-b-1px-solid-rgba-255-255-255-0p15 cnm-s-rad-12px cnm-u-color-emerald cnm-u-font-bold cnm-s-fs-15px cnm-s-lh-1p5 cnm-s-out-none cnm-s-resize-vertical cnm-s-bs-border-box"></textarea>
         </div>
 
         <!-- 3 Evidence References Card -->
-        <div class="cnm-card cnm-glass-card cnm-u-x263cc9 cnm-u-xe67cfd cnm-u-x701142 cnm-u-x96e646 cnm-u-mb-6 cnm-u-x51e344">
-            <h2 class="cnm-u-x35868d cnm-u-x6b1af0 cnm-u-x1b1142 cnm-u-x98fa46 cnm-u-x5db9ed">
+        <div class="cnm-card cnm-glass-card cnm-s-p-28px cnm-s-bg-rgba-15-23-42-0p85 cnm-s-b-1px-solid-rgba-255-255-255-0p12 cnm-s-rad-16px cnm-u-mb-6 cnm-s-sh-0-8px-32px-rgba-0-0-0-0p4">
+            <h2 class="cnm-s-fs-18px cnm-s-fw-800 cnm-u-color-emerald cnm-s-m-0-0-6px-0 cnm-s-ls-0p5px-2">
                 PROVE IT WITH YOUR OWN EVIDENCE
             </h2>
-            <p class="cnm-u-x309466 cnm-u-xe055ae cnm-u-x337e09 cnm-u-xc09af2">
+            <p class="cnm-s-fs-13p5px cnm-s-c-rgba-255-255-255-0p7 cnm-s-m-0-0-20px-0 cnm-s-lh-1p5">
                 Your new belief becomes stronger when you can point to real evidence that supports it.
             </p>
 
             <!-- Reference 1 -->
-            <div class="cnm-u-xeb7e85">
-                <label class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x984182 cnm-u-block cnm-u-x4feedf">
+            <div class="cnm-s-mb-18px">
+                <label class="cnm-s-fs-12px cnm-u-font-bold cnm-u-text-info cnm-u-block cnm-s-mb-6px">
                     REFERENCE 1 — A time I have already demonstrated this:
                 </label>
-                <input type="text" id="iaRef1Input" placeholder="e.g. When I solved 15 Physics numericals after breaking them down into steps." class="cnm-u-w-full cnm-u-x3ba727 cnm-u-x3327a4 cnm-u-x701142 cnm-u-x420aab cnm-u-xbbd2b8 cnm-u-x309466 cnm-u-x7d5edc cnm-u-x9da40e" />
+                <input type="text" id="iaRef1Input" placeholder="e.g. When I solved 15 Physics numericals after breaking them down into steps." class="cnm-u-w-full cnm-s-p-12px-14px cnm-s-bg-rgba-0-0-0-0p35 cnm-s-b-1px-solid-rgba-255-255-255-0p12 cnm-s-rad-10px cnm-s-c-white cnm-s-fs-13p5px cnm-s-out-none cnm-s-bs-border-box" />
             </div>
 
             <!-- Reference 2 -->
-            <div class="cnm-u-xeb7e85">
-                <label class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x984182 cnm-u-block cnm-u-x4feedf">
+            <div class="cnm-s-mb-18px">
+                <label class="cnm-s-fs-12px cnm-u-font-bold cnm-u-text-info cnm-u-block cnm-s-mb-6px">
                     REFERENCE 2 — Evidence that proves I can develop this:
                 </label>
-                <input type="text" id="iaRef2Input" placeholder="e.g. Every time I systematically review solutions in my Learning Ledger, my understanding improves." class="cnm-u-w-full cnm-u-x3ba727 cnm-u-x3327a4 cnm-u-x701142 cnm-u-x420aab cnm-u-xbbd2b8 cnm-u-x309466 cnm-u-x7d5edc cnm-u-x9da40e" />
+                <input type="text" id="iaRef2Input" placeholder="e.g. Every time I systematically review solutions in my Learning Ledger, my understanding improves." class="cnm-u-w-full cnm-s-p-12px-14px cnm-s-bg-rgba-0-0-0-0p35 cnm-s-b-1px-solid-rgba-255-255-255-0p12 cnm-s-rad-10px cnm-s-c-white cnm-s-fs-13p5px cnm-s-out-none cnm-s-bs-border-box" />
             </div>
 
             <!-- Reference 3 -->
-            <div class="cnm-u-x2d98ad">
-                <label class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x984182 cnm-u-block cnm-u-x4feedf">
+            <div class="cnm-s-mb-10px">
+                <label class="cnm-s-fs-12px cnm-u-font-bold cnm-u-text-info cnm-u-block cnm-s-mb-6px">
                     REFERENCE 3 — An action I will take that reinforces this identity:
                 </label>
-                <input type="text" id="iaRef3Input" placeholder="e.g. I will execute a clean 90-minute Focus Block today without giving up on tough questions." class="cnm-u-w-full cnm-u-x3ba727 cnm-u-x3327a4 cnm-u-x701142 cnm-u-x420aab cnm-u-xbbd2b8 cnm-u-x309466 cnm-u-x7d5edc cnm-u-x9da40e" />
+                <input type="text" id="iaRef3Input" placeholder="e.g. I will execute a clean 90-minute Focus Block today without giving up on tough questions." class="cnm-u-w-full cnm-s-p-12px-14px cnm-s-bg-rgba-0-0-0-0p35 cnm-s-b-1px-solid-rgba-255-255-255-0p12 cnm-s-rad-10px cnm-s-c-white cnm-s-fs-13p5px cnm-s-out-none cnm-s-bs-border-box" />
             </div>
         </div>
 
         <!-- Rewired Identity Statement Preview -->
-        <div class="cnm-card cnm-glass-card cnm-u-x0acd09 cnm-u-x132d80 cnm-u-x5a2edb cnm-u-x96e646 cnm-u-mb-6">
-            <span class="cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-x2ecb57 cnm-u-x4342a5 cnm-u-block cnm-u-mb-2">
+        <div class="cnm-card cnm-glass-card cnm-s-p-24px cnm-s-bg-rgba-245-158-11-0p08 cnm-s-b-1p5px-solid-rgba-245-158-11-0p4 cnm-s-rad-16px cnm-u-mb-6">
+            <span class="cnm-s-fs-11px cnm-s-fw-800 cnm-s-c-amber cnm-s-ls-1px-2 cnm-s-tt-uppercase cnm-u-block cnm-u-mb-2">
                 MY REWIRED IDENTITY STATEMENT
             </span>
-            <div id="iaIdentityStatementBox" class="cnm-u-xf11276 cnm-u-font-bold cnm-u-xbbd2b8 cnm-u-x6dbc24 cnm-u-xb99638">
+            <div id="iaIdentityStatementBox" class="cnm-s-fs-15px cnm-u-font-bold cnm-s-c-white cnm-s-lh-1p6 cnm-s-fst-italic">
                 "I am a resilient problem-solver. Difficulty does not define my ability. I break problems down, stay with the process, and improve through deliberate practice."
             </div>
         </div>
 
         <!-- Save Button -->
-        <button type="button" id="btnSaveIdentityVault" class="cnm-u-w-full cnm-u-xca2514 cnm-u-x067d8a cnm-u-xbbd2b8 cnm-u-x872b66 cnm-u-xf9fa07 cnm-u-x1b959d cnm-u-x1efdc0 cnm-u-x5db9ed cnm-u-x8410c9 cnm-u-xa9d223 cnm-u-x4e108a">
+        <button type="button" id="btnSaveIdentityVault" class="cnm-u-w-full cnm-s-bg-grad-135deg-emerald-0pct-emerald-cta-100 cnm-s-b-none cnm-s-c-white cnm-s-p-16px cnm-s-rad-12px cnm-s-fw-900 cnm-s-fs-15p5px cnm-s-ls-0p5px-2 cnm-u-cursor-pointer cnm-s-sh-0-4px-20px-rgba-16-185-129-0p3 cnm-s-tr-all-0p2s-ease">
             ✓ SAVE TO MY IDENTITY VAULT
         </button>
 
-        <div id="iaToastMessage" class="cnm-u-hidden cnm-u-mt-3 cnm-u-xb5edc1 cnm-u-x24b0e2 cnm-u-x5bfcc6 cnm-u-x420aab cnm-u-xf2aefd cnm-u-x309466 cnm-u-font-bold cnm-u-text-center">
+        <div id="iaToastMessage" class="cnm-u-hidden cnm-u-mt-3 cnm-s-p-12px-16px cnm-s-bg-rgba-16-185-129-0p2 cnm-s-b-1px-solid-emerald cnm-s-rad-10px cnm-u-color-emerald cnm-s-fs-13p5px cnm-u-font-bold cnm-u-text-center">
             ✓ Saved to your Identity Vault.
         </div>
     </div>
@@ -383,15 +383,15 @@ unset($rec);
     <!-- ═══════════════════════════════════════
          5. SECTION 8 — IDENTITY AUDIT HISTORY (Compact 2-Card Viewport)
     ════════════════════════════════════════ -->
-    <div class="cnm-card cnm-glass-card cnm-u-x263cc9 cnm-u-xe67cfd cnm-u-x701142 cnm-u-x96e646 cnm-u-x7316ba cnm-u-x51e344">
-        <div class="cnm-u-xa497bb cnm-u-x3ac866 cnm-u-mb-5 cnm-u-flex cnm-u-justify-between cnm-u-items-center">
+    <div class="cnm-card cnm-glass-card cnm-s-p-28px cnm-s-bg-rgba-15-23-42-0p85 cnm-s-b-1px-solid-rgba-255-255-255-0p12 cnm-s-rad-16px cnm-s-mb-32px cnm-s-sh-0-8px-32px-rgba-0-0-0-0p4">
+        <div class="cnm-s-bb-1px-solid-rgba-255-255-255-0p1 cnm-s-pb-14px cnm-u-mb-5 cnm-u-flex cnm-u-justify-between cnm-u-items-center">
             <div>
-                <h3 class="cnm-u-x35868d cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-xa238d6 cnm-u-x5db9ed">YOUR IDENTITY AUDIT HISTORY</h3>
-                <p class="cnm-u-xeefff2 cnm-u-xe055ae cnm-u-m-0">
+                <h3 class="cnm-s-fs-18px cnm-s-fw-800 cnm-s-c-amber cnm-s-m-0-0-4px-0 cnm-s-ls-0p5px-2">YOUR IDENTITY AUDIT HISTORY</h3>
+                <p class="cnm-s-fs-13px cnm-s-c-rgba-255-255-255-0p7 cnm-u-m-0">
                     Permanent vault of your disempowering belief reframes and evidence anchors.
                 </p>
             </div>
-            <span id="iaHistoryCountBadge" class="cnm-u-xe9e0e4 cnm-u-x2be79f cnm-u-xf9fa07 cnm-u-x09272e cnm-u-x965037 cnm-u-xce8662 cnm-u-font-bold">
+            <span id="iaHistoryCountBadge" class="cnm-s-fs-11px cnm-s-p-4px-12px cnm-s-rad-12px cnm-s-bg-rgba-245-158-11-0p15 cnm-s-b-1px-solid-rgba-245-158-11-0p4 cnm-s-c-amber cnm-u-font-bold">
                 <?php echo count($historyRecords); ?> Saved Audits
             </span>
         </div>
@@ -399,7 +399,7 @@ unset($rec);
         <div id="iaHistoryContainer" class="cnm-history-viewport">
             <div id="iaHistoryGrid" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-4">
                 <?php if (empty($historyRecords)): ?>
-                    <div class="cnm-u-text-center cnm-u-xcee304 cnm-u-x175d91 cnm-u-x309466">
+                    <div class="cnm-u-text-center cnm-s-p-32px cnm-s-c-rgba-255-255-255-0p5 cnm-s-fs-13p5px">
                         🧠 No identity audits saved yet. Enter a disempowering belief above to complete your first audit!
                     </div>
                 <?php else: ?>
@@ -407,37 +407,37 @@ unset($rec);
                         $dateStr = !empty($item['created_at']) ? substr($item['created_at'], 0, 10) : 'Recent';
                         $cat = esc_html($item['belief_category'] ?? 'General');
                     ?>
-                        <div class="cnm-u-xa38688 cnm-u-x2acde7 cnm-u-xf9fa07 cnm-u-xf8d354">
+                        <div class="cnm-s-bg-rgba-255-255-255-0p04 cnm-s-b-1px-solid-rgba-255-255-255-0p08 cnm-s-rad-12px cnm-s-p-20px">
                             <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-3">
-                                <span class="cnm-u-xe9e0e4 cnm-u-xdb8a1a cnm-u-x420aab cnm-u-x09272e cnm-u-x675301 cnm-u-xce8662 cnm-u-font-bold">
+                                <span class="cnm-s-fs-11px cnm-s-p-3px-10px cnm-s-rad-10px cnm-s-bg-rgba-245-158-11-0p15 cnm-s-b-1px-solid-rgba-245-158-11-0p3 cnm-s-c-amber cnm-u-font-bold">
                                     <?php echo esc_html((string) $cat); ?>
                                 </span>
-                                <span class="cnm-u-x7a4594 cnm-u-x175d91"><?php echo esc_html((string) $dateStr); ?></span>
+                                <span class="cnm-s-fs-12px cnm-s-c-rgba-255-255-255-0p5"><?php echo esc_html((string) $dateStr); ?></span>
                             </div>
 
-                            <div class="cnm-u-x2d98ad">
-                                <span class="cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-x8b328e cnm-u-x4342a5">LIMITING BELIEF:</span>
-                                <div class="cnm-u-x309466 cnm-u-x1fd7aa cnm-u-xb99638 cnm-u-xaeb83f">
+                            <div class="cnm-s-mb-10px">
+                                <span class="cnm-s-fs-11px cnm-u-font-bold cnm-s-c-error-text cnm-s-tt-uppercase">LIMITING BELIEF:</span>
+                                <div class="cnm-s-fs-13p5px cnm-s-c-rgba-255-255-255-0p85 cnm-s-fst-italic cnm-s-mt-2px">
                                     "<?php echo esc_html($item['limiting_belief']); ?>"
                                 </div>
                             </div>
 
-                            <div class="cnm-u-x2d98ad">
-                                <span class="cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-xf2aefd cnm-u-x4342a5">EMPOWERING BELIEF:</span>
-                                <div class="cnm-u-xdf6710 cnm-u-font-bold cnm-u-x1b1142 cnm-u-xaeb83f">
+                            <div class="cnm-s-mb-10px">
+                                <span class="cnm-s-fs-11px cnm-u-font-bold cnm-u-color-emerald cnm-s-tt-uppercase">EMPOWERING BELIEF:</span>
+                                <div class="cnm-s-fs-14px cnm-u-font-bold cnm-u-color-emerald cnm-s-mt-2px">
                                     "<?php echo esc_html($item['student_empowering_belief']); ?>"
                                 </div>
                             </div>
 
-                            <div class="cnm-u-x132d80 cnm-u-x3162e0 cnm-u-x8ebf6e cnm-u-xb08f71 cnm-u-mt-3">
-                                <span class="cnm-u-x05998e cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-x4342a5 cnm-u-block cnm-u-xcdbb71">REWIRED IDENTITY STATEMENT</span>
-                                <div class="cnm-u-xeefff2 cnm-u-xbbd2b8 cnm-u-font-semi cnm-u-x0c84f6">
+                            <div class="cnm-s-bg-rgba-245-158-11-0p08 cnm-s-bl-3px-solid-amber cnm-s-p-10px-14px cnm-s-rad-6px cnm-u-mt-3">
+                                <span class="cnm-s-fs-10p5px cnm-s-fw-800 cnm-s-c-amber cnm-s-tt-uppercase cnm-u-block cnm-s-mb-2px">REWIRED IDENTITY STATEMENT</span>
+                                <div class="cnm-s-fs-13px cnm-s-c-white cnm-u-font-semi cnm-u-leading-14">
                                     <?php echo esc_html($item['identity_statement']); ?>
                                 </div>
                             </div>
 
                             <?php if (!empty($item['reference_1']) || !empty($item['reference_2']) || !empty($item['reference_3'])): ?>
-                                <div class="cnm-u-mt-3 cnm-u-x810111 cnm-u-x013696 cnm-u-x7a4594 cnm-u-xe055ae">
+                                <div class="cnm-u-mt-3 cnm-s-pt-8px-2 cnm-s-bt-1px-dashed-rgba-255-255-255-0p08 cnm-s-fs-12px cnm-s-c-rgba-255-255-255-0p7">
                                     <?php if (!empty($item['reference_1'])): ?><div>• <strong>Past Proof:</strong> <?php echo esc_html($item['reference_1']); ?></div><?php endif; ?>
                                     <?php if (!empty($item['reference_2'])): ?><div>• <strong>Growth Evidence:</strong> <?php echo esc_html($item['reference_2']); ?></div><?php endif; ?>
                                     <?php if (!empty($item['reference_3'])): ?><div>• <strong>Action Anchor:</strong> <?php echo esc_html($item['reference_3']); ?></div><?php endif; ?>
@@ -871,7 +871,7 @@ unset($rec);
         if (!gridEl) return;
 
         if (!records || records.length === 0) {
-            gridEl.innerHTML = '<div class="cnm-u-text-center cnm-u-xcee304 cnm-u-x175d91 cnm-u-x309466">🧠 No identity audits saved yet. Enter a disempowering belief above to complete your first audit!</div>';
+            gridEl.innerHTML = '<div class="cnm-u-text-center cnm-s-p-32px cnm-s-c-rgba-255-255-255-0p5 cnm-s-fs-13p5px">🧠 No identity audits saved yet. Enter a disempowering belief above to complete your first audit!</div>';
             return;
         }
 
@@ -889,36 +889,36 @@ unset($rec);
             if (item.reference_3) refsHtml += `<div>• <strong>Action Anchor:</strong> ${escapeHtml(item.reference_3)}</div>`;
 
             html += `
-                <div class="cnm-u-xa38688 cnm-u-x2acde7 cnm-u-xf9fa07 cnm-u-xf8d354">
+                <div class="cnm-s-bg-rgba-255-255-255-0p04 cnm-s-b-1px-solid-rgba-255-255-255-0p08 cnm-s-rad-12px cnm-s-p-20px">
                     <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-3">
-                        <span class="cnm-u-xe9e0e4 cnm-u-xdb8a1a cnm-u-x420aab cnm-u-x09272e cnm-u-x675301 cnm-u-xce8662 cnm-u-font-bold">
+                        <span class="cnm-s-fs-11px cnm-s-p-3px-10px cnm-s-rad-10px cnm-s-bg-rgba-245-158-11-0p15 cnm-s-b-1px-solid-rgba-245-158-11-0p3 cnm-s-c-amber cnm-u-font-bold">
                             ${cat}
                         </span>
-                        <span class="cnm-u-x7a4594 cnm-u-x175d91">${dateStr}</span>
+                        <span class="cnm-s-fs-12px cnm-s-c-rgba-255-255-255-0p5">${dateStr}</span>
                     </div>
 
-                    <div class="cnm-u-x2d98ad">
-                        <span class="cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-x8b328e cnm-u-x4342a5">LIMITING BELIEF:</span>
-                        <div class="cnm-u-x309466 cnm-u-x1fd7aa cnm-u-xb99638 cnm-u-xaeb83f">
+                    <div class="cnm-s-mb-10px">
+                        <span class="cnm-s-fs-11px cnm-u-font-bold cnm-s-c-error-text cnm-s-tt-uppercase">LIMITING BELIEF:</span>
+                        <div class="cnm-s-fs-13p5px cnm-s-c-rgba-255-255-255-0p85 cnm-s-fst-italic cnm-s-mt-2px">
                             "${lim}"
                         </div>
                     </div>
 
-                    <div class="cnm-u-x2d98ad">
-                        <span class="cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-xf2aefd cnm-u-x4342a5">EMPOWERING BELIEF:</span>
-                        <div class="cnm-u-xdf6710 cnm-u-font-bold cnm-u-x1b1142 cnm-u-xaeb83f">
+                    <div class="cnm-s-mb-10px">
+                        <span class="cnm-s-fs-11px cnm-u-font-bold cnm-u-color-emerald cnm-s-tt-uppercase">EMPOWERING BELIEF:</span>
+                        <div class="cnm-s-fs-14px cnm-u-font-bold cnm-u-color-emerald cnm-s-mt-2px">
                             "${emp}"
                         </div>
                     </div>
 
-                    <div class="cnm-u-x132d80 cnm-u-x3162e0 cnm-u-x8ebf6e cnm-u-xb08f71 cnm-u-mt-3">
-                        <span class="cnm-u-x05998e cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-x4342a5 cnm-u-block cnm-u-xcdbb71">REWIRED IDENTITY STATEMENT</span>
-                        <div class="cnm-u-xeefff2 cnm-u-xbbd2b8 cnm-u-font-semi cnm-u-x0c84f6">
+                    <div class="cnm-s-bg-rgba-245-158-11-0p08 cnm-s-bl-3px-solid-amber cnm-s-p-10px-14px cnm-s-rad-6px cnm-u-mt-3">
+                        <span class="cnm-s-fs-10p5px cnm-s-fw-800 cnm-s-c-amber cnm-s-tt-uppercase cnm-u-block cnm-s-mb-2px">REWIRED IDENTITY STATEMENT</span>
+                        <div class="cnm-s-fs-13px cnm-s-c-white cnm-u-font-semi cnm-u-leading-14">
                             ${stmt}
                         </div>
                     </div>
 
-                    ${refsHtml ? `<div class="cnm-u-mt-3 cnm-u-x810111 cnm-u-x013696 cnm-u-x7a4594 cnm-u-xe055ae">${refsHtml}</div>` : ''}
+                    ${refsHtml ? `<div class="cnm-u-mt-3 cnm-s-pt-8px-2 cnm-s-bt-1px-dashed-rgba-255-255-255-0p08 cnm-s-fs-12px cnm-s-c-rgba-255-255-255-0p7">${refsHtml}</div>` : ''}
                 </div>
             `;
         });
