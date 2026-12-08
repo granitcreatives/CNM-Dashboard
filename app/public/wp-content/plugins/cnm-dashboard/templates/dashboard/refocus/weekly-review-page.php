@@ -238,28 +238,7 @@ $bootPayload = [
                             <button type="button" class="cnm-starter-chip" data-wr-starter="One realistic adjustment for next week is...">One realistic adjustment for next week is...</button>
                         </div>
                     </section>
-                    <script>
-                    (function() {
-                        'use strict';
-                        var wrap = document.getElementById('cnmWeeklyReviewStarterChips');
-                        if (!wrap) return;
-                        wrap.addEventListener('click', function(e) {
-                            var chip = e.target && e.target.closest ? e.target.closest('.cnm-starter-chip') : null;
-                            if (!chip) return;
-                            var starter = chip.getAttribute('data-wr-starter') || '';
-                            if (!starter) return;
-                            var root = document.getElementById('cnmWrAppRoot');
-                            if (!root) return;
-                            var textareas = Array.prototype.slice.call(root.querySelectorAll('textarea:not([disabled])'));
-                            var target = textareas.find(function(ta) { return ta.offsetParent !== null; }) || textareas[0];
-                            if (!target) return;
-                            var cur = target.value.trim();
-                            target.value = cur ? (cur + '\n' + starter + ' ') : (starter + ' ');
-                            target.focus();
-                            target.dispatchEvent(new Event('input', { bubbles: true }));
-                        });
-                    })();
-                    </script>
+                    
                 <?php endif; ?>
 
                 <!-- Dynamic Weekly Review Workspace Root (hydrated immediately from $bootPayload) -->
@@ -269,9 +248,8 @@ $bootPayload = [
     </div>
 </div>
 
-<script id="cnmWrBootScript">
-    window.CNM_WEEKLY_REVIEW_BOOT = <?php echo wp_json_encode($bootPayload); ?>;
-</script>
+<script type="application/json" id="cnmWrBootData"><?php echo wp_json_encode($bootPayload, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
+<?php cnm_enqueue_print_script('js/refocus-pages.js', 'cnm-refocus-pages', [], false, true); ?>
 <?php cnm_enqueue_print_script('js/refocus-weekly-review.js', 'cnm-refocus-weekly-review', [], true); ?>
 </body>
 </html>

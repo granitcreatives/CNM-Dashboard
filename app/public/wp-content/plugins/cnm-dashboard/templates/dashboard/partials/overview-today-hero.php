@@ -26,22 +26,10 @@ $ovCohortActive = (int) ($ovLeagueSummary['active_cohort_size'] ?? 0);
 $ovCohortMin = (int) ($ovLeagueSummary['min_cohort_size'] ?? 30);
 $ovRankMomentum = (int) ($pulseSnapshot['xp_momentum_score'] ?? 0);
 
-$ovVisualTelemetry = [];
-$ovFallbackMomentum = [];
-try {
-    $ovXpEngineClass = '\\CNM\\Dashboard\\Services\\Gamification\\UnifiedXPEngine';
-    if (class_exists($ovXpEngineClass)) {
-        global $wpdb;
-        $ovXpEngine = new $ovXpEngineClass($wpdb);
-        if (method_exists($ovXpEngine, 'getVisualTelemetry')) {
-            $ovVisualTelemetry = (array) $ovXpEngine->getVisualTelemetry($targetStudentId, $isNeet);
-        } elseif (method_exists($ovXpEngine, 'computeBalancedMomentum')) {
-            $ovFallbackMomentum = (array) $ovXpEngine->computeBalancedMomentum($targetStudentId);
-        }
-    }
-} catch (\Throwable $e) {
-    $ovVisualTelemetry = [];
-}
+$ovWidgetReadService = new \CNM\Dashboard\App\Services\Refocus\RefocusWidgetReadService();
+$ovTelemetryBundle = $ovWidgetReadService->getOverviewTodayHeroTelemetry((int) $targetStudentId, (bool) $isNeet);
+$ovVisualTelemetry = (array) ($ovTelemetryBundle['visual_telemetry'] ?? []);
+$ovFallbackMomentum = (array) ($ovTelemetryBundle['fallback_momentum'] ?? []);
 
 if (!empty($ovVisualTelemetry['subject_power']) && is_array($ovVisualTelemetry['subject_power'])) {
     $ovSubjectPower = $ovVisualTelemetry['subject_power'];
