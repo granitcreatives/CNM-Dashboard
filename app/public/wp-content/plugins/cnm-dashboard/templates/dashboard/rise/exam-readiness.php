@@ -46,34 +46,12 @@ foreach ($chaptersMaster as $sName => $classes) {
 }
 if ($totalAvailableChapters === 0) $totalAvailableChapters = 75;
 
-// Fetch persisted exam readiness records from database
-global $wpdb;
-$tableReadiness = $wpdb->prefix . 'cnm_exam_readiness';
-$charset_collate = $wpdb->get_charset_collate();
-
-// Canonical schema managed by versioned migrations.
-
-$rawReadiness = [];
-try {
-    $rawReadiness = $wpdb->get_results($wpdb->prepare(
-        "SELECT * FROM {$tableReadiness} WHERE student_id = %d ORDER BY created_at DESC LIMIT 50",
-        $studentId
-    ), ARRAY_A) ?: [];
-} catch (\Exception $e) {
-    $rawReadiness = [];
-}
-
-// Fetch student's Brain Dumps for recall sessions and quality calculation
-$tableBrainDumps = $wpdb->prefix . 'cnm_brain_dumps';
-$rawBrainDumps = [];
-try {
-    $rawBrainDumps = $wpdb->get_results($wpdb->prepare(
-        "SELECT * FROM {$tableBrainDumps} WHERE student_id = %d ORDER BY logged_at DESC LIMIT 50",
-        $studentId
-    ), ARRAY_A) ?: [];
-} catch (\Exception $e) {
-    $rawBrainDumps = [];
-}
+// Fetch persisted exam readiness and brain dumps via read service
+$widgetRead = function_exists('cnm_app')
+    ? cnm_app(\CNM\Dashboard\Services\RewireRiseWidgetReadService::class)
+    : new \CNM\Dashboard\Services\RewireRiseWidgetReadService();
+$rawReadiness = $widgetRead->getExamReadinessRecords($studentId, 50);
+$rawBrainDumps = $widgetRead->getBrainDumps($studentId, 50);
 
 $readinessCount = count($rawReadiness);
 $brainDumpCount = count($rawBrainDumps);
@@ -772,93 +750,19 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
         </form>
     </div>
 </div>
-
-<script>
-const masterChaptersReadiness = <?php echo json_encode($chaptersMaster); ?>;
-
-function toggleReadinessModal(show) {
-    const modal = document.getElementById('readinessModal');
-    if (modal) modal.style.display = show ? 'flex' : 'none';
-    if (show) updatePrepFormChapters();
+<?php
+$legacyExamReadinessBoot = [
+    'studentId'      => (int) ($studentId ?? 0),
+    'restNonce'      => wp_create_nonce('wp_rest'),
+    'chaptersMaster' => $chaptersMaster ?? [],
+];
+?>
+<script id="cnmLegacyExamReadinessBoot" type="application/json"><?php echo wp_json_encode($legacyExamReadinessBoot, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
+<?php
+if (function_exists('cnm_enqueue_print_style')) {
+    cnm_enqueue_print_style('css/rewire-rise-legacy.css', 'cnm-rewire-rise-legacy');
 }
-
-function updatePrepFormChapters() {
-    const subj = document.getElementById('prepSubject').value;
-    const chapSelect = document.getElementById('prepChapter');
-    if (!chapSelect) return;
-    chapSelect.innerHTML = '';
-    const key = (subj === 'Biology') ? 'Physics' : subj;
-    if (masterChaptersReadiness[key]) {
-        Object.keys(masterChaptersReadiness[key]).forEach(clsKey => {
-            const group = document.createElement('optgroup');
-            group.label = clsKey;
-            masterChaptersReadiness[key][clsKey].forEach(chap => {
-                const opt = document.createElement('option');
-                opt.value = chap;
-                opt.textContent = chap;
-                group.appendChild(opt);
-            });
-            chapSelect.appendChild(group);
-        });
-    }
+if (function_exists('cnm_enqueue_print_script')) {
+    cnm_enqueue_print_script('js/rewire-rise-legacy.js', 'cnm-rewire-rise-legacy');
 }
-
-function initExamReadiness() {
-    updatePrepFormChapters();
-}
-window.initExamReadiness = initExamReadiness;
-
-document.addEventListener('DOMContentLoaded', function() {
-    initExamReadiness();
-
-    const prepForm = document.getElementById('formReadinessUpdate');
-    if (prepForm) {
-        prepForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-            const btn = document.getElementById('btnSavePrep');
-            btn.disabled = true;
-            btn.textContent = 'Saving...';
-
-            const payload = {
-                subject: document.getElementById('prepSubject').value,
-                chapter: document.getElementById('prepChapter').value,
-                syllabus_completion: parseInt(document.getElementById('prepSyllabus').value) || 50,
-                confidence: parseInt(document.getElementById('prepConfidence').value) || 5,
-                questions_solved: parseInt(document.getElementById('prepSolved').value) || 0,
-                accuracy: parseInt(document.getElementById('prepAccuracy').value) || 78,
-                revision_count: parseInt(document.getElementById('prepRevisions').value) || 0,
-                mock_attempted: document.getElementById('prepMockAttempted').value,
-                mock_score: parseInt(document.getElementById('prepMockScore').value) || 0,
-                concept_clarity: parseInt(document.getElementById('prepClarity').value) || 5,
-                time_management: parseInt(document.getElementById('prepTimeMgmt').value) || 5,
-                weak_topic: document.getElementById('prepWeakTopic').value,
-                student_id: <?php echo (int) $studentId; ?>
-            };
-
-            fetch('/wp-json/cnm-dashboard/v1/dashboard/readiness', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-WP-Nonce': '<?php echo wp_create_nonce("wp_rest"); ?>'
-                },
-                body: JSON.stringify(payload)
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    location.reload();
-                } else {
-                    if (window.CNMUI) window.CNMUI.toast('Error saving readiness: ' + (data.error || 'Failed'), 'error');
-                    btn.disabled = false;
-                    btn.textContent = 'Save Readiness Telemetry';
-                }
-            })
-            .catch(err => {
-                if (window.CNMUI) window.CNMUI.toast('Error: ' + (err.message || 'Please try again.'), 'error');
-                btn.disabled = false;
-                btn.textContent = 'Save Readiness Telemetry';
-            });
-        });
-    }
-});
-</script>
+?>

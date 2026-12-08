@@ -177,40 +177,8 @@ $weeklyReview   = $analytics->getWeeklyReviewCeremony($studentId);
         </div>
     </div>
 </div>
-
-<style>
-#rewireOperatorHQWrapper { max-width:720px; margin:30px auto; padding:24px; background:rgba(15,23,42,0.6); border:1px solid rgba(255,255,255,0.08); border-radius:18px; color:#e2e8f0; font-family:Inter,system-ui,-apple-system,sans-serif; }
-.cnm-system-status-strip { display:flex; justify-content:space-between; gap:8px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); padding:10px 16px; border-radius:10px; margin-bottom:20px; }
-.cnm-status-node { display:flex; flex-direction:column; align-items:center; }
-.cnm-status-lbl { font-size:10px; color:#64748b; font-weight:700; text-transform:uppercase; }
-.cnm-status-val { font-size:13px; font-weight:800; margin-top:2px; }
-.cnm-coach-suggestions-panel { display:flex; flex-direction:column; gap:8px; margin-bottom:20px; }
-.cnm-suggestion-item { display:flex; align-items:center; justify-content:space-between; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06); padding:8px 14px; border-radius:8px; font-size:12px; }
-.cnm-sug-btn { background:rgba(56,189,248,0.15); border:1px solid rgba(56,189,248,0.3); color:#38bdf8; padding:4px 10px; border-radius:4px; font-size:11px; font-weight:700; cursor:pointer; }
-.cnm-journey-stepper-container { display:flex; align-items:center; justify-content:space-between; overflow-x:auto; padding:10px 0; }
-.cnm-step-node { display:flex; flex-direction:column; align-items:center; gap:4px; font-size:11px; opacity:0.5; }
-.cnm-step-node.completed { opacity:1; color:#fbbf24; }
-.cnm-step-node.active { opacity:1; color:#38bdf8; font-weight:700; }
-.cnm-step-badge { width:28px; height:28px; border-radius:50%; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); display:flex; align-items:center; justify-content:center; font-size:12px; }
-.cnm-step-node.completed .cnm-step-badge { background:#fbbf24; color:#000; font-weight:bold; }
-.cnm-step-node.active .cnm-step-badge { background:#38bdf8; color:#000; font-weight:bold; box-shadow:0 0 12px rgba(56,189,248,0.6); }
-.cnm-step-cta-btn { background:#38bdf8; color:#000; border:none; padding:2px 8px; border-radius:4px; font-size:10px; font-weight:800; cursor:pointer; margin-top:2px; }
-.cnm-step-connector { flex:1; height:2px; background:rgba(255,255,255,0.08); margin:0 6px; }
-.cnm-step-connector.active { background:#fbbf24; }
-.cnm-timeline-feed { display:flex; flex-direction:column; gap:12px; }
-.cnm-timeline-feed-item { display:flex; gap:12px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05); padding:10px 14px; border-radius:8px; }
-.cnm-tf-time { font-size:11px; color:#64748b; font-weight:700; width:40px; }
-.cnm-tf-dot { width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; }
-.cnm-tf-content { flex:1; }
-.cnm-tf-title { font-size:13px; font-weight:700; color:#fff; }
-.cnm-tf-detail { font-weight:400; color:#94a3b8; }
-.cnm-tf-impact { font-size:11px; font-weight:700; margin-top:2px; }
-.cnm-tf-reason { font-size:11px; color:#94a3b8; margin-top:2px; }
-.cnm-os-app-dock { margin-top:30px; text-align:center; padding:16px; background:rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.08); border-radius:14px; }
-.cnm-dock-label { font-size:10px; font-weight:800; color:#64748b; letter-spacing:1.5px; text-transform:uppercase; }
-.cnm-dock-items { display:flex; justify-content:center; gap:12px; margin-top:12px; flex-wrap:wrap; }
-.cnm-dock-app { display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:10px; text-decoration:none; color:#e2e8f0; transition:all 0.2s ease; width:65px; }
-.cnm-dock-app:hover { background:rgba(56,189,248,0.15); border-color:#38bdf8; transform:translateY(-2px); }
-.cnm-dock-icon { font-size:20px; }
-.cnm-dock-name { font-size:10px; font-weight:700; }
-</style>
+<?php
+if (function_exists('cnm_enqueue_print_style')) {
+    cnm_enqueue_print_style('css/rewire-rise-legacy.css', 'cnm-rewire-rise-legacy');
+}
+?>

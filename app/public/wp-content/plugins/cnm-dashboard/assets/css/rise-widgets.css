@@ -1,0 +1,109 @@
+/* NTA CBT Mock Series & Cockpit — Dark + Daylight Light Mode (extracted from templates/rise/cbt-cockpit.php) */
+.cnm-cbt-wrap { max-width: 1280px; margin: 0 auto; padding: 16px 20px 48px; color: var(--cnm-ink-primary); }
+.cnm-cbt-card { background: var(--cnm-surface-card); border: 1px solid var(--cnm-surface-border-glass); border-radius: 14px; padding: 20px; }
+.cnm-cbt-header-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; padding: 14px 18px; background: var(--cnm-surface-card); border: 1px solid var(--cnm-surface-border-glass); border-radius: 14px; }
+.cnm-cbt-title { margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--cnm-ink-primary); }
+.cnm-cbt-sub { margin: 4px 0 0; font-size: 0.875rem; color: var(--cnm-ink-muted); }
+.cnm-cbt-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; background: var(--cnm-status-info-bg); color: var(--cnm-status-info); border: 1px solid var(--cnm-status-info-border); }
+.cnm-cbt-pill--adv { background: var(--cnm-purple-bg); color: var(--cnm-purple); border-color: var(--cnm-purple-border); }
+.cnm-cbt-pill--neet { background: var(--cnm-status-success-bg); color: var(--cnm-status-success); border-color: var(--cnm-status-success-border); }
+.cnm-cbt-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 10px; font-weight: 700; font-size: 0.9rem; cursor: pointer; border: 1px solid transparent; text-decoration: none; transition: transform 0.12s ease, opacity 0.12s ease, background 0.15s ease; }
+.cnm-cbt-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.cnm-cbt-btn--primary { background: var(--cnm-blue-cta); color: var(--cnm-white); }
+.cnm-cbt-btn--primary:hover:not(:disabled) { background: var(--cnm-blue); }
+.cnm-cbt-btn--success { background: var(--cnm-emerald-cta); color: var(--cnm-white); }
+.cnm-cbt-btn--success:hover:not(:disabled) { background: var(--cnm-status-success); }
+.cnm-cbt-btn--purple { background: var(--cnm-indigo-cta); color: var(--cnm-white); }
+.cnm-cbt-btn--purple:hover:not(:disabled) { background: var(--cnm-violet); }
+.cnm-cbt-btn--ghost { background: transparent; color: var(--cnm-ink-secondary); border-color: var(--cnm-surface-border-glass-strong); }
+.cnm-cbt-btn--ghost:hover:not(:disabled) { background: rgba(148, 163, 184, 0.12); }
+
+/* Hub Cards */
+.cnm-cbt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; margin-top: 16px; }
+.cnm-cbt-test-card { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; background: var(--cnm-surface-card); border: 1px solid var(--cnm-surface-border-glass); border-radius: 14px; padding: 20px; }
+.cnm-cbt-meta-row { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.82rem; color: var(--cnm-ink-muted); }
+.cnm-cbt-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.cnm-cbt-tab { min-height: 44px; padding: 0 16px; border-radius: 10px; font-weight: 700; font-size: 0.875rem; background: var(--cnm-surface-elevated); color: var(--cnm-ink-secondary); border: 1px solid var(--cnm-surface-border); cursor: pointer; }
+.cnm-cbt-tab.active { background: var(--cnm-blue-cta); color: var(--cnm-white); border-color: var(--cnm-blue-cta); }
+
+/* Cockpit Two-Column NTA Grid */
+.cnm-cbt-cockpit-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+@media (max-width: 960px) { .cnm-cbt-cockpit-grid { grid-template-columns: 1fr; } }
+
+.cnm-cbt-clock { display: inline-flex; flex-direction: column; align-items: flex-end; padding: 6px 14px; border-radius: 10px; background: var(--cnm-surface-inset); border: 1px solid var(--cnm-status-info-border); }
+.cnm-cbt-clock-lbl { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; color: var(--cnm-ink-muted); text-transform: uppercase; }
+.cnm-cbt-clock-val { font-size: 1.25rem; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--cnm-status-info); }
+.cnm-cbt-clock--warn .cnm-cbt-clock-val { color: var(--cnm-amber); }
+.cnm-cbt-clock--danger .cnm-cbt-clock-val { color: var(--cnm-rose); }
+
+.cnm-cbt-q-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--cnm-surface-border-subtle); margin-bottom: 16px; }
+.cnm-cbt-stem { font-size: 1.05rem; line-height: 1.65; color: var(--cnm-ink-bright); margin-bottom: 18px; overflow-x: auto; }
+.cnm-cbt-options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+.cnm-cbt-opt { display: flex; align-items: flex-start; gap: 12px; padding: 13px 16px; min-height: 48px; border-radius: 12px; border: 1px solid var(--cnm-surface-border); background: var(--cnm-surface-elevated); cursor: pointer; transition: border-color 0.14s ease, background 0.14s ease; }
+.cnm-cbt-opt:hover { border-color: var(--cnm-status-info); }
+.cnm-cbt-opt.selected { border-color: var(--cnm-status-info); background: var(--cnm-status-info-bg); }
+.cnm-cbt-opt-key { flex-shrink: 0; width: 28px; height: 28px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.85rem; background: var(--cnm-surface-track); color: var(--cnm-ink-bright); }
+.cnm-cbt-opt.selected .cnm-cbt-opt-key { background: var(--cnm-blue-cta); color: var(--cnm-white); }
+.cnm-cbt-opt input { position: absolute; opacity: 0; pointer-events: none; }
+
+/* Section B On-Screen NTA Numeric Keypad */
+.cnm-cbt-num-box { max-width: 340px; padding: 16px; border-radius: 12px; background: var(--cnm-surface-elevated); border: 1px solid var(--cnm-surface-border); margin-bottom: 18px; }
+.cnm-cbt-num-display { width: 100%; min-height: 48px; padding: 10px 14px; font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; border-radius: 10px; border: 1px solid var(--cnm-status-info-border); background: var(--cnm-surface-canvas); color: var(--cnm-ink-bright); margin-bottom: 12px; box-sizing: border-box; }
+.cnm-cbt-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cnm-cbt-key { min-height: 44px; border-radius: 10px; border: 1px solid var(--cnm-surface-border); background: var(--cnm-surface-card); color: var(--cnm-ink-bright); font-weight: 800; font-size: 1rem; cursor: pointer; }
+.cnm-cbt-key:hover { background: var(--cnm-status-info-bg); border-color: var(--cnm-status-info); }
+.cnm-cbt-key--wide { grid-column: span 2; }
+.cnm-cbt-key--danger { color: var(--cnm-rose-bright); border-color: var(--cnm-status-error-border); }
+
+/* 5-State NTA Question Palette */
+.cnm-nta-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; font-size: 0.78rem; color: var(--cnm-ink-secondary); }
+.cnm-nta-leg-item { display: flex; align-items: center; gap: 7px; }
+.cnm-nta-leg-item--full { grid-column: span 2; }
+.cnm-nta-dot { position: relative; width: 22px; height: 22px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; flex-shrink: 0; color: var(--cnm-white); }
+.cnm-nta-state-not_visited { background: var(--cnm-slate-600); color: var(--cnm-white); border: 1px solid var(--cnm-slate-500); }
+.cnm-nta-state-not_answered { background: var(--cnm-danger-cta); color: var(--cnm-white); border: 1px solid var(--cnm-danger); }
+.cnm-nta-state-answered { background: var(--cnm-emerald-cta); color: var(--cnm-white); border: 1px solid var(--cnm-emerald); }
+.cnm-nta-state-marked_review { background: var(--cnm-indigo-cta); color: var(--cnm-white); border: 1px solid var(--cnm-indigo); border-radius: 999px; }
+.cnm-nta-state-answered_and_marked { background: var(--cnm-indigo-cta); color: var(--cnm-white); border: 1px solid var(--cnm-indigo); border-radius: 999px; }
+.cnm-nta-state-answered_and_marked::after { content: "✓"; position: absolute; right: -3px; bottom: -3px; width: 13px; height: 13px; border-radius: 999px; background: var(--cnm-emerald); color: var(--cnm-white); font-size: 9px; font-weight: 900; display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--cnm-surface-card); }
+
+.cnm-nta-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 16px; }
+.cnm-nta-qbtn { position: relative; min-height: 44px; font-weight: 800; font-size: 0.88rem; cursor: pointer; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; transition: transform 0.1s ease, box-shadow 0.12s ease; }
+.cnm-nta-qbtn.active { box-shadow: 0 0 0 2.5px var(--cnm-status-info); transform: translateY(-1px); }
+
+.cnm-cbt-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 14px; border-top: 1px solid var(--cnm-surface-border-subtle); }
+.cnm-cbt-score-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 16px 0; }
+.cnm-cbt-kpi { padding: 16px; border-radius: 12px; background: var(--cnm-surface-elevated); border: 1px solid var(--cnm-surface-border); }
+.cnm-cbt-kpi-lbl { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--cnm-ink-muted); }
+.cnm-cbt-kpi-val { font-size: 1.5rem; font-weight: 900; margin-top: 4px; color: var(--cnm-ink-bright); }
+.cnm-cbt-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 12px; }
+.cnm-cbt-table th, .cnm-cbt-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--cnm-surface-border-subtle); }
+
+/* Daylight Light Mode Overrides */
+html[data-cnm-theme="light"] .cnm-cbt-wrap { color: var(--cnm-ink-primary); }
+html[data-cnm-theme="light"] .cnm-cbt-card,
+html[data-cnm-theme="light"] .cnm-cbt-header-bar,
+html[data-cnm-theme="light"] .cnm-cbt-test-card { background: var(--cnm-surface-card); border-color: var(--cnm-surface-border); color: var(--cnm-ink-primary); }
+html[data-cnm-theme="light"] .cnm-cbt-title,
+html[data-cnm-theme="light"] .cnm-cbt-stem,
+html[data-cnm-theme="light"] .cnm-cbt-kpi-val { color: var(--cnm-ink-primary); }
+html[data-cnm-theme="light"] .cnm-cbt-sub,
+html[data-cnm-theme="light"] .cnm-cbt-meta-row,
+html[data-cnm-theme="light"] .cnm-nta-legend,
+html[data-cnm-theme="light"] .cnm-cbt-kpi-lbl { color: var(--cnm-ink-muted); }
+html[data-cnm-theme="light"] .cnm-cbt-opt,
+html[data-cnm-theme="light"] .cnm-cbt-num-box,
+html[data-cnm-theme="light"] .cnm-cbt-kpi,
+html[data-cnm-theme="light"] .cnm-cbt-tab { background: var(--cnm-surface-elevated); border-color: var(--cnm-surface-border); color: var(--cnm-ink-primary); }
+html[data-cnm-theme="light"] .cnm-cbt-tab.active { background: var(--cnm-blue); color: var(--cnm-white); border-color: var(--cnm-blue); }
+html[data-cnm-theme="light"] .cnm-cbt-opt.selected { background: var(--cnm-blue-bg-soft); border-color: var(--cnm-blue-bright); }
+html[data-cnm-theme="light"] .cnm-cbt-opt-key { background: var(--cnm-surface-track); color: var(--cnm-ink-primary); }
+html[data-cnm-theme="light"] .cnm-cbt-opt.selected .cnm-cbt-opt-key { background: var(--cnm-blue); color: var(--cnm-white); }
+html[data-cnm-theme="light"] .cnm-cbt-num-display,
+html[data-cnm-theme="light"] .cnm-cbt-key { background: var(--cnm-surface-card); color: var(--cnm-ink-primary); border-color: var(--cnm-surface-border-strong); }
+html[data-cnm-theme="light"] .cnm-cbt-clock { background: var(--cnm-surface-inset); border-color: var(--cnm-surface-border-strong); }
+html[data-cnm-theme="light"] .cnm-cbt-clock-val { color: var(--cnm-status-info); }
+html[data-cnm-theme="light"] .cnm-cbt-btn--ghost { color: var(--cnm-ink-secondary); border-color: var(--cnm-surface-border-strong); }
+html[data-cnm-theme="light"] .cnm-cbt-pill { background: var(--cnm-status-info-bg); color: var(--cnm-status-info); border-color: var(--cnm-status-info-border); }
+html[data-cnm-theme="light"] .cnm-cbt-pill--adv { background: var(--cnm-purple-bg); color: var(--cnm-violet); border-color: var(--cnm-purple-border); }
+html[data-cnm-theme="light"] .cnm-cbt-pill--neet { background: var(--cnm-status-success-bg-strong); color: var(--cnm-status-success); border-color: var(--cnm-status-success-border); }
