@@ -9,49 +9,49 @@ $restNonce = wp_create_nonce('wp_rest');
 $activeTab = 'live-sessions';
 include __DIR__ . '/nav-header.php';
 ?>
-<div class="wrap cnm-live-admin-wrap" style="max-width: 1200px; margin: 20px auto; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0f172a;">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px;">
+<div class="wrap cnm-live-admin-wrap cnm-u-x691db8 cnm-u-xc569e1 cnm-u-xb6c20a cnm-u-x1a1048">
+    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-5 cnm-u-xf3b9ba cnm-u-x9800b6">
         <div>
-            <h1 style="font-size: 24px; font-weight: 800; margin: 0; color: #1e293b; display: flex; align-items: center; gap: 10px;">
+            <h1 class="cnm-u-x7f0901 cnm-u-x6b1af0 cnm-u-m-0 cnm-u-xfbd013 cnm-u-flex cnm-u-items-center cnm-u-xa6798b">
                 <span>📡</span> Live Sessions & Webinars Console
             </h1>
-            <p style="margin: 4px 0 0 0; color: #64748b; font-size: 13px;">
+            <p class="cnm-u-xbd940d cnm-u-x648508 cnm-u-xeefff2">
                 Schedule cohorts, manage external meeting links, monitor capacity, enforce program entitlements and record verified attendance.
             </p>
         </div>
-        <button type="button" id="btnToggleCreateForm" onclick="toggleCreateForm()" style="background: #2563eb; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 13px;">
+        <button type="button" id="btnToggleCreateForm" onclick="toggleCreateForm()" class="cnm-u-xb4ce68 cnm-u-xbbd2b8 cnm-u-x067d8a cnm-u-x3c4a19 cnm-u-xb08f71 cnm-u-font-bold cnm-u-x8410c9 cnm-u-xeefff2">
             + Schedule New Session
         </button>
     </div>
 
     <!-- Provider Infrastructure & Capabilities Notice -->
-    <div style="background: #f8fafc; border-left: 4px solid #3b82f6; padding: 14px 18px; border-radius: 6px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
-        <h4 style="margin: 0 0 6px 0; font-size: 14px; font-weight: 700; color: #1e40af; display: flex; align-items: center; gap: 6px;">
+    <div class="cnm-u-x92acff cnm-u-xd790d3 cnm-u-xfb77ce cnm-u-xb08f71 cnm-u-mb-6 cnm-u-x4762f0">
+        <h4 class="cnm-u-x98fa46 cnm-u-xdf6710 cnm-u-font-bold cnm-u-x9952b5 cnm-u-flex cnm-u-items-center cnm-u-x63af93">
             <span>ℹ️</span> External Conferencing Infrastructure Notice
         </h4>
-        <p style="margin: 0; font-size: 12px; color: #475569; line-height: 1.5;">
+        <p class="cnm-u-m-0 cnm-u-x7a4594 cnm-u-xb4bcb9 cnm-u-xc09af2">
             Conferencing is managed through external providers (Google Meet, Zoom, MS Teams). 
             <strong>Explicit Provider Limitations:</strong> Native in-browser audio/video SDKs, automated cloud recording sync, and automated attendance webhooks are currently <em>unavailable</em>. Attendance must be marked explicitly via the staff roster below. Recordings and learning resources are published manually.
         </p>
     </div>
 
     <!-- Alert Banner -->
-    <div id="adminLiveAlert" style="display: none; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px; font-size: 13px; font-weight: 600;"></div>
+    <div id="adminLiveAlert" class="cnm-u-hidden cnm-u-xb5edc1 cnm-u-xb08f71 cnm-u-mb-5 cnm-u-xeefff2 cnm-u-font-semi"></div>
 
     <!-- Create Session Form (Collapsible) -->
-    <div id="createSessionCard" style="display: none; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 24px; margin-bottom: 24px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
-        <h3 style="margin-top: 0; margin-bottom: 16px; font-size: 16px; font-weight: 700; color: #1e293b;">
+    <div id="createSessionCard" class="cnm-u-hidden cnm-u-x3e542b cnm-u-x6d6765 cnm-u-x76ed9a cnm-u-x0acd09 cnm-u-mb-6 cnm-u-xe5ebf0">
+        <h3 class="cnm-u-xc31228 cnm-u-mb-4 cnm-u-xb87efa cnm-u-font-bold cnm-u-xfbd013">
             Schedule a Live Session or Masterclass
         </h3>
         <form id="createSessionForm" onsubmit="handleCreateSession(event)">
-            <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+            <div class="cnm-u-grid cnm-u-x74e2d4 cnm-u-gap-4 cnm-u-mb-4">
                 <div>
-                    <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #334155;">Session Title *</label>
-                    <input type="text" id="cs_title" required placeholder="e.g. NEET Biology Rapid Autopsy & Problem Solving" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                    <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Session Title *</label>
+                    <input type="text" id="cs_title" required placeholder="e.g. NEET Biology Rapid Autopsy & Problem Solving" class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
                 </div>
                 <div>
-                    <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #334155;">Target Program *</label>
-                    <select id="cs_program" required style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                    <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Target Program *</label>
+                    <select id="cs_program" required class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
                         <option value="all">All Programs (Any Entitlement)</option>
                         <option value="rewire">REWIRE</option>
                         <option value="refocus">REFOCUS</option>
@@ -61,23 +61,23 @@ include __DIR__ . '/nav-header.php';
                     </select>
                 </div>
                 <div>
-                    <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #334155;">Cohort / Batch (Optional)</label>
-                    <input type="text" id="cs_batch" placeholder="e.g. batch_neet_2026_a" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                    <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Cohort / Batch (Optional)</label>
+                    <input type="text" id="cs_batch" placeholder="e.g. batch_neet_2026_a" class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
                 </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+            <div class="cnm-u-grid cnm-u-xbbd9b2 cnm-u-gap-4 cnm-u-mb-4">
                 <div>
-                    <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #334155;">Instructor / Tutor *</label>
-                    <select id="cs_tutor" required style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                    <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Instructor / Tutor *</label>
+                    <select id="cs_tutor" required class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
                         <?php foreach ($tutors as $t): ?>
                             <option value="<?php echo esc_attr($t->ID); ?>"><?php echo esc_html($t->display_name); ?> (#<?php echo esc_html($t->ID); ?>)</option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div>
-                    <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #334155;">Meeting Provider *</label>
-                    <select id="cs_provider" required style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                    <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Meeting Provider *</label>
+                    <select id="cs_provider" required class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
                         <option value="google_meet">Google Meet</option>
                         <option value="zoom">Zoom</option>
                         <option value="teams">Microsoft Teams</option>
@@ -85,38 +85,38 @@ include __DIR__ . '/nav-header.php';
                     </select>
                 </div>
                 <div>
-                    <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #334155;">Max Capacity (0 = Unlimited)</label>
-                    <input type="number" id="cs_capacity" value="0" min="0" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                    <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Max Capacity (0 = Unlimited)</label>
+                    <input type="number" id="cs_capacity" value="0" min="0" class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
                 </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+            <div class="cnm-u-grid cnm-u-x74e2d4 cnm-u-gap-4 cnm-u-mb-4">
                 <div>
-                    <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #334155;">External Meeting URL *</label>
-                    <input type="url" id="cs_link" required placeholder="https://meet.google.com/xyz-abc-def" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                    <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">External Meeting URL *</label>
+                    <input type="url" id="cs_link" required placeholder="https://meet.google.com/xyz-abc-def" class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
                 </div>
                 <div>
-                    <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #334155;">Meeting ID (Optional)</label>
-                    <input type="text" id="cs_meeting_id" placeholder="xyz-abc-def" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                    <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Meeting ID (Optional)</label>
+                    <input type="text" id="cs_meeting_id" placeholder="xyz-abc-def" class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
                 </div>
                 <div>
-                    <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #334155;">Passcode (Optional)</label>
-                    <input type="text" id="cs_passcode" placeholder="123456" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                    <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Passcode (Optional)</label>
+                    <input type="text" id="cs_passcode" placeholder="123456" class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
                 </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+            <div class="cnm-u-grid cnm-u-xbbd9b2 cnm-u-gap-4 cnm-u-mb-4">
                 <div>
-                    <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #334155;">Start Time *</label>
-                    <input type="datetime-local" id="cs_start_time" required style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                    <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Start Time *</label>
+                    <input type="datetime-local" id="cs_start_time" required class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
                 </div>
                 <div>
-                    <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #334155;">End Time *</label>
-                    <input type="datetime-local" id="cs_end_time" required style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                    <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">End Time *</label>
+                    <input type="datetime-local" id="cs_end_time" required class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
                 </div>
                 <div>
-                    <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #334155;">Source Timezone</label>
-                    <select id="cs_timezone" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                    <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Source Timezone</label>
+                    <select id="cs_timezone" class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
                         <option value="Asia/Kolkata">Asia/Kolkata (IST +05:30)</option>
                         <option value="UTC">UTC (+00:00)</option>
                         <option value="America/New_York">America/New_York (EST/EDT)</option>
@@ -125,26 +125,26 @@ include __DIR__ . '/nav-header.php';
                 </div>
             </div>
 
-            <div style="margin-bottom: 16px;">
-                <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #334155;">Description & Agenda</label>
-                <textarea id="cs_description" rows="3" placeholder="Overview of topics, preparation notes, questions..." style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box;"></textarea>
+            <div class="cnm-u-mb-4">
+                <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Description & Agenda</label>
+                <textarea id="cs_description" rows="3" placeholder="Overview of topics, preparation notes, questions..." class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e"></textarea>
             </div>
 
-            <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button type="button" onclick="toggleCreateForm()" style="background: #e2e8f0; color: #334155; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer;">Cancel</button>
-                <button type="submit" id="btnSubmitCreateSession" style="background: #16a34a; color: #fff; border: none; padding: 8px 20px; border-radius: 6px; font-weight: 700; cursor: pointer;">Schedule Session</button>
+            <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b">
+                <button type="button" onclick="toggleCreateForm()" class="cnm-u-xb575e9 cnm-u-xd5f978 cnm-u-x067d8a cnm-u-x398bc3 cnm-u-xb08f71 cnm-u-font-semi cnm-u-x8410c9">Cancel</button>
+                <button type="submit" id="btnSubmitCreateSession" class="cnm-u-x3044f5 cnm-u-xbbd2b8 cnm-u-x067d8a cnm-u-xb9ed00 cnm-u-xb08f71 cnm-u-font-bold cnm-u-x8410c9">Schedule Session</button>
             </div>
         </form>
     </div>
 
     <!-- Active Sessions Table -->
-    <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
-        <div style="padding: 16px 20px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
-            <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: #1e293b;">
+    <div class="cnm-u-x3e542b cnm-u-x6d6765 cnm-u-x76ed9a cnm-u-x9e7cc8 cnm-u-xe5ebf0">
+        <div class="cnm-u-x401e6d cnm-u-xfe8036 cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x92acff">
+            <h3 class="cnm-u-m-0 cnm-u-xf11276 cnm-u-font-bold cnm-u-xfbd013">
                 Active & Scheduled Live Sessions
             </h3>
-            <div style="display: flex; gap: 10px;">
-                <select id="filterProgram" onchange="loadSessions()" style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 12px;">
+            <div class="cnm-u-flex cnm-u-xa6798b">
+                <select id="filterProgram" onchange="loadSessions()" class="cnm-u-x5d9a1b cnm-u-xb38aea cnm-u-x903ce3 cnm-u-x7a4594">
                     <option value="">All Programs</option>
                     <option value="rewire">REWIRE</option>
                     <option value="refocus">REFOCUS</option>
@@ -152,25 +152,25 @@ include __DIR__ . '/nav-header.php';
                     <option value="reinforce">REINFORCE</option>
                     <option value="rise">RISE</option>
                 </select>
-                <button type="button" onclick="loadSessions()" style="background: #f1f5f9; border: 1px solid #cbd5e1; padding: 6px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; font-weight: 600;">🔄 Refresh</button>
+                <button type="button" onclick="loadSessions()" class="cnm-u-x92acff cnm-u-xb38aea cnm-u-xd11d5c cnm-u-x903ce3 cnm-u-x7a4594 cnm-u-x8410c9 cnm-u-font-semi">🔄 Refresh</button>
             </div>
         </div>
 
-        <div style="overflow-x: auto;">
-            <table id="tableLiveSessions" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+        <div class="cnm-u-x42d445">
+            <table id="tableLiveSessions" class="cnm-u-w-full cnm-u-x57b942 cnm-u-x26cef2 cnm-u-xeefff2">
                 <thead>
-                    <tr style="background: #f1f5f9; color: #475569; font-weight: 700; border-bottom: 1px solid #e2e8f0;">
-                        <th style="padding: 12px 16px;">Session</th>
-                        <th style="padding: 12px 16px;">Program / Batch</th>
-                        <th style="padding: 12px 16px;">Tutor</th>
-                        <th style="padding: 12px 16px;">Schedule & Timezone</th>
-                        <th style="padding: 12px 16px;">Capacity / Registrations</th>
-                        <th style="padding: 12px 16px;">Status</th>
-                        <th style="padding: 12px 16px; text-align: right;">Actions</th>
+                    <tr class="cnm-u-x92acff cnm-u-xb4bcb9 cnm-u-font-bold cnm-u-xfe8036">
+                        <th class="cnm-u-xb5edc1">Session</th>
+                        <th class="cnm-u-xb5edc1">Program / Batch</th>
+                        <th class="cnm-u-xb5edc1">Tutor</th>
+                        <th class="cnm-u-xb5edc1">Schedule & Timezone</th>
+                        <th class="cnm-u-xb5edc1">Capacity / Registrations</th>
+                        <th class="cnm-u-xb5edc1">Status</th>
+                        <th class="cnm-u-xb5edc1 cnm-u-text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody id="sessionsTableBody">
-                    <tr><td colspan="7" style="padding: 24px; text-align: center; color: #94a3b8;">Loading live sessions...</td></tr>
+                    <tr><td colspan="7" class="cnm-u-x0acd09 cnm-u-text-center cnm-u-x648508">Loading live sessions...</td></tr>
                 </tbody>
             </table>
         </div>
@@ -178,126 +178,126 @@ include __DIR__ . '/nav-header.php';
 </div>
 
 <!-- Modal: Registration Roster & Attendance Marking -->
-<div id="rosterModal" role="dialog" aria-modal="true" aria-labelledby="rosterModalTitle" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 99999; align-items: center; justify-content: center; backdrop-filter: blur(2px);">
-    <div style="background: #fff; border-radius: 10px; width: 90%; max-width: 900px; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3);">
-        <div style="padding: 16px 20px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
+<div id="rosterModal" role="dialog" aria-modal="true" aria-labelledby="rosterModalTitle" class="cnm-u-hidden cnm-u-x8c08ae cnm-u-xc01d9c cnm-u-xa809d6 cnm-u-x865a05 cnm-u-items-center cnm-u-justify-center cnm-u-x027206">
+    <div class="cnm-u-x3e542b cnm-u-x420aab cnm-u-x950cc1 cnm-u-xca5dea cnm-u-x3f1b1f cnm-u-flex cnm-u-flex-col cnm-u-x9e7cc8 cnm-u-x1427cf">
+        <div class="cnm-u-x401e6d cnm-u-xfe8036 cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x92acff">
             <div>
-                <h3 id="rosterModalTitle" style="margin: 0; font-size: 16px; font-weight: 800; color: #1e293b;">Session Roster & Attendance</h3>
-                <span id="rosterModalSubtitle" style="font-size: 12px; color: #64748b;">Mark verified attendance separately from registration.</span>
+                <h3 id="rosterModalTitle" class="cnm-u-m-0 cnm-u-xb87efa cnm-u-x6b1af0 cnm-u-xfbd013">Session Roster & Attendance</h3>
+                <span id="rosterModalSubtitle" class="cnm-u-x7a4594 cnm-u-x648508">Mark verified attendance separately from registration.</span>
             </div>
-            <button type="button" aria-label="Close" onclick="closeRosterModal()" style="background: none; border: none; font-size: 22px; cursor: pointer; color: #64748b;">&times;</button>
+            <button type="button" aria-label="Close" onclick="closeRosterModal()" class="cnm-u-x44a448 cnm-u-x067d8a cnm-u-x253abc cnm-u-x8410c9 cnm-u-x648508">&times;</button>
         </div>
-        <div id="rosterModalAlert" style="display: none; margin: 12px 20px 0 20px; padding: 10px 14px; border-radius: 6px; font-size: 12px; font-weight: 600;"></div>
-        <div style="padding: 16px 20px; overflow-y: auto; flex: 1;">
-            <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+        <div id="rosterModalAlert" class="cnm-u-hidden cnm-u-xad4a3e cnm-u-x8ebf6e cnm-u-xb08f71 cnm-u-x7a4594 cnm-u-font-semi"></div>
+        <div class="cnm-u-x401e6d cnm-u-xdb6e0e cnm-u-xee3d55">
+            <table class="cnm-u-w-full cnm-u-x57b942 cnm-u-xeefff2">
                 <thead>
-                    <tr style="background: #f1f5f9; color: #475569; border-bottom: 2px solid #cbd5e1;">
-                        <th style="padding: 10px;">Student</th>
-                        <th style="padding: 10px;">Email / Mobile</th>
-                        <th style="padding: 10px;">Registered At</th>
-                        <th style="padding: 10px; text-align: center;">Attended?</th>
-                        <th style="padding: 10px;">Duration (min)</th>
-                        <th style="padding: 10px;">Notes</th>
-                        <th style="padding: 10px; text-align: right;">Action</th>
+                    <tr class="cnm-u-x92acff cnm-u-xb4bcb9 cnm-u-x1f459e">
+                        <th class="cnm-u-x801160">Student</th>
+                        <th class="cnm-u-x801160">Email / Mobile</th>
+                        <th class="cnm-u-x801160">Registered At</th>
+                        <th class="cnm-u-x801160 cnm-u-text-center">Attended?</th>
+                        <th class="cnm-u-x801160">Duration (min)</th>
+                        <th class="cnm-u-x801160">Notes</th>
+                        <th class="cnm-u-x801160 cnm-u-text-right">Action</th>
                     </tr>
                 </thead>
                 <tbody id="rosterTableBody"></tbody>
             </table>
         </div>
-        <div style="padding: 12px 20px; border-top: 1px solid #e2e8f0; background: #f8fafc; text-align: right;">
-            <button type="button" onclick="closeRosterModal()" style="background: #e2e8f0; color: #334155; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer;">Close</button>
+        <div class="cnm-u-x885b48 cnm-u-xeb399c cnm-u-x92acff cnm-u-text-right">
+            <button type="button" onclick="closeRosterModal()" class="cnm-u-xb575e9 cnm-u-xd5f978 cnm-u-x067d8a cnm-u-x398bc3 cnm-u-xb08f71 cnm-u-font-semi cnm-u-x8410c9">Close</button>
         </div>
     </div>
 </div>
 
 <!-- Modal: Edit / Reschedule Session -->
-<div id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 99999; align-items: center; justify-content: center;">
-    <div style="background: #fff; border-radius: 10px; width: 90%; max-width: 650px; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3);">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-            <h3 id="editModalTitle" style="margin: 0; font-size: 16px; font-weight: 700; color: #1e293b;">Edit / Reschedule Session</h3>
-            <button type="button" aria-label="Close" onclick="closeEditModal()" style="background: none; border: none; font-size: 22px; line-height: 1; cursor: pointer; color: #64748b;">&times;</button>
+<div id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle" class="cnm-u-hidden cnm-u-x8c08ae cnm-u-xc01d9c cnm-u-xa809d6 cnm-u-x865a05 cnm-u-items-center cnm-u-justify-center">
+    <div class="cnm-u-x3e542b cnm-u-x420aab cnm-u-x950cc1 cnm-u-xb1285b cnm-u-x0acd09 cnm-u-x1427cf">
+        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-4">
+            <h3 id="editModalTitle" class="cnm-u-m-0 cnm-u-xb87efa cnm-u-font-bold cnm-u-xfbd013">Edit / Reschedule Session</h3>
+            <button type="button" aria-label="Close" onclick="closeEditModal()" class="cnm-u-x44a448 cnm-u-x067d8a cnm-u-x253abc cnm-u-x6b9c27 cnm-u-x8410c9 cnm-u-x648508">&times;</button>
         </div>
         <input type="hidden" id="edit_session_id">
-        <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;">
+        <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3 cnm-u-mb-4">
             <div>
-                <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 4px; color: #475569;">Title</label>
-                <input type="text" id="edit_title" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                <label class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-mb-1 cnm-u-xb4bcb9">Title</label>
+                <input type="text" id="edit_title" class="cnm-u-w-full cnm-u-xcb92ec cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
             </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="cnm-u-grid cnm-u-x80ed41 cnm-u-gap-3">
                 <div>
-                    <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 4px; color: #475569;">Start Time (UTC or ISO)</label>
-                    <input type="datetime-local" id="edit_start_time" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                    <label class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-mb-1 cnm-u-xb4bcb9">Start Time (UTC or ISO)</label>
+                    <input type="datetime-local" id="edit_start_time" class="cnm-u-w-full cnm-u-xcb92ec cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
                 </div>
                 <div>
-                    <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 4px; color: #475569;">End Time (UTC or ISO)</label>
-                    <input type="datetime-local" id="edit_end_time" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                    <label class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-mb-1 cnm-u-xb4bcb9">End Time (UTC or ISO)</label>
+                    <input type="datetime-local" id="edit_end_time" class="cnm-u-w-full cnm-u-xcb92ec cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
                 </div>
             </div>
-            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px;">
+            <div class="cnm-u-grid cnm-u-xf3e356 cnm-u-gap-3">
                 <div>
-                    <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 4px; color: #475569;">Meeting Link</label>
-                    <input type="url" id="edit_link" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                    <label class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-mb-1 cnm-u-xb4bcb9">Meeting Link</label>
+                    <input type="url" id="edit_link" class="cnm-u-w-full cnm-u-xcb92ec cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
                 </div>
                 <div>
-                    <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 4px; color: #475569;">Capacity</label>
-                    <input type="number" id="edit_capacity" min="0" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                    <label class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-mb-1 cnm-u-xb4bcb9">Capacity</label>
+                    <input type="number" id="edit_capacity" min="0" class="cnm-u-w-full cnm-u-xcb92ec cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
                 </div>
             </div>
         </div>
-        <div style="display: flex; justify-content: flex-end; gap: 10px;">
-            <button type="button" onclick="closeEditModal()" style="background: #e2e8f0; color: #334155; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer;">Cancel</button>
-            <button type="button" id="btnSaveEditSession" onclick="submitEditSession()" style="background: #2563eb; color: #fff; border: none; padding: 8px 20px; border-radius: 6px; font-weight: 700; cursor: pointer;">Save Changes</button>
+        <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b">
+            <button type="button" onclick="closeEditModal()" class="cnm-u-xb575e9 cnm-u-xd5f978 cnm-u-x067d8a cnm-u-x398bc3 cnm-u-xb08f71 cnm-u-font-semi cnm-u-x8410c9">Cancel</button>
+            <button type="button" id="btnSaveEditSession" onclick="submitEditSession()" class="cnm-u-xb4ce68 cnm-u-xbbd2b8 cnm-u-x067d8a cnm-u-xb9ed00 cnm-u-xb08f71 cnm-u-font-bold cnm-u-x8410c9">Save Changes</button>
         </div>
     </div>
 </div>
 
 <!-- Modal: Cancel Session -->
-<div id="cancelModal" role="dialog" aria-modal="true" aria-labelledby="cancelModalTitle" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 99999; align-items: center; justify-content: center;">
-    <div style="background: #fff; border-radius: 10px; width: 90%; max-width: 500px; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3);">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-            <h3 id="cancelModalTitle" style="margin: 0; font-size: 16px; font-weight: 700; color: #dc2626;">Cancel Live Session</h3>
-            <button type="button" aria-label="Close" onclick="closeCancelModal()" style="background: none; border: none; font-size: 22px; line-height: 1; cursor: pointer; color: #64748b;">&times;</button>
+<div id="cancelModal" role="dialog" aria-modal="true" aria-labelledby="cancelModalTitle" class="cnm-u-hidden cnm-u-x8c08ae cnm-u-xc01d9c cnm-u-xa809d6 cnm-u-x865a05 cnm-u-items-center cnm-u-justify-center">
+    <div class="cnm-u-x3e542b cnm-u-x420aab cnm-u-x950cc1 cnm-u-x72fca9 cnm-u-x0acd09 cnm-u-x1427cf">
+        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-3">
+            <h3 id="cancelModalTitle" class="cnm-u-m-0 cnm-u-xb87efa cnm-u-font-bold cnm-u-xe8f3aa">Cancel Live Session</h3>
+            <button type="button" aria-label="Close" onclick="closeCancelModal()" class="cnm-u-x44a448 cnm-u-x067d8a cnm-u-x253abc cnm-u-x6b9c27 cnm-u-x8410c9 cnm-u-x648508">&times;</button>
         </div>
-        <p style="font-size: 13px; color: #475569; margin-top: 0;">
+        <p class="cnm-u-xeefff2 cnm-u-xb4bcb9 cnm-u-xc31228">
             Cancelling this session will revoke joining links, suppress pending reminders, and stage WhatsApp cancellation notifications for all registered students.
         </p>
         <input type="hidden" id="cancel_session_id">
-        <div style="margin-bottom: 16px;">
-            <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: #334155;">Cancellation Reason *</label>
-            <textarea id="cancel_reason" rows="3" required placeholder="e.g. Instructor emergency, rescheduled to next week..." style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box;"></textarea>
+        <div class="cnm-u-mb-4">
+            <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Cancellation Reason *</label>
+            <textarea id="cancel_reason" rows="3" required placeholder="e.g. Instructor emergency, rescheduled to next week..." class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e"></textarea>
         </div>
-        <div style="display: flex; justify-content: flex-end; gap: 10px;">
-            <button type="button" onclick="closeCancelModal()" style="background: #e2e8f0; color: #334155; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer;">Keep Session</button>
-            <button type="button" id="btnConfirmCancelSession" onclick="submitCancelSession()" style="background: #dc2626; color: #fff; border: none; padding: 8px 20px; border-radius: 6px; font-weight: 700; cursor: pointer;">Confirm Cancellation</button>
+        <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b">
+            <button type="button" onclick="closeCancelModal()" class="cnm-u-xb575e9 cnm-u-xd5f978 cnm-u-x067d8a cnm-u-x398bc3 cnm-u-xb08f71 cnm-u-font-semi cnm-u-x8410c9">Keep Session</button>
+            <button type="button" id="btnConfirmCancelSession" onclick="submitCancelSession()" class="cnm-u-xe51076 cnm-u-xbbd2b8 cnm-u-x067d8a cnm-u-xb9ed00 cnm-u-xb08f71 cnm-u-font-bold cnm-u-x8410c9">Confirm Cancellation</button>
         </div>
     </div>
 </div>
 
 <!-- Modal: Recording & Resources -->
-<div id="recordingModal" role="dialog" aria-modal="true" aria-labelledby="recordingModalTitle" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 99999; align-items: center; justify-content: center;">
-    <div style="background: #fff; border-radius: 10px; width: 90%; max-width: 600px; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.3);">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-            <h3 id="recordingModalTitle" style="margin: 0; font-size: 16px; font-weight: 700; color: #1e293b;">Publish Recording & Learning Resources</h3>
-            <button type="button" aria-label="Close" onclick="closeRecordingModal()" style="background: none; border: none; font-size: 22px; line-height: 1; cursor: pointer; color: #64748b;">&times;</button>
+<div id="recordingModal" role="dialog" aria-modal="true" aria-labelledby="recordingModalTitle" class="cnm-u-hidden cnm-u-x8c08ae cnm-u-xc01d9c cnm-u-xa809d6 cnm-u-x865a05 cnm-u-items-center cnm-u-justify-center">
+    <div class="cnm-u-x3e542b cnm-u-x420aab cnm-u-x950cc1 cnm-u-xdc271c cnm-u-x0acd09 cnm-u-x1427cf">
+        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-3">
+            <h3 id="recordingModalTitle" class="cnm-u-m-0 cnm-u-xb87efa cnm-u-font-bold cnm-u-xfbd013">Publish Recording & Learning Resources</h3>
+            <button type="button" aria-label="Close" onclick="closeRecordingModal()" class="cnm-u-x44a448 cnm-u-x067d8a cnm-u-x253abc cnm-u-x6b9c27 cnm-u-x8410c9 cnm-u-x648508">&times;</button>
         </div>
         <input type="hidden" id="rec_session_id">
-        <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;">
+        <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3 cnm-u-mb-4">
             <div>
-                <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 4px; color: #475569;">Recording URL</label>
-                <input type="url" id="rec_url" placeholder="https://drive.google.com/... or https://zoom.us/rec/..." style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                <label class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-mb-1 cnm-u-xb4bcb9">Recording URL</label>
+                <input type="url" id="rec_url" placeholder="https://drive.google.com/... or https://zoom.us/rec/..." class="cnm-u-w-full cnm-u-xcb92ec cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
             </div>
             <div>
-                <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 4px; color: #475569;">Recording Passcode (Optional)</label>
-                <input type="text" id="rec_passcode" placeholder="Passcode123" style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                <label class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-mb-1 cnm-u-xb4bcb9">Recording Passcode (Optional)</label>
+                <input type="text" id="rec_passcode" placeholder="Passcode123" class="cnm-u-w-full cnm-u-xcb92ec cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
             </div>
             <div>
-                <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 4px; color: #475569;">Resource Links (JSON array or one URL per line)</label>
-                <textarea id="rec_resources" rows="3" placeholder='[{"title":"Class Notes PDF","url":"https://...","type":"pdf"}]' style="width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; box-sizing: border-box;"></textarea>
+                <label class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-mb-1 cnm-u-xb4bcb9">Resource Links (JSON array or one URL per line)</label>
+                <textarea id="rec_resources" rows="3" placeholder='[{"title":"Class Notes PDF","url":"https://...","type":"pdf"}]' class="cnm-u-w-full cnm-u-xcb92ec cnm-u-xb38aea cnm-u-xb08f71 cnm-u-x7a4594 cnm-u-x9da40e"></textarea>
             </div>
         </div>
-        <div style="display: flex; justify-content: flex-end; gap: 10px;">
-            <button type="button" onclick="closeRecordingModal()" style="background: #e2e8f0; color: #334155; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer;">Cancel</button>
-            <button type="button" id="btnSaveRecording" onclick="submitRecording()" style="background: #16a34a; color: #fff; border: none; padding: 8px 20px; border-radius: 6px; font-weight: 700; cursor: pointer;">Save & Publish</button>
+        <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b">
+            <button type="button" onclick="closeRecordingModal()" class="cnm-u-xb575e9 cnm-u-xd5f978 cnm-u-x067d8a cnm-u-x398bc3 cnm-u-xb08f71 cnm-u-font-semi cnm-u-x8410c9">Cancel</button>
+            <button type="button" id="btnSaveRecording" onclick="submitRecording()" class="cnm-u-x3044f5 cnm-u-xbbd2b8 cnm-u-x067d8a cnm-u-xb9ed00 cnm-u-xb08f71 cnm-u-font-bold cnm-u-x8410c9">Save & Publish</button>
         </div>
     </div>
 </div>
@@ -339,7 +339,7 @@ async function loadSessions() {
         renderSessionsTable(activeSessions);
     } catch (e) {
         console.error(e);
-        document.getElementById('sessionsTableBody').innerHTML = '<tr><td colspan="7" style="padding: 16px; color: red;">Failed to load sessions.</td></tr>';
+        document.getElementById('sessionsTableBody').innerHTML = '<tr><td colspan="7" class="cnm-u-x872b66 cnm-u-x31981a">Failed to load sessions.</td></tr>';
     }
 }
 
@@ -347,7 +347,7 @@ function renderSessionsTable(sessions) {
     var tbody = document.getElementById('sessionsTableBody');
     if (!tbody) return;
     if (!sessions || sessions.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="padding: 24px; text-align: center; color: #94a3b8;">No live sessions found.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="cnm-u-x0acd09 cnm-u-text-center cnm-u-x648508">No live sessions found.</td></tr>';
         return;
     }
 
@@ -355,20 +355,20 @@ function renderSessionsTable(sessions) {
     sessions.forEach(function(s) {
         var statusColor = s.status === 'scheduled' ? '#2563eb' : (s.status === 'live' ? '#16a34a' : (s.status === 'completed' ? '#059669' : '#dc2626'));
         var capText = s.capacity > 0 ? (s.registered_count + ' / ' + s.capacity) : (s.registered_count + ' (Unlimited)');
-        if (s.is_full) capText += ' <span style="color: #dc2626; font-size: 11px; font-weight: 700;">[FULL]</span>';
+        if (s.is_full) capText += ' <span class="cnm-u-xe8f3aa cnm-u-xe9e0e4 cnm-u-font-bold">[FULL]</span>';
 
-        html += '<tr style="border-bottom: 1px solid #e2e8f0;">' +
-            '<td style="padding: 12px 16px; font-weight: 700; color: #1e293b;">' + escapeHtml(s.title) + '<div style="font-size: 11px; color: #64748b; font-weight: 400;">ID #' + s.id + ' • ' + escapeHtml(s.meeting_provider) + '</div></td>' +
-            '<td style="padding: 12px 16px;"><span style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 600;">' + escapeHtml(s.program_slug.toUpperCase()) + '</span>' + (s.batch_id ? '<div style="font-size: 11px; color: #64748b; margin-top: 2px;">' + escapeHtml(s.batch_id) + '</div>' : '') + '</td>' +
-            '<td style="padding: 12px 16px; font-size: 12px;">' + escapeHtml(s.tutor_name) + '</td>' +
-            '<td style="padding: 12px 16px; font-size: 12px;">' + escapeHtml(s.formatted_session_time) + '<div style="font-size: 11px; color: #64748b;">(' + escapeHtml(s.timezone) + ')</div></td>' +
-            '<td style="padding: 12px 16px; font-size: 12px; font-weight: 600;">' + capText + '</td>' +
-            '<td style="padding: 12px 16px;"><span style="background: ' + statusColor + '20; color: ' + statusColor + '; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">' + escapeHtml(s.status.toUpperCase()) + '</span></td>' +
-            '<td style="padding: 12px 16px; text-align: right; white-space: nowrap;">' +
-                '<button type="button" id="btnOpenRoster_' + s.id + '" onclick="openRosterModal(' + s.id + ')" class="button button-small" style="margin-right: 4px;">👥 Roster</button>' +
-                '<button type="button" id="btnEditSession_' + s.id + '" onclick="openEditModal(' + s.id + ')" class="button button-small" style="margin-right: 4px;">✏️ Edit</button>' +
-                '<button type="button" id="btnPublishRecording_' + s.id + '" onclick="openRecordingModal(' + s.id + ')" class="button button-small" style="margin-right: 4px;">📼 Rec</button>' +
-                (s.status !== 'cancelled' ? '<button type="button" id="btnCancelSession_' + s.id + '" onclick="openCancelModal(' + s.id + ')" class="button button-small button-link-delete" style="color: #dc2626;">Cancel</button>' : '') +
+        html += '<tr class="cnm-u-xfe8036">' +
+            '<td class="cnm-u-xb5edc1 cnm-u-font-bold cnm-u-xfbd013">' + escapeHtml(s.title) + '<div class="cnm-u-xe9e0e4 cnm-u-x648508 cnm-u-x1c653f">ID #' + s.id + ' • ' + escapeHtml(s.meeting_provider) + '</div></td>' +
+            '<td class="cnm-u-xb5edc1"><span class="cnm-u-xb575e9 cnm-u-x2108a8 cnm-u-x903ce3 cnm-u-xe9e0e4 cnm-u-font-semi">' + escapeHtml(s.program_slug.toUpperCase()) + '</span>' + (s.batch_id ? '<div class="cnm-u-xe9e0e4 cnm-u-x648508 cnm-u-xaeb83f">' + escapeHtml(s.batch_id) + '</div>' : '') + '</td>' +
+            '<td class="cnm-u-xb5edc1 cnm-u-x7a4594">' + escapeHtml(s.tutor_name) + '</td>' +
+            '<td class="cnm-u-xb5edc1 cnm-u-x7a4594">' + escapeHtml(s.formatted_session_time) + '<div class="cnm-u-xe9e0e4 cnm-u-x648508">(' + escapeHtml(s.timezone) + ')</div></td>' +
+            '<td class="cnm-u-xb5edc1 cnm-u-x7a4594 cnm-u-font-semi">' + capText + '</td>' +
+            '<td class="cnm-u-xb5edc1"><span style="background: ' + statusColor + '20; color: ' + statusColor + '; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">' + escapeHtml(s.status.toUpperCase()) + '</span></td>' +
+            '<td class="cnm-u-xb5edc1 cnm-u-text-right cnm-u-x93c6e1">' +
+                '<button type="button" id="btnOpenRoster_' + s.id + '" onclick="openRosterModal(' + s.id + ')" class="button button-small cnm-u-x043e24">👥 Roster</button>' +
+                '<button type="button" id="btnEditSession_' + s.id + '" onclick="openEditModal(' + s.id + ')" class="button button-small cnm-u-x043e24">✏️ Edit</button>' +
+                '<button type="button" id="btnPublishRecording_' + s.id + '" onclick="openRecordingModal(' + s.id + ')" class="button button-small cnm-u-x043e24">📼 Rec</button>' +
+                (s.status !== 'cancelled' ? '<button type="button" id="btnCancelSession_' + s.id + '" onclick="openCancelModal(' + s.id + ')" class="button button-small button-link-delete cnm-u-xe8f3aa">Cancel</button>' : '') +
             '</td>' +
         '</tr>';
     });
@@ -421,7 +421,7 @@ async function handleCreateSession(e) {
 async function openRosterModal(sessionId) {
     currentRosterSessionId = sessionId;
     document.getElementById('rosterModal').style.display = 'flex';
-    document.getElementById('rosterTableBody').innerHTML = '<tr><td colspan="7" style="padding: 16px; text-align: center;">Loading roster...</td></tr>';
+    document.getElementById('rosterTableBody').innerHTML = '<tr><td colspan="7" class="cnm-u-x872b66 cnm-u-text-center">Loading roster...</td></tr>';
 
     try {
         var res = await fetch('/wp-json/cnm-dashboard/v1/live-sessions/admin/' + sessionId, {
@@ -431,7 +431,7 @@ async function openRosterModal(sessionId) {
         document.getElementById('rosterModalTitle').textContent = 'Roster: ' + session.title;
         renderRoster(session.registrations || []);
     } catch (e) {
-        document.getElementById('rosterTableBody').innerHTML = '<tr><td colspan="7" style="padding: 16px; color: red;">Failed to load roster.</td></tr>';
+        document.getElementById('rosterTableBody').innerHTML = '<tr><td colspan="7" class="cnm-u-x872b66 cnm-u-x31981a">Failed to load roster.</td></tr>';
     }
 }
 
@@ -439,24 +439,24 @@ function renderRoster(registrations) {
     var tbody = document.getElementById('rosterTableBody');
     if (!tbody) return;
     if (!registrations || registrations.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="padding: 20px; text-align: center; color: #94a3b8;">No registered students yet.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="cnm-u-xf8d354 cnm-u-text-center cnm-u-x648508">No registered students yet.</td></tr>';
         return;
     }
 
     var html = '';
     registrations.forEach(function(r) {
         var isAtt = (r.attended === 1 || r.attended === '1' || r.attended === true);
-        html += '<tr style="border-bottom: 1px solid #f1f5f9;">' +
-            '<td style="padding: 10px; font-weight: 700;">' + escapeHtml(r.display_name) + ' <span style="font-size: 11px; color: #64748b; font-weight: normal;">(#' + r.student_id + ')</span></td>' +
-            '<td style="padding: 10px; font-size: 12px;">' + escapeHtml(r.user_email) + (r.phone_number ? '<br>' + escapeHtml(r.phone_number) : '') + '</td>' +
-            '<td style="padding: 10px; font-size: 11px; color: #64748b;">' + escapeHtml(r.registered_at.substr(0,16)) + '</td>' +
-            '<td style="padding: 10px; text-align: center;">' +
-                '<input type="checkbox" id="att_check_' + r.student_id + '" ' + (isAtt ? 'checked' : '') + ' style="transform: scale(1.2); cursor: pointer;">' +
+        html += '<tr class="cnm-u-xdacfc7">' +
+            '<td class="cnm-u-x801160 cnm-u-font-bold">' + escapeHtml(r.display_name) + ' <span class="cnm-u-xe9e0e4 cnm-u-x648508 cnm-u-x10ba0c">(#' + r.student_id + ')</span></td>' +
+            '<td class="cnm-u-x801160 cnm-u-x7a4594">' + escapeHtml(r.user_email) + (r.phone_number ? '<br>' + escapeHtml(r.phone_number) : '') + '</td>' +
+            '<td class="cnm-u-x801160 cnm-u-xe9e0e4 cnm-u-x648508">' + escapeHtml(r.registered_at.substr(0,16)) + '</td>' +
+            '<td class="cnm-u-x801160 cnm-u-text-center">' +
+                '<input type="checkbox" id="att_check_' + r.student_id + '" ' + (isAtt ? 'checked' : '') + ' class="cnm-u-x93663a cnm-u-x8410c9">' +
             '</td>' +
-            '<td style="padding: 10px;"><input type="number" id="att_dur_' + r.student_id + '" value="' + (r.duration_minutes || '') + '" placeholder="min" style="width: 70px; padding: 4px; font-size: 12px; border: 1px solid #cbd5e1; border-radius: 4px;"></td>' +
-            '<td style="padding: 10px;"><input type="text" id="att_notes_' + r.student_id + '" value="" placeholder="Notes" style="width: 120px; padding: 4px; font-size: 12px; border: 1px solid #cbd5e1; border-radius: 4px;"></td>' +
-            '<td style="padding: 10px; text-align: right;">' +
-                '<button type="button" id="btnMarkAtt_' + r.student_id + '" onclick="saveAttendanceRow(' + r.student_id + ')" class="button button-small" style="font-weight: 600;">Save</button>' +
+            '<td class="cnm-u-x801160"><input type="number" id="att_dur_' + r.student_id + '" value="' + (r.duration_minutes || '') + '" placeholder="min" class="cnm-u-xbe8da0 cnm-u-xbb6b1d cnm-u-x7a4594 cnm-u-xb38aea cnm-u-x903ce3"></td>' +
+            '<td class="cnm-u-x801160"><input type="text" id="att_notes_' + r.student_id + '" value="" placeholder="Notes" class="cnm-u-x3b3384 cnm-u-xbb6b1d cnm-u-x7a4594 cnm-u-xb38aea cnm-u-x903ce3"></td>' +
+            '<td class="cnm-u-x801160 cnm-u-text-right">' +
+                '<button type="button" id="btnMarkAtt_' + r.student_id + '" onclick="saveAttendanceRow(' + r.student_id + ')" class="button button-small cnm-u-font-semi">Save</button>' +
             '</td>' +
         '</tr>';
     });

@@ -104,8 +104,8 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
             <h1 class="cnm-set-title">Settings &amp; Study Preferences</h1>
             <p class="cnm-set-subtitle">Customize your workspace appearance, daily study rhythm, 5R tool defaults, and privacy controls.</p>
         </div>
-        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <a href="<?php echo esc_url(site_url('/dashboard/profile')); ?>" class="cnm-set-btn-secondary" style="text-decoration: none;">View Profile &amp; Account</a>
+        <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b cnm-u-flex-wrap">
+            <a href="<?php echo esc_url(site_url('/dashboard/profile')); ?>" class="cnm-set-btn-secondary cnm-u-xbc605c">View Profile &amp; Account</a>
             <div class="cnm-set-save-status" id="cnmSettingsSaveStatus" role="status" aria-live="polite" hidden>✓ Saved</div>
         </div>
     </header>
@@ -221,7 +221,7 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                         <?php endforeach; ?>
                     </div>
                     <?php if (!$isReadOnly): ?>
-                        <div style="margin-top: 16px;">
+                        <div class="cnm-u-mt-4">
                             <button type="button" class="cnm-set-btn-primary" id="cnmSetSaveProfileBtn">Save Profile &amp; Goal</button>
                         </div>
                     <?php endif; ?>
@@ -245,7 +245,7 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                             <span class="cnm-set-row-label" data-cnm-lex="settings.mode_card_title">Dashboard Style (Simple vs. Gamified)</span>
                             <span class="cnm-set-row-sub">Choose Simple Study Desk (everyday plain language, zero clutter) or Gamified Rank Arena (XP, Bug Tracker, Leagues, adaptive music). Your data stays 100% synced.</span>
                         </div>
-                        <div class="cnm-set-seg" role="radiogroup" aria-label="Dashboard Style">
+                        <div class="cnm-set-seg" role="group" aria-label="Dashboard Style">
                             <button type="button" class="cnm-set-seg-btn<?php echo $dashboardMode === 'simple' ? ' is-active' : ''; ?>" data-cnm-mode-btn="simple" data-pref-group="appearance" data-pref-key="dashboard_mode" data-pref-val="simple" aria-pressed="<?php echo $dashboardMode === 'simple' ? 'true' : 'false'; ?>" <?php echo $disabledAttr; ?>>Simple Desk</button>
                             <button type="button" class="cnm-set-seg-btn<?php echo $dashboardMode === 'gamified' ? ' is-active' : ''; ?>" data-cnm-mode-btn="gamified" data-pref-group="appearance" data-pref-key="dashboard_mode" data-pref-val="gamified" aria-pressed="<?php echo $dashboardMode === 'gamified' ? 'true' : 'false'; ?>" <?php echo $disabledAttr; ?>>Gamified Arena<?php echo !$canUseGamified ? ' (Trial)' : ''; ?></button>
                         </div>
@@ -312,7 +312,7 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                             <span class="cnm-set-row-label">Default Start Screen</span>
                             <span class="cnm-set-row-sub">Which workspace opens first when you visit the dashboard.</span>
                         </div>
-                        <select class="cnm-set-select" style="max-width: 240px;" id="cnmSetStartView" data-pref-select="appearance.start_view" <?php echo $disabledAttr; ?>>
+                        <select class="cnm-set-select cnm-u-xa02914" id="cnmSetStartView" data-pref-select="appearance.start_view" <?php echo $disabledAttr; ?>>
                             <option value="today" <?php selected($startView, 'today'); ?>>Today's Plan</option>
                             <option value="daily_missions" <?php selected($startView, 'daily_missions'); ?>>Daily Missions (REFOCUS)</option>
                             <option value="reconnect" <?php selected($startView, 'reconnect'); ?>>Learn (RECONNECT)</option>
@@ -399,7 +399,7 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                             <h2 class="cnm-set-card-title">Weekly Study Availability &amp; Light-Day Floor</h2>
                             <p class="cnm-set-card-desc">Syncs directly with REFOCUS Weekly Planner and REWIRE Light-Day Plan.</p>
                         </div>
-                        <strong id="cnmSetWeeklyTotalBadge" style="color: var(--cnm-refocus-gold, #F2B84B); font-size: 14px;"><?php echo esc_html(number_format($weeklyTotal, 1)); ?>h / week</strong>
+                        <strong id="cnmSetWeeklyTotalBadge" class="cnm-u-x64cc18 cnm-u-xdf6710"><?php echo esc_html(number_format($weeklyTotal, 1)); ?>h / week</strong>
                     </div>
 
                     <div class="cnm-set-week-grid">
@@ -418,11 +418,11 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                             <span class="cnm-set-row-label">Light-Day Floor Hours</span>
                             <span class="cnm-set-row-sub">Minimum study floor on low-energy or recovery days (1.0h – 4.5h).</span>
                         </div>
-                        <input type="number" class="cnm-set-input" style="max-width: 120px;" id="cnmSetMvdHours" min="1" max="4.5" step="0.5" value="<?php echo esc_attr((string) $mvdHours); ?>" <?php echo $disabledAttr; ?>>
+                        <input type="number" class="cnm-set-input cnm-u-xfe21d4" id="cnmSetMvdHours" min="1" max="4.5" step="0.5" value="<?php echo esc_attr((string) $mvdHours); ?>" <?php echo $disabledAttr; ?>>
                     </div>
 
                     <?php if (!$isReadOnly): ?>
-                        <div style="margin-top: 12px;">
+                        <div class="cnm-u-mt-3">
                             <button type="button" class="cnm-set-btn-primary" id="cnmSetSaveCapacityBtn">Save Study Capacity</button>
                         </div>
                     <?php endif; ?>
@@ -535,7 +535,7 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                             <span class="cnm-set-row-label">Focus Soundscape Volume (<span id="cnmSetVolumeReadout"><?php echo (int) $focusVolume; ?></span>%)</span>
                             <span class="cnm-set-row-sub">Default ambient audio level for Focus Blocks and Adaptive Study Music.</span>
                         </div>
-                        <input type="range" id="cnmSetFocusVolume" min="0" max="100" step="5" value="<?php echo (int) $focusVolume; ?>" data-pref-range="tools.focus_volume" style="width: 180px; min-height: 44px;" <?php echo $disabledAttr; ?>>
+                        <input type="range" id="cnmSetFocusVolume" min="0" max="100" step="5" value="<?php echo (int) $focusVolume; ?>" data-pref-range="tools.focus_volume" <?php echo $disabledAttr; ?> class="cnm-u-x850668 cnm-u-minh-44">
                     </div>
 
                     <div class="cnm-set-row">
@@ -722,7 +722,7 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                                 <?php $shId = (string) ($sh['id'] ?? $sh['share_id'] ?? ''); ?>
                                 <div class="cnm-set-share-row" data-share-id="<?php echo esc_attr($shId); ?>">
                                     <div>
-                                        <strong style="display: block; font-size: 13.5px;"><?php echo esc_html((string) ($sh['title'] ?? 'Shared Study Snapshot')); ?></strong>
+                                        <strong class="cnm-u-block cnm-u-x309466"><?php echo esc_html((string) ($sh['title'] ?? 'Shared Study Snapshot')); ?></strong>
                                         <small><?php echo esc_html((string) ($sh['shared_at'] ?? 'Active share')); ?></small>
                                     </div>
                                     <?php if (!$isReadOnly && $shId !== ''): ?>
@@ -741,7 +741,7 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                             <p class="cnm-set-card-desc">What linked parents can and cannot see in your student account.</p>
                         </div>
                     </div>
-                    <p class="cnm-set-card-desc" style="line-height: 1.55;">
+                    <p class="cnm-set-card-desc cnm-u-xc9e8b9">
                         Linked parents can view aggregate progress metrics only (completed tasks, study consistency, and test scores). Your private REWIRE reflections, daily notes, and individual doubt discussions remain strictly private to you.
                     </p>
                 </div>
@@ -768,7 +768,7 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                         </div>
                     </div>
                     <?php if (!$isReadOnly): ?>
-                        <div style="margin-top: 14px;">
+                        <div class="cnm-u-xb26aec">
                             <button type="button" class="cnm-set-btn-primary" id="cnmSetChangePassBtn">Update Password</button>
                         </div>
                     <?php endif; ?>
@@ -783,7 +783,7 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                         </div>
                     </div>
                     <?php if (!$isReadOnly): ?>
-                        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                        <div class="cnm-u-flex cnm-u-gap-3 cnm-u-flex-wrap">
                             <button type="button" class="cnm-set-btn-secondary" id="cnmSetRevokeSessionsBtn">Sign Out All Other Devices</button>
                             <button type="button" class="cnm-set-btn-danger" id="cnmSetResetPrefsBtn">Reset Preferences to Defaults</button>
                         </div>

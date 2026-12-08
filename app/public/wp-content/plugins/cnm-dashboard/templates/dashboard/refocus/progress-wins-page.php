@@ -176,7 +176,7 @@ $bootPayload = [
                     <p class="cnm-pw-body-copy">
                         <?php echo esc_html((string) ($pw_envelope['error_message'] ?? 'Active REFOCUS program entitlement is required to access Progress & Wins.')); ?>
                     </p>
-                    <div class="cnm-pw-state-actions" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                    <div class="cnm-pw-state-actions cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap cnm-u-items-center">
                         <?php $rfTr = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTr['can_start_trial'])): ?>
                             <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="refocus_gate">Start 7-Day Free Trial</button>
                         <?php endif; ?>
@@ -309,7 +309,7 @@ $bootPayload = [
                                         <span class="cnm-pw-ms-icon" aria-hidden="true"><?php echo esc_html((string) $ms['icon']); ?></span>
                                         <span class="cnm-pw-ms-state"><?php echo $isUnlocked ? 'Unlocked' : 'In progress'; ?></span>
                                     </div>
-                                    <div class="cnm-pw-ms-name" style="margin-top:8px;"><?php echo esc_html($ms['name']); ?></div>
+                                    <div class="cnm-pw-ms-name cnm-u-mt-2"><?php echo esc_html($ms['name']); ?></div>
                                     <div class="cnm-pw-ms-desc"><?php echo esc_html($ms['desc']); ?></div>
                                 </div>
                                 <div class="cnm-pw-ms-bar-wrap">

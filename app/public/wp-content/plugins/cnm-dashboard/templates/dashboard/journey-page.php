@@ -14,15 +14,15 @@ $weeklyActiveHrs = ($dto->weeklyActiveMinutes ?? 0) > 0 ? round($dto->weeklyActi
 <div class="cnm-ledger-page-wrapper" id="refocusLedgerWrapper">
 
     <!-- Return to Plan Navigation -->
-    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line);">
-        <a class="btn text" href="#plan" style="font-weight: 600; display: inline-flex; align-items: center; gap: 6px; font-size: 13px;">← Back to Plan & Revise</a>
+    <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-mb-4 cnm-u-x9800b6 cnm-u-x9d2155">
+        <a class="btn text cnm-u-font-semi cnm-u-iflex cnm-u-items-center cnm-u-x63af93 cnm-u-xeefff2" href="#plan">← Back to Plan & Revise</a>
         <span class="tag gold">LEARNING LEDGER</span>
     </div>
 
     <!-- 1. Top Header -->
     <div class="cnm-ledger-header-bar">
         <div class="cnm-ledger-title-block">
-            <div style="display: flex; align-items: center; gap: 12px;">
+            <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-3">
                 <div class="cnm-ledger-icon-badge">📖</div>
                 <div>
                     <h2 class="cnm-ledger-main-title">Learning Ledger</h2>
@@ -35,21 +35,21 @@ $weeklyActiveHrs = ($dto->weeklyActiveMinutes ?? 0) > 0 ? round($dto->weeklyActi
         <div class="cnm-ledger-stat-chips">
             <div class="cnm-ledger-chip">
                 <span class="cnm-ledger-chip-label">Study Streak</span>
-                <span class="cnm-ledger-chip-val" style="color: var(--primary-gold);">🔥 <?php echo (int) ($dto->streakCount ?? 0); ?> Days</span>
+                <span class="cnm-ledger-chip-val cnm-u-x38ae72">🔥 <?php echo (int) ($dto->streakCount ?? 0); ?> Days</span>
             </div>
             <div class="cnm-ledger-chip">
                 <span class="cnm-ledger-chip-label">Readiness</span>
-                <span class="cnm-ledger-chip-val" style="color: var(--primary-emerald);">
+                <span class="cnm-ledger-chip-val cnm-u-x08c79a">
                     <?php echo !empty($dto->readinessUnlocked) ? esc_html($dto->readinessScore) . '%' : 'No Data Yet'; ?>
                 </span>
             </div>
             <div class="cnm-ledger-chip">
                 <span class="cnm-ledger-chip-label">Rank XP</span>
-                <span class="cnm-ledger-chip-val" style="color: var(--primary-purple);">⚡ <?php echo number_format($dto->totalXp ?? 0); ?></span>
+                <span class="cnm-ledger-chip-val cnm-u-x2ed718">⚡ <?php echo number_format($dto->totalXp ?? 0); ?></span>
             </div>
             <div class="cnm-ledger-chip">
                 <span class="cnm-ledger-chip-label">Rank Score</span>
-                <span class="cnm-ledger-chip-val" style="color: var(--text-primary);">
+                <span class="cnm-ledger-chip-val cnm-u-x29dc4c">
                     <?php echo !empty($dto->readinessUnlocked) ? esc_html($dto->readinessTier) : 'Calibrating'; ?>
                 </span>
             </div>
@@ -63,34 +63,34 @@ $weeklyActiveHrs = ($dto->weeklyActiveMinutes ?? 0) > 0 ? round($dto->weeklyActi
                 <span class="cnm-ledger-card-title">Concepts Learned</span>
                 <span class="cnm-ledger-card-icon">🧠</span>
             </div>
-            <div class="cnm-ledger-card-value" style="color: var(--text-muted);">--</div>
+            <div class="cnm-ledger-card-value cnm-u-xbf4b67">--</div>
             <div class="cnm-ledger-card-sub">No Data Yet</div>
         </div>
 
         <div class="cnm-ledger-card">
             <div class="cnm-ledger-card-header">
                 <span class="cnm-ledger-card-title">Concepts Mastered</span>
-                <span class="cnm-ledger-card-icon" style="color: var(--primary-emerald);">🏆</span>
+                <span class="cnm-ledger-card-icon cnm-u-x08c79a">🏆</span>
             </div>
-            <div class="cnm-ledger-card-value" style="color: var(--text-muted);">--</div>
+            <div class="cnm-ledger-card-value cnm-u-xbf4b67">--</div>
             <div class="cnm-ledger-card-sub">No Data Yet</div>
         </div>
 
         <div class="cnm-ledger-card">
             <div class="cnm-ledger-card-header">
                 <span class="cnm-ledger-card-title">Concepts Revised</span>
-                <span class="cnm-ledger-card-icon" style="color: var(--primary-purple);">🔄</span>
+                <span class="cnm-ledger-card-icon cnm-u-x2ed718">🔄</span>
             </div>
-            <div class="cnm-ledger-card-value" style="color: var(--text-muted);">--</div>
+            <div class="cnm-ledger-card-value cnm-u-xbf4b67">--</div>
             <div class="cnm-ledger-card-sub">No Data Yet</div>
         </div>
 
         <div class="cnm-ledger-card">
             <div class="cnm-ledger-card-header">
                 <span class="cnm-ledger-card-title">Retention Score</span>
-                <span class="cnm-ledger-card-icon" style="color: var(--primary-gold);">📈</span>
+                <span class="cnm-ledger-card-icon cnm-u-x38ae72">📈</span>
             </div>
-            <div class="cnm-ledger-card-value" style="color: var(--text-muted);">--</div>
+            <div class="cnm-ledger-card-value cnm-u-xbf4b67">--</div>
             <div class="cnm-ledger-card-sub">No Data Yet</div>
         </div>
 
@@ -132,12 +132,12 @@ $weeklyActiveHrs = ($dto->weeklyActiveMinutes ?? 0) > 0 ? round($dto->weeklyActi
             <div class="cnm-card cnm-glass-card">
                 <div class="cnm-card-header">
                     <h3 class="cnm-title-section">Concept Mastery Distribution</h3>
-                    <span class="cnm-label-small" style="color: var(--text-muted);">No Data Yet</span>
+                    <span class="cnm-label-small cnm-u-xbf4b67">No Data Yet</span>
                 </div>
-                <div style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 13px;">
-                    <div style="font-size: 32px; margin-bottom: 8px;">📊</div>
-                    <p style="margin: 0; font-weight: 600; color: var(--text-secondary);">No Concept Telemetry Recorded Yet</p>
-                    <p style="margin: 4px 0 0 0; font-size: 12px;">Log diagnostic tests and focus sessions to map concept mastery levels.</p>
+                <div class="cnm-u-x0acd09 cnm-u-text-center cnm-u-xbf4b67 cnm-u-xeefff2">
+                    <div class="cnm-u-x425b32 cnm-u-mb-2">📊</div>
+                    <p class="cnm-u-m-0 cnm-u-font-semi cnm-u-x0f6b1e">No Concept Telemetry Recorded Yet</p>
+                    <p class="cnm-u-xbd940d cnm-u-x7a4594">Log diagnostic tests and focus sessions to map concept mastery levels.</p>
                 </div>
             </div>
 
@@ -145,27 +145,27 @@ $weeklyActiveHrs = ($dto->weeklyActiveMinutes ?? 0) > 0 ? round($dto->weeklyActi
             <div class="cnm-card cnm-glass-card">
                 <div class="cnm-card-header">
                     <h3 class="cnm-title-section">Subject-wise Focus Distribution</h3>
-                    <span class="cnm-label-small" style="color: var(--primary-gold);">
+                    <span class="cnm-label-small cnm-u-x38ae72">
                         <?php echo $weeklyActiveHrs > 0 ? $weeklyActiveHrs . ' Total Hours' : 'No Data Yet'; ?>
                     </span>
                 </div>
                 <?php if (empty($dto->subjectReadiness) && empty($dto->subjectTestCounts)): ?>
-                    <div style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 13px;">
-                        <div style="font-size: 32px; margin-bottom: 8px;">⏱️</div>
-                        <p style="margin: 0; font-weight: 600; color: var(--text-secondary);">No Subject Telemetry Logged</p>
-                        <p style="margin: 4px 0 0 0; font-size: 12px;">Complete a focus session to record subject breakdown.</p>
+                    <div class="cnm-u-x0acd09 cnm-u-text-center cnm-u-xbf4b67 cnm-u-xeefff2">
+                        <div class="cnm-u-x425b32 cnm-u-mb-2">⏱️</div>
+                        <p class="cnm-u-m-0 cnm-u-font-semi cnm-u-x0f6b1e">No Subject Telemetry Logged</p>
+                        <p class="cnm-u-xbd940d cnm-u-x7a4594">Complete a focus session to record subject breakdown.</p>
                     </div>
                 <?php else: ?>
-                    <div style="display: flex; flex-direction: column; gap: 14px; margin-top: 12px;">
+                    <div class="cnm-u-flex cnm-u-flex-col cnm-u-x1e4e71 cnm-u-mt-3">
                         <?php foreach (['Physics', 'Chemistry', 'Mathematics'] as $subj): ?>
                             <?php 
                                 $key = strtolower($subj);
                                 $score = $dto->subjectReadiness[$key] ?? null;
                                 $count = $dto->subjectTestCounts[$key] ?? 0;
                             ?>
-                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 8px;">
-                                <div style="display: flex; align-items: center; gap: 10px;">
-                                    <span style="font-weight: 700; color: var(--text-primary);"><?php echo esc_html((string) $subj); ?></span>
+                            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-xe850a7 cnm-u-x1f92f6 cnm-u-x87cb09 cnm-u-x76ed9a">
+                                <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b">
+                                    <span class="cnm-u-font-bold cnm-u-x29dc4c"><?php echo esc_html((string) $subj); ?></span>
                                 </div>
                                 <span style="font-weight: 700; color: <?php echo $count > 0 ? 'var(--primary-gold)' : 'var(--text-muted)'; ?>;">
                                     <?php echo $count > 0 ? "{$count} Tests Logged" : 'No Data Yet'; ?>
@@ -179,7 +179,7 @@ $weeklyActiveHrs = ($dto->weeklyActiveMinutes ?? 0) > 0 ? round($dto->weeklyActi
         </div>
 
         <!-- Weak Concepts & AI Learning Insights Row -->
-        <div class="cnm-ledger-grid-2col" style="margin-top: 20px;">
+        <div class="cnm-ledger-grid-2col cnm-u-mt-5">
             
             <!-- Weak Concepts Card (Real Data from DTO) -->
             <div class="cnm-card cnm-glass-card">
@@ -189,21 +189,21 @@ $weeklyActiveHrs = ($dto->weeklyActiveMinutes ?? 0) > 0 ? round($dto->weeklyActi
                         <?php echo count($dto->weaknesses); ?> Priority Items
                     </span>
                 </div>
-                <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px;">
+                <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3 cnm-u-mt-3">
                     <?php if (empty($dto->weaknesses)): ?>
-                        <div style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 13px;">
-                            <div style="font-size: 32px; margin-bottom: 8px;">🎯</div>
-                            <p style="margin: 0; font-weight: 600; color: var(--text-secondary);">No Critical Weaknesses Identified</p>
-                            <p style="margin: 4px 0 0 0; font-size: 12px;">Log diagnostic test results to generate automated weakness radar maps.</p>
+                        <div class="cnm-u-x0acd09 cnm-u-text-center cnm-u-xbf4b67 cnm-u-xeefff2">
+                            <div class="cnm-u-x425b32 cnm-u-mb-2">🎯</div>
+                            <p class="cnm-u-m-0 cnm-u-font-semi cnm-u-x0f6b1e">No Critical Weaknesses Identified</p>
+                            <p class="cnm-u-xbd940d cnm-u-x7a4594">Log diagnostic test results to generate automated weakness radar maps.</p>
                         </div>
                     <?php else: ?>
                         <?php foreach ($dto->weaknesses as $weakness): ?>
-                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; background: rgba(244, 63, 94, 0.05); border: 1px solid rgba(244, 63, 94, 0.2); border-radius: 8px;">
+                            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-xe850a7 cnm-u-x7604b5 cnm-u-x40bc03 cnm-u-x76ed9a">
                                 <div>
-                                    <div style="font-size: 13.5px; font-weight: 700; color: var(--text-primary);"><?php echo esc_html($weakness['topic_name']); ?></div>
-                                    <div style="font-size: 12px; color: var(--text-secondary);">Accuracy Score: <?php echo esc_html($weakness['score']); ?>%</div>
+                                    <div class="cnm-u-x309466 cnm-u-font-bold cnm-u-x29dc4c"><?php echo esc_html($weakness['topic_name']); ?></div>
+                                    <div class="cnm-u-x7a4594 cnm-u-x0f6b1e">Accuracy Score: <?php echo esc_html($weakness['score']); ?>%</div>
                                 </div>
-                                <button class="cnm-btn cnm-btn--small" style="background: #F43F5E; color: #fff;" onclick="cnmShowLedgerModal('revision')">Revise Now</button>
+                                <button class="cnm-btn cnm-btn--small cnm-u-xdd6b3e cnm-u-xbbd2b8" onclick="cnmShowLedgerModal('revision')">Revise Now</button>
                             </div>
                         <?php endforeach; ?>
                     <?php endif; ?>
@@ -216,11 +216,11 @@ $weeklyActiveHrs = ($dto->weeklyActiveMinutes ?? 0) > 0 ? round($dto->weeklyActi
                     <h3 class="cnm-title-section">🤖 AI Learning Insights</h3>
                     <span class="cnm-label-small cnm-badge-purple">Rank Engine™ AI</span>
                 </div>
-                <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px;" id="ledgerAiInsightsContainer">
-                    <div style="padding: 12px; background: rgba(139, 92, 246, 0.08); border-left: 3px solid var(--primary-purple); border-radius: 6px; font-size: 13px; color: var(--text-primary); line-height: 1.5;">
+                <div id="ledgerAiInsightsContainer" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3 cnm-u-mt-3">
+                    <div class="cnm-u-xe850a7 cnm-u-x83185d cnm-u-x9df07c cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x29dc4c cnm-u-xc09af2">
                         <strong>Study Engagement:</strong> <?php echo $dto->weeklyActiveMinutes > 0 ? "{$dto->weeklyActiveMinutes} focus minutes recorded this week." : 'No focus sessions logged yet this week.'; ?>
                     </div>
-                    <div style="padding: 12px; background: rgba(245, 158, 11, 0.08); border-left: 3px solid var(--primary-gold); border-radius: 6px; font-size: 13px; color: var(--text-primary); line-height: 1.5;">
+                    <div class="cnm-u-xe850a7 cnm-u-x315ffe cnm-u-x7e214a cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x29dc4c cnm-u-xc09af2">
                         <strong>Diagnostic Readiness:</strong> <?php echo $dto->readinessUnlocked ? "Current readiness score is {$dto->readinessScore}% ({$dto->readinessTier})." : 'Complete 5 tests and 5 focus sessions to unlock readiness score.'; ?>
                     </div>
                 </div>
@@ -230,37 +230,37 @@ $weeklyActiveHrs = ($dto->weeklyActiveMinutes ?? 0) > 0 ? round($dto->weeklyActi
     </div>
 
     <!-- 5. Tab Panel 2: Revision Tracker -->
-    <div class="cnm-ledger-tab-panel" id="panel-revisions" style="display: none;">
+    <div class="cnm-ledger-tab-panel cnm-u-hidden" id="panel-revisions">
         <div class="cnm-card cnm-glass-card">
             <div class="cnm-card-header">
                 <h3 class="cnm-title-section">🔄 Spaced Repetition Revision Schedule</h3>
-                <span class="cnm-label-small" style="color: var(--text-muted);">Coming Soon</span>
+                <span class="cnm-label-small cnm-u-xbf4b67">Coming Soon</span>
             </div>
-            <div style="padding: 32px 24px; text-align: center; color: var(--text-muted);">
-                <div style="font-size: 40px; margin-bottom: 12px;">⏰</div>
-                <h4 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-primary);">Spaced Repetition Scheduler</h4>
-                <p style="margin: 6px 0 0 0; font-size: 13px; color: var(--text-secondary);">No Revision Schedules Created Yet • Coming Soon</p>
+            <div class="cnm-u-x3e928a cnm-u-text-center cnm-u-xbf4b67">
+                <div class="cnm-u-x98facc cnm-u-mb-3">⏰</div>
+                <h4 class="cnm-u-m-0 cnm-u-xb87efa cnm-u-font-bold cnm-u-x29dc4c">Spaced Repetition Scheduler</h4>
+                <p class="cnm-u-x8705c6 cnm-u-xeefff2 cnm-u-x0f6b1e">No Revision Schedules Created Yet • Coming Soon</p>
             </div>
         </div>
     </div>
 
     <!-- 6. Tab Panel 3: Notes Vault -->
-    <div class="cnm-ledger-tab-panel" id="panel-notes" style="display: none;">
+    <div class="cnm-ledger-tab-panel cnm-u-hidden" id="panel-notes">
         <div class="cnm-card cnm-glass-card">
             <div class="cnm-card-header">
                 <h3 class="cnm-title-section">📝 High-Yield Study Notes & Brain Dumps</h3>
-                <span class="cnm-label-small" style="color: var(--text-muted);">Coming Soon</span>
+                <span class="cnm-label-small cnm-u-xbf4b67">Coming Soon</span>
             </div>
-            <div style="padding: 32px 24px; text-align: center; color: var(--text-muted);">
-                <div style="font-size: 40px; margin-bottom: 12px;">📁</div>
-                <h4 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text-primary);">Encrypted Study Notes Vault</h4>
-                <p style="margin: 6px 0 0 0; font-size: 13px; color: var(--text-secondary);">No Study Notes Uploaded Yet • Coming Soon</p>
+            <div class="cnm-u-x3e928a cnm-u-text-center cnm-u-xbf4b67">
+                <div class="cnm-u-x98facc cnm-u-mb-3">📁</div>
+                <h4 class="cnm-u-m-0 cnm-u-xb87efa cnm-u-font-bold cnm-u-x29dc4c">Encrypted Study Notes Vault</h4>
+                <p class="cnm-u-x8705c6 cnm-u-xeefff2 cnm-u-x0f6b1e">No Study Notes Uploaded Yet • Coming Soon</p>
             </div>
         </div>
     </div>
 
     <!-- 7. Tab Panel 4: Recent Learning Activity (Reuses Existing Journey Timeline Component) -->
-    <div class="cnm-ledger-tab-panel" id="panel-activity" style="display: none;">
+    <div class="cnm-ledger-tab-panel cnm-u-hidden" id="panel-activity">
         
         <!-- Cohesive Search & Category Control Toolbar -->
         <div class="cnm-journey-toolbar">
@@ -291,7 +291,7 @@ $weeklyActiveHrs = ($dto->weeklyActiveMinutes ?? 0) > 0 ? round($dto->weeklyActi
         </div>
 
         <!-- Timeline Content Area -->
-        <div class="cnm-journey-timeline-container" id="journeyTimelineContainer" style="margin-top: 20px;">
+        <div class="cnm-journey-timeline-container cnm-u-mt-5" id="journeyTimelineContainer">
             <!-- Skeleton Loader -->
             <div class="cnm-journey-page-skeleton" id="journeyPageSkeleton">
                 <?php for ($i = 0; $i < 4; $i++): ?>
@@ -305,9 +305,9 @@ $weeklyActiveHrs = ($dto->weeklyActiveMinutes ?? 0) > 0 ? round($dto->weeklyActi
             <!-- Empty State -->
             <div class="cnm-journey-page-empty" id="journeyPageEmpty" style="display: none;">
                 <div class="cnm-journey-empty-icon">🧭</div>
-                <h3 style="margin: 0 0 6px 0; font-size: 18px; font-weight: 700; color: var(--text-primary);">No Learning Milestones Found</h3>
-                <p style="margin: 0 0 16px 0; font-size: 13px; color: var(--text-secondary); max-width: 420px;">Try adjusting your search criteria, or complete a focus session to record new events.</p>
-                <div style="display: flex; gap: 10px; justify-content: center;">
+                <h3 class="cnm-u-x98fa46 cnm-u-x35868d cnm-u-font-bold cnm-u-x29dc4c">No Learning Milestones Found</h3>
+                <p class="cnm-u-x41f4e7 cnm-u-xeefff2 cnm-u-x0f6b1e cnm-u-xaf383d">Try adjusting your search criteria, or complete a focus session to record new events.</p>
+                <div class="cnm-u-flex cnm-u-xa6798b cnm-u-justify-center">
                     <button type="button" class="cnm-btn cnm-btn--primary" onclick="if(window.cnmNavigateTo) window.cnmNavigateTo('refocus');">⚡ Start Focus Session</button>
                 </div>
             </div>
@@ -316,7 +316,7 @@ $weeklyActiveHrs = ($dto->weeklyActiveMinutes ?? 0) > 0 ? round($dto->weeklyActi
             <div class="cnm-journey-stream" id="journeyStream" style="display: none;"></div>
 
             <!-- Load More Button -->
-            <div class="cnm-journey-load-more-wrapper" id="journeyLoadMoreWrapper" style="display: none;">
+            <div class="cnm-journey-load-more-wrapper cnm-u-hidden" id="journeyLoadMoreWrapper">
                 <button class="cnm-btn cnm-btn--secondary" id="journeyLoadMoreBtn">Load More Events</button>
             </div>
         </div>

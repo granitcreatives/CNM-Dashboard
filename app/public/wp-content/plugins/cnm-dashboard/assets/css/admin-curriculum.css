@@ -1,94 +1,15 @@
 /* CNM Admin Curriculum & Course Management — 9.9/10 Admin OS v2 Dual-Theme Studio Styles */
 
+/* --cnm-cur-* dual-theme tokens consolidated in cnm-design-tokens.css */
 .cnm-curriculum-admin-container {
-    --cnm-cur-surface: var(--cnm-os-surface, #111A2B);
-    --cnm-cur-surface-grad: linear-gradient(145deg, #111A2B 0%, #0B1322 100%);
-    --cnm-cur-surface-elev: var(--cnm-os-surface-elevated, #152238);
-    --cnm-cur-surface-sub: var(--cnm-os-surface-subtle, #0D1626);
-    --cnm-cur-inset: #0B1220;
-    --cnm-cur-input-bg: #070E1B;
-    --cnm-cur-toolbar-bg: rgba(11, 19, 34, 0.94);
-    --cnm-cur-modal-backdrop: rgba(4, 9, 18, 0.82);
-    --cnm-cur-border: var(--cnm-os-border, #23354E);
-    --cnm-cur-border-strong: var(--cnm-os-border-strong, #2B3B52);
-    --cnm-cur-border-soft: rgba(255, 255, 255, 0.08);
-    --cnm-cur-text: var(--cnm-os-text, #F4F7FC);
-    --cnm-cur-text-2: var(--cnm-os-text-secondary, #CBD5E1);
-    --cnm-cur-muted: var(--cnm-os-text-muted, #94A3B8);
-    --cnm-cur-accent: #F2B84B;
-    --cnm-cur-accent-bg: rgba(242, 184, 75, 0.14);
-    --cnm-cur-accent-border: rgba(242, 184, 75, 0.36);
-    --cnm-cur-primary-bg: var(--cnm-os-primary-btn-bg, #F2B84B);
-    --cnm-cur-primary-fg: var(--cnm-os-primary-btn-fg, #070E1B);
-    --cnm-cur-emerald-fg: #34D399;
-    --cnm-cur-emerald-bg: rgba(16, 185, 129, 0.14);
-    --cnm-cur-emerald-border: rgba(16, 185, 129, 0.34);
-    --cnm-cur-amber-fg: #FBBF24;
-    --cnm-cur-amber-bg: rgba(245, 158, 11, 0.14);
-    --cnm-cur-amber-border: rgba(245, 158, 11, 0.36);
-    --cnm-cur-danger-fg: #FCA5A5;
-    --cnm-cur-danger-bg: rgba(239, 68, 68, 0.14);
-    --cnm-cur-danger-border: rgba(239, 68, 68, 0.38);
-    --cnm-cur-sky-fg: #7DD3FC;
-    --cnm-cur-sky-bg: rgba(56, 189, 248, 0.12);
-    --cnm-cur-sky-border: rgba(56, 189, 248, 0.30);
-    --cnm-cur-purple-fg: #D8B4FE;
-    --cnm-cur-purple-bg: rgba(168, 85, 247, 0.14);
-    --cnm-cur-purple-border: rgba(168, 85, 247, 0.34);
-    --cnm-cur-neutral-bg: rgba(148, 163, 184, 0.12);
-    --cnm-cur-neutral-fg: #CBD5E1;
-    --cnm-cur-neutral-border: rgba(148, 163, 184, 0.28);
-    --cnm-cur-shadow: 0 4px 18px rgba(0, 0, 0, 0.24);
-
     max-width: 1360px;
     width: 100%;
     margin: 0 auto;
     padding: 20px 22px 64px;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--cnm-font-sans);
     color: var(--cnm-cur-text);
     box-sizing: border-box;
     overflow-x: clip;
-}
-
-html[data-cnm-admin-theme="light"] .cnm-curriculum-admin-container {
-    --cnm-cur-surface: #FFFFFF;
-    --cnm-cur-surface-grad: linear-gradient(145deg, #FFFFFF 0%, #F8FAFC 100%);
-    --cnm-cur-surface-elev: #F8FAFC;
-    --cnm-cur-surface-sub: #F1F5F9;
-    --cnm-cur-inset: #F8FAFC;
-    --cnm-cur-input-bg: #FFFFFF;
-    --cnm-cur-toolbar-bg: rgba(255, 255, 255, 0.95);
-    --cnm-cur-modal-backdrop: rgba(15, 23, 42, 0.48);
-    --cnm-cur-border: #E2E8F0;
-    --cnm-cur-border-strong: #CBD5E1;
-    --cnm-cur-border-soft: #E2E8F0;
-    --cnm-cur-text: #0F172A;
-    --cnm-cur-text-2: #334155;
-    --cnm-cur-muted: #475569;
-    --cnm-cur-accent: #92400E;
-    --cnm-cur-accent-bg: #FEF3C7;
-    --cnm-cur-accent-border: #F59E0B;
-    --cnm-cur-primary-bg: #0F172A;
-    --cnm-cur-primary-fg: #FFFFFF;
-    --cnm-cur-emerald-fg: #065F46;
-    --cnm-cur-emerald-bg: #D1FAE5;
-    --cnm-cur-emerald-border: #34D399;
-    --cnm-cur-amber-fg: #92400E;
-    --cnm-cur-amber-bg: #FEF3C7;
-    --cnm-cur-amber-border: #F59E0B;
-    --cnm-cur-danger-fg: #991B1B;
-    --cnm-cur-danger-bg: #FEE2E2;
-    --cnm-cur-danger-border: #F87171;
-    --cnm-cur-sky-fg: #075985;
-    --cnm-cur-sky-bg: #E0F2FE;
-    --cnm-cur-sky-border: #38BDF8;
-    --cnm-cur-purple-fg: #6B21A8;
-    --cnm-cur-purple-bg: #F3E8FF;
-    --cnm-cur-purple-border: #C084FC;
-    --cnm-cur-neutral-bg: #F1F5F9;
-    --cnm-cur-neutral-fg: #334155;
-    --cnm-cur-neutral-border: #CBD5E1;
-    --cnm-cur-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
 }
 
 .cnm-curriculum-admin-container *,
@@ -225,9 +146,9 @@ html[data-cnm-admin-theme="light"] .cnm-curriculum-admin-container {
 }
 
 .cnm-cur-btn-info {
-    background: #2563EB;
-    color: #FFFFFF;
-    border: 1px solid #2563EB;
+    background: var(--cnm-blue-bright);
+    color: var(--cnm-white);
+    border: 1px solid var(--cnm-blue-bright);
     padding: 0 18px;
     border-radius: 8px;
     cursor: pointer;
@@ -321,13 +242,13 @@ html[data-cnm-admin-theme="light"] .cnm-curriculum-admin-container {
 
 .cnm-adm-subj-chip.is-phy { border-color: var(--cnm-cur-sky-border); background: var(--cnm-cur-sky-bg); color: var(--cnm-cur-sky-fg); }
 .cnm-adm-subj-chip.is-chem { border-color: var(--cnm-cur-purple-border); background: var(--cnm-cur-purple-bg); color: var(--cnm-cur-purple-fg); }
-.cnm-adm-subj-chip.is-math { border-color: rgba(59, 130, 246, 0.35); background: rgba(59, 130, 246, 0.12); color: #60A5FA; }
+.cnm-adm-subj-chip.is-math { border-color: var(--cnm-blue-border-soft); background: var(--cnm-blue-bg-soft); color: var(--cnm-blue-bright); }
 .cnm-adm-subj-chip.is-bio { border-color: var(--cnm-cur-emerald-border); background: var(--cnm-cur-emerald-bg); color: var(--cnm-cur-emerald-fg); }
 
 html[data-cnm-admin-theme="light"] .cnm-adm-subj-chip.is-math {
-    color: #1D4ED8;
-    background: #DBEAFE;
-    border-color: #93C5FD;
+    color: var(--cnm-blue);
+    background: var(--cnm-blue-bg-soft);
+    border-color: var(--cnm-blue-border-soft);
 }
 
 .cnm-adm-attn-chips {
@@ -569,7 +490,7 @@ html[data-cnm-admin-theme="light"] .cnm-adm-subj-chip.is-math {
 }
 
 .cnm-adm-fixture-toggle input {
-    accent-color: #F2B84B;
+    accent-color: var(--cnm-gold);
     width: 16px;
     height: 16px;
     cursor: pointer;
@@ -1608,13 +1529,13 @@ html[data-cnm-admin-theme="light"] .cnm-adm-subj-chip.is-math {
 }
 
 .cnm-subject-stream-pill.is-math {
-    border-color: rgba(59, 130, 246, 0.38);
-    color: #60A5FA;
+    border-color: var(--cnm-blue-border-soft);
+    color: var(--cnm-blue-bright);
 }
 
 html[data-cnm-admin-theme="light"] .cnm-subject-stream-pill.is-math {
-    color: #1D4ED8;
-    border-color: #93C5FD;
+    color: var(--cnm-blue);
+    border-color: var(--cnm-blue-border-soft);
 }
 
 .cnm-subject-stream-pill.is-bio {
@@ -1912,7 +1833,7 @@ html[data-cnm-admin-theme="light"] .cnm-subject-stream-pill.is-math {
     width: 18px;
     height: 18px;
     margin-top: 2px;
-    accent-color: #F2B84B;
+    accent-color: var(--cnm-gold);
     flex-shrink: 0;
     cursor: pointer;
 }

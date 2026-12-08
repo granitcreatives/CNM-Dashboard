@@ -115,34 +115,34 @@ $sbProgramAccent = match ($sbProgramKey) {
     <div class="cnm-sidebar-header">
         <?php if ($isReconnect): ?>
             <a class="brand" href="<?php echo esc_url(site_url('/dashboard/courses')); ?>" title="CNM RECONNECT">
-                <span class="monogram" style="border-color: #F2B84B; color: #F2B84B;">C</span>
+                <span class="monogram cnm-u-x7505e4 cnm-u-x4b9ce8">C</span>
                 <span class="brand-text">
-                    <span class="brand-name" style="color: #F4F7FC;">CNM</span>
-                    <span class="brand-sub" style="color: #F2B84B; font-weight: 700; letter-spacing: 0.1em;">RECONNECT</span>
+                    <span class="brand-name cnm-u-x1a1048">CNM</span>
+                    <span class="brand-sub cnm-u-x4b9ce8 cnm-u-font-bold cnm-u-x7f3c53">RECONNECT</span>
                 </span>
             </a>
         <?php elseif ($isReinforce): ?>
             <a class="brand" href="<?php echo esc_url(site_url('/dashboard/reinforce')); ?>" title="CNM REINFORCE">
-                <span class="monogram" style="border-color: #4ECDC4; color: #4ECDC4;">C</span>
+                <span class="monogram cnm-u-xec539e cnm-u-x2178c3">C</span>
                 <span class="brand-text">
-                    <span class="brand-name" style="color: #F4F7FC;">CNM</span>
-                    <span class="brand-sub" style="color: #4ECDC4; font-weight: 700; letter-spacing: 0.1em;">REINFORCE</span>
+                    <span class="brand-name cnm-u-x1a1048">CNM</span>
+                    <span class="brand-sub cnm-u-x2178c3 cnm-u-font-bold cnm-u-x7f3c53">REINFORCE</span>
                 </span>
             </a>
         <?php elseif ($isRewire): ?>
             <a class="brand" href="<?php echo esc_url(site_url('/dashboard/rewire')); ?>" title="CNM REWIRE">
-                <span class="monogram" style="border-color: #A78BFA; color: #A78BFA;">C</span>
+                <span class="monogram cnm-u-xb0174d cnm-u-x88160c">C</span>
                 <span class="brand-text">
-                    <span class="brand-name" style="color: #F4F7FC;">CNM</span>
-                    <span class="brand-sub" style="color: #A78BFA; font-weight: 700; letter-spacing: 0.1em;">REWIRE</span>
+                    <span class="brand-name cnm-u-x1a1048">CNM</span>
+                    <span class="brand-sub cnm-u-x88160c cnm-u-font-bold cnm-u-x7f3c53">REWIRE</span>
                 </span>
             </a>
         <?php elseif ($isRise): ?>
             <a class="brand" href="<?php echo esc_url(site_url('/dashboard/rise')); ?>" title="CNM RISE">
-                <span class="monogram" style="border-color: #F43F5E; color: #F43F5E;">C</span>
+                <span class="monogram cnm-u-x51bf96 cnm-u-xaa2e0e">C</span>
                 <span class="brand-text">
-                    <span class="brand-name" style="color: #F4F7FC;">CNM</span>
-                    <span class="brand-sub" style="color: #F43F5E; font-weight: 700; letter-spacing: 0.1em;">RISE</span>
+                    <span class="brand-name cnm-u-x1a1048">CNM</span>
+                    <span class="brand-sub cnm-u-xaa2e0e cnm-u-font-bold cnm-u-x7f3c53">RISE</span>
                 </span>
             </a>
         <?php else: ?>
@@ -542,7 +542,7 @@ $sbProgramAccent = match ($sbProgramKey) {
             $sidebarDisplayName = $studentName;
         }
         ?>
-        <a href="<?php echo esc_url(site_url('/dashboard/profile')); ?>" class="profile" title="<?php echo esc_attr($studentName); ?>" style="text-decoration: none; color: inherit;">
+        <a href="<?php echo esc_url(site_url('/dashboard/profile')); ?>" class="profile cnm-u-xbc605c cnm-u-xdd937f" title="<?php echo esc_attr($studentName); ?>">
             <span class="avatar"><?php echo esc_html($initials); ?></span>
             <div class="profile-details">
                 <span class="profile-name"><?php echo esc_html($sidebarDisplayName); ?></span>

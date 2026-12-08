@@ -19,11 +19,11 @@ $cnmCanonicalDashboardUrl = site_url('/dashboard#today');
 ?>
 <div class="cnm-app-wrapper">
     <a href="#main-content" class="cnm-skip-link">Skip to main content</a>
-    <main id="main-content" class="cnm-main-content" tabindex="-1" style="padding: 40px 24px; max-width: 640px; margin: 0 auto;">
-        <div class="cnm-card" style="padding: 28px; text-align: center;">
-            <h1 style="margin: 0 0 10px; font-size: 20px; font-weight: 700;">Redirecting to Your Study Workspace</h1>
-            <p class="cnm-text-body" style="margin: 0 0 18px;">Opening your unified CNM Student Dashboard.</p>
-            <a href="<?php echo esc_url($cnmCanonicalDashboardUrl); ?>" class="cnm-btn cnm-btn-primary" style="min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 20px; text-decoration: none;">
+    <main id="main-content" class="cnm-main-content cnm-u-xeff7c2 cnm-u-xbde631 cnm-u-xce8ec9" tabindex="-1">
+        <div class="cnm-card cnm-u-x263cc9 cnm-u-text-center">
+            <h1 class="cnm-u-x508e57 cnm-u-x4ef9d2 cnm-u-font-bold">Redirecting to Your Study Workspace</h1>
+            <p class="cnm-text-body cnm-u-xf56b89">Opening your unified CNM Student Dashboard.</p>
+            <a href="<?php echo esc_url($cnmCanonicalDashboardUrl); ?>" class="cnm-btn cnm-btn-primary cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-u-x452328 cnm-u-xbc605c">
                 Open Student Workspace &rarr;
             </a>
         </div>

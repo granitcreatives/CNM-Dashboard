@@ -183,7 +183,7 @@ $bootPayload = [
                     <p class="cnm-ss-body-copy">
                         <?php echo esc_html((string) ($strategy_envelope['error_message'] ?? 'Active REFOCUS program entitlement is required to access Strategy Sessions.')); ?>
                     </p>
-                    <div class="cnm-ss-state-actions" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                    <div class="cnm-ss-state-actions cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap cnm-u-items-center">
                         <?php $rfTr = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTr['can_start_trial'])): ?>
                             <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="refocus_gate">Start 7-Day Free Trial</button>
                         <?php endif; ?>
@@ -247,11 +247,11 @@ $bootPayload = [
                         </span>
                     </div>
                     <?php if (!$isParentView): ?>
-                        <div style="margin-top: 12px;">
+                        <div class="cnm-u-mt-3">
                             <a href="<?php echo esc_url($dailyMissionsUrl); ?>"
                                id="cnmStrategyTryTodayLink"
-                               class="cnm-ss-btn cnm-ss-btn-primary"
-                               style="min-height: 44px; display: inline-flex; align-items: center;">
+                               class="cnm-ss-btn cnm-ss-btn-primary cnm-u-minh-44 cnm-u-iflex cnm-u-items-center"
+                              >
                                 Try This Method on Today's #1 Mission &rarr;
                             </a>
                         </div>

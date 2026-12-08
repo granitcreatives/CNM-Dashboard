@@ -304,31 +304,31 @@ html[data-cnm-theme="light"] #cnmResetSuccessBanner {
 <a href="#main-content" class="cnm-skip-link">Skip to main content</a>
 <main id="main-content" class="cnm-auth-stage" tabindex="-1">
     <div class="cnm-auth-shell">
-        <div class="cnm-card cnm-glass-card cnm-auth-card" style="padding: 40px; border-radius: 16px;">
+        <div class="cnm-card cnm-glass-card cnm-auth-card cnm-u-x73fc9c cnm-u-x96e646">
             <?php if (function_exists('cnm_render_lang_toggle_html')): ?>
                 <div class="cnm-auth-lang-bar cnm-auth-card-topbar">
                     <?php echo cnm_render_lang_toggle_html($cnmAuthLang, 'auth'); ?>
                 </div>
             <?php endif; ?>
-            <div style="text-align: center; margin-bottom: 24px;">
-                <h1 class="cnm-title-page cnm-text-gradient" style="font-size: 32px; margin-bottom: 8px;">CNM Student Portal</h1>
-                <p class="cnm-text-body" style="color: var(--text-secondary);">Sign in to your study workspace</p>
+            <div class="cnm-u-text-center cnm-u-mb-6">
+                <h1 class="cnm-title-page cnm-text-gradient cnm-u-x425b32 cnm-u-mb-2">CNM Student Portal</h1>
+                <p class="cnm-text-body cnm-u-x0f6b1e">Sign in to your study workspace</p>
             </div>
 
             <?php if (!empty($resetSuccess)): ?>
-                <div id="cnmResetSuccessBanner" style="background: rgba(74, 222, 128, 0.14); border: 1px solid #4ADE80; color: #86EFAC; padding: 12px 14px; border-radius: 8px; font-size: 14px; font-weight: 600; margin-bottom: 20px;" role="status" aria-live="polite">
+                <div id="cnmResetSuccessBanner" role="status" aria-live="polite" class="cnm-u-x58829a cnm-u-x7445f3 cnm-u-xf2aefd cnm-u-x3ba727 cnm-u-x76ed9a cnm-u-xdf6710 cnm-u-font-semi cnm-u-mb-5">
                     Password updated. Sign in with your new password.
                 </div>
             <?php endif; ?>
 
             <?php if (!empty($error)): ?>
-                <div role="alert" aria-live="assertive" style="background: rgba(220, 53, 69, 0.1); border: 1px solid var(--color-danger); color: var(--color-danger); padding: 12px; border-radius: 8px; font-size: 14px; margin-bottom: 20px;">
+                <div role="alert" aria-live="assertive" class="cnm-u-xf77bdb cnm-u-xeaf0d2 cnm-u-x1f6293 cnm-u-xe850a7 cnm-u-x76ed9a cnm-u-xdf6710 cnm-u-mb-5">
                     <?php echo esc_html($error); ?>
                 </div>
             <?php endif; ?>
 
             <?php if (!empty($success)): ?>
-                <div role="status" aria-live="polite" style="background: rgba(40, 167, 69, 0.1); border: 1px solid var(--primary-emerald); color: var(--primary-emerald); padding: 12px; border-radius: 8px; font-size: 14px; margin-bottom: 20px;">
+                <div role="status" aria-live="polite" class="cnm-u-xde9f2a cnm-u-xd17585 cnm-u-x08c79a cnm-u-xe850a7 cnm-u-x76ed9a cnm-u-xdf6710 cnm-u-mb-5">
                     <?php echo esc_html($success); ?>
                 </div>
             <?php endif; ?>
@@ -357,72 +357,72 @@ html[data-cnm-theme="light"] #cnmResetSuccessBanner {
 
             <!-- Panel 1: Email & Password Sign-In -->
             <div id="panel-auth-password" role="tabpanel" aria-labelledby="tab-auth-password">
-                <form id="login-form" method="POST" action="<?php echo esc_url(home_url('/login')); ?>" style="display: flex; flex-direction: column; gap: 20px;" onsubmit="return validateLoginForm(this);" novalidate>
+                <form id="login-form" method="POST" action="<?php echo esc_url(home_url('/login')); ?>" onsubmit="return validateLoginForm(this);" novalidate class="cnm-u-flex cnm-u-flex-col cnm-u-gap-5">
                     <?php wp_nonce_field('cnm_login_action', 'cnm_login_nonce'); ?>
                     <?php if (!empty($redirectTo)): ?>
                         <input type="hidden" name="redirect_to" value="<?php echo esc_attr((string) $redirectTo); ?>">
                     <?php endif; ?>
                     <div>
-                        <label for="login-email" class="cnm-label-small" style="display: block; margin-bottom: 8px;">Email Address</label>
-                        <input type="email" name="log" id="login-email" autocomplete="email" class="cnm-input" placeholder="Enter Email Address" required style="width: 100%;">
-                        <div class="cnm-inline-error" id="error-login-email" role="alert" aria-live="assertive" style="color: var(--color-danger); font-size: 12px; margin-top: 4px; display: none;"></div>
+                        <label for="login-email" class="cnm-label-small cnm-u-block cnm-u-mb-2">Email Address</label>
+                        <input type="email" name="log" id="login-email" autocomplete="email" class="cnm-input cnm-u-w-full" placeholder="Enter Email Address" required>
+                        <div class="cnm-inline-error cnm-u-x1f6293 cnm-u-x7a4594 cnm-u-mt-1 cnm-u-hidden" id="error-login-email" role="alert" aria-live="assertive"></div>
                     </div>
 
                     <div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-2">
                             <label for="login-pwd" class="cnm-label-small">Password</label>
-                            <a href="<?php echo esc_url(home_url('/forgot-password')); ?>" class="cnm-text-body" style="font-size: 12px; color: var(--primary-gold); text-decoration: none;">Forgot password?</a>
+                            <a href="<?php echo esc_url(home_url('/forgot-password')); ?>" class="cnm-text-body cnm-u-x7a4594 cnm-u-x38ae72 cnm-u-xbc605c">Forgot password?</a>
                         </div>
                         <div class="cnm-auth-pwd-wrap">
                             <input type="password" name="pwd" id="login-pwd" autocomplete="current-password" class="cnm-input cnm-auth-pwd-input" placeholder="••••••••" required>
                             <button type="button" class="cnm-auth-pwd-toggle" onclick="togglePasswordVisibility('login-pwd', this)" aria-pressed="false" aria-label="Show password" title="Show or hide password">
-                                <svg class="eye-icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: block;" aria-hidden="true">
+                                <svg class="eye-icon-open cnm-u-block" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                                     <circle cx="12" cy="12" r="3"></circle>
                                 </svg>
-                                <svg class="eye-icon-closed" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;" aria-hidden="true">
+                                <svg class="eye-icon-closed cnm-u-hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
                                     <line x1="1" y1="1" x2="23" y2="23"></line>
                                 </svg>
                             </button>
                         </div>
-                        <div class="cnm-inline-error" id="error-login-pwd" role="alert" aria-live="assertive" style="color: var(--color-danger); font-size: 12px; margin-top: 4px; display: none;"></div>
+                        <div class="cnm-inline-error cnm-u-x1f6293 cnm-u-x7a4594 cnm-u-mt-1 cnm-u-hidden" id="error-login-pwd" role="alert" aria-live="assertive"></div>
                     </div>
 
-                    <button type="submit" class="cnm-btn cnm-btn-primary" style="width: 100%; height: 46px; font-size: 15px; margin-top: 8px;">Sign In</button>
+                    <button type="submit" class="cnm-btn cnm-btn-primary cnm-u-w-full cnm-u-x74d961 cnm-u-xf11276 cnm-u-mt-2">Sign In</button>
                 </form>
             </div>
 
             <!-- Panel 2: Indian Mobile OTP Sign-In -->
             <div id="panel-auth-otp" role="tabpanel" aria-labelledby="tab-auth-otp" hidden>
-                <form id="otp-login-form" style="display: flex; flex-direction: column; gap: 18px;" novalidate>
+                <form id="otp-login-form" novalidate class="cnm-u-flex cnm-u-flex-col cnm-u-x37e68c">
                     <div id="otp-status-banner" class="cnm-otp-status" role="status" aria-live="polite"></div>
 
                     <div>
-                        <label for="otp-mobile" class="cnm-label-small" style="display: block; margin-bottom: 8px;">Registered Mobile Number (India +91)</label>
+                        <label for="otp-mobile" class="cnm-label-small cnm-u-block cnm-u-mb-2">Registered Mobile Number (India +91)</label>
                         <input
                             type="tel"
                             name="mobile"
                             id="otp-mobile"
                             autocomplete="tel"
                             inputmode="numeric"
-                            class="cnm-input"
+                            class="cnm-input cnm-u-w-full"
                             placeholder="10-digit mobile (e.g. 9876543210)"
                             maxlength="16"
                             required
-                            style="width: 100%;"
+                           
                         >
                         <p class="cnm-otp-helper">Enter the 10-digit mobile number linked to your CNM account. Accepts +91 or 10 digits.</p>
-                        <div class="cnm-inline-error" id="error-otp-mobile" role="alert" aria-live="assertive" style="color: var(--color-danger); font-size: 12px; margin-top: 4px; display: none;"></div>
+                        <div class="cnm-inline-error cnm-u-x1f6293 cnm-u-x7a4594 cnm-u-mt-1 cnm-u-hidden" id="error-otp-mobile" role="alert" aria-live="assertive"></div>
                     </div>
 
                     <div id="otp-send-step">
-                        <button type="button" id="btn-send-otp" class="cnm-btn cnm-btn-primary" style="width: 100%; min-height: 46px; font-size: 15px;">Send 6-Digit OTP</button>
+                        <button type="button" id="btn-send-otp" class="cnm-btn cnm-btn-primary cnm-u-w-full cnm-u-x745708 cnm-u-xf11276">Send 6-Digit OTP</button>
                     </div>
 
                     <div id="otp-code-step" class="cnm-otp-code-step" hidden>
                         <div>
-                            <label for="otp-code" class="cnm-label-small" style="display: block; margin-bottom: 8px;">6-Digit Verification Code</label>
+                            <label for="otp-code" class="cnm-label-small cnm-u-block cnm-u-mb-2">6-Digit Verification Code</label>
                             <input
                                 type="text"
                                 name="otp"
@@ -431,14 +431,14 @@ html[data-cnm-theme="light"] #cnmResetSuccessBanner {
                                 inputmode="numeric"
                                 pattern="[0-9]{6}"
                                 maxlength="6"
-                                class="cnm-input cnm-otp-code-input"
+                                class="cnm-input cnm-otp-code-input cnm-u-w-full"
                                 placeholder="••••••"
-                                style="width: 100%;"
+                               
                             >
-                            <div class="cnm-inline-error" id="error-otp-code" role="alert" aria-live="assertive" style="color: var(--color-danger); font-size: 12px; margin-top: 4px; display: none;"></div>
+                            <div class="cnm-inline-error cnm-u-x1f6293 cnm-u-x7a4594 cnm-u-mt-1 cnm-u-hidden" id="error-otp-code" role="alert" aria-live="assertive"></div>
                         </div>
 
-                        <button type="submit" id="btn-verify-otp" class="cnm-btn cnm-btn-primary" style="width: 100%; min-height: 46px; font-size: 15px;">Verify &amp; Sign In</button>
+                        <button type="submit" id="btn-verify-otp" class="cnm-btn cnm-btn-primary cnm-u-w-full cnm-u-x745708 cnm-u-xf11276">Verify &amp; Sign In</button>
 
                         <div class="cnm-otp-actions-row">
                             <button type="button" id="btn-resend-otp" class="cnm-otp-resend-btn" disabled>Resend OTP (60s)</button>
@@ -800,8 +800,8 @@ html[data-cnm-theme="light"] #cnmResetSuccessBanner {
             })();
             </script>
 
-            <div style="text-align: center; margin-top: 28px; border-top: 1px solid var(--border-color); padding-top: 24px;">
-                <p class="cnm-text-body" style="font-size: 14px;">Don't have an account? <a href="<?php echo esc_url(home_url('/register')); ?>" class="cnm-auth-link-hit" style="color: var(--primary-gold); text-decoration: none; font-weight: 600;">Create an account</a></p>
+            <div class="cnm-u-text-center cnm-u-x59caaa cnm-u-x882a3e cnm-u-x8322aa">
+                <p class="cnm-text-body cnm-u-xdf6710">Don't have an account? <a href="<?php echo esc_url(home_url('/register')); ?>" class="cnm-auth-link-hit cnm-u-x38ae72 cnm-u-xbc605c cnm-u-font-semi">Create an account</a></p>
             </div>
         </div>
 
@@ -842,8 +842,8 @@ html[data-cnm-theme="light"] #cnmResetSuccessBanner {
                 <span>·</span>
                 <span>Zero Distraction Feed</span>
             </div>
-            <div style="margin-top: 14px;">
-                <a href="<?php echo esc_url(home_url('/plans')); ?>" class="cnm-auth-trial-explore-link" style="display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; text-decoration: none;">
+            <div class="cnm-u-xb26aec">
+                <a href="<?php echo esc_url(home_url('/plans')); ?>" class="cnm-auth-trial-explore-link cnm-u-iflex cnm-u-items-center cnm-u-minh-44 cnm-u-x4d580a cnm-u-x420aab cnm-u-xeefff2 cnm-u-font-bold cnm-u-xbc605c">
                     Explore 7-Day Free Trial &amp; Pro Plans &rarr;
                 </a>
             </div>

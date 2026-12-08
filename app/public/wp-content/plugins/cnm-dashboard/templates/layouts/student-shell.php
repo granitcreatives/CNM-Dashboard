@@ -255,41 +255,41 @@ $cnmPrefsPayload          = function_exists('cnm_get_student_prefs_client_payloa
         <!-- Workspace Shell -->
         <div class="cnm-workspace">
             <!-- Top Navbar (Canonical Non-Overlapping Header) -->
-            <header class="cnm-header-bar <?php echo ($sidebarContext === 'reconnect') ? 'cnm-header-reconnect' : ''; ?>" style="height: 56px; min-height: 56px; border-bottom: 1px solid #23354E; background: rgba(7, 14, 27, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; position: sticky; top: 0; z-index: 100;">
-                <div class="cnm-header-left" style="display: flex; align-items: center; gap: 14px; min-width: 0;">
-                    <button id="menu" class="hamburger" type="button" aria-label="Toggle navigation" aria-controls="cnmSidebar" aria-expanded="false" style="min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; background: transparent; border: none; color: #BBC7D8; font-size: 20px; cursor: pointer;">☰</button>
+            <header class="cnm-header-bar <?php echo ($sidebarContext === 'reconnect') ? 'cnm-header-reconnect' : ''; ?> cnm-u-x5e00cd cnm-u-x448b3c cnm-u-x385c0b cnm-u-xef8829 cnm-u-x659013 cnm-u-xfae329 cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-x8d0710 cnm-u-x6c85df cnm-u-x6ff034 cnm-u-xa1eb51">
+                <div class="cnm-header-left cnm-u-flex cnm-u-items-center cnm-u-x1e4e71 cnm-u-x2cd52a">
+                    <button id="menu" class="hamburger cnm-u-x121dd7 cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-u-x6572da cnm-u-x067d8a cnm-u-x5aa9fd cnm-u-x4ef9d2 cnm-u-x8410c9" type="button" aria-label="Toggle navigation" aria-controls="cnmSidebar" aria-expanded="false">☰</button>
                     <?php if ($sidebarContext === 'reconnect'): ?>
-                        <div class="cnm-reconnect-mobile-brand" style="display: none; align-items: center; gap: 6px; font-weight: 800; font-size: 16px; flex-shrink: 0;">
-                            <span style="color: #F4F7FC;">CNM</span>
-                            <span style="color: #F2B84B;">RECONNECT</span>
+                        <div class="cnm-reconnect-mobile-brand cnm-u-hidden cnm-u-items-center cnm-u-x63af93 cnm-u-x6b1af0 cnm-u-xb87efa cnm-u-xc2bafe">
+                            <span class="cnm-u-x1a1048">CNM</span>
+                            <span class="cnm-u-x4b9ce8">RECONNECT</span>
                         </div>
                     <?php endif; ?>
-                    <span id="breadcrumb" style="font-size: 13.5px; font-weight: 600; color: #BBC7D8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><?php echo esc_html($breadcrumb ?? 'Workspace / Learn'); ?></span>
+                    <span id="breadcrumb" class="cnm-u-x309466 cnm-u-font-semi cnm-u-x5aa9fd cnm-u-x93c6e1 cnm-u-x9e7cc8 cnm-u-x9f3798"><?php echo esc_html($breadcrumb ?? 'Workspace / Learn'); ?></span>
                 </div>
-                <div class="header-right cnm-header-right" style="display: flex; align-items: center; gap: 12px; flex-shrink: 0;">
-                    <button type="button" class="cnm-header-search-btn" id="cnmOpenCommandPalette" title="Search" aria-label="Search" style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; min-height: 44px; background: rgba(17, 26, 43, 0.85); border: 1px solid #23354E; border-radius: 8px; color: #8E9EB5; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s ease;">
+                <div class="header-right cnm-header-right cnm-u-flex cnm-u-items-center cnm-u-gap-3 cnm-u-xc2bafe">
+                    <button type="button" class="cnm-header-search-btn cnm-u-iflex cnm-u-items-center cnm-u-gap-2 cnm-u-xc53472 cnm-u-minh-44 cnm-u-xad3f45 cnm-u-xa6c68f cnm-u-x76ed9a cnm-u-x648508 cnm-u-xeefff2 cnm-u-xaf5bb0 cnm-u-x8410c9 cnm-u-x3de000" id="cnmOpenCommandPalette" title="Search">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                         <span class="cnm-header-search-label">Search topics or tools...</span>
                     </button>
                     <a href="<?php echo esc_url(site_url('/dashboard/refocus/progress-wins')); ?>"
                        id="cnmShellStreakPill"
-                       class="cnm-shell-streak-pill<?php echo $shellStreakIsHot ? ' is-hot' : ''; ?><?php echo (!$shellPulse['available'] || $shellIsDay1Streak) ? ' is-calibrating' : ''; ?>"
+                       class="cnm-shell-streak-pill<?php echo $shellStreakIsHot ? ' is-hot' : ''; ?><?php echo (!$shellPulse['available'] || $shellIsDay1Streak) ? ' is-calibrating' : ''; ?> cnm-u-minh-44 cnm-u-x76ed9a cnm-u-x9da40e"
                        aria-label="<?php echo esc_attr($shellPillLabel); ?>"
                        title="<?php echo esc_attr($shellPillLabel); ?>"
-                       style="min-height: 44px; border-radius: 8px; box-sizing: border-box;">
-                        <span class="cnm-shell-streak-flame" aria-hidden="true"<?php echo $shellIsDay1Streak ? ' style="display: none;"' : ''; ?>>🔥</span>
+                      >
+                        <span class="cnm-shell-streak-flame cnm-u-hidden" aria-hidden="true"<?php echo $shellIsDay1Streak ? '' : ''; ?>>🔥</span>
                         <span class="cnm-shell-streak-days" id="cnmShellStreakDays"><?php echo $shellIsDay1Streak ? 'Starter' : esc_html((string) $shellPulse['streak_days'] . 'd'); ?></span>
                         <span class="cnm-shell-streak-sep" aria-hidden="true">·</span>
                         <span class="cnm-shell-streak-level" id="cnmShellStreakLevel">LVL <?php echo esc_html((string) $shellPulse['level']); ?></span>
                     </a>
-                    <span class="sample cnm-header-target-tag" style="display: inline-flex; align-items: center; padding: 4px 10px; background: rgba(242, 184, 75, 0.12); border: 1px solid rgba(242, 184, 75, 0.3); border-radius: 6px; color: #F2B84B; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;">
+                    <span class="sample cnm-header-target-tag cnm-u-iflex cnm-u-items-center cnm-u-x348ff7 cnm-u-xe16747 cnm-u-x716bfb cnm-u-xb08f71 cnm-u-x4b9ce8 cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-xcedb2e cnm-u-x4342a5">
                         <?php echo esc_html($dto->targetExam ?: 'JEE'); ?>
                     </span>
                     <?php if (function_exists('cnm_render_mode_switcher_html')) { echo cnm_render_mode_switcher_html($targetStudentId, 'header'); } ?>
                     <?php if (function_exists('cnm_render_trial_header_pill_html')) { echo cnm_render_trial_header_pill_html($targetStudentId); } ?>
                     <?php if (function_exists('cnm_render_lang_toggle_html')) { echo cnm_render_lang_toggle_html($cnmUiLang, 'header'); } ?>
                     <div class="cnm-header-dropdown" id="cnmHeaderProgramsDropdown">
-                        <button type="button" class="cnm-header-programs-btn" id="cnmHeaderProgramsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="cnmHeaderProgramsMenu" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; min-height: 44px; box-sizing: border-box; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #BBC7D8; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s ease;">
+                        <button type="button" class="cnm-header-programs-btn cnm-u-iflex cnm-u-items-center cnm-u-x63af93 cnm-u-xc53472 cnm-u-minh-44 cnm-u-x9da40e cnm-u-x3e542b cnm-u-xe0a50d cnm-u-x76ed9a cnm-u-x5aa9fd cnm-u-xeefff2 cnm-u-font-semi cnm-u-x8410c9 cnm-u-x3de000" id="cnmHeaderProgramsBtn" aria-haspopup="true" aria-expanded="false" aria-controls="cnmHeaderProgramsMenu">
                             <span>Programs</span>
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"/></svg>
                         </button>
@@ -304,7 +304,7 @@ $cnmPrefsPayload          = function_exists('cnm_get_student_prefs_client_payloa
                         </div>
                     </div>
                     <div class="cnm-header-dropdown" id="cnmHeaderAccountDropdown">
-                        <button type="button" class="cnm-header-account-btn" id="cnmHeaderAccountBtn" aria-haspopup="true" aria-expanded="false" aria-controls="cnmHeaderAccountMenu" aria-label="Profile" title="Profile" style="display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; min-height: 44px; box-sizing: border-box; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #F4F7FC; font-size: 13px; font-weight: 600; cursor: pointer; flex-shrink: 0; transition: all 0.15s ease;">
+                        <button type="button" class="cnm-header-account-btn cnm-u-iflex cnm-u-items-center cnm-u-x9dfc9a cnm-u-x9ece07 cnm-u-minh-44 cnm-u-x9da40e cnm-u-x3e542b cnm-u-xe0a50d cnm-u-x76ed9a cnm-u-x1a1048 cnm-u-xeefff2 cnm-u-font-semi cnm-u-x8410c9 cnm-u-xc2bafe cnm-u-x3de000" id="cnmHeaderAccountBtn" aria-haspopup="true" aria-expanded="false" aria-controls="cnmHeaderAccountMenu" aria-label="Profile" title="Profile">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                             <span class="cnm-header-account-label">Profile</span>
                             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"/></svg>
@@ -319,7 +319,7 @@ $cnmPrefsPayload          = function_exists('cnm_get_student_prefs_client_payloa
                             <a class="cnm-header-dropdown-item" role="menuitem" href="<?php echo esc_url(wp_logout_url(home_url('/login'))); ?>"><span>Sign Out</span></a>
                         </div>
                     </div>
-                    <a href="<?php echo esc_url(wp_logout_url(home_url('/login'))); ?>" class="cnm-header-logout-btn cnm-header-signout-btn" aria-label="Sign Out" title="Sign Out" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; min-height: 44px; box-sizing: border-box; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #BBC7D8; font-size: 12.5px; font-weight: 600; text-decoration: none; transition: all 0.15s ease;">
+                    <a href="<?php echo esc_url(wp_logout_url(home_url('/login'))); ?>" class="cnm-header-logout-btn cnm-header-signout-btn cnm-u-iflex cnm-u-items-center cnm-u-x63af93 cnm-u-x9ece07 cnm-u-minh-44 cnm-u-x9da40e cnm-u-x3e542b cnm-u-xe0a50d cnm-u-x76ed9a cnm-u-x5aa9fd cnm-u-xad2a2a cnm-u-font-semi cnm-u-xbc605c cnm-u-x3de000" aria-label="Sign Out" title="Sign Out">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
                         <span>Sign Out</span>
                     </a>
@@ -379,7 +379,7 @@ $cnmPrefsPayload          = function_exists('cnm_get_student_prefs_client_payloa
         </div>
 
         <!-- Mobile Bottom Navigation Bar (Gen-Z Thumb Zone) -->
-        <nav class="cnm-mobile-bottom-nav" aria-label="Mobile Navigation" style="overflow-x: clip;">
+        <nav class="cnm-mobile-bottom-nav cnm-u-xaa7091" aria-label="Mobile Navigation">
             <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>" class="cnm-mob-nav-item <?php echo ($mobActiveNav === 'today') ? 'active' : ''; ?>" aria-label="Today">
                 <span class="cnm-mob-nav-icon">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>

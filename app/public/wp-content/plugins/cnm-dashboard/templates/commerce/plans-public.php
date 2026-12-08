@@ -318,7 +318,7 @@ $programCards = [
     <a href="#main-content" class="cnm-skip-link">Skip to main content</a>
     <header class="cnm-pub-topbar cnm-public-topbar">
         <div class="cnm-pub-topbar-inner">
-            <a href="<?php echo esc_url($isLoggedIn ? site_url('/dashboard#today') : home_url('/login')); ?>" class="cnm-pub-brand" aria-label="CNM Exam Prep">
+            <a href="<?php echo esc_url($isLoggedIn ? site_url('/dashboard#today') : home_url('/login')); ?>" class="cnm-pub-brand">
                 <span class="cnm-pub-brand-monogram" data-no-i18n="1" aria-hidden="true">C</span>
                 <span class="cnm-pub-brand-name">CNM Exam Prep</span>
             </a>
@@ -343,17 +343,17 @@ $programCards = [
         <div id="cnmPublicPlansRoot">
         <!-- Mobile-only exam switcher & Sign In strip (keeps sticky header compact <=64px) -->
         <div class="cnm-pub-mobile-subbar" aria-label="Exam stream and account links">
-            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+            <div class="cnm-u-flex cnm-u-items-center cnm-u-x63af93 cnm-u-flex-wrap">
                 <a href="<?php echo esc_url(add_query_arg('exam', 'JEE', home_url('/plans'))); ?>" class="cnm-upg-bn-chip<?php echo $examCode === 'JEE' ? ' is-active' : ''; ?>">JEE (78 Chapters)</a>
                 <a href="<?php echo esc_url(add_query_arg('exam', 'NEET', home_url('/plans'))); ?>" class="cnm-upg-bn-chip<?php echo $examCode === 'NEET' ? ' is-active' : ''; ?>">NEET (88 Chapters)</a>
             </div>
             <?php if (!$isLoggedIn): ?>
-                <a href="<?php echo esc_url(home_url('/login')); ?>" class="cnm-upg-btn-secondary" style="padding: 8px 14px; font-size: 13px;">Sign In</a>
+                <a href="<?php echo esc_url(home_url('/login')); ?>" class="cnm-upg-btn-secondary cnm-u-x4d580a cnm-u-xeefff2">Sign In</a>
             <?php endif; ?>
         </div>
         <!-- 1. Hero -->
         <div class="cnm-upg-hero">
-            <div style="flex: 1 1 400px; min-width: 0;">
+            <div class="cnm-u-x30a91d cnm-u-x2cd52a">
                 <div class="cnm-upg-eyebrow">PLANS &amp; 7-DAY FREE TRIAL</div>
                 <h1 class="cnm-upg-title">Try All 5 Study Programs Free for 7 Days</h1>
                 <p class="cnm-upg-sub">Experience starter lessons, practice sets, focus blocks, and mindset tools with no payment required today.</p>
@@ -376,7 +376,7 @@ $programCards = [
                     </span>
                 </div>
             </div>
-            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <div class="cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap">
                 <a href="<?php echo esc_url($primaryTrialHref); ?>" class="cnm-upg-btn-primary">
                     Start Your 7-Day Free Trial
                 </a>
@@ -388,7 +388,7 @@ $programCards = [
 
         <!-- 2. Interactive Bottleneck Matcher -->
         <section class="cnm-upg-matcher" id="cnmUpgBottleneckMatcher" aria-labelledby="cnmPubMatcherHeading">
-            <div style="margin-bottom: 12px;">
+            <div class="cnm-u-mb-3">
                 <div class="cnm-upg-eyebrow">FIND YOUR HIGHEST-IMPACT UPGRADE</div>
                 <h2 class="cnm-upg-sec-title" id="cnmPubMatcherHeading">Where Do You Want Your Biggest Jump Next?</h2>
                 <p class="cnm-upg-sub">Tap the challenge you feel most in your preparation right now to see the exact toolset built to solve it.</p>
@@ -425,27 +425,27 @@ $programCards = [
                          data-cnm-bn-panel="<?php echo esc_attr($bnKey); ?>"
                          <?php echo $isFirst ? '' : 'hidden'; ?>>
                         <div class="cnm-upg-bn-panel-main">
-                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+                            <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap cnm-u-mb-2">
                                 <span class="cnm-upg-pill"><?php echo esc_html((string) ($bn['program_label'] ?? '')); ?></span>
                                 <span class="cnm-upg-daily-tag"><?php echo esc_html((string) ($bn['daily_cost'] ?? '')); ?></span>
                             </div>
                             <h3 class="cnm-upg-bn-headline"><?php echo esc_html((string) ($bn['headline'] ?? '')); ?></h3>
-                            <p class="cnm-upg-sub" style="margin-bottom: 12px;"><?php echo esc_html((string) ($bn['relief_copy'] ?? '')); ?></p>
-                            <ul class="cnm-upg-feat-list" style="margin-bottom: 0;">
+                            <p class="cnm-upg-sub cnm-u-mb-3"><?php echo esc_html((string) ($bn['relief_copy'] ?? '')); ?></p>
+                            <ul class="cnm-upg-feat-list cnm-u-mb-0">
                                 <?php foreach (($bn['proof_bullets'] ?? []) as $pb): ?>
                                     <li>
-                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2.4" aria-hidden="true" style="margin-top: 2px; flex-shrink: 0;"><polyline points="20 6 9 17 4 12"/></svg>
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2.4" aria-hidden="true" class="cnm-u-xaeb83f cnm-u-xc2bafe"><polyline points="20 6 9 17 4 12"/></svg>
                                         <span><?php echo esc_html((string) $pb); ?></span>
                                     </li>
                                 <?php endforeach; ?>
                             </ul>
                         </div>
                         <div class="cnm-upg-bn-panel-cta">
-                            <div class="cnm-upg-price" style="font-size: 24px; margin-bottom: 8px;"><?php echo esc_html((string) ($bn['price_display'] ?? '')); ?></div>
-                            <a href="<?php echo esc_url($primaryTrialHref); ?>" class="cnm-upg-btn-primary" style="width: 100%; margin-bottom: 8px;">
+                            <div class="cnm-upg-price cnm-u-x7f0901 cnm-u-mb-2"><?php echo esc_html((string) ($bn['price_display'] ?? '')); ?></div>
+                            <a href="<?php echo esc_url($primaryTrialHref); ?>" class="cnm-upg-btn-primary cnm-u-w-full cnm-u-mb-2">
                                 Start 7-Day Free Trial
                             </a>
-                            <a href="<?php echo esc_url($chkUrl); ?>" class="cnm-upg-btn-secondary" style="width: 100%;">
+                            <a href="<?php echo esc_url($chkUrl); ?>" class="cnm-upg-btn-secondary cnm-u-w-full">
                                 Upgrade Now &rarr;
                             </a>
                         </div>
@@ -456,7 +456,7 @@ $programCards = [
 
         <!-- 3. 7-Day Trial Roadmap -->
         <section class="cnm-upg-roadmap" aria-labelledby="cnmPubRoadmapHeading">
-            <div style="margin-bottom: 12px;">
+            <div class="cnm-u-mb-3">
                 <div class="cnm-upg-eyebrow">HOW YOUR 7-DAY FREE TRIAL WORKS</div>
                 <h2 class="cnm-upg-sec-title" id="cnmPubRoadmapHeading">Prove the System in Your Own Study Routine Before Paying a Rupee</h2>
             </div>
@@ -473,19 +473,19 @@ $programCards = [
 
         <!-- 4. All-5R Pro Pass Bundle -->
         <div class="cnm-upg-bundle-card" data-cnm-plan-card="all-5r">
-            <div style="flex: 1 1 380px; min-width: 0;">
-                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+            <div class="cnm-u-x2b76ff cnm-u-x2cd52a">
+                <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap cnm-u-mb-2">
                     <span class="cnm-upg-pill">Best Value</span>
                     <span class="cnm-upg-pill">Save 40%</span>
                     <span class="cnm-upg-daily-tag">~&#8377;41 / day &middot; Save &#8377;9,996</span>
                 </div>
-                <h2 style="margin: 0 0 6px; font-size: 21px; font-weight: 800;">CNM All-5R Pro Pass</h2>
-                <p class="cnm-upg-sub" style="margin-bottom: 12px;">
+                <h2 class="cnm-u-x41bd2e cnm-u-xc2ebe0 cnm-u-x6b1af0">CNM All-5R Pro Pass</h2>
+                <p class="cnm-upg-sub cnm-u-mb-3">
                     Complete 1-year access to RECONNECT, REINFORCE, REFOCUS, REWIRE, and RISE — all tools, unlimited doubts, mock tests, and strategy planners.
                 </p>
                 <div class="cnm-upg-price">&#8377;14,999 <span class="cnm-upg-price-unit">/ Year</span></div>
             </div>
-            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <div class="cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap">
                 <a href="<?php echo esc_url(home_url('/checkout?offer=full_cnm_pro')); ?>" class="cnm-upg-btn-primary">
                     Unlock All 5 Programs &rarr;
                 </a>
@@ -499,26 +499,26 @@ $programCards = [
         <div class="cnm-upg-grid">
             <?php foreach ($programCards as $pm): ?>
                 <article class="cnm-upg-card" data-cnm-plan-card="<?php echo esc_attr($pm['code']); ?>">
-                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-                        <strong style="font-size: 16px;"><?php echo esc_html($pm['name']); ?></strong>
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-2">
+                        <strong class="cnm-u-xb87efa"><?php echo esc_html($pm['name']); ?></strong>
                         <span class="cnm-upg-pill">PRO</span>
                     </div>
-                    <div style="font-size: 13px; font-weight: 700; color: var(--cnm-refocus-text-primary, #F4F7FC);"><?php echo esc_html($pm['subtitle']); ?></div>
+                    <div class="cnm-u-xeefff2 cnm-u-font-bold cnm-u-x41aaa7"><?php echo esc_html($pm['subtitle']); ?></div>
                     <p class="cnm-upg-card-relief"><?php echo esc_html($pm['relief']); ?></p>
-                    <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
-                        <div style="font-size: 22px; font-weight: 800;">&#8377;4,999 <span class="cnm-upg-price-unit">/ Year</span></div>
+                    <div class="cnm-u-flex cnm-u-x7f398f cnm-u-justify-between cnm-u-gap-2 cnm-u-flex-wrap">
+                        <div class="cnm-u-x253abc cnm-u-x6b1af0">&#8377;4,999 <span class="cnm-upg-price-unit">/ Year</span></div>
                         <span class="cnm-upg-daily-tag">~&#8377;14 / day</span>
                     </div>
                     <ul class="cnm-upg-feat-list">
                         <?php foreach ($pm['features'] as $feat): ?>
                             <li>
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2.4" aria-hidden="true" style="margin-top: 2px; flex-shrink: 0;"><polyline points="20 6 9 17 4 12"/></svg>
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2.4" aria-hidden="true" class="cnm-u-xaeb83f cnm-u-xc2bafe"><polyline points="20 6 9 17 4 12"/></svg>
                                 <span><?php echo esc_html($feat); ?></span>
                             </li>
                         <?php endforeach; ?>
                     </ul>
-                    <div style="margin-top: auto; padding-top: 8px;">
-                        <a href="<?php echo esc_url(home_url('/checkout?offer=' . rawurlencode($pm['offer']))); ?>" class="cnm-upg-btn-primary" style="width: 100%;">
+                    <div class="cnm-u-x9bcece cnm-u-xd8852e">
+                        <a href="<?php echo esc_url(home_url('/checkout?offer=' . rawurlencode($pm['offer']))); ?>" class="cnm-upg-btn-primary cnm-u-w-full">
                             Upgrade to Pro &rarr;
                         </a>
                     </div>
@@ -528,12 +528,12 @@ $programCards = [
 
         <!-- 6. Parent Summary & FAQs -->
         <section class="cnm-upg-parent-card" aria-labelledby="cnmPubParentHeading">
-            <div style="flex: 1 1 380px; min-width: 0;">
+            <div class="cnm-u-x2b76ff cnm-u-x2cd52a">
                 <div class="cnm-upg-eyebrow">DISCUSSING WITH PARENTS?</div>
                 <h2 class="cnm-upg-sec-title" id="cnmPubParentHeading">Share a Clear, Transparent Academic Summary With Your Parents</h2>
                 <p class="cnm-upg-sub">Copy a concise summary covering syllabus coverage, read-only Parent Portal visibility, single-payment 1-year validity (zero auto-debit), and the 40% All-5R bundle savings.</p>
             </div>
-            <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px;">
+            <div class="cnm-u-flex cnm-u-flex-col cnm-u-items-start cnm-u-gap-2">
                 <button type="button"
                         class="cnm-upg-btn-secondary"
                         id="cnmBtnCopyParentPitch"
@@ -547,7 +547,7 @@ $programCards = [
         </section>
 
         <section class="cnm-upg-faq-sec" aria-labelledby="cnmPubFaqHeading">
-            <div style="margin-bottom: 12px;">
+            <div class="cnm-u-mb-3">
                 <div class="cnm-upg-eyebrow">COMMON QUESTIONS FROM STUDENTS &amp; PARENTS</div>
                 <h2 class="cnm-upg-sec-title" id="cnmPubFaqHeading">Clear Answers Before You Decide</h2>
             </div>

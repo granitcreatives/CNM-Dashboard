@@ -90,7 +90,7 @@ $homeUrl = site_url('/dashboard/reinforce') . (!empty($homeUrlParams) ? '?' . ht
         <!-- Unentitled State -->
         <div class="cnm-reinforce-unentitled-card" id="cnm-reinforce-unentitled-card">
             <div class="cnm-unentitled-badge">REINFORCE PROGRAMME</div>
-            <div class="cnm-unentitled-actions" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px;">
+            <div class="cnm-unentitled-actions cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap cnm-u-justify-center cnm-u-mt-4">
                 <?php $rfTrial = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTrial['can_start_trial'])): ?>
                     <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="reinforce_gate">Start 7-Day Free Trial</button>
                 <?php endif; ?>

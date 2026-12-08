@@ -159,7 +159,7 @@ $renderNavIcon = static function (string $key): string {
         html {
             margin: 0;
             padding: 0;
-            background: #070E1B;
+            background: var(--rh-bg);
             overflow-x: clip;
         }
 
@@ -332,14 +332,14 @@ $renderNavIcon = static function (string $key): string {
         .cnm-rh-nav-link[aria-current="page"] {
             background: rgba(242, 184, 75, 0.12) !important;
             border-color: rgba(242, 184, 75, 0.25) !important;
-            border-left: 3px solid #F2B84B !important;
+            border-left: 3px solid var(--rh-gold) !important;
             box-shadow: none !important;
-            color: #F2B84B !important;
+            color: var(--rh-gold) !important;
             font-weight: 700 !important;
         }
         .cnm-rh-nav-link.is-active svg,
         .cnm-rh-nav-link[aria-current="page"] svg {
-            color: #F2B84B !important;
+            color: var(--rh-gold) !important;
         }
 
         .cnm-rh-nav-disabled {
@@ -571,15 +571,15 @@ $renderNavIcon = static function (string $key): string {
         .cnm-rs-save-pill--saved {
             background: rgba(74, 222, 128, 0.12);
             border-color: rgba(74, 222, 128, 0.42);
-            color: #86EFAC;
+            color: var(--cnm-emerald-text);
         }
         .cnm-rs-save-pill--saved .cnm-rs-save-pill__dot {
-            background: #4ADE80;
+            background: var(--cnm-status-success);
         }
         .cnm-rs-save-pill--saving {
             background: var(--rh-gold-soft);
             border-color: var(--rh-gold-border);
-            color: #FDE68A;
+            color: var(--cnm-gold-text-strong);
         }
         .cnm-rs-save-pill--saving .cnm-rs-save-pill__dot {
             background: var(--rh-gold);
@@ -587,7 +587,7 @@ $renderNavIcon = static function (string $key): string {
         .cnm-rs-save-pill--error {
             background: rgba(248, 113, 113, 0.15);
             border-color: rgba(248, 113, 113, 0.55);
-            color: #FECACA;
+            color: var(--cnm-error-soft-text);
         }
         .cnm-rs-save-pill--error .cnm-rs-save-pill__dot {
             background: #F87171;
@@ -678,7 +678,7 @@ $renderNavIcon = static function (string $key): string {
             color: var(--rh-text);
         }
         .cnm-rs-btn--secondary:hover {
-            background: #1E2E4A;
+            background: var(--rh-card-hover);
         }
         .cnm-rs-btn--sm {
             min-height: 44px;
@@ -737,30 +737,30 @@ $renderNavIcon = static function (string $key): string {
 
         .cnm-rs-subject-tab--physics.is-active {
             background: rgba(56, 189, 248, 0.15);
-            border-color: #38BDF8;
-            color: #F4F7FC;
-            box-shadow: inset 0 -2px 0 #38BDF8;
+            border-color: var(--cnm-subject-physics);
+            color: var(--rh-text);
+            box-shadow: inset 0 -2px 0 var(--cnm-subject-physics);
         }
         .cnm-rs-subject-tab--chemistry.is-active {
             background: rgba(74, 222, 128, 0.15);
-            border-color: #4ADE80;
-            color: #F4F7FC;
-            box-shadow: inset 0 -2px 0 #4ADE80;
+            border-color: var(--cnm-subject-chemistry);
+            color: var(--rh-text);
+            box-shadow: inset 0 -2px 0 var(--cnm-subject-chemistry);
         }
         .cnm-rs-subject-tab--mathematics.is-active {
             background: rgba(192, 132, 252, 0.16);
-            border-color: #C084FC;
-            color: #F4F7FC;
-            box-shadow: inset 0 -2px 0 #C084FC;
+            border-color: var(--cnm-subject-mathematics);
+            color: var(--rh-text);
+            box-shadow: inset 0 -2px 0 var(--cnm-subject-mathematics);
         }
         .cnm-rs-subject-tab--biology.is-active {
             background: rgba(52, 211, 153, 0.15);
-            border-color: #34D399;
-            color: #F4F7FC;
-            box-shadow: inset 0 -2px 0 #34D399;
+            border-color: var(--cnm-subject-biology);
+            color: var(--rh-text);
+            box-shadow: inset 0 -2px 0 var(--cnm-subject-biology);
         }
         .cnm-rs-subject-tab.is-active .cnm-rs-subject-tab__count {
-            color: #F4F7FC;
+            color: var(--rh-text);
         }
 
         /* Mobile Subject & Chapter Selectors (Hidden on Desktop) */
@@ -908,7 +908,7 @@ $renderNavIcon = static function (string $key): string {
             line-height: 1.3;
         }
         .cnm-rs-chapter-item--fully_rated .cnm-rs-chapter-item__meta {
-            color: #4ADE80;
+            color: var(--cnm-emerald-text);
             font-weight: 600;
         }
         .cnm-rs-chapter-item--partially_rated .cnm-rs-chapter-item__meta {
@@ -1106,7 +1106,7 @@ $renderNavIcon = static function (string $key): string {
             text-align: left;
         }
         .cnm-rs-guide-toggle:hover {
-            background: rgba(255, 255, 255, 0.03);
+            background: var(--rh-card-hover);
         }
         .cnm-rs-guide-toggle__left {
             display: inline-flex;
@@ -1163,7 +1163,7 @@ $renderNavIcon = static function (string $key): string {
         .cnm-rs-guide-pill--na { background: #CBD5E1; color: #0F172A; }
         .cnm-rs-guide-pill--c  { background: #F87171; color: #140707; }
         .cnm-rs-guide-pill--b  { background: #F2B84B; color: #17120A; }
-        .cnm-rs-guide-pill--a  { background: #4ADE80; color: #061A0E; }
+        .cnm-rs-guide-pill--a  { background: var(--cnm-status-success); color: #061A0E; }
         .cnm-rs-guide-def {
             font-size: 15px;
             color: var(--rh-text);
@@ -1262,8 +1262,8 @@ $renderNavIcon = static function (string $key): string {
             transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
         }
         .cnm-rs-rate-btn:hover:not(:disabled):not(.is-selected) {
-            background: #1F304D;
-            border-color: #64748B;
+            background: var(--rh-card-hover);
+            border-color: var(--rh-border-strong);
         }
         .cnm-rs-rate-btn:disabled {
             opacity: 0.65;
@@ -1290,7 +1290,7 @@ $renderNavIcon = static function (string $key): string {
             font-weight: 800;
         }
         .cnm-rs-rate-btn--a.is-selected {
-            background: #4ADE80;
+            background: var(--cnm-status-success);
             border: 2px solid #DCFCE7;
             color: #061A0E;
             font-weight: 800;
@@ -1304,7 +1304,7 @@ $renderNavIcon = static function (string $key): string {
         .cnm-rs-rate-btn.is-unsaved-intended {
             border: 2px dashed #FCA5A5;
             background: rgba(248, 113, 113, 0.18);
-            color: #FECACA;
+            color: var(--cnm-error-soft-text);
         }
         .cnm-rs-rate-btn__check {
             font-weight: 900;
@@ -1312,7 +1312,7 @@ $renderNavIcon = static function (string $key): string {
         }
         .cnm-rs-rate-btn__unsaved-dot {
             font-weight: 900;
-            color: #FCA5A5;
+            color: var(--cnm-error-text);
         }
 
         /* Row Status, Confirmed Tag, Date & >= 44x44px Clear / Retry Actions */
@@ -1333,10 +1333,10 @@ $renderNavIcon = static function (string $key): string {
             font-size: 14px;
             font-weight: 700;
         }
-        .cnm-rs-confirmed-tag--na { color: #E2E8F0; }
-        .cnm-rs-confirmed-tag--c  { color: #FCA5A5; }
-        .cnm-rs-confirmed-tag--b  { color: #F2B84B; }
-        .cnm-rs-confirmed-tag--a  { color: #4ADE80; }
+        .cnm-rs-confirmed-tag--na { color: var(--rh-text); }
+        .cnm-rs-confirmed-tag--c  { color: var(--cnm-error-text); }
+        .cnm-rs-confirmed-tag--b  { color: var(--cnm-gold-text); }
+        .cnm-rs-confirmed-tag--a  { color: var(--cnm-emerald-text); }
 
         .cnm-rs-confirmed-date-row {
             display: flex;
@@ -1352,7 +1352,7 @@ $renderNavIcon = static function (string $key): string {
         .cnm-rs-status-saving {
             font-size: 14px;
             font-weight: 600;
-            color: #FDE68A;
+            color: var(--cnm-gold-text-strong);
         }
 
         .cnm-rs-clear-btn {
@@ -1364,8 +1364,8 @@ $renderNavIcon = static function (string $key): string {
             padding: 6px 12px;
             border-radius: 8px;
             border: 1px solid var(--rh-border-strong);
-            background: rgba(22, 34, 56, 0.7);
-            color: #93C5FD;
+            background: var(--rh-card-elev);
+            color: var(--cnm-status-info-text);
             font-size: 14px;
             font-weight: 600;
             text-decoration: underline;
@@ -1373,7 +1373,7 @@ $renderNavIcon = static function (string $key): string {
         }
         .cnm-rs-clear-btn:hover {
             background: var(--rh-inset);
-            color: #DBEAFE;
+            color: var(--rh-text);
         }
 
         /* Unsaved / Failure Recovery & 409 Conflict Boxes */
@@ -1396,7 +1396,7 @@ $renderNavIcon = static function (string $key): string {
         .cnm-rs-unsaved-badge {
             font-size: 14px;
             font-weight: 700;
-            color: #FECACA;
+            color: var(--cnm-error-soft-text);
         }
         .cnm-rs-confirmed-prev {
             font-size: 14px;
@@ -1406,12 +1406,12 @@ $renderNavIcon = static function (string $key): string {
             margin-top: 2px;
             font-size: 14px;
             font-weight: 600;
-            color: #FECACA;
+            color: var(--cnm-error-soft-text);
         }
         .cnm-rs-conflict-box__title {
             font-size: 14px;
             font-weight: 700;
-            color: #FDE68A;
+            color: var(--cnm-gold-text-strong);
         }
         .cnm-rs-conflict-box__detail {
             font-size: 14px;
@@ -1440,7 +1440,7 @@ $renderNavIcon = static function (string $key): string {
         }
         .cnm-rs-inline-action--retry {
             background: #F87171;
-            border-color: #FCA5A5;
+            border-color: var(--cnm-error-text);
             color: #140707;
         }
         .cnm-rs-inline-action--apply {
@@ -1494,7 +1494,7 @@ $renderNavIcon = static function (string $key): string {
             border-radius: 8px;
             border: 1px solid rgba(56, 189, 248, 0.4);
             background: rgba(56, 189, 248, 0.11);
-            color: #7DD3FC;
+            color: var(--cnm-status-info-text);
             font-size: 14px;
             font-weight: 600;
             cursor: pointer;
@@ -1502,14 +1502,14 @@ $renderNavIcon = static function (string $key): string {
         .cnm-rs-ev-open-btn:hover,
         .cnm-rs-ev-retry-btn:hover {
             background: rgba(56, 189, 248, 0.2);
-            color: #E0F2FE;
+            color: var(--rh-text);
         }
         .cnm-rs-ev-unavailable {
             display: flex;
             flex-direction: column;
             gap: 6px;
             font-size: 14px;
-            color: #FECACA;
+            color: var(--cnm-error-soft-text);
         }
 
         /* Mobile Stacked Subtopic Cards (Hidden on Desktop) */
@@ -1570,7 +1570,7 @@ $renderNavIcon = static function (string $key): string {
             margin-top: 6px;
             font-size: 14px;
             font-weight: 600;
-            color: #FECACA;
+            color: var(--cnm-error-soft-text);
         }
         .cnm-rs-bottom-bar__actions {
             display: flex;
@@ -1589,9 +1589,9 @@ $renderNavIcon = static function (string $key): string {
             width: min(560px, calc(100vw - 28px));
             padding: 12px 16px;
             border-radius: var(--rh-radius-md);
-            background: #162238;
+            background: var(--rh-card-elev);
             border: 1.5px solid var(--rh-gold);
-            box-shadow: 0 18px 42px rgba(2, 6, 15, 0.82);
+            box-shadow: var(--cnm-shadow-lg);
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -1752,9 +1752,9 @@ $renderNavIcon = static function (string $key): string {
             font-weight: 700;
             font-size: 14px;
         }
-        .cnm-rs-qres--correct   { color: #4ADE80; }
-        .cnm-rs-qres--incorrect { color: #FCA5A5; }
-        .cnm-rs-qres--pending   { color: #FDE68A; }
+        .cnm-rs-qres--correct   { color: var(--cnm-emerald-text); }
+        .cnm-rs-qres--incorrect { color: var(--cnm-error-text); }
+        .cnm-rs-qres--pending   { color: var(--cnm-gold-text-strong); }
 
         .cnm-rs-qlink {
             display: inline-flex;
@@ -1763,13 +1763,13 @@ $renderNavIcon = static function (string $key): string {
             min-width: 44px;
             padding: 6px 10px;
             border-radius: 8px;
-            color: #7DD3FC;
+            color: var(--cnm-status-info-text);
             font-size: 14px;
             font-weight: 600;
             text-decoration: underline;
         }
         .cnm-rs-qlink:hover {
-            color: #E0F2FE;
+            color: var(--rh-text);
         }
         .cnm-rs-ev-preserve-note {
             margin-top: 16px;
@@ -1858,7 +1858,7 @@ $renderNavIcon = static function (string $key): string {
         }
         .cnm-rs-prio-card__extra {
             font-size: 14px;
-            color: #FDE68A;
+            color: var(--cnm-gold-text-strong);
         }
         .cnm-rs-prio-card__footer {
             margin-top: 4px;
@@ -1875,7 +1875,7 @@ $renderNavIcon = static function (string $key): string {
             border-radius: 999px;
             background: rgba(74, 222, 128, 0.14);
             border: 1px solid rgba(74, 222, 128, 0.42);
-            color: #86EFAC;
+            color: var(--cnm-emerald-text);
             font-size: 14px;
             font-weight: 700;
         }
@@ -1904,7 +1904,7 @@ $renderNavIcon = static function (string $key): string {
         }
         .cnm-rs-drawer-error {
             border-color: rgba(248, 113, 113, 0.5);
-            color: #FECACA;
+            color: var(--cnm-error-soft-text);
         }
 
         /* Unsaved Leave Modal */
@@ -2256,21 +2256,21 @@ $renderNavIcon = static function (string $key): string {
                         $rsRadarJson = '{"axes":[],"accent":"cyan"}';
                     }
                 ?>
-                    <div class="cnm-gamified-only" id="cnmRsXpMomentumCard" style="margin-top: 14px; padding: 16px; border-radius: 14px; background: var(--rh-gold-soft, rgba(242, 184, 75, 0.09)); border: 1px solid var(--rh-gold-border, rgba(242, 184, 75, 0.34)); color: var(--rh-text);">
-                        <div class="cnm-rs-xp-momentum-head" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
-                            <div style="min-width: 0;">
-                                <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rh-gold-text, #F2B84B);">RANK RADAR TELEMETRY &middot; 14-DAY XP MOMENTUM</div>
-                                <div style="font-size: 14px; font-weight: 700; margin-top: 2px; color: var(--rh-text);">
+                    <div class="cnm-gamified-only cnm-u-xb26aec cnm-u-x872b66 cnm-u-x41655f cnm-u-x13f399 cnm-u-xe70519 cnm-u-xeac9eb" id="cnmRsXpMomentumCard">
+                        <div class="cnm-rs-xp-momentum-head cnm-u-flex cnm-u-flex-wrap cnm-u-items-center cnm-u-justify-between cnm-u-gap-3">
+                            <div class="cnm-u-x2cd52a">
+                                <div class="cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-xcedb2e cnm-u-x4342a5 cnm-u-x499f68">RANK RADAR TELEMETRY &middot; 14-DAY XP MOMENTUM</div>
+                                <div class="cnm-u-xdf6710 cnm-u-font-bold cnm-u-xaeb83f cnm-u-xeac9eb">
                                     Momentum Index: <strong><?php echo (int) $rsMomentumScore; ?>/100</strong> &middot;
                                     Marks Reclaimed: <strong>+<?php echo (int) $rsMarksReclaimed; ?></strong> &middot;
                                     Estimated Lift: <strong>+<?php echo (int) $rsEstLift; ?> spots</strong>
                                 </div>
                             </div>
-                            <a href="<?php echo esc_url(site_url('/dashboard/arena')); ?>" class="cnm-rs-btn cnm-rs-btn--gold" style="min-height: 44px; display: inline-flex; align-items: center; text-decoration: none;">Open Rank Arena &rarr;</a>
+                            <a href="<?php echo esc_url(site_url('/dashboard/arena')); ?>" class="cnm-rs-btn cnm-rs-btn--gold cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-xbc605c">Open Rank Arena &rarr;</a>
                         </div>
 
                         <!-- Rank Radar 3-Card Telemetry Deck (Strictly inside .cnm-gamified-only) -->
-                        <div id="cnmRankRadarCharts" class="cnm-gchart-grid cnm-gchart-grid--3" aria-label="Rank Radar Visual Telemetry" style="margin-top: 14px;">
+                        <div id="cnmRankRadarCharts" class="cnm-gchart-grid cnm-gchart-grid--3 cnm-u-xb26aec" aria-label="Rank Radar Visual Telemetry">
                             <div class="cnm-gchart-card">
                                 <div class="cnm-gchart-head">
                                     <span class="cnm-gchart-eyebrow">PROJECTED RANK WEIGHTAGE</span>
@@ -2307,16 +2307,16 @@ $renderNavIcon = static function (string $key): string {
             </header>
 
             <?php if ($status === 'restricted'): ?>
-                <section class="cnm-rs-card" id="cnmRsRestrictedCard" style="padding: 24px;" aria-labelledby="cnmRsRestrictedTitle">
-                    <h2 id="cnmRsRestrictedTitle" style="margin: 0 0 10px; font-size: 22px;">REFOCUS entitlement required</h2>
-                    <p style="margin: 0 0 18px; color: var(--rh-muted);">
+                <section class="cnm-rs-card cnm-u-x0acd09" id="cnmRsRestrictedCard" aria-labelledby="cnmRsRestrictedTitle">
+                    <h2 id="cnmRsRestrictedTitle" class="cnm-u-x508e57 cnm-u-x253abc">REFOCUS entitlement required</h2>
+                    <p class="cnm-u-xf56b89 cnm-u-xb8f15f">
                         <?php echo esc_html((string) ($snapshot['error_message'] ?? 'Active REFOCUS program entitlement is required to access Rank Snapshot.')); ?>
                     </p>
                     <a class="cnm-rs-btn cnm-rs-btn--gold" href="<?php echo esc_url((string) $backWorkspace['url']); ?>">
                         Return to My workspace &rarr;
                     </a>
                 
-                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+                <div class="cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap cnm-u-xb26aec">
                     <?php $rfTr = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTr['can_start_trial'])): ?>
                         <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="refocus_gate">Start 7-Day Free Trial</button>
                     <?php endif; ?>
@@ -2326,12 +2326,12 @@ $renderNavIcon = static function (string $key): string {
 </section>
 
             <?php elseif ($status === 'unavailable'): ?>
-                <section class="cnm-rs-card" id="cnmRsUnavailableCard" role="alert" style="padding: 24px;" aria-labelledby="cnmRsUnavailableTitle">
-                    <h2 id="cnmRsUnavailableTitle" style="margin: 0 0 10px; font-size: 22px;">Unable to load Rank Snapshot right now</h2>
-                    <p style="margin: 0 0 18px; color: var(--rh-muted);">
+                <section class="cnm-rs-card cnm-u-x0acd09" id="cnmRsUnavailableCard" role="alert" aria-labelledby="cnmRsUnavailableTitle">
+                    <h2 id="cnmRsUnavailableTitle" class="cnm-u-x508e57 cnm-u-x253abc">Unable to load Rank Snapshot right now</h2>
+                    <p class="cnm-u-xf56b89 cnm-u-xb8f15f">
                         <?php echo esc_html((string) ($snapshot['error_message'] ?? 'Your topic readiness assessment is temporarily unavailable. Your saved ratings are untouched.')); ?>
                     </p>
-                    <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+                    <div class="cnm-u-flex cnm-u-flex-wrap cnm-u-gap-3">
                         <button type="button" class="cnm-rs-btn cnm-rs-btn--gold" id="cnmRsUnavailableRetryBtn">
                             Retry loading
                         </button>
@@ -2345,12 +2345,12 @@ $renderNavIcon = static function (string $key): string {
                 <?php if (!$isParentView): ?>
                     <!-- Rate Just 3 Chapters Now (90 Seconds) Guided Sprint Bar -->
                     <div class="cnm-sprint3-bar" id="cnmRankSnapshotSprintBar" role="region" aria-label="90-Second Chapter Rating Sprint">
-                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b cnm-u-flex-wrap">
                             <button type="button"
-                                    class="cnm-rs-btn cnm-rs-btn--gold"
+                                    class="cnm-rs-btn cnm-rs-btn--gold cnm-u-minh-44 cnm-u-x93c6e1"
                                     id="cnmRankSnapshotSprint3Btn"
                                     aria-pressed="false"
-                                    style="min-height: 44px; white-space: nowrap;">
+                                   >
                                 &#9889; 90-Second Sprint: Focus Next 3 Unrated Chapters
                             </button>
                             <span class="cnm-sprint3-reassurance">Auto-saved</span>
@@ -2538,7 +2538,7 @@ $renderNavIcon = static function (string $key): string {
 
                         <!-- Mobile Next-Unrated Button -->
                         <div class="cnm-rs-mobile-next-wrap">
-                            <button type="button" class="cnm-rs-btn cnm-rs-btn--outline" id="cnmRsMobileNextUnratedBtn" style="width: 100%;">
+                            <button type="button" class="cnm-rs-btn cnm-rs-btn--outline cnm-u-w-full" id="cnmRsMobileNextUnratedBtn">
                                 <span id="cnmRsMobileNextUnratedBtnLabel">Next unrated subtopic</span>
                                 <span aria-hidden="true">&rarr;</span>
                             </button>
@@ -2555,7 +2555,7 @@ $renderNavIcon = static function (string $key): string {
                                 <span class="cnm-rs-conf-stat" id="cnmRsConfStat">0% rated</span>
                             </div>
                             <div class="cnm-rs-conf-track" role="progressbar" aria-label="Overall syllabus assessment confidence" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="cnmRsConfTrack">
-                                <div class="cnm-rs-conf-fill" id="cnmRsConfFill" style="width: 0%;"></div>
+                                <div class="cnm-rs-conf-fill cnm-u-xa8a534" id="cnmRsConfFill"></div>
                             </div>
                             <div class="cnm-rs-filter-pills" id="cnmRsFilterPills" role="group" aria-label="Filter subtopics by rating tier">
                                 <button type="button" class="cnm-rs-filter-pill is-active" data-rs-filter="all" aria-pressed="true">
@@ -2662,7 +2662,7 @@ $renderNavIcon = static function (string $key): string {
     </div>
     <div class="cnm-rs-drawer__body" id="cnmRsEvidenceBody"></div>
     <div class="cnm-rs-drawer__footer">
-        <span style="font-size: 14px; color: var(--rh-muted);">Self-assessments are never overwritten by test scores.</span>
+        <span class="cnm-u-xdf6710 cnm-u-xb8f15f">Self-assessments are never overwritten by test scores.</span>
         <button type="button" class="cnm-rs-btn cnm-rs-btn--outline cnm-rs-btn--sm" id="cnmRsEvidenceCloseBottom">
             Close evidence
         </button>
@@ -2688,7 +2688,7 @@ $renderNavIcon = static function (string $key): string {
     </div>
     <div class="cnm-rs-drawer__body" id="cnmRsPrioritiesBody"></div>
     <div class="cnm-rs-drawer__footer">
-        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        <div class="cnm-u-flex cnm-u-flex-wrap cnm-u-gap-2">
             <a class="cnm-rs-btn cnm-rs-btn--secondary cnm-rs-btn--sm" href="<?php echo esc_url($weeklyPlannerUrl); ?>">
                 Weekly Planner &rarr;
             </a>

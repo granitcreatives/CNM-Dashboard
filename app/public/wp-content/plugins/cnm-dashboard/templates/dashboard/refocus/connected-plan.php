@@ -38,15 +38,15 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
 <div class="cnm-refocus-hub-container" id="cnm-refocus-hub" data-today="<?php echo esc_attr($todayStr); ?>" data-active-week="<?php echo esc_attr($activeWeekKey); ?>" data-student-id="<?php echo esc_attr($dto->studentId); ?>">
     
     <!-- REFOCUS Hub Header -->
-    <div class="title-row" style="margin-bottom: 24px; align-items: flex-start;">
+    <div class="title-row cnm-u-mb-6 cnm-u-items-start">
         <div>
-            <div class="eyebrow" style="color: var(--gold); letter-spacing: 1.5px; font-weight: 600; text-transform: uppercase; font-size: 11px;">
+            <div class="eyebrow cnm-u-x3c372a cnm-u-x1d24cb cnm-u-font-semi cnm-u-x4342a5 cnm-u-xe9e0e4">
                 REFOCUS &middot; Study Strategy, Planning &amp; Mentorship
             </div>
-            <h1 style="margin: 8px 0 6px 0; font-size: 32px; font-weight: 700;">A plan that fits your week.</h1>
-            <p style="margin: 0; color: var(--muted); font-size: 14px;">Make room for learning&mdash;and for the rest of your day.</p>
+            <h1 class="cnm-u-x3d04a8 cnm-u-x425b32 cnm-u-font-bold">A plan that fits your week.</h1>
+            <p class="cnm-u-m-0 cnm-u-x3b2ea3 cnm-u-xdf6710">Make room for learning&mdash;and for the rest of your day.</p>
         </div>
-        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+        <div class="cnm-u-flex cnm-u-xa6798b cnm-u-items-center cnm-u-flex-wrap">
             <a class="btn" id="cnm-btn-back-refocus-overview" href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>" aria-label="Open REFOCUS Overview">
                 &larr; REFOCUS Overview
             </a>
@@ -60,35 +60,35 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
     </div>
 
     <?php if (!empty($_GET['from']) && $_GET['from'] === 'blueprint'): ?>
-    <div id="cnm-plan-blueprint-context-banner" style="margin-bottom: 16px; padding: 12px 16px; border-radius: 10px; border: 1px solid rgba(242, 184, 75, 0.42); background: rgba(242, 184, 75, 0.10); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-        <div style="font-size: 13.5px; color: var(--text);">
-            <strong style="color: #F2B84B;">90-Day Blueprint Context:</strong>
+    <div id="cnm-plan-blueprint-context-banner" class="cnm-u-mb-4 cnm-u-xb5edc1 cnm-u-x420aab cnm-u-xfa26fe cnm-u-x3a4d1c cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-u-flex-wrap">
+        <div class="cnm-u-x309466 cnm-u-x3e06b3">
+            <strong class="cnm-u-x4b9ce8">90-Day Blueprint Context:</strong>
             Review your weekly commitments below, or return to Blueprint to select and apply suggested tasks. Opening this view never schedules work automatically.
         </div>
-        <a href="<?php echo esc_url(site_url('/dashboard/refocus/blueprint')); ?>" class="btn text" style="color: #F2B84B; font-weight: 700; font-size: 13px; text-decoration: none;">
+        <a href="<?php echo esc_url(site_url('/dashboard/refocus/blueprint')); ?>" class="btn text cnm-u-x4b9ce8 cnm-u-font-bold cnm-u-xeefff2 cnm-u-xbc605c">
             &larr; Back to 90-Day Blueprint
         </a>
     </div>
     <?php endif; ?>
 
     <!-- 4 Journey Tabs Matching Prototype -->
-    <div class="tabs" id="cnm-refocus-tab-nav" role="tablist" style="margin-bottom: 24px; border-bottom: 1px solid var(--line); padding-bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+    <div class="tabs cnm-u-mb-6 cnm-u-x9d2155 cnm-u-x9800b6 cnm-u-flex cnm-u-gap-2 cnm-u-flex-wrap cnm-u-items-center" id="cnm-refocus-tab-nav" role="tablist">
         <button type="button" class="active" data-refocus-tab="today" role="tab" aria-selected="true" aria-controls="cnm-tab-pane-today">Today</button>
         <button type="button" data-refocus-tab="week" role="tab" aria-selected="false" aria-controls="cnm-tab-pane-week">Weekly Plan</button>
         <button type="button" data-refocus-tab="roadmap" role="tab" aria-selected="false" aria-controls="cnm-tab-pane-roadmap">My Roadmap</button>
         <button type="button" data-refocus-tab="review" role="tab" aria-selected="false" aria-controls="cnm-tab-pane-review">Weekly Review</button>
         
-        <div style="margin-left: auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-            <a href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-planner')); ?>" class="btn text" id="cnm-btn-open-weekly-planner-v1" style="font-size: 12px; color: var(--gold); text-decoration: none;">
+        <div class="cnm-u-ml-auto cnm-u-flex cnm-u-xa6798b cnm-u-items-center cnm-u-flex-wrap">
+            <a href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-planner')); ?>" class="btn text cnm-u-x7a4594 cnm-u-x3c372a cnm-u-xbc605c" id="cnm-btn-open-weekly-planner-v1">
                 Weekly Planner &nearr;
             </a>
-            <a href="<?php echo esc_url(site_url('/dashboard/refocus/blueprint')); ?>" class="btn text" id="cnm-btn-open-blueprint-from-plan" style="font-size: 12px; color: var(--gold); text-decoration: none;">
+            <a href="<?php echo esc_url(site_url('/dashboard/refocus/blueprint')); ?>" class="btn text cnm-u-x7a4594 cnm-u-x3c372a cnm-u-xbc605c" id="cnm-btn-open-blueprint-from-plan">
                 90-Day Blueprint &nearr;
             </a>
-            <button type="button" onclick="window.cnmNavigateTo('revision')" class="btn text" style="font-size: 12px; color: var(--gold);">
+            <button type="button" onclick="window.cnmNavigateTo('revision')" class="btn text cnm-u-x7a4594 cnm-u-x3c372a">
                 Review Queue (<?php echo count($dto->dueReviewItems); ?>) &nearr;
             </button>
-            <button type="button" onclick="window.cnmNavigateTo('power-planner')" class="btn text" style="font-size: 12px; color: var(--muted);">
+            <button type="button" onclick="window.cnmNavigateTo('power-planner')" class="btn text cnm-u-x7a4594 cnm-u-x3b2ea3">
                 Power Planner Matrix &nearr;
             </button>
         </div>
@@ -97,7 +97,7 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
     <!-- ==================================================================== -->
     <!-- TAB 1: TODAY'S WORK                                                  -->
     <!-- ==================================================================== -->
-    <div class="cnm-refocus-tab-pane" id="cnm-tab-pane-today" role="tabpanel" style="display: block;">
+    <div class="cnm-refocus-tab-pane cnm-u-block" id="cnm-tab-pane-today" role="tabpanel">
         <?php
         $planNextTask = null;
         if (is_array($todayTasks)) {
@@ -126,41 +126,41 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
         
         <!-- Overdue Tasks (Displayed Separately if present) -->
         <?php if (!empty($overdueTasks)): ?>
-            <div class="card" id="cnm-overdue-container" style="margin-bottom: 24px; border-color: rgba(223, 193, 130, 0.4); background: rgba(35, 30, 20, 0.6);">
-                <div class="section-head" style="margin-bottom: 16px;">
+            <div class="card cnm-u-mb-6 cnm-u-x55c4b7 cnm-u-xc47923" id="cnm-overdue-container">
+                <div class="section-head cnm-u-mb-4">
                     <div>
-                        <span class="tag gold" style="font-size: 10px; letter-spacing: 0.5px;">OVERDUE UNFINISHED WORK</span>
-                        <h3 style="margin: 6px 0 0 0; font-size: 16px;">Unfinished tasks from earlier dates</h3>
+                        <span class="tag gold cnm-u-xcdc34a cnm-u-x5db9ed">OVERDUE UNFINISHED WORK</span>
+                        <h3 class="cnm-u-x8705c6 cnm-u-xb87efa">Unfinished tasks from earlier dates</h3>
                     </div>
-                    <div style="display: flex; gap: 8px;">
-                        <button type="button" class="btn sm" id="cnm-btn-reschedule-all-overdue" style="font-size: 12px; padding: 6px 12px;">
+                    <div class="cnm-u-flex cnm-u-gap-2">
+                        <button type="button" class="btn sm cnm-u-x7a4594 cnm-u-xd11d5c" id="cnm-btn-reschedule-all-overdue">
                             Move all to Today &rarr;
                         </button>
                     </div>
                 </div>
-                <p class="mini" style="margin-top: 0; margin-bottom: 14px; color: var(--muted);">
+                <p class="mini cnm-u-xc31228 cnm-u-x390758 cnm-u-x3b2ea3">
                     Unfinished work stays visible honestly. You can reschedule to Today or cancel.
                 </p>
-                <div class="cnm-overdue-list" style="display: flex; flex-direction: column; gap: 8px;">
+                <div class="cnm-overdue-list cnm-u-flex cnm-u-flex-col cnm-u-gap-2">
                     <?php foreach ($overdueTasks as $ot): ?>
-                        <div class="task cnm-overdue-item" data-task-id="<?php echo esc_attr($ot['id']); ?>" data-task-date="<?php echo esc_attr($ot['scheduled_date']); ?>" style="padding: 12px 14px; background: #181c18; border-radius: 8px; border: 1px solid var(--line); display: flex; align-items: center; gap: 12px;">
-                            <span class="tag" style="background: rgba(239, 68, 68, 0.2); color: #fca5a5; font-size: 10px;">
+                        <div class="task cnm-overdue-item cnm-u-x3ba727 cnm-u-x92acff cnm-u-x76ed9a cnm-u-xbc7412 cnm-u-flex cnm-u-items-center cnm-u-gap-3" data-task-id="<?php echo esc_attr($ot['id']); ?>" data-task-date="<?php echo esc_attr($ot['scheduled_date']); ?>">
+                            <span class="tag cnm-u-x3f141a cnm-u-x8b328e cnm-u-xcdc34a">
                                 Due <?php echo esc_html(date('j M', strtotime($ot['scheduled_date']))); ?>
                             </span>
-                            <div class="detail" style="flex: 1;">
-                                <strong style="font-size: 13px; color: var(--text);"><?php echo esc_html($ot['title']); ?></strong>
-                                <div class="mini" style="color: var(--muted); font-size: 11px;">
+                            <div class="detail cnm-u-xee3d55">
+                                <strong class="cnm-u-xeefff2 cnm-u-x3e06b3"><?php echo esc_html($ot['title']); ?></strong>
+                                <div class="mini cnm-u-x3b2ea3 cnm-u-xe9e0e4">
                                     <?php echo esc_html($ot['subject']); ?> &middot; <?php echo esc_html($ot['duration_formatted']); ?>
                                     <?php if (!empty($ot['completion_criterion'])): ?>
-                                        &middot; <span style="color: var(--gold);">Done means: <?php echo esc_html($ot['completion_criterion']); ?></span>
+                                        &middot; <span class="cnm-u-x3c372a">Done means: <?php echo esc_html($ot['completion_criterion']); ?></span>
                                     <?php endif; ?>
                                 </div>
                             </div>
-                            <div style="display: flex; gap: 6px;">
-                                <button type="button" class="btn sm cnm-btn-move-overdue" data-task-id="<?php echo esc_attr($ot['id']); ?>" data-task-date="<?php echo esc_attr($ot['scheduled_date']); ?>" style="font-size: 11px; padding: 4px 10px;">
+                            <div class="cnm-u-flex cnm-u-x63af93">
+                                <button type="button" class="btn sm cnm-btn-move-overdue cnm-u-xe9e0e4 cnm-u-x348ff7" data-task-id="<?php echo esc_attr($ot['id']); ?>" data-task-date="<?php echo esc_attr($ot['scheduled_date']); ?>">
                                     Move to Today
                                 </button>
-                                <button type="button" class="btn sm text cnm-btn-cancel-overdue" data-task-id="<?php echo esc_attr($ot['id']); ?>" data-task-date="<?php echo esc_attr($ot['scheduled_date']); ?>" style="font-size: 11px; color: #f87171; padding: 4px 8px;">
+                                <button type="button" class="btn sm text cnm-btn-cancel-overdue cnm-u-xe9e0e4 cnm-u-xdafa35 cnm-u-xc19378" data-task-id="<?php echo esc_attr($ot['id']); ?>" data-task-date="<?php echo esc_attr($ot['scheduled_date']); ?>">
                                     Dismiss
                                 </button>
                             </div>
@@ -173,14 +173,14 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
         <!-- Today's Execution Queue -->
         <div class="grid">
             <div class="card">
-                <div class="section-head" style="margin-bottom: 16px;">
+                <div class="section-head cnm-u-mb-4">
                     <div>
                         <h2>Today's Execution Queue</h2>
-                        <span class="mini" style="color: var(--muted);"><?php echo esc_html($dto->configuredDateFormatted); ?></span>
+                        <span class="mini cnm-u-x3b2ea3"><?php echo esc_html($dto->configuredDateFormatted); ?></span>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 8px;">
+                    <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2">
                         <span class="tag" id="cnm-today-count-tag"><?php echo count($todayTasks); ?> tasks</span>
-                        <button type="button" class="btn text" id="cnm-btn-adjust-today" style="font-size: 12px; color: var(--gold);">
+                        <button type="button" class="btn text cnm-u-x7a4594 cnm-u-x3c372a" id="cnm-btn-adjust-today">
                             Adjust today &rarr;
                         </button>
                     </div>
@@ -197,7 +197,7 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
                             $note = $t['completion_note'] ?? '';
                             $completedAt = $t['completed_at'] ?? '';
                         ?>
-                            <div class="task cnm-plan-task-row <?php echo $isDone ? 'is-completed' : ''; ?>" data-task-id="<?php echo esc_attr($taskId); ?>" data-task-date="<?php echo esc_attr($todayStr); ?>" style="display: flex; align-items: flex-start; gap: 14px; padding: 16px 0; border-top: 1px solid var(--line);">
+                            <div class="task cnm-plan-task-row <?php echo $isDone ? 'is-completed' : ''; ?> cnm-u-flex cnm-u-items-start cnm-u-x1e4e71 cnm-u-x7777f5 cnm-u-xda0a5f" data-task-id="<?php echo esc_attr($taskId); ?>" data-task-date="<?php echo esc_attr($todayStr); ?>">
                                 
                                 <!-- Checkbox / Complete Button -->
                                 <button type="button" 
@@ -209,57 +209,57 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
                                     <?php echo $isDone ? '&#10003;' : ''; ?>
                                 </button>
 
-                                <div class="detail" style="flex: 1;">
-                                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <div class="detail cnm-u-xee3d55">
+                                    <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap">
                                         <?php if ($source === 'lesson' && !empty($sourceUrl)): ?>
-                                            <a href="<?php echo esc_url($sourceUrl); ?>" style="font-size: 14px; font-weight: 600; color: var(--text); text-decoration: none;" class="cnm-task-title-link">
+                                            <a href="<?php echo esc_url($sourceUrl); ?>" class="cnm-task-title-link cnm-u-xdf6710 cnm-u-font-semi cnm-u-x3e06b3 cnm-u-xbc605c">
                                                 <?php echo esc_html($t['title']); ?> &nearr;
                                             </a>
-                                            <span class="tag gold" style="font-size: 9px;">Lesson Activity</span>
+                                            <span class="tag gold cnm-u-x900fb8">Lesson Activity</span>
                                         <?php elseif ($source === 'review_queue'): ?>
-                                            <a href="#revision" onclick="window.cnmNavigateTo('revision')" style="font-size: 14px; font-weight: 600; color: var(--text); text-decoration: none;">
+                                            <a href="#revision" onclick="window.cnmNavigateTo('revision')" class="cnm-u-xdf6710 cnm-u-font-semi cnm-u-x3e06b3 cnm-u-xbc605c">
                                                 <?php echo esc_html($t['title']); ?> &nearr;
                                             </a>
-                                            <span class="tag blue" style="font-size: 9px;">Review Queue</span>
+                                            <span class="tag blue cnm-u-x900fb8">Review Queue</span>
                                         <?php elseif ($source === 'blueprint' || (!empty($t['origin']) && $t['origin'] === 'blueprint') || !empty($t['blueprint_task_id'])): ?>
-                                            <strong style="font-size: 14px; color: var(--text);"><?php echo esc_html($t['title']); ?></strong>
-                                            <a href="<?php echo esc_url(site_url('/dashboard/refocus/blueprint')); ?>" class="tag gold" style="font-size: 9px; text-decoration: none;">90-Day Blueprint</a>
+                                            <strong class="cnm-u-xdf6710 cnm-u-x3e06b3"><?php echo esc_html($t['title']); ?></strong>
+                                            <a href="<?php echo esc_url(site_url('/dashboard/refocus/blueprint')); ?>" class="tag gold cnm-u-x900fb8 cnm-u-xbc605c">90-Day Blueprint</a>
                                         <?php else: ?>
-                                            <strong style="font-size: 14px; color: var(--text);"><?php echo esc_html($t['title']); ?></strong>
-                                            <span class="tag" style="font-size: 9px; background: #222722;">External / Study</span>
+                                            <strong class="cnm-u-xdf6710 cnm-u-x3e06b3"><?php echo esc_html($t['title']); ?></strong>
+                                            <span class="tag cnm-u-x900fb8 cnm-u-x042906">External / Study</span>
                                         <?php endif; ?>
                                     </div>
 
-                                    <div style="margin-top: 4px; font-size: 12px; color: var(--muted);">
+                                    <div class="cnm-u-mt-1 cnm-u-x7a4594 cnm-u-x3b2ea3">
                                         <?php echo esc_html($t['sub'] ?? ($t['subject'] ?? 'General')); ?>
                                     </div>
 
                                     <?php if (!empty($criterion)): ?>
-                                        <div style="margin-top: 6px; font-size: 11px; color: var(--gold); background: rgba(223, 193, 130, 0.08); padding: 4px 8px; border-radius: 4px; display: inline-block;">
+                                        <div class="cnm-u-x082f6e cnm-u-xe9e0e4 cnm-u-x3c372a cnm-u-x5eef0b cnm-u-xc19378 cnm-u-x903ce3 cnm-u-ib">
                                             <strong>Done means:</strong> <?php echo esc_html($criterion); ?>
                                         </div>
                                     <?php endif; ?>
 
                                     <?php if ($isDone): ?>
-                                        <div style="margin-top: 6px; font-size: 11px; color: var(--green);">
+                                        <div class="cnm-u-x082f6e cnm-u-xe9e0e4 cnm-u-x3cc0ca">
                                             &#10003; <strong>Self-reported completion:</strong> <?php echo esc_html($note ?: 'Condition confirmed'); ?>
                                             <?php if ($completedAt): ?> &middot; <?php echo esc_html(date('g:i A', strtotime($completedAt))); ?><?php endif; ?>
                                         </div>
                                     <?php endif; ?>
                                 </div>
 
-                                <div style="display: flex; align-items: center; gap: 8px;">
-                                    <span class="task-time" style="font-size: 12px; color: var(--muted);"><?php echo esc_html($t['time'] ?? '25 min'); ?></span>
+                                <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2">
+                                    <span class="task-time cnm-u-x7a4594 cnm-u-x3b2ea3"><?php echo esc_html($t['time'] ?? '25 min'); ?></span>
                                     <button type="button" class="btn sm text cnm-btn-edit-task" data-task-id="<?php echo esc_attr($taskId); ?>" data-task-date="<?php echo esc_attr($todayStr); ?>" title="Edit task" aria-label="Edit task">&#9998;</button>
                                     <button type="button" class="btn sm text cnm-btn-reschedule-task" data-task-id="<?php echo esc_attr($taskId); ?>" data-task-date="<?php echo esc_attr($todayStr); ?>" title="Reschedule task" aria-label="Reschedule task">&#128197;</button>
-                                    <button type="button" class="btn sm text cnm-btn-cancel-task" data-task-id="<?php echo esc_attr($taskId); ?>" data-task-date="<?php echo esc_attr($todayStr); ?>" style="color: #f87171;" title="Cancel task" aria-label="Cancel task">&#10005;</button>
+                                    <button type="button" class="btn sm text cnm-btn-cancel-task cnm-u-xdafa35" data-task-id="<?php echo esc_attr($taskId); ?>" data-task-date="<?php echo esc_attr($todayStr); ?>" title="Cancel task" aria-label="Cancel task">&#10005;</button>
                                 </div>
                             </div>
                         <?php endforeach; ?>
                     <?php else: ?>
-                        <div class="empty" style="text-align: center; padding: 40px 20px;">
-                            <h3 style="font-size: 18px; margin: 0 0 8px 0;">No tasks scheduled for today.</h3>
-                            <p class="mini" style="margin-bottom: 16px;">Schedule focused study time or pick from your roadmap priorities.</p>
+                        <div class="empty cnm-u-text-center cnm-u-x09791d">
+                            <h3 class="cnm-u-x35868d cnm-u-xee3d77">No tasks scheduled for today.</h3>
+                            <p class="mini cnm-u-mb-4">Schedule focused study time or pick from your roadmap priorities.</p>
                             <button type="button" class="btn primary" onclick="document.getElementById('cnm-btn-open-add-task').click()">+ Add your first task</button>
                         </div>
                     <?php endif; ?>
@@ -269,23 +269,23 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
             <!-- Side Card: Contextual Support & Targeted Revision -->
             <div class="stack">
                 <div class="card">
-                    <div class="eyebrow" style="color: var(--gold); font-size: 10px;">ROOM FOR THE UNEXPECTED</div>
-                    <h3 style="margin: 12px 0 8px 0; font-size: 16px;">Flexible pacing</h3>
-                    <p class="mini" style="line-height: 1.6; margin-bottom: 16px;">
+                    <div class="eyebrow cnm-u-x3c372a cnm-u-xcdc34a">ROOM FOR THE UNEXPECTED</div>
+                    <h3 class="cnm-u-x7782a5 cnm-u-xb87efa">Flexible pacing</h3>
+                    <p class="mini cnm-u-x6dbc24 cnm-u-mb-4">
                         Your unscheduled time stays free. Unfinished tasks won't automatically pile up tomorrow.
                     </p>
-                    <button type="button" class="btn" id="cnm-btn-adjust-today-side" style="width: 100%;">
+                    <button type="button" class="btn cnm-u-w-full" id="cnm-btn-adjust-today-side">
                         Adjust today &rarr;
                     </button>
                 </div>
 
                 <div class="card">
-                    <div class="eyebrow" style="color: var(--gold); font-size: 10px;">REVIEW QUEUE</div>
-                    <h3 style="margin: 12px 0 8px 0; font-size: 16px;">Due for recall check</h3>
-                    <p class="mini" style="line-height: 1.6; margin-bottom: 16px;">
+                    <div class="eyebrow cnm-u-x3c372a cnm-u-xcdc34a">REVIEW QUEUE</div>
+                    <h3 class="cnm-u-x7782a5 cnm-u-xb87efa">Due for recall check</h3>
+                    <p class="mini cnm-u-x6dbc24 cnm-u-mb-4">
                         <?php echo count($dto->dueReviewItems); ?> items due today from your marked practice and checkpoints.
                     </p>
-                    <a class="btn primary" href="#revision" onclick="window.cnmNavigateTo('revision'); return false;" style="display: block; text-align: center; text-decoration: none;">
+                    <a class="btn primary cnm-u-block cnm-u-text-center cnm-u-xbc605c" href="#revision" onclick="window.cnmNavigateTo('revision'); return false;">
                         Open Review Queue &rarr;
                     </a>
                 </div>
@@ -296,38 +296,38 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
     <!-- ==================================================================== -->
     <!-- TAB 2: WEEKLY PLAN                                                   -->
     <!-- ==================================================================== -->
-    <div class="cnm-refocus-tab-pane" id="cnm-tab-pane-week" role="tabpanel" style="display: none;">
+    <div class="cnm-refocus-tab-pane cnm-u-hidden" id="cnm-tab-pane-week" role="tabpanel">
         
         <!-- Unified Canonical Weekly Planner Banner -->
-        <div style="background: rgba(242, 184, 75, 0.08); border: 1px solid rgba(242, 184, 75, 0.35); border-radius: 12px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+        <div class="cnm-u-x197b81 cnm-u-xe4a847 cnm-u-xf9fa07 cnm-u-x401e6d cnm-u-mb-5 cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-x1e4e71">
             <div>
-                <div style="color: #F2B84B; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">Study Planner</div>
-                <h3 style="margin: 0 0 4px; font-size: 17px; font-weight: 700; color: #F4F7FC;">Intelligent Weekly Planner</h3>
-                <p style="margin: 0; font-size: 13px; color: #BBC7D8;">Plan study blocks with strict capacity control, subject distribution analysis, and zero-overload balance.</p>
+                <div class="cnm-u-x4b9ce8 cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-x4342a5 cnm-u-x2ecb57 cnm-u-mb-1">Study Planner</div>
+                <h3 class="cnm-u-x3baea3 cnm-u-x364996 cnm-u-font-bold cnm-u-x1a1048">Intelligent Weekly Planner</h3>
+                <p class="cnm-u-m-0 cnm-u-xeefff2 cnm-u-x5aa9fd">Plan study blocks with strict capacity control, subject distribution analysis, and zero-overload balance.</p>
             </div>
-            <a href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-planner')); ?>" class="btn primary" style="font-weight: 700; text-decoration: none; padding: 10px 18px; min-height: 44px; display: inline-flex; align-items: center; gap: 8px;">
+            <a href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-planner')); ?>" class="btn primary cnm-u-font-bold cnm-u-xbc605c cnm-u-x3c4a19 cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-gap-2">
                 Open Fullscreen Weekly Planner &rarr;
             </a>
         </div>
 
         <!-- Week Controls & Capacity Header -->
-        <div class="card" style="margin-bottom: 24px;">
-            <div class="section-head" style="margin-bottom: 16px;">
-                <div style="display: flex; align-items: center; gap: 14px;">
+        <div class="card cnm-u-mb-6">
+            <div class="section-head cnm-u-mb-4">
+                <div class="cnm-u-flex cnm-u-items-center cnm-u-x1e4e71">
                     <button type="button" class="btn sm" id="cnm-btn-prev-week" aria-label="Previous week">&larr; Previous</button>
-                    <h2 style="font-size: 18px; margin: 0;" id="cnm-week-heading-label"><?php echo esc_html($weekBoundsLabel); ?></h2>
+                    <h2 id="cnm-week-heading-label" class="cnm-u-x35868d cnm-u-m-0"><?php echo esc_html($weekBoundsLabel); ?></h2>
                     <button type="button" class="btn sm" id="cnm-btn-next-week" aria-label="Next week">Next &rarr;</button>
-                    <button type="button" class="btn sm text" id="cnm-btn-current-week" style="font-size: 12px; color: var(--gold);">This Week</button>
+                    <button type="button" class="btn sm text cnm-u-x7a4594 cnm-u-x3c372a" id="cnm-btn-current-week">This Week</button>
                 </div>
 
                 <!-- Overload Warning / Capacity Badge -->
-                <div style="display: flex; align-items: center; gap: 10px;">
+                <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b">
                     <?php if ($isWeeklyOverloaded): ?>
-                        <span class="tag" style="background: rgba(239, 68, 68, 0.25); color: #fca5a5; border: 1px solid #ef4444; font-size: 11px;">
+                        <span class="tag cnm-u-x58cf3b cnm-u-x8b328e cnm-u-x5aa588 cnm-u-xe9e0e4">
                             &#9888; Overload: <?php echo esc_html($totalScheduledHours); ?>h scheduled / <?php echo esc_html($declaredWeeklyHours); ?>h available
                         </span>
                     <?php else: ?>
-                        <span class="tag" style="background: #262e25; color: var(--green); font-size: 11px;">
+                        <span class="tag cnm-u-x042906 cnm-u-x3cc0ca cnm-u-xe9e0e4">
                             Scheduled: <?php echo esc_html($totalScheduledHours); ?>h / Available: <?php echo esc_html($declaredWeeklyHours); ?>h
                         </span>
                     <?php endif; ?>
@@ -335,17 +335,17 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
             </div>
 
             <!-- Capacity Progress Bar -->
-            <div style="background: #111610; border-radius: 4px; height: 6px; width: 100%; overflow: hidden; margin-bottom: 8px;">
+            <div class="cnm-u-x3e542b cnm-u-x903ce3 cnm-u-x2cd242 cnm-u-w-full cnm-u-x9e7cc8 cnm-u-mb-2">
                 <div style="background: <?php echo $isWeeklyOverloaded ? '#ef4444' : 'var(--gold)'; ?>; height: 100%; width: <?php echo min(100, $capacityPercent); ?>%;"></div>
             </div>
-            <div class="mini" style="color: var(--muted); display: flex; justify-content: space-between;">
+            <div class="mini cnm-u-x3b2ea3 cnm-u-flex cnm-u-justify-between">
                 <span>Capacity comparison guides realistic planning without compulsory quotas.</span>
                 <span><?php echo (int) $capacityPercent; ?>% allocated</span>
             </div>
         </div>
 
         <!-- 7-Day Matrix Columns (Mon - Sun) -->
-        <div class="week seven-days" id="cnm-week-matrix" style="display: grid; grid-template-columns: repeat(7, minmax(140px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 10px;">
+        <div class="week seven-days cnm-u-grid cnm-u-xc68732 cnm-u-gap-3 cnm-u-x42d445 cnm-u-xb8fb4b" id="cnm-week-matrix">
             <?php foreach ($weekSchedule as $day): 
                 $dDate = $day['date'];
                 $isToday = !empty($day['is_today']);
@@ -355,13 +355,13 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
                 $isDayOverloaded = !empty($day['is_overloaded']);
             ?>
                 <div class="daycol <?php echo $isToday ? 'today' : ''; ?>" data-date="<?php echo esc_attr($dDate); ?>" style="border: 1px solid <?php echo $isToday ? 'var(--gold)' : 'var(--line)'; ?>; border-radius: 8px; min-height: 240px; padding: 12px; background: #161a16; display: flex; flex-direction: column;">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start cnm-u-mb-2">
                         <div>
                             <strong style="font-size: 14px; color: <?php echo $isToday ? 'var(--gold)' : 'var(--text)'; ?>;">
-                                <?php echo esc_html($day['day_short']); ?> <span class="subtle" style="font-weight: 400; font-size: 12px;"><?php echo esc_html($day['day_number']); ?></span>
+                                <?php echo esc_html($day['day_short']); ?> <span class="subtle cnm-u-x1c653f cnm-u-x7a4594"><?php echo esc_html($day['day_number']); ?></span>
                             </strong>
                             <?php if ($isToday): ?>
-                                <span class="tag gold" style="font-size: 8px; padding: 2px 4px; display: block; margin-top: 2px;">TODAY</span>
+                                <span class="tag gold cnm-u-x8610e8 cnm-u-xa4f9d2 cnm-u-block cnm-u-xaeb83f">TODAY</span>
                             <?php endif; ?>
                         </div>
                         <small style="font-size: 10px; color: <?php echo $isDayOverloaded ? '#fca5a5' : 'var(--muted)'; ?>;">
@@ -370,45 +370,45 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
                     </div>
 
                     <?php if ($isDayOverloaded): ?>
-                        <span class="tag" style="background: rgba(239, 68, 68, 0.2); color: #fca5a5; font-size: 8px; margin-bottom: 6px;">Overload</span>
+                        <span class="tag cnm-u-x3f141a cnm-u-x8b328e cnm-u-x8610e8 cnm-u-x4feedf">Overload</span>
                     <?php endif; ?>
 
                     <!-- Task Cards for this day -->
-                    <div class="cnm-day-blocks-container" style="flex: 1; display: flex; flex-direction: column; gap: 8px;">
+                    <div class="cnm-day-blocks-container cnm-u-xee3d55 cnm-u-flex cnm-u-flex-col cnm-u-gap-2">
                         <?php foreach ($dayBlocks as $blk): 
                             $bDone = !empty($blk['is_completed']);
                             $bSub = strtolower($blk['subject'] ?? '');
                             $subClass = str_contains($bSub, 'chem') ? 'chem' : (str_contains($bSub, 'math') ? 'math' : '');
                         ?>
                             <div class="planitem <?php echo esc_attr($subClass); ?> cnm-week-task-card" data-task-id="<?php echo esc_attr($blk['id']); ?>" data-task-date="<?php echo esc_attr($dDate); ?>" style="cursor: pointer; padding: 10px 8px; border-radius: 4px; font-size: 11px; line-height: 1.4; <?php echo $bDone ? 'opacity: 0.65; border-left-color: var(--green);' : ''; ?>">
-                                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 4px;">
-                                    <strong style="color: var(--text);"><?php echo $bDone ? '&#10003; ' : ''; ?><?php echo esc_html($blk['title']); ?></strong>
-                                    <span style="font-size: 9px; color: var(--muted);"><?php echo esc_html($blk['duration']); ?>m</span>
+                                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start cnm-u-gap-1">
+                                    <strong class="cnm-u-x3e06b3"><?php echo $bDone ? '&#10003; ' : ''; ?><?php echo esc_html($blk['title']); ?></strong>
+                                    <span class="cnm-u-x900fb8 cnm-u-x3b2ea3"><?php echo esc_html($blk['duration']); ?>m</span>
                                 </div>
-                                <div class="mini" style="font-size: 10px; color: var(--muted); margin-top: 4px; display: flex; justify-content: space-between; align-items: center; gap: 4px; flex-wrap: wrap;">
+                                <div class="mini cnm-u-xcdc34a cnm-u-x3b2ea3 cnm-u-mt-1 cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-1 cnm-u-flex-wrap">
                                     <span><?php echo esc_html($blk['subject']); ?></span>
                                     <?php if (($blk['source'] ?? '') === 'blueprint' || (!empty($blk['origin']) && $blk['origin'] === 'blueprint') || !empty($blk['blueprint_task_id'])): ?>
-                                        <span class="tag gold" style="font-size: 8px; padding: 1px 4px;">Blueprint</span>
+                                        <span class="tag gold cnm-u-x8610e8 cnm-u-x260efa">Blueprint</span>
                                     <?php endif; ?>
                                 </div>
                             </div>
                         <?php endforeach; ?>
 
                         <?php if (empty($dayBlocks)): ?>
-                            <div class="mini" style="color: #64748b; font-size: 11px; padding: 10px 0; text-align: center;">
+                            <div class="mini cnm-u-x648508 cnm-u-xe9e0e4 cnm-u-xab3775 cnm-u-text-center">
                                 Flexible
                             </div>
                         <?php endif; ?>
                     </div>
 
-                    <button type="button" class="btn sm text cnm-btn-add-to-day" data-date="<?php echo esc_attr($dDate); ?>" style="width: 100%; font-size: 10px; padding: 4px 0; color: var(--gold); border-top: 1px dashed var(--line); margin-top: 8px;">
+                    <button type="button" class="btn sm text cnm-btn-add-to-day cnm-u-w-full cnm-u-xcdc34a cnm-u-xf83935 cnm-u-x3c372a cnm-u-x40ce1a cnm-u-mt-2" data-date="<?php echo esc_attr($dDate); ?>">
                         + Add task
                     </button>
                 </div>
             <?php endforeach; ?>
         </div>
 
-        <div class="section-note" style="margin-top: 16px; font-size: 12px; color: var(--muted);">
+        <div class="section-note cnm-u-mt-4 cnm-u-x7a4594 cnm-u-x3b2ea3">
             Use Today to record honest completion. Click any card to edit, reschedule, or cancel.
         </div>
     </div>
@@ -416,17 +416,17 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
     <!-- ==================================================================== -->
     <!-- TAB 3: MY ROADMAP                                                    -->
     <!-- ==================================================================== -->
-    <div class="cnm-refocus-tab-pane" id="cnm-tab-pane-roadmap" role="tabpanel" style="display: none;">
+    <div class="cnm-refocus-tab-pane cnm-u-hidden" id="cnm-tab-pane-roadmap" role="tabpanel">
         
         <!-- High-level Goal & Horizon Card -->
-        <div class="card" style="margin-bottom: 24px; position: relative;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;">
+        <div class="card cnm-u-mb-6 cnm-u-x50666a">
+            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start cnm-u-gap-4">
                 <div>
-                    <span class="tag gold" style="font-size: 10px;">EDITABLE STUDENT ROADMAP</span>
-                    <h2 style="margin: 14px 0 6px 0; font-size: 24px;" id="cnm-roadmap-goal-display">
+                    <span class="tag gold cnm-u-xcdc34a">EDITABLE STUDENT ROADMAP</span>
+                    <h2 id="cnm-roadmap-goal-display" class="cnm-u-xa40f6b cnm-u-x7f0901">
                         <?php echo esc_html($roadmap['goal'] ?? 'Build strong foundations.'); ?>
                     </h2>
-                    <p class="mini" style="color: var(--muted); margin-bottom: 0;" id="cnm-roadmap-horizon-display">
+                    <p class="mini cnm-u-x3b2ea3 cnm-u-mb-0" id="cnm-roadmap-horizon-display">
                         Horizon: <strong><?php echo esc_html($roadmap['horizon'] ?? 'Target Exam 2027'); ?></strong>
                     </p>
                 </div>
@@ -434,23 +434,23 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
                     &#9998; Edit Goal
                 </button>
             </div>
-            <p class="section-note" style="margin-top: 14px; margin-bottom: 0; font-size: 12px; color: var(--muted);">
+            <p class="section-note cnm-u-xb26aec cnm-u-mb-0 cnm-u-x7a4594 cnm-u-x3b2ea3">
                 Review this direction weekly. It is a planning proposal, not a prediction of your score or rank.
             </p>
         </div>
 
         <!-- 3 Current Priorities -->
-        <div class="section-head" style="margin-bottom: 16px;">
+        <div class="section-head cnm-u-mb-4">
             <div>
-                <h3 style="font-size: 18px; margin: 0;">Current Strategic Priorities (Up to 3)</h3>
-                <p class="mini" style="color: var(--muted); margin: 4px 0 0 0;">Each priority has an explicit, verifiable target outcome.</p>
+                <h3 class="cnm-u-x35868d cnm-u-m-0">Current Strategic Priorities (Up to 3)</h3>
+                <p class="mini cnm-u-x3b2ea3 cnm-u-xbd940d">Each priority has an explicit, verifiable target outcome.</p>
             </div>
             <?php if (count($roadmap['priorities'] ?? []) < 3): ?>
                 <button type="button" class="btn primary sm" id="cnm-btn-add-priority">+ Add Priority</button>
             <?php endif; ?>
         </div>
 
-        <div class="grid" id="cnm-priorities-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px;">
+        <div class="grid cnm-u-x850b08 cnm-u-x37e68c" id="cnm-priorities-grid">
             <?php 
             $priorities = $roadmap['priorities'] ?? [];
             if (!empty($priorities)):
@@ -461,29 +461,29 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
                     $pTarget = $p['target_date'] ?? '';
                     $pCount = (int)($p['linked_task_count'] ?? 0);
             ?>
-                <div class="card cnm-priority-card" data-priority-id="<?php echo esc_attr($pId); ?>" style="display: flex; flex-direction: column; justify-content: space-between;">
+                <div class="card cnm-priority-card cnm-u-flex cnm-u-flex-col cnm-u-justify-between" data-priority-id="<?php echo esc_attr($pId); ?>">
                     <div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                            <span class="tag gold" style="font-size: 9px;">Priority 0<?php echo $idx + 1; ?></span>
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x2d98ad">
+                            <span class="tag gold cnm-u-x900fb8">Priority 0<?php echo $idx + 1; ?></span>
                             <?php if ($pTarget): ?>
-                                <span class="mini" style="color: var(--muted); font-size: 11px;">Target: <?php echo esc_html(date('j M Y', strtotime($pTarget))); ?></span>
+                                <span class="mini cnm-u-x3b2ea3 cnm-u-xe9e0e4">Target: <?php echo esc_html(date('j M Y', strtotime($pTarget))); ?></span>
                             <?php endif; ?>
                         </div>
 
-                        <h3 style="font-size: 16px; margin: 0 0 8px 0; color: var(--text);"><?php echo esc_html($pTitle); ?></h3>
+                        <h3 class="cnm-u-xb87efa cnm-u-xee3d77 cnm-u-x3e06b3"><?php echo esc_html($pTitle); ?></h3>
 
-                        <div style="background: #111610; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--line); margin-bottom: 12px;">
-                            <span class="mini" style="color: var(--gold); font-size: 10px; display: block; margin-bottom: 2px;">CONCRETE OUTCOME</span>
-                            <div style="font-size: 12px; line-height: 1.5; color: var(--text);"><?php echo esc_html($pOutcome ?: 'Outcome not yet defined.'); ?></div>
+                        <div class="cnm-u-x3e542b cnm-u-x96bfe9 cnm-u-xb08f71 cnm-u-xbc7412 cnm-u-mb-3">
+                            <span class="mini cnm-u-x3c372a cnm-u-xcdc34a cnm-u-block cnm-u-xcdbb71">CONCRETE OUTCOME</span>
+                            <div class="cnm-u-x7a4594 cnm-u-xc09af2 cnm-u-x3e06b3"><?php echo esc_html($pOutcome ?: 'Outcome not yet defined.'); ?></div>
                         </div>
 
-                        <div class="mini" style="color: var(--muted); font-size: 11px; margin-bottom: 14px;">
+                        <div class="mini cnm-u-x3b2ea3 cnm-u-xe9e0e4 cnm-u-x390758">
                             &#128197; <?php echo (int) $pCount; ?> weekly task<?php echo $pCount === 1 ? '' : 's'; ?> linked
                         </div>
                     </div>
 
-                    <div style="display: flex; gap: 8px;">
-                        <button type="button" class="btn primary sm cnm-btn-create-task-from-priority" data-priority-id="<?php echo esc_attr($pId); ?>" data-priority-title="<?php echo esc_attr($pTitle); ?>" data-priority-outcome="<?php echo esc_attr($pOutcome); ?>" style="flex: 1; font-size: 12px;">
+                    <div class="cnm-u-flex cnm-u-gap-2">
+                        <button type="button" class="btn primary sm cnm-btn-create-task-from-priority cnm-u-xee3d55 cnm-u-x7a4594" data-priority-id="<?php echo esc_attr($pId); ?>" data-priority-title="<?php echo esc_attr($pTitle); ?>" data-priority-outcome="<?php echo esc_attr($pOutcome); ?>">
                             + Create weekly task
                         </button>
                         <button type="button" class="btn sm cnm-btn-edit-priority" data-priority-id="<?php echo esc_attr($pId); ?>" title="Edit Priority">&#9998;</button>
@@ -491,9 +491,9 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
                 </div>
             <?php endforeach; ?>
             <?php else: ?>
-                <div class="card" style="grid-column: 1 / -1; text-align: center; padding: 40px 20px;">
-                    <h3 style="font-size: 18px; margin: 0 0 8px 0;">No priorities defined yet.</h3>
-                    <p class="mini" style="margin-bottom: 16px;">Define up to 3 concrete priorities to guide your weekly planning.</p>
+                <div class="card cnm-u-xd5b433 cnm-u-text-center cnm-u-x09791d">
+                    <h3 class="cnm-u-x35868d cnm-u-xee3d77">No priorities defined yet.</h3>
+                    <p class="mini cnm-u-mb-4">Define up to 3 concrete priorities to guide your weekly planning.</p>
                     <button type="button" class="btn primary" id="cnm-btn-add-first-priority">+ Add your first priority</button>
                 </div>
             <?php endif; ?>
@@ -503,25 +503,25 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
     <!-- ==================================================================== -->
     <!-- TAB 4: WEEKLY REVIEW                                                 -->
     <!-- ==================================================================== -->
-    <div class="cnm-refocus-tab-pane" id="cnm-tab-pane-review" role="tabpanel" style="display: none;">
+    <div class="cnm-refocus-tab-pane cnm-u-hidden" id="cnm-tab-pane-review" role="tabpanel">
         <?php 
         $summary = $weeklyReview['auto_summary'] ?? [];
         ?>
 
         <!-- Week Performance Summary live from Canonical Store -->
-        <div class="card" style="margin-bottom: 24px;">
-            <div class="section-head" style="margin-bottom: 16px;">
+        <div class="card cnm-u-mb-6">
+            <div class="section-head cnm-u-mb-4">
                 <div>
-                    <span class="tag gold" style="font-size: 10px;">WEEKLY EVIDENCE</span>
-                    <h2 style="font-size: 20px; margin: 8px 0 0 0;">Weekly Summary &middot; <?php echo esc_html($activeWeekKey); ?></h2>
+                    <span class="tag gold cnm-u-xcdc34a">WEEKLY EVIDENCE</span>
+                    <h2 class="cnm-u-x4ef9d2 cnm-u-x96d8ce">Weekly Summary &middot; <?php echo esc_html($activeWeekKey); ?></h2>
                 </div>
-                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
+                <div class="cnm-u-flex cnm-u-flex-col cnm-u-xd6573b cnm-u-x63af93">
                     <?php if ($isReviewShared && $sharedReviewMeta && $assignedMentor): ?>
-                        <span id="cnm-review-status-badge" data-review-status="shared" class="tag" style="background: rgba(82, 196, 26, 0.16); color: var(--green); border: 1px solid rgba(82, 196, 26, 0.4); font-size: 11px;">
+                        <span id="cnm-review-status-badge" data-review-status="shared" class="tag cnm-u-xadaf20 cnm-u-x3cc0ca cnm-u-x19a926 cnm-u-xe9e0e4">
                             Shared &middot; Version #<?php echo (int)($sharedReviewMeta['share_version'] ?? 1); ?> (Retrievable by <?php echo esc_html($assignedMentor['mentor_name']); ?>)
                         </span>
                     <?php else: ?>
-                        <span id="cnm-review-status-badge" data-review-status="draft" class="tag" style="background: #222722; color: var(--muted); font-size: 11px;">
+                        <span id="cnm-review-status-badge" data-review-status="draft" class="tag cnm-u-x042906 cnm-u-x3b2ea3 cnm-u-xe9e0e4">
                             Draft (Saved to your workspace)
                         </span>
                     <?php endif; ?>
@@ -532,30 +532,30 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
             </div>
 
             <!-- 4 Summary Stats -->
-            <div class="stats" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px;">
-                <div class="card" style="background: #111610; padding: 16px;">
-                    <span class="mini" style="color: var(--muted); font-size: 11px;">Scheduled Tasks</span>
-                    <div style="font-size: 24px; font-weight: 700; color: var(--text); margin-top: 4px;"><?php echo (int)($summary['total_scheduled'] ?? 0); ?></div>
+            <div class="stats cnm-u-grid cnm-u-x30f3d6 cnm-u-x1e4e71 cnm-u-mb-4">
+                <div class="card cnm-u-x3e542b cnm-u-x872b66">
+                    <span class="mini cnm-u-x3b2ea3 cnm-u-xe9e0e4">Scheduled Tasks</span>
+                    <div class="cnm-u-x7f0901 cnm-u-font-bold cnm-u-x3e06b3 cnm-u-mt-1"><?php echo (int)($summary['total_scheduled'] ?? 0); ?></div>
                 </div>
-                <div class="card" style="background: #111610; padding: 16px;">
-                    <span class="mini" style="color: var(--green); font-size: 11px;">Completed (Self-reported)</span>
-                    <div style="font-size: 24px; font-weight: 700; color: var(--green); margin-top: 4px;"><?php echo (int)($summary['total_completed'] ?? 0); ?></div>
+                <div class="card cnm-u-x3e542b cnm-u-x872b66">
+                    <span class="mini cnm-u-x3cc0ca cnm-u-xe9e0e4">Completed (Self-reported)</span>
+                    <div class="cnm-u-x7f0901 cnm-u-font-bold cnm-u-x3cc0ca cnm-u-mt-1"><?php echo (int)($summary['total_completed'] ?? 0); ?></div>
                 </div>
-                <div class="card" style="background: #111610; padding: 16px;">
-                    <span class="mini" style="color: var(--muted); font-size: 11px;">Unfinished</span>
-                    <div style="font-size: 24px; font-weight: 700; color: var(--muted); margin-top: 4px;"><?php echo (int)($summary['total_unfinished'] ?? 0); ?></div>
+                <div class="card cnm-u-x3e542b cnm-u-x872b66">
+                    <span class="mini cnm-u-x3b2ea3 cnm-u-xe9e0e4">Unfinished</span>
+                    <div class="cnm-u-x7f0901 cnm-u-font-bold cnm-u-x3b2ea3 cnm-u-mt-1"><?php echo (int)($summary['total_unfinished'] ?? 0); ?></div>
                 </div>
-                <div class="card" style="background: #111610; padding: 16px;">
-                    <span class="mini" style="color: var(--gold); font-size: 11px;">Recorded Time</span>
-                    <div style="font-size: 24px; font-weight: 700; color: var(--gold); margin-top: 4px;"><?php echo round(((int)($summary['total_minutes'] ?? 0)) / 60, 1); ?> hrs</div>
+                <div class="card cnm-u-x3e542b cnm-u-x872b66">
+                    <span class="mini cnm-u-x3c372a cnm-u-xe9e0e4">Recorded Time</span>
+                    <div class="cnm-u-x7f0901 cnm-u-font-bold cnm-u-x3c372a cnm-u-mt-1"><?php echo round(((int)($summary['total_minutes'] ?? 0)) / 60, 1); ?> hrs</div>
                 </div>
             </div>
 
             <?php if (!empty($summary['covered_sources'])): ?>
-                <div class="mini" style="color: var(--muted);">
+                <div class="mini cnm-u-x3b2ea3">
                     <strong>Covered this week:</strong>
                     <?php foreach ($summary['covered_sources'] as $sItem): ?>
-                        <span class="tag" style="margin-left: 6px; font-size: 10px;"><?php echo esc_html($sItem['title']); ?></span>
+                        <span class="tag cnm-u-x09f9b3 cnm-u-xcdc34a"><?php echo esc_html($sItem['title']); ?></span>
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
@@ -564,19 +564,19 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
         <!-- Reflection & Adjustment Form -->
         <div class="grid">
             <div class="card">
-                <h3 style="font-size: 18px; margin: 0 0 16px 0;">Weekly Reflection</h3>
+                <h3 class="cnm-u-x35868d cnm-u-x41f4e7">Weekly Reflection</h3>
 
-                <label for="cnm-review-worked" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">
+                <label for="cnm-review-worked" class="cnm-u-block cnm-u-x7a4594 cnm-u-x3b2ea3 cnm-u-x4feedf">
                     What worked well this week?
                 </label>
-                <textarea id="cnm-review-worked" rows="3" placeholder="e.g. Morning physics blocks went smoothly; free-body diagrams were clear." style="width: 100%; background: #111610; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin-bottom: 18px; box-sizing: border-box;"><?php echo esc_textarea($weeklyReview['what_worked'] ?? ''); ?></textarea>
+                <textarea id="cnm-review-worked" rows="3" placeholder="e.g. Morning physics blocks went smoothly; free-body diagrams were clear." class="cnm-u-w-full cnm-u-x3e542b cnm-u-x3e06b3 cnm-u-xbc7412 cnm-u-xb08f71 cnm-u-xe850a7 cnm-u-xeb7e85 cnm-u-x9da40e"><?php echo esc_textarea($weeklyReview['what_worked'] ?? ''); ?></textarea>
 
-                <label for="cnm-review-obstacles" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">
+                <label for="cnm-review-obstacles" class="cnm-u-block cnm-u-x7a4594 cnm-u-x3b2ea3 cnm-u-x4feedf">
                     What got in the way?
                 </label>
-                <textarea id="cnm-review-obstacles" rows="3" placeholder="e.g. Got stuck on rolling friction question on Thursday; lost 45 minutes." style="width: 100%; background: #111610; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin-bottom: 18px; box-sizing: border-box;"><?php echo esc_textarea($weeklyReview['what_got_in_way'] ?? ''); ?></textarea>
+                <textarea id="cnm-review-obstacles" rows="3" placeholder="e.g. Got stuck on rolling friction question on Thursday; lost 45 minutes." class="cnm-u-w-full cnm-u-x3e542b cnm-u-x3e06b3 cnm-u-xbc7412 cnm-u-xb08f71 cnm-u-xe850a7 cnm-u-xeb7e85 cnm-u-x9da40e"><?php echo esc_textarea($weeklyReview['what_got_in_way'] ?? ''); ?></textarea>
 
-                <label style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">
+                <label class="cnm-u-block cnm-u-x7a4594 cnm-u-x3b2ea3 cnm-u-x4feedf">
                     Adjustments for next week (1 to 3 concrete actions)
                 </label>
                 <?php 
@@ -584,19 +584,19 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
                 for ($aIdx = 0; $aIdx < 3; $aIdx++): 
                     $aVal = $adjs[$aIdx] ?? '';
                 ?>
-                    <input type="text" class="cnm-review-adj-input" id="cnm-review-adj-<?php echo (int) $aIdx; ?>" value="<?php echo esc_attr($aVal); ?>" placeholder="Action <?php echo $aIdx + 1; ?> (e.g. <?php echo $aIdx === 0 ? 'Spend 10 mins drawing diagram before equations' : ($aIdx === 1 ? 'Take a 5 min break at 45 mins' : 'Optional third action'); ?>)" style="width: 100%; background: #111610; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; box-sizing: border-box;">
+                    <input type="text" class="cnm-review-adj-input cnm-u-w-full cnm-u-x3e542b cnm-u-x3e06b3 cnm-u-xbc7412 cnm-u-xb08f71 cnm-u-x96bfe9 cnm-u-x2d98ad cnm-u-x9da40e" id="cnm-review-adj-<?php echo (int) $aIdx; ?>" value="<?php echo esc_attr($aVal); ?>" placeholder="Action <?php echo $aIdx + 1; ?> (e.g. <?php echo $aIdx === 0 ? 'Spend 10 mins drawing diagram before equations' : ($aIdx === 1 ? 'Take a 5 min break at 45 mins' : 'Optional third action'); ?>)">
                 <?php endfor; ?>
 
-                <label for="cnm-review-mentor-q" style="display: block; font-size: 12px; color: var(--muted); margin-top: 10px; margin-bottom: 6px;">
+                <label for="cnm-review-mentor-q" class="cnm-u-block cnm-u-x7a4594 cnm-u-x3b2ea3 cnm-u-x54d32d cnm-u-x4feedf">
                     Question for your mentor (optional)
                 </label>
-                <textarea id="cnm-review-mentor-q" rows="2" placeholder="e.g. Should I revisit conservation of energy before advancing to rotational dynamics?" style="width: 100%; background: #111610; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin-bottom: 20px; box-sizing: border-box;"><?php echo esc_textarea($weeklyReview['mentor_question'] ?? ''); ?></textarea>
+                <textarea id="cnm-review-mentor-q" rows="2" placeholder="e.g. Should I revisit conservation of energy before advancing to rotational dynamics?" class="cnm-u-w-full cnm-u-x3e542b cnm-u-x3e06b3 cnm-u-xbc7412 cnm-u-xb08f71 cnm-u-xe850a7 cnm-u-mb-5 cnm-u-x9da40e"><?php echo esc_textarea($weeklyReview['mentor_question'] ?? ''); ?></textarea>
 
-                <div id="cnm-review-share-error" role="alert" style="display: none; color: #f87171; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 6px; padding: 10px 12px; font-size: 12px; margin-bottom: 14px;"></div>
+                <div id="cnm-review-share-error" role="alert" class="cnm-u-hidden cnm-u-xdafa35 cnm-u-x83fc74 cnm-u-x3e0136 cnm-u-xb08f71 cnm-u-x96bfe9 cnm-u-x7a4594 cnm-u-x390758"></div>
 
-                <div style="display: flex; gap: 10px; justify-content: flex-end; align-items: center; flex-wrap: wrap;">
-                    <span id="cnm-review-save-msg" class="mini" style="color: var(--gold); display: none;"></span>
-                    <button type="button" class="btn sm text" id="cnm-btn-discard-pending-share" style="display: none; color: #f87171; font-size: 12px;">
+                <div class="cnm-u-flex cnm-u-xa6798b cnm-u-justify-end cnm-u-items-center cnm-u-flex-wrap">
+                    <span id="cnm-review-save-msg" class="mini cnm-u-x3c372a cnm-u-hidden"></span>
+                    <button type="button" class="btn sm text cnm-u-hidden cnm-u-xdafa35 cnm-u-x7a4594" id="cnm-btn-discard-pending-share">
                         Discard Pending Retry
                     </button>
                     <button type="button" class="btn<?php echo $assignedMentor ? '' : ' primary'; ?>" id="cnm-btn-save-review-draft">Save Review Draft</button>
@@ -617,25 +617,25 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
             <!-- Mentor, Feedback & Contextual REFOCUS Live Sessions -->
             <div class="stack">
                 <div class="card" id="cnm-study-mentor-card" data-has-mentor="<?php echo $assignedMentor ? '1' : '0'; ?>">
-                    <div class="eyebrow" style="color: var(--gold); font-size: 10px;">STUDY MENTOR</div>
+                    <div class="eyebrow cnm-u-x3c372a cnm-u-xcdc34a">STUDY MENTOR</div>
                     <?php if ($assignedMentor): ?>
-                        <h3 style="margin: 12px 0 6px 0; font-size: 16px;" id="cnm-assigned-mentor-name">
+                        <h3 id="cnm-assigned-mentor-name" class="cnm-u-xca5a0c cnm-u-xb87efa">
                             <?php echo esc_html($assignedMentor['mentor_name']); ?>
                         </h3>
-                        <p class="mini" style="line-height: 1.6; margin-bottom: 12px; color: var(--muted);">
+                        <p class="mini cnm-u-x6dbc24 cnm-u-mb-3 cnm-u-x3b2ea3">
                             Private drafts stay in your workspace until you deliberately share a snapshot. Later draft edits never alter an already-shared review unless you explicitly share an updated snapshot.
                         </p>
                     <?php else: ?>
-                        <h3 style="margin: 12px 0 6px 0; font-size: 16px;" id="cnm-assigned-mentor-name">
+                        <h3 id="cnm-assigned-mentor-name" class="cnm-u-xca5a0c cnm-u-xb87efa">
                             No Mentor Assigned Yet
                         </h3>
-                        <p class="mini" style="line-height: 1.6; margin-bottom: 12px; color: var(--muted);" id="cnm-no-mentor-notice">
+                        <p class="mini cnm-u-x6dbc24 cnm-u-mb-3 cnm-u-x3b2ea3" id="cnm-no-mentor-notice">
                             No academic mentor is currently assigned to your account. Your weekly review drafts and reflections stay private in your personal workspace.
                         </p>
                     <?php endif; ?>
-                    <div style="padding-top: 10px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <span class="mini" style="color: var(--muted); font-size: 11px;">Have a lecture timestamp or practice question doubt?</span>
-                        <a class="btn sm text" href="<?php echo esc_url(home_url('/dashboard/courses')); ?>" style="font-size: 11px; padding: 2px 0; color: var(--gold);">
+                    <div class="cnm-u-x885f72 cnm-u-xda0a5f cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap">
+                        <span class="mini cnm-u-x3b2ea3 cnm-u-xe9e0e4">Have a lecture timestamp or practice question doubt?</span>
+                        <a class="btn sm text cnm-u-xe9e0e4 cnm-u-x4eef38 cnm-u-x3c372a" href="<?php echo esc_url(home_url('/dashboard/courses')); ?>">
                             Ask in Chapter Workspace &rarr;
                         </a>
                     </div>
@@ -643,41 +643,41 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
 
                 <!-- Mentor Feedback & Suggested Next Action Card -->
                 <div class="card" id="cnm-mentor-feedback-card" style="<?php echo !empty($mentorFeedbackItems) ? '' : 'display: none;'; ?>">
-                    <div class="eyebrow" style="color: var(--gold); font-size: 10px;">MENTOR FEEDBACK &amp; NEXT ACTION</div>
-                    <h3 style="margin: 10px 0 12px 0; font-size: 16px;">Guidance for <?php echo esc_html($activeWeekKey); ?></h3>
+                    <div class="eyebrow cnm-u-x3c372a cnm-u-xcdc34a">MENTOR FEEDBACK &amp; NEXT ACTION</div>
+                    <h3 class="cnm-u-x83a235 cnm-u-xb87efa">Guidance for <?php echo esc_html($activeWeekKey); ?></h3>
 
-                    <div id="cnm-mentor-feedback-list" style="display: flex; flex-direction: column; gap: 14px;">
+                    <div id="cnm-mentor-feedback-list" class="cnm-u-flex cnm-u-flex-col cnm-u-x1e4e71">
                         <?php foreach ($mentorFeedbackItems as $fb):
                             $fbId = (int)($fb['id'] ?? 0);
                             $sug = $fb['suggested_action'] ?? [];
                             $isAdded = !empty($fb['is_added_to_plan']);
                             $schedDate = $fb['scheduled_task']['scheduled_date'] ?? ($sug['target_date'] ?? $todayStr);
                         ?>
-                            <div class="cnm-mentor-feedback-item" data-feedback-id="<?php echo esc_attr((string)$fbId); ?>" style="background: #111610; border: 1px solid var(--line); border-radius: 8px; padding: 14px;">
-                                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
-                                    <strong style="font-size: 13px; color: var(--gold);"><?php echo esc_html($fb['mentor_name'] ?? 'Assigned Mentor'); ?></strong>
-                                    <span class="mini" style="font-size: 11px; color: var(--muted);"><?php echo esc_html($fb['created_at'] ?? ''); ?></span>
+                            <div class="cnm-mentor-feedback-item cnm-u-x3e542b cnm-u-xbc7412 cnm-u-x76ed9a cnm-u-xbb27b9" data-feedback-id="<?php echo esc_attr((string)$fbId); ?>">
+                                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-2 cnm-u-mb-2">
+                                    <strong class="cnm-u-xeefff2 cnm-u-x3c372a"><?php echo esc_html($fb['mentor_name'] ?? 'Assigned Mentor'); ?></strong>
+                                    <span class="mini cnm-u-xe9e0e4 cnm-u-x3b2ea3"><?php echo esc_html($fb['created_at'] ?? ''); ?></span>
                                 </div>
-                                <p class="cnm-mentor-feedback-body" style="font-size: 13px; line-height: 1.55; color: var(--text); margin: 0 0 12px 0; white-space: pre-wrap;"><?php echo esc_html($fb['feedback_text'] ?? ''); ?></p>
+                                <p class="cnm-mentor-feedback-body cnm-u-xeefff2 cnm-u-xc9e8b9 cnm-u-x3e06b3 cnm-u-xf31d78 cnm-u-x17d8c5"><?php echo esc_html($fb['feedback_text'] ?? ''); ?></p>
 
-                                <div class="cnm-mentor-suggested-action" style="background: #171d16; border: 1px solid #2e382c; border-radius: 6px; padding: 12px;">
-                                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
+                                <div class="cnm-mentor-suggested-action cnm-u-x92acff cnm-u-xa6c68f cnm-u-xb08f71 cnm-u-xe850a7">
+                                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start cnm-u-gap-2 cnm-u-x4feedf">
                                         <div>
-                                            <span class="tag gold" style="font-size: 9px; margin-bottom: 4px; display: inline-block;">SUGGESTED NEXT ACTION</span>
-                                            <div class="cnm-mentor-action-title" style="font-size: 13px; font-weight: 700; color: var(--text);">
+                                            <span class="tag gold cnm-u-x900fb8 cnm-u-mb-1 cnm-u-ib">SUGGESTED NEXT ACTION</span>
+                                            <div class="cnm-mentor-action-title cnm-u-xeefff2 cnm-u-font-bold cnm-u-x3e06b3">
                                                 <?php echo esc_html($sug['title'] ?? ''); ?>
                                             </div>
                                         </div>
-                                        <span class="mini" style="font-size: 11px; color: var(--muted); white-space: nowrap;">
+                                        <span class="mini cnm-u-xe9e0e4 cnm-u-x3b2ea3 cnm-u-x93c6e1">
                                             <?php echo esc_html(($sug['subject'] ?? 'General') . ' · ' . (int)($sug['duration_minutes'] ?? 30) . ' min'); ?>
                                         </span>
                                     </div>
-                                    <div class="mini cnm-mentor-action-criterion" style="color: #b7c3b2; font-size: 11.5px; margin-bottom: 10px;">
+                                    <div class="mini cnm-mentor-action-criterion cnm-u-x5aa9fd cnm-u-x556be5 cnm-u-x2d98ad">
                                         <strong>Done means:</strong> <?php echo esc_html($sug['completion_criterion'] ?? ''); ?>
                                     </div>
-                                    <div class="cnm-mentor-add-error mini" role="alert" style="display: none; color: #f87171; margin-bottom: 8px;"></div>
-                                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                        <span class="mini" style="font-size: 11px; color: var(--muted);">
+                                    <div class="cnm-mentor-add-error mini cnm-u-hidden cnm-u-xdafa35 cnm-u-mb-2" role="alert"></div>
+                                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap">
+                                        <span class="mini cnm-u-xe9e0e4 cnm-u-x3b2ea3">
                                             Target date: <strong><?php echo esc_html($schedDate); ?></strong>
                                         </span>
                                         <button type="button"
@@ -700,25 +700,25 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
                 </div>
 
                 <div class="card">
-                    <div class="eyebrow" style="color: var(--gold); font-size: 10px;">LIVE STRATEGY SESSIONS</div>
-                    <h3 style="margin: 12px 0 8px 0; font-size: 16px;">REFOCUS Workshops</h3>
+                    <div class="eyebrow cnm-u-x3c372a cnm-u-xcdc34a">LIVE STRATEGY SESSIONS</div>
+                    <h3 class="cnm-u-x7782a5 cnm-u-xb87efa">REFOCUS Workshops</h3>
                     
                     <?php if (!empty($refocusSessions)): ?>
-                        <div style="display: flex; flex-direction: column; gap: 10px;">
+                        <div class="cnm-u-flex cnm-u-flex-col cnm-u-xa6798b">
                             <?php foreach ($refocusSessions as $rs): ?>
-                                <div style="padding: 10px 12px; background: #111610; border-radius: 6px; border: 1px solid var(--line);">
-                                    <strong style="font-size: 13px; color: var(--text);"><?php echo esc_html($rs['title']); ?></strong>
-                                    <div class="mini" style="color: var(--muted); margin-top: 2px;">
+                                <div class="cnm-u-x96bfe9 cnm-u-x3e542b cnm-u-xb08f71 cnm-u-xbc7412">
+                                    <strong class="cnm-u-xeefff2 cnm-u-x3e06b3"><?php echo esc_html($rs['title']); ?></strong>
+                                    <div class="mini cnm-u-x3b2ea3 cnm-u-xaeb83f">
                                         <?php echo esc_html(date('l, j M &middot; g:i A', strtotime($rs['starts_at']))); ?>
                                     </div>
-                                    <a class="btn sm text" href="<?php echo esc_url(site_url('/dashboard/live-sessions/' . $rs['id'])); ?>" style="font-size: 11px; padding: 4px 0; color: var(--gold);">
+                                    <a class="btn sm text cnm-u-xe9e0e4 cnm-u-xf83935 cnm-u-x3c372a" href="<?php echo esc_url(site_url('/dashboard/live-sessions/' . $rs['id'])); ?>">
                                         View Session &rarr;
                                     </a>
                                 </div>
                             <?php endforeach; ?>
                         </div>
                     <?php else: ?>
-                        <p class="mini" style="color: var(--muted); margin-bottom: 0;">
+                        <p class="mini cnm-u-x3b2ea3 cnm-u-mb-0">
                             No live REFOCUS strategy sessions are scheduled for this week.
                         </p>
                     <?php endif; ?>
@@ -732,19 +732,19 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
     <!-- ==================================================================== -->
 
     <!-- Modal 1: Create / Edit Task -->
-    <dialog id="cnm-modal-refocus-task" style="background: #1b201b; color: var(--text); border: 1px solid #495041; border-radius: 14px; padding: 24px; width: min(520px, calc(100% - 32px)); box-shadow: 0 20px 60px rgba(0,0,0,0.8); z-index: 10000;">
-        <h2 style="font-size: 20px; margin: 0 0 10px 0; color: var(--gold);" id="cnm-modal-task-title">Schedule a Task</h2>
-        <p class="mini" style="margin: 0 0 16px 0; color: var(--muted);">Set a concrete study activity with an explicit completion condition.</p>
+    <dialog id="cnm-modal-refocus-task" class="cnm-u-x042906 cnm-u-x3e06b3 cnm-u-x31b34d cnm-u-x41655f cnm-u-x0acd09 cnm-u-x60abe5 cnm-u-x3563fd cnm-u-xb0c8d4">
+        <h2 id="cnm-modal-task-title" class="cnm-u-x4ef9d2 cnm-u-x2d71c3 cnm-u-x3c372a">Schedule a Task</h2>
+        <p class="mini cnm-u-x41f4e7 cnm-u-x3b2ea3">Set a concrete study activity with an explicit completion condition.</p>
         
         <input type="hidden" id="cnm-task-edit-id" value="">
 
-        <label for="cnm-task-form-title" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px;">Task Title / Chapter</label>
-        <input type="text" id="cnm-task-form-title" placeholder="e.g. Review 5 integration questions" style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; margin-bottom: 12px; box-sizing: border-box;">
+        <label for="cnm-task-form-title" class="cnm-u-block cnm-u-x7a4594 cnm-u-x3b2ea3 cnm-u-mb-1">Task Title / Chapter</label>
+        <input type="text" id="cnm-task-form-title" placeholder="e.g. Review 5 integration questions" class="cnm-u-w-full cnm-u-x3e542b cnm-u-x3e06b3 cnm-u-xe0a50d cnm-u-xb08f71 cnm-u-x801160 cnm-u-mb-3 cnm-u-x9da40e">
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+        <div class="cnm-u-grid cnm-u-x80ed41 cnm-u-gap-3 cnm-u-mb-3">
             <div>
-                <label for="cnm-task-form-subject" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px;">Subject</label>
-                <select id="cnm-task-form-subject" style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; box-sizing: border-box;">
+                <label for="cnm-task-form-subject" class="cnm-u-block cnm-u-x7a4594 cnm-u-x3b2ea3 cnm-u-mb-1">Subject</label>
+                <select id="cnm-task-form-subject" class="cnm-u-w-full cnm-u-x3e542b cnm-u-x3e06b3 cnm-u-xe0a50d cnm-u-xb08f71 cnm-u-x801160 cnm-u-x9da40e">
                     <option value="Physics">Physics</option>
                     <option value="Chemistry">Chemistry</option>
                     <option value="Mathematics">Mathematics</option>
@@ -753,130 +753,130 @@ $capacityPercent = $declaredWeeklyHours > 0 ? min(100, round(($totalScheduledHou
                 </select>
             </div>
             <div>
-                <label for="cnm-task-form-duration" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px;">Estimated Minutes</label>
-                <input type="number" id="cnm-task-form-duration" value="25" min="5" max="240" step="5" style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; box-sizing: border-box;">
+                <label for="cnm-task-form-duration" class="cnm-u-block cnm-u-x7a4594 cnm-u-x3b2ea3 cnm-u-mb-1">Estimated Minutes</label>
+                <input type="number" id="cnm-task-form-duration" value="25" min="5" max="240" step="5" class="cnm-u-w-full cnm-u-x3e542b cnm-u-x3e06b3 cnm-u-xe0a50d cnm-u-xb08f71 cnm-u-x801160 cnm-u-x9da40e">
             </div>
         </div>
 
-        <label for="cnm-task-form-date" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px;">Scheduled Date</label>
-        <input type="date" id="cnm-task-form-date" value="<?php echo esc_attr($todayStr); ?>" style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; margin-bottom: 12px; box-sizing: border-box;">
+        <label for="cnm-task-form-date" class="cnm-u-block cnm-u-x7a4594 cnm-u-x3b2ea3 cnm-u-mb-1">Scheduled Date</label>
+        <input type="date" id="cnm-task-form-date" value="<?php echo esc_attr($todayStr); ?>" class="cnm-u-w-full cnm-u-x3e542b cnm-u-x3e06b3 cnm-u-xe0a50d cnm-u-xb08f71 cnm-u-x801160 cnm-u-mb-3 cnm-u-x9da40e">
 
-        <label for="cnm-task-form-criterion" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px;">Done means... (Explicit Completion Condition)</label>
-        <textarea id="cnm-task-form-criterion" rows="2" placeholder="e.g. Solve problems 1 through 5, self-check steps, and log any confusion" style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; margin-bottom: 12px; box-sizing: border-box;"></textarea>
+        <label for="cnm-task-form-criterion" class="cnm-u-block cnm-u-x7a4594 cnm-u-x3b2ea3 cnm-u-mb-1">Done means... (Explicit Completion Condition)</label>
+        <textarea id="cnm-task-form-criterion" rows="2" placeholder="e.g. Solve problems 1 through 5, self-check steps, and log any confusion" class="cnm-u-w-full cnm-u-x3e542b cnm-u-x3e06b3 cnm-u-xe0a50d cnm-u-xb08f71 cnm-u-x801160 cnm-u-mb-3 cnm-u-x9da40e"></textarea>
 
-        <label for="cnm-task-form-priority-link" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px;">Link to Roadmap Priority (Optional)</label>
-        <select id="cnm-task-form-priority-link" style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; margin-bottom: 16px; box-sizing: border-box;">
+        <label for="cnm-task-form-priority-link" class="cnm-u-block cnm-u-x7a4594 cnm-u-x3b2ea3 cnm-u-mb-1">Link to Roadmap Priority (Optional)</label>
+        <select id="cnm-task-form-priority-link" class="cnm-u-w-full cnm-u-x3e542b cnm-u-x3e06b3 cnm-u-xe0a50d cnm-u-xb08f71 cnm-u-x801160 cnm-u-mb-4 cnm-u-x9da40e">
             <option value="">-- No specific priority link --</option>
             <?php foreach ($roadmap['priorities'] ?? [] as $rp): ?>
                 <option value="<?php echo esc_attr($rp['id']); ?>"><?php echo esc_html($rp['title']); ?></option>
             <?php endforeach; ?>
         </select>
 
-        <div id="cnm-modal-task-error" style="display: none; color: #f87171; font-size: 12px; margin-bottom: 12px;"></div>
+        <div id="cnm-modal-task-error" class="cnm-u-hidden cnm-u-xdafa35 cnm-u-x7a4594 cnm-u-mb-3"></div>
 
-        <div style="display: flex; justify-content: flex-end; gap: 10px;">
-            <button type="button" class="btn text" id="cnm-btn-cancel-modal-task" style="color: var(--muted);">Cancel</button>
+        <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b">
+            <button type="button" class="btn text cnm-u-x3b2ea3" id="cnm-btn-cancel-modal-task">Cancel</button>
             <button type="button" class="btn primary" id="cnm-btn-save-modal-task">Save Task</button>
         </div>
     </dialog>
 
     <!-- Modal 2: Honest Outcome Recording -->
-    <dialog id="cnm-modal-refocus-complete" style="background: #1b201b; color: var(--text); border: 1px solid #495041; border-radius: 14px; padding: 24px; width: min(480px, calc(100% - 32px)); box-shadow: 0 20px 60px rgba(0,0,0,0.8); z-index: 10000;">
-        <h2 style="font-size: 20px; margin: 0 0 10px 0; color: var(--gold);">Record Task Outcome</h2>
-        <p class="mini" style="margin: 0 0 14px 0; color: var(--muted);">Confirm completion condition honestly. Recorded as self-reported execution.</p>
+    <dialog id="cnm-modal-refocus-complete" class="cnm-u-x042906 cnm-u-x3e06b3 cnm-u-x31b34d cnm-u-x41655f cnm-u-x0acd09 cnm-u-x861815 cnm-u-x3563fd cnm-u-xb0c8d4">
+        <h2 class="cnm-u-x4ef9d2 cnm-u-x2d71c3 cnm-u-x3c372a">Record Task Outcome</h2>
+        <p class="mini cnm-u-xf9c077 cnm-u-x3b2ea3">Confirm completion condition honestly. Recorded as self-reported execution.</p>
 
         <input type="hidden" id="cnm-complete-task-id" value="">
         <input type="hidden" id="cnm-complete-task-date" value="">
 
-        <div style="background: #111610; padding: 12px; border-radius: 6px; border: 1px solid var(--line); margin-bottom: 16px;">
-            <div style="font-size: 13px; font-weight: 600; color: var(--text);" id="cnm-complete-display-title">Task</div>
-            <div style="font-size: 11px; color: var(--gold); margin-top: 4px;" id="cnm-complete-display-criterion">Done means...</div>
+        <div class="cnm-u-x3e542b cnm-u-xe850a7 cnm-u-xb08f71 cnm-u-xbc7412 cnm-u-mb-4">
+            <div id="cnm-complete-display-title" class="cnm-u-xeefff2 cnm-u-font-semi cnm-u-x3e06b3">Task</div>
+            <div id="cnm-complete-display-criterion" class="cnm-u-xe9e0e4 cnm-u-x3c372a cnm-u-mt-1">Done means...</div>
         </div>
 
-        <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; margin-bottom: 14px;">
-            <input type="checkbox" id="cnm-complete-confirm-checkbox" style="margin-top: 3px;">
-            <span style="font-size: 12px; color: var(--text);">
+        <label class="cnm-u-flex cnm-u-items-start cnm-u-xa6798b cnm-u-x8410c9 cnm-u-x390758">
+            <input type="checkbox" id="cnm-complete-confirm-checkbox" class="cnm-u-x45f395">
+            <span class="cnm-u-x7a4594 cnm-u-x3e06b3">
                 I confirm that the &ldquo;Done means...&rdquo; completion condition was satisfied.
             </span>
         </label>
 
-        <label for="cnm-complete-note" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px;">
+        <label for="cnm-complete-note" class="cnm-u-block cnm-u-x7a4594 cnm-u-x3b2ea3 cnm-u-mb-1">
             Self-Reported Outcome Notes (What did you complete or notice?)
         </label>
-        <textarea id="cnm-complete-note" rows="2" placeholder="e.g. Completed all 5 questions. Found Q3 tricky on boundary conditions." style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; margin-bottom: 16px; box-sizing: border-box;"></textarea>
+        <textarea id="cnm-complete-note" rows="2" placeholder="e.g. Completed all 5 questions. Found Q3 tricky on boundary conditions." class="cnm-u-w-full cnm-u-x3e542b cnm-u-x3e06b3 cnm-u-xe0a50d cnm-u-xb08f71 cnm-u-x801160 cnm-u-mb-4 cnm-u-x9da40e"></textarea>
 
-        <div id="cnm-complete-error" style="display: none; color: #f87171; font-size: 12px; margin-bottom: 12px;"></div>
+        <div id="cnm-complete-error" class="cnm-u-hidden cnm-u-xdafa35 cnm-u-x7a4594 cnm-u-mb-3"></div>
 
-        <div style="display: flex; justify-content: flex-end; gap: 10px;">
-            <button type="button" class="btn text" id="cnm-btn-cancel-complete" style="color: var(--muted);">Cancel</button>
+        <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b">
+            <button type="button" class="btn text cnm-u-x3b2ea3" id="cnm-btn-cancel-complete">Cancel</button>
             <button type="button" class="btn primary" id="cnm-btn-confirm-complete">Record Completion &rarr;</button>
         </div>
     </dialog>
 
     <!-- Modal 3: Reschedule Task -->
-    <dialog id="cnm-modal-refocus-reschedule" style="background: #1b201b; color: var(--text); border: 1px solid #495041; border-radius: 14px; padding: 24px; width: min(400px, calc(100% - 32px)); box-shadow: 0 20px 60px rgba(0,0,0,0.8); z-index: 10000;">
-        <h2 style="font-size: 20px; margin: 0 0 10px 0; color: var(--gold);">&#128197; Reschedule Task</h2>
-        <p class="mini" style="margin: 0 0 14px 0; color: var(--muted);">Choose a new date for this task.</p>
+    <dialog id="cnm-modal-refocus-reschedule" class="cnm-u-x042906 cnm-u-x3e06b3 cnm-u-x31b34d cnm-u-x41655f cnm-u-x0acd09 cnm-u-x100d87 cnm-u-x3563fd cnm-u-xb0c8d4">
+        <h2 class="cnm-u-x4ef9d2 cnm-u-x2d71c3 cnm-u-x3c372a">&#128197; Reschedule Task</h2>
+        <p class="mini cnm-u-xf9c077 cnm-u-x3b2ea3">Choose a new date for this task.</p>
 
         <input type="hidden" id="cnm-resched-task-id" value="">
         <input type="hidden" id="cnm-resched-current-date" value="">
 
-        <label for="cnm-resched-target-date" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px;">New Scheduled Date</label>
-        <input type="date" id="cnm-resched-target-date" value="<?php echo esc_attr($todayStr); ?>" style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; margin-bottom: 16px; box-sizing: border-box;">
+        <label for="cnm-resched-target-date" class="cnm-u-block cnm-u-x7a4594 cnm-u-x3b2ea3 cnm-u-mb-1">New Scheduled Date</label>
+        <input type="date" id="cnm-resched-target-date" value="<?php echo esc_attr($todayStr); ?>" class="cnm-u-w-full cnm-u-x3e542b cnm-u-x3e06b3 cnm-u-xe0a50d cnm-u-xb08f71 cnm-u-x801160 cnm-u-mb-4 cnm-u-x9da40e">
 
-        <div style="display: flex; justify-content: flex-end; gap: 10px;">
-            <button type="button" class="btn text" id="cnm-btn-cancel-resched" style="color: var(--muted);">Cancel</button>
+        <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b">
+            <button type="button" class="btn text cnm-u-x3b2ea3" id="cnm-btn-cancel-resched">Cancel</button>
             <button type="button" class="btn primary" id="cnm-btn-confirm-resched">Reschedule &rarr;</button>
         </div>
     </dialog>
 
     <!-- Modal 4: Edit Roadmap Goal & Priorities -->
-    <dialog id="cnm-modal-refocus-roadmap" style="background: #1b201b; color: var(--text); border: 1px solid #495041; border-radius: 14px; padding: 24px; width: min(540px, calc(100% - 32px)); box-shadow: 0 20px 60px rgba(0,0,0,0.8); z-index: 10000;">
-        <h2 style="font-size: 20px; margin: 0 0 10px 0; color: var(--gold);" id="cnm-modal-roadmap-title">Edit Roadmap</h2>
+    <dialog id="cnm-modal-refocus-roadmap" class="cnm-u-x042906 cnm-u-x3e06b3 cnm-u-x31b34d cnm-u-x41655f cnm-u-x0acd09 cnm-u-x6c4867 cnm-u-x3563fd cnm-u-xb0c8d4">
+        <h2 id="cnm-modal-roadmap-title" class="cnm-u-x4ef9d2 cnm-u-x2d71c3 cnm-u-x3c372a">Edit Roadmap</h2>
         
-        <label for="cnm-roadmap-form-goal" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px;">Primary Academic Goal</label>
-        <input type="text" id="cnm-roadmap-form-goal" value="<?php echo esc_attr($roadmap['goal'] ?? ''); ?>" style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; margin-bottom: 14px; box-sizing: border-box;">
+        <label for="cnm-roadmap-form-goal" class="cnm-u-block cnm-u-x7a4594 cnm-u-x3b2ea3 cnm-u-mb-1">Primary Academic Goal</label>
+        <input type="text" id="cnm-roadmap-form-goal" value="<?php echo esc_attr($roadmap['goal'] ?? ''); ?>" class="cnm-u-w-full cnm-u-x3e542b cnm-u-x3e06b3 cnm-u-xe0a50d cnm-u-xb08f71 cnm-u-x801160 cnm-u-x390758 cnm-u-x9da40e">
 
-        <label for="cnm-roadmap-form-horizon" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px;">Target Horizon</label>
-        <input type="text" id="cnm-roadmap-form-horizon" value="<?php echo esc_attr($roadmap['horizon'] ?? ''); ?>" placeholder="e.g. JEE Main 2027 &middot; Class XII" style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; margin-bottom: 16px; box-sizing: border-box;">
+        <label for="cnm-roadmap-form-horizon" class="cnm-u-block cnm-u-x7a4594 cnm-u-x3b2ea3 cnm-u-mb-1">Target Horizon</label>
+        <input type="text" id="cnm-roadmap-form-horizon" value="<?php echo esc_attr($roadmap['horizon'] ?? ''); ?>" placeholder="e.g. JEE Main 2027 &middot; Class XII" class="cnm-u-w-full cnm-u-x3e542b cnm-u-x3e06b3 cnm-u-xe0a50d cnm-u-xb08f71 cnm-u-x801160 cnm-u-mb-4 cnm-u-x9da40e">
 
-        <div style="display: flex; justify-content: flex-end; gap: 10px;">
-            <button type="button" class="btn text" id="cnm-btn-cancel-roadmap" style="color: var(--muted);">Cancel</button>
+        <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b">
+            <button type="button" class="btn text cnm-u-x3b2ea3" id="cnm-btn-cancel-roadmap">Cancel</button>
             <button type="button" class="btn primary" id="cnm-btn-save-roadmap">Save Roadmap</button>
         </div>
     </dialog>
 
     <!-- Modal 5: Edit Priority -->
-    <dialog id="cnm-modal-refocus-priority" style="background: #1b201b; color: var(--text); border: 1px solid #495041; border-radius: 14px; padding: 24px; width: min(500px, calc(100% - 32px)); box-shadow: 0 20px 60px rgba(0,0,0,0.8); z-index: 10000;">
-        <h2 style="font-size: 20px; margin: 0 0 10px 0; color: var(--gold);" id="cnm-priority-modal-heading">Roadmap Priority</h2>
+    <dialog id="cnm-modal-refocus-priority" class="cnm-u-x042906 cnm-u-x3e06b3 cnm-u-x31b34d cnm-u-x41655f cnm-u-x0acd09 cnm-u-xb23f3e cnm-u-x3563fd cnm-u-xb0c8d4">
+        <h2 id="cnm-priority-modal-heading" class="cnm-u-x4ef9d2 cnm-u-x2d71c3 cnm-u-x3c372a">Roadmap Priority</h2>
         
         <input type="hidden" id="cnm-priority-edit-id" value="">
 
-        <label for="cnm-priority-form-title" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px;">Priority Title</label>
-        <input type="text" id="cnm-priority-form-title" placeholder="e.g. Friction & Free Body Diagrams" style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; margin-bottom: 12px; box-sizing: border-box;">
+        <label for="cnm-priority-form-title" class="cnm-u-block cnm-u-x7a4594 cnm-u-x3b2ea3 cnm-u-mb-1">Priority Title</label>
+        <input type="text" id="cnm-priority-form-title" placeholder="e.g. Friction & Free Body Diagrams" class="cnm-u-w-full cnm-u-x3e542b cnm-u-x3e06b3 cnm-u-xe0a50d cnm-u-xb08f71 cnm-u-x801160 cnm-u-mb-3 cnm-u-x9da40e">
 
-        <label for="cnm-priority-form-outcome" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px;">Explicit Verifiable Target Outcome</label>
-        <textarea id="cnm-priority-form-outcome" rows="2" placeholder="e.g. Score >= 80% on 10-question mixed practice set" style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; margin-bottom: 12px; box-sizing: border-box;"></textarea>
+        <label for="cnm-priority-form-outcome" class="cnm-u-block cnm-u-x7a4594 cnm-u-x3b2ea3 cnm-u-mb-1">Explicit Verifiable Target Outcome</label>
+        <textarea id="cnm-priority-form-outcome" rows="2" placeholder="e.g. Score >= 80% on 10-question mixed practice set" class="cnm-u-w-full cnm-u-x3e542b cnm-u-x3e06b3 cnm-u-xe0a50d cnm-u-xb08f71 cnm-u-x801160 cnm-u-mb-3 cnm-u-x9da40e"></textarea>
 
-        <label for="cnm-priority-form-date" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px;">Target Completion Date</label>
-        <input type="date" id="cnm-priority-form-date" value="<?php echo esc_attr(date('Y-m-d', strtotime('+14 days'))); ?>" style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; margin-bottom: 16px; box-sizing: border-box;">
+        <label for="cnm-priority-form-date" class="cnm-u-block cnm-u-x7a4594 cnm-u-x3b2ea3 cnm-u-mb-1">Target Completion Date</label>
+        <input type="date" id="cnm-priority-form-date" value="<?php echo esc_attr(date('Y-m-d', strtotime('+14 days'))); ?>" class="cnm-u-w-full cnm-u-x3e542b cnm-u-x3e06b3 cnm-u-xe0a50d cnm-u-xb08f71 cnm-u-x801160 cnm-u-mb-4 cnm-u-x9da40e">
 
-        <div style="display: flex; justify-content: flex-end; gap: 10px;">
-            <button type="button" class="btn text" id="cnm-btn-cancel-priority" style="color: var(--muted);">Cancel</button>
+        <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b">
+            <button type="button" class="btn text cnm-u-x3b2ea3" id="cnm-btn-cancel-priority">Cancel</button>
             <button type="button" class="btn primary" id="cnm-btn-save-priority">Save Priority</button>
         </div>
     </dialog>
 
     <!-- Modal 6: Declared Availability Hours -->
-    <dialog id="cnm-modal-refocus-availability" style="background: #1b201b; color: var(--text); border: 1px solid #495041; border-radius: 14px; padding: 24px; width: min(440px, calc(100% - 32px)); box-shadow: 0 20px 60px rgba(0,0,0,0.8); z-index: 10000;">
-        <h2 style="font-size: 20px; margin: 0 0 10px 0; color: var(--gold);">&#9889; Study Availability</h2>
-        <p class="mini" style="margin: 0 0 14px 0; color: var(--muted);">Set your realistic declared weekly study capacity.</p>
+    <dialog id="cnm-modal-refocus-availability" class="cnm-u-x042906 cnm-u-x3e06b3 cnm-u-x31b34d cnm-u-x41655f cnm-u-x0acd09 cnm-u-x2d9681 cnm-u-x3563fd cnm-u-xb0c8d4">
+        <h2 class="cnm-u-x4ef9d2 cnm-u-x2d71c3 cnm-u-x3c372a">&#9889; Study Availability</h2>
+        <p class="mini cnm-u-xf9c077 cnm-u-x3b2ea3">Set your realistic declared weekly study capacity.</p>
 
-        <label for="cnm-avail-weekly-hours" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px;">Weekly Availability (Hours)</label>
-        <input type="number" id="cnm-avail-weekly-hours" value="<?php echo esc_attr($declaredWeeklyHours); ?>" min="5" max="80" step="0.5" style="width: 100%; background: #111610; color: var(--text); border: 1px solid #414a3c; border-radius: 6px; padding: 10px; margin-bottom: 16px; box-sizing: border-box;">
+        <label for="cnm-avail-weekly-hours" class="cnm-u-block cnm-u-x7a4594 cnm-u-x3b2ea3 cnm-u-mb-1">Weekly Availability (Hours)</label>
+        <input type="number" id="cnm-avail-weekly-hours" value="<?php echo esc_attr($declaredWeeklyHours); ?>" min="5" max="80" step="0.5" class="cnm-u-w-full cnm-u-x3e542b cnm-u-x3e06b3 cnm-u-xe0a50d cnm-u-xb08f71 cnm-u-x801160 cnm-u-mb-4 cnm-u-x9da40e">
 
-        <div style="display: flex; justify-content: flex-end; gap: 10px;">
-            <button type="button" class="btn text" id="cnm-btn-cancel-avail" style="color: var(--muted);">Cancel</button>
+        <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b">
+            <button type="button" class="btn text cnm-u-x3b2ea3" id="cnm-btn-cancel-avail">Cancel</button>
             <button type="button" class="btn primary" id="cnm-btn-save-avail">Save Availability</button>
         </div>
     </dialog>

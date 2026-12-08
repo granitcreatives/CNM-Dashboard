@@ -13,85 +13,85 @@ $targetExam  = get_user_meta($studentId, 'cnm_target_exam', true) ?: 'JEE Main 2
 $restNonce   = wp_create_nonce('wp_rest');
 ?>
 
-<div class="cnm-rise-wrapper" id="riseCardGeneratorWrapper" style="max-width:1500px; margin:0 auto; padding:0 20px; box-sizing:border-box;">
+<div class="cnm-rise-wrapper cnm-u-x8ba4c0 cnm-u-xce8ec9 cnm-u-x452328 cnm-u-x9da40e" id="riseCardGeneratorWrapper">
 
     <!-- ═══════════════════════════════════════
          1. CLEAN TOP HEADER BAR
     ════════════════════════════════════════ -->
-    <div class="cnm-rise-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:20px;">
+    <div class="cnm-rise-header cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-gap-4 cnm-u-mb-5">
         <div class="cnm-rise-header-left">
-            <h1 class="cnm-rise-title" style="font-size:28px; font-weight:800; color:#FFFFFF; margin:0;">RISE Card Generator™</h1>
-            <p class="cnm-rise-subtitle" style="color:rgba(255,255,255,0.7); font-size:14px; margin:4px 0 0 0;">
+            <h1 class="cnm-rise-title cnm-u-x264028 cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-m-0">RISE Card Generator™</h1>
+            <p class="cnm-rise-subtitle cnm-u-xe055ae cnm-u-xdf6710 cnm-u-xbd940d">
                 Your personal exam-day operating system. Always with you under pressure.
             </p>
         </div>
 
-        <div class="cnm-rise-header-right" style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+        <div class="cnm-rise-header-right cnm-u-flex cnm-u-items-center cnm-u-gap-3 cnm-u-flex-wrap">
             <!-- Auto-save status -->
-            <div style="display:flex; align-items:center; gap:6px; background:rgba(255,255,255,0.05); padding:6px 12px; border-radius:6px; border:1px solid rgba(255,255,255,0.1);">
-                <span style="width:8px; height:8px; border-radius:50%; background:#10B981; display:inline-block;" id="draftStatusDot"></span>
-                <span style="font-size:12px; color:rgba(255,255,255,0.8); font-weight:600;" id="riseCardDraftStatusText">Auto-Saved</span>
+            <div class="cnm-u-flex cnm-u-items-center cnm-u-x63af93 cnm-u-x5660d9 cnm-u-xd11d5c cnm-u-xb08f71 cnm-u-x82d3c8">
+                <span id="draftStatusDot" class="cnm-u-xea8b39 cnm-u-xbafe50 cnm-u-x30e897 cnm-u-x5213f5 cnm-u-ib"></span>
+                <span id="riseCardDraftStatusText" class="cnm-u-x7a4594 cnm-u-x87b3d2 cnm-u-font-semi">Auto-Saved</span>
             </div>
 
             <!-- Version History Switcher -->
-            <select id="riseCardVersionHistorySelect" style="background:rgba(15,23,42,0.9); border:1px solid rgba(245,158,11,0.4); color:#F59E0B; font-size:12px; font-weight:700; padding:6px 12px; border-radius:6px; cursor:pointer;" onchange="handleVersionSelect(this.value);">
+            <select id="riseCardVersionHistorySelect" onchange="handleVersionSelect(this.value);" class="cnm-u-xae08fe cnm-u-x965037 cnm-u-xce8662 cnm-u-x7a4594 cnm-u-font-bold cnm-u-xd11d5c cnm-u-xb08f71 cnm-u-x8410c9">
                 <option value="draft">Active Draft</option>
             </select>
         </div>
     </div>
 
     <!-- RECOVERABLE ERROR BANNER -->
-    <div id="riseCardErrorBanner" class="cnm-tool-error-state" style="display:none; background:rgba(239,68,68,0.15); border:1px solid #EF4444; color:#FCA5A5; padding:14px 18px; border-radius:8px; margin-bottom:20px; align-items:center; justify-content:space-between; gap:12px;">
-        <div style="display:flex; align-items:center; gap:10px;">
-            <span style="font-size:18px;">⚠️</span>
-            <span id="riseCardErrorMsg" style="font-size:13px; font-weight:600;">Failed to load RISE Card data.</span>
+    <div id="riseCardErrorBanner" class="cnm-tool-error-state cnm-u-hidden cnm-u-x155aa5 cnm-u-x5aa588 cnm-u-x8b328e cnm-u-xfb77ce cnm-u-x76ed9a cnm-u-mb-5 cnm-u-items-center cnm-u-justify-between cnm-u-gap-3">
+        <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b">
+            <span class="cnm-u-x35868d">⚠️</span>
+            <span id="riseCardErrorMsg" class="cnm-u-xeefff2 cnm-u-font-semi">Failed to load RISE Card data.</span>
         </div>
-        <button type="button" id="riseCardRetryBtn" onclick="window.loadRiseCardData()" class="cnm-btn-sm" style="background:#EF4444; color:#FFF; border:none; padding:6px 14px; border-radius:6px; font-weight:700; cursor:pointer;">
+        <button type="button" id="riseCardRetryBtn" onclick="window.loadRiseCardData()" class="cnm-btn-sm cnm-u-xe51076 cnm-u-xbbd2b8 cnm-u-x067d8a cnm-u-xc53472 cnm-u-xb08f71 cnm-u-font-bold cnm-u-x8410c9">
             Retry
         </button>
     </div>
 
     <!-- READ-ONLY HISTORICAL BANNER (Hidden by default) -->
-    <div id="riseCardReadonlyBanner" class="cnm-alert cnm-alert-warning" style="display:none; background:rgba(245,158,11,0.15); border:1px solid #F59E0B; color:#FDE68A; padding:12px 16px; border-radius:8px; margin-bottom:20px; font-size:13px; justify-content:space-between; align-items:center;">
+    <div id="riseCardReadonlyBanner" class="cnm-alert cnm-alert-warning cnm-u-hidden cnm-u-x09272e cnm-u-x5c5439 cnm-u-x8d8b4c cnm-u-xb5edc1 cnm-u-x76ed9a cnm-u-mb-5 cnm-u-xeefff2 cnm-u-justify-between cnm-u-items-center">
         <div>
             <strong>🔒 READ-ONLY CARD:</strong> Viewing saved historical snapshot (<span id="lblReadonlyVersion">v1</span>). Historical cards are preserved and never recalculated.
         </div>
-        <button type="button" class="cnm-btn-sm btn-gold" style="background:#F59E0B; color:#0F172A; border:none; padding:6px 12px; border-radius:6px; font-weight:700; cursor:pointer;" onclick="switchCardToDraft();">
+        <button type="button" class="cnm-btn-sm btn-gold cnm-u-x3e057c cnm-u-x0f094d cnm-u-x067d8a cnm-u-xd11d5c cnm-u-xb08f71 cnm-u-font-bold cnm-u-x8410c9" onclick="switchCardToDraft();">
             ✏️ Return to Edit Draft
         </button>
     </div>
 
     <!-- SUCCESS TOAST BANNER (Hidden by default) -->
-    <div id="riseCardSuccessBanner" class="cnm-alert cnm-alert-success" style="display:none; background:rgba(16,185,129,0.15); border:1px solid #10B981; color:#A7F3D0; padding:12px 16px; border-radius:8px; margin-bottom:20px; font-size:13px; justify-content:space-between; align-items:center;">
+    <div id="riseCardSuccessBanner" class="cnm-alert cnm-alert-success cnm-u-hidden cnm-u-x83b80b cnm-u-x5bfcc6 cnm-u-xf2aefd cnm-u-xb5edc1 cnm-u-x76ed9a cnm-u-mb-5 cnm-u-xeefff2 cnm-u-justify-between cnm-u-items-center">
         <span id="riseCardSuccessMessage">🎉 Success! Your RISE Card is saved and ready.</span>
-        <button type="button" style="background:none; border:none; color:#A7F3D0; font-size:16px; cursor:pointer;" onclick="document.getElementById('riseCardSuccessBanner').style.display='none';">✕</button>
+        <button type="button" onclick="document.getElementById('riseCardSuccessBanner').style.display='none';" class="cnm-u-x44a448 cnm-u-x067d8a cnm-u-xf2aefd cnm-u-xb87efa cnm-u-x8410c9">✕</button>
     </div>
 
     <!-- ═══════════════════════════════════════
          2. CLEAN 3-STEP WORKFLOW BAR
     ════════════════════════════════════════ -->
-    <div class="cnm-card cnm-glass-card cnm-rise-steps-bar" style="display:grid; grid-template-columns: repeat(3, 1fr); gap:12px; margin-bottom:28px; padding:12px; background:rgba(15,23,42,0.6); border:1px solid rgba(255,255,255,0.1); border-radius:12px;">
-        <div class="cnm-step-item active" id="stepBar1" onclick="navigateToWorkflowStage(1);" style="cursor:pointer; display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:8px; transition:all 0.2s; background:rgba(245,158,11,0.15); border:1px solid #F59E0B;">
-            <span class="cnm-step-num" style="width:26px; height:26px; border-radius:50%; background:#F59E0B; color:#0F172A; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:12px;">1</span>
+    <div class="cnm-card cnm-glass-card cnm-rise-steps-bar cnm-u-grid cnm-u-xa89407 cnm-u-gap-3 cnm-u-x3e43f6 cnm-u-xe850a7 cnm-u-x128e5b cnm-u-x82d3c8 cnm-u-xf9fa07">
+        <div class="cnm-step-item active cnm-u-x8410c9 cnm-u-flex cnm-u-items-center cnm-u-xa6798b cnm-u-x8ebf6e cnm-u-x76ed9a cnm-u-x5625f5 cnm-u-x09272e cnm-u-x5c5439" id="stepBar1" onclick="navigateToWorkflowStage(1);">
+            <span class="cnm-step-num cnm-u-xc1d2cc cnm-u-x8eb967 cnm-u-x30e897 cnm-u-x3e057c cnm-u-x0f094d cnm-u-x6b1af0 cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-u-x7a4594">1</span>
             <div class="cnm-step-info">
-                <div class="cnm-step-title" style="font-weight:700; color:#FFFFFF; font-size:13px;">Fill Your Details</div>
-                <div class="cnm-step-sub" style="font-size:11px; color:rgba(255,255,255,0.6);">Personalize Card</div>
+                <div class="cnm-step-title cnm-u-font-bold cnm-u-xbbd2b8 cnm-u-xeefff2">Fill Your Details</div>
+                <div class="cnm-step-sub cnm-u-xe9e0e4 cnm-u-xd8f0f0">Personalize Card</div>
             </div>
         </div>
 
-        <div class="cnm-step-item" id="stepBar2" onclick="navigateToWorkflowStage(2);" style="cursor:pointer; display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:8px; transition:all 0.2s;">
-            <span class="cnm-step-num" style="width:26px; height:26px; border-radius:50%; background:rgba(255,255,255,0.15); color:#FFFFFF; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:12px;">2</span>
+        <div class="cnm-step-item cnm-u-x8410c9 cnm-u-flex cnm-u-items-center cnm-u-xa6798b cnm-u-x8ebf6e cnm-u-x76ed9a cnm-u-x5625f5" id="stepBar2" onclick="navigateToWorkflowStage(2);">
+            <span class="cnm-step-num cnm-u-xc1d2cc cnm-u-x8eb967 cnm-u-x30e897 cnm-u-x04b2a5 cnm-u-xbbd2b8 cnm-u-x6b1af0 cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-u-x7a4594">2</span>
             <div class="cnm-step-info">
-                <div class="cnm-step-title" style="font-weight:700; color:#FFFFFF; font-size:13px;">Preview Card</div>
-                <div class="cnm-step-sub" style="font-size:11px; color:rgba(255,255,255,0.6);">Review Front & Back</div>
+                <div class="cnm-step-title cnm-u-font-bold cnm-u-xbbd2b8 cnm-u-xeefff2">Preview Card</div>
+                <div class="cnm-step-sub cnm-u-xe9e0e4 cnm-u-xd8f0f0">Review Front & Back</div>
             </div>
         </div>
 
-        <div class="cnm-step-item" id="stepBar3" onclick="navigateToWorkflowStage(3);" style="cursor:pointer; display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:8px; transition:all 0.2s;">
-            <span class="cnm-step-num" style="width:26px; height:26px; border-radius:50%; background:rgba(255,255,255,0.15); color:#FFFFFF; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:12px;">3</span>
+        <div class="cnm-step-item cnm-u-x8410c9 cnm-u-flex cnm-u-items-center cnm-u-xa6798b cnm-u-x8ebf6e cnm-u-x76ed9a cnm-u-x5625f5" id="stepBar3" onclick="navigateToWorkflowStage(3);">
+            <span class="cnm-step-num cnm-u-xc1d2cc cnm-u-x8eb967 cnm-u-x30e897 cnm-u-x04b2a5 cnm-u-xbbd2b8 cnm-u-x6b1af0 cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-u-x7a4594">3</span>
             <div class="cnm-step-info">
-                <div class="cnm-step-title" style="font-weight:700; color:#FFFFFF; font-size:13px;">Save & Download</div>
-                <div class="cnm-step-sub" style="font-size:11px; color:rgba(255,255,255,0.6);">Print Pocket Card</div>
+                <div class="cnm-step-title cnm-u-font-bold cnm-u-xbbd2b8 cnm-u-xeefff2">Save & Download</div>
+                <div class="cnm-step-sub cnm-u-xe9e0e4 cnm-u-xd8f0f0">Print Pocket Card</div>
             </div>
         </div>
     </div>
@@ -99,54 +99,54 @@ $restNonce   = wp_create_nonce('wp_rest');
     <!-- ═══════════════════════════════════════
          3. FULL-WIDTH PERSONALIZATION FORM
     ════════════════════════════════════════ -->
-    <div class="cnm-card cnm-glass-card" id="colDetailsSection" style="padding:28px; background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.1); border-radius:14px; margin-bottom:36px;">
+    <div class="cnm-card cnm-glass-card cnm-u-x263cc9 cnm-u-xe67cfd cnm-u-x82d3c8 cnm-u-x41655f cnm-u-x4827bf" id="colDetailsSection">
         
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:14px;">
+        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start cnm-u-mb-5 cnm-u-xa497bb cnm-u-x3ac866">
             <div>
-                <h2 style="font-size:18px; font-weight:800; color:#F59E0B; margin:0 0 4px 0; letter-spacing:0.5px;">
+                <h2 class="cnm-u-x35868d cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-xa238d6 cnm-u-x5db9ed">
                     PERSONALIZE YOUR RISE CARD
                 </h2>
-                <p style="font-size:13px; color:rgba(255,255,255,0.7); margin:0;">
+                <p class="cnm-u-xeefff2 cnm-u-xe055ae cnm-u-m-0">
                     Build the simple system you will carry into your exam.
                 </p>
             </div>
-            <button type="button" style="background:rgba(245,158,11,0.15); border:1px solid #F59E0B; color:#F59E0B; font-size:12px; font-weight:700; padding:6px 14px; border-radius:6px; cursor:pointer;" onclick="prefillFromIntelligence();">
+            <button type="button" onclick="prefillFromIntelligence();" class="cnm-u-x09272e cnm-u-x5c5439 cnm-u-xce8662 cnm-u-x7a4594 cnm-u-font-bold cnm-u-xc53472 cnm-u-xb08f71 cnm-u-x8410c9">
                 ⚡ Auto-Fill from Intelligence
             </button>
         </div>
 
         <!-- FORM GRID (DESKTOP: 2 COLUMNS, MOBILE: 1 COLUMN) -->
-        <div class="cnm-rise-form-grid" style="display:grid; grid-template-columns: repeat(2, 1fr); gap:20px;">
+        <div class="cnm-rise-form-grid cnm-u-grid cnm-u-x60f38a cnm-u-gap-5">
             
             <!-- ROW 1 -->
             <div class="cnm-form-group">
-                <label style="font-size:12px; font-weight:700; color:rgba(255,255,255,0.85); display:block; margin-bottom:6px;">Your Name</label>
-                <input type="text" id="riseCardNameInput" class="cnm-input" value="<?php echo esc_attr($studentNameRaw); ?>" style="width:100%; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); color:#FFF; padding:10px 14px; border-radius:8px; font-size:13px; box-sizing:border-box;">
+                <label class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x1fd7aa cnm-u-block cnm-u-x4feedf">Your Name</label>
+                <input type="text" id="riseCardNameInput" class="cnm-input cnm-u-w-full cnm-u-x87bbc0 cnm-u-x50a0db cnm-u-xbbd2b8 cnm-u-x8ebf6e cnm-u-x76ed9a cnm-u-xeefff2 cnm-u-x9da40e" value="<?php echo esc_attr($studentNameRaw); ?>">
             </div>
 
             <div class="cnm-form-group">
-                <label style="font-size:12px; font-weight:700; color:rgba(255,255,255,0.85); display:block; margin-bottom:6px;">Target Exam</label>
-                <input type="text" id="riseCardExamInput" class="cnm-input" value="<?php echo esc_attr($targetExam); ?>" style="width:100%; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); color:#FFF; padding:10px 14px; border-radius:8px; font-size:13px; box-sizing:border-box;">
+                <label class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x1fd7aa cnm-u-block cnm-u-x4feedf">Target Exam</label>
+                <input type="text" id="riseCardExamInput" class="cnm-input cnm-u-w-full cnm-u-x87bbc0 cnm-u-x50a0db cnm-u-xbbd2b8 cnm-u-x8ebf6e cnm-u-x76ed9a cnm-u-xeefff2 cnm-u-x9da40e" value="<?php echo esc_attr($targetExam); ?>">
             </div>
 
             <!-- ROW 2 -->
             <div class="cnm-form-group">
-                <label style="font-size:12px; font-weight:700; color:rgba(255,255,255,0.85); display:block; margin-bottom:6px;">Target Score / Rank</label>
-                <input type="text" id="riseCardTargetInput" class="cnm-input" value="Top 1% Rank (99.0+ Percentile)" style="width:100%; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); color:#FFF; padding:10px 14px; border-radius:8px; font-size:13px; box-sizing:border-box;">
+                <label class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x1fd7aa cnm-u-block cnm-u-x4feedf">Target Score / Rank</label>
+                <input type="text" id="riseCardTargetInput" class="cnm-input cnm-u-w-full cnm-u-x87bbc0 cnm-u-x50a0db cnm-u-xbbd2b8 cnm-u-x8ebf6e cnm-u-x76ed9a cnm-u-xeefff2 cnm-u-x9da40e" value="Top 1% Rank (99.0+ Percentile)">
             </div>
 
             <div class="cnm-form-group">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                    <label style="font-size:12px; font-weight:700; color:rgba(255,255,255,0.85);">Biggest Trigger</label>
-                    <span id="lblTriggerSourceBadge" style="font-size:10px; padding:2px 8px; border-radius:4px; background:rgba(16,185,129,0.2); color:#10B981; font-weight:700;">Derived</span>
+                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x4feedf">
+                    <label class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x1fd7aa">Biggest Trigger</label>
+                    <span id="lblTriggerSourceBadge" class="cnm-u-xcdc34a cnm-u-xebf01a cnm-u-x903ce3 cnm-u-x24b0e2 cnm-u-x1b1142 cnm-u-font-bold">Derived</span>
                 </div>
-                <input type="text" id="riseCardTriggerInput" class="cnm-input" value="Difficult Questions in Test" style="width:100%; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); color:#FFF; padding:10px 14px; border-radius:8px; font-size:13px; box-sizing:border-box;">
+                <input type="text" id="riseCardTriggerInput" class="cnm-input cnm-u-w-full cnm-u-x87bbc0 cnm-u-x50a0db cnm-u-xbbd2b8 cnm-u-x8ebf6e cnm-u-x76ed9a cnm-u-xeefff2 cnm-u-x9da40e" value="Difficult Questions in Test">
             </div>
 
             <!-- ROW 3 -->
             <div class="cnm-form-group">
-                <label style="font-size:12px; font-weight:700; color:rgba(255,255,255,0.85); display:block; margin-bottom:6px;">Anchor Breath</label>
-                <select id="riseCardBreathInput" class="cnm-input" style="width:100%; background:rgba(15,23,42,0.95); border:1px solid rgba(255,255,255,0.15); color:#FFF; padding:10px 14px; border-radius:8px; font-size:13px; box-sizing:border-box;">
+                <label class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x1fd7aa cnm-u-block cnm-u-x4feedf">Anchor Breath</label>
+                <select id="riseCardBreathInput" class="cnm-input cnm-u-w-full cnm-u-xe9c6ee cnm-u-x50a0db cnm-u-xbbd2b8 cnm-u-x8ebf6e cnm-u-x76ed9a cnm-u-xeefff2 cnm-u-x9da40e">
                     <option value="4-4-4 Box Breathing" selected>4-4-4 Box Breathing</option>
                     <option value="Deep Physiological Sigh">Deep Physiological Sigh</option>
                     <option value="5-Second Hold Reset">5-Second Hold Reset</option>
@@ -155,27 +155,27 @@ $restNonce   = wp_create_nonce('wp_rest');
             </div>
 
             <div class="cnm-form-group">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                    <label style="font-size:12px; font-weight:700; color:rgba(255,255,255,0.85);">Performance Mantra</label>
-                    <span id="mantraCharCounter" style="font-size:11px; color:rgba(255,255,255,0.5);">0/120</span>
+                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x4feedf">
+                    <label class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x1fd7aa">Performance Mantra</label>
+                    <span id="mantraCharCounter" class="cnm-u-xe9e0e4 cnm-u-x175d91">0/120</span>
                 </div>
-                <textarea id="riseCardMantraInput" class="cnm-input" maxlength="120" style="width:100%; height:45px; resize:none; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); color:#FFF; padding:8px 12px; border-radius:8px; font-size:13px; box-sizing:border-box;">One Question At A Time. Stay Calm. Stay Logical. Keep Moving.</textarea>
+                <textarea id="riseCardMantraInput" class="cnm-input cnm-u-w-full cnm-u-x6c4e6d cnm-u-xe83667 cnm-u-x87bbc0 cnm-u-x50a0db cnm-u-xbbd2b8 cnm-u-x966836 cnm-u-x76ed9a cnm-u-xeefff2 cnm-u-x9da40e" maxlength="120">One Question At A Time. Stay Calm. Stay Logical. Keep Moving.</textarea>
             </div>
 
             <!-- ROW 4: RECOVERY PLAN (FULL WIDTH) -->
-            <div class="cnm-form-group" style="grid-column: 1 / -1;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                    <label style="font-size:12px; font-weight:700; color:rgba(255,255,255,0.85);">Recovery Plan Sequence</label>
-                    <span id="lblRecoverySourceBadge" style="font-size:10px; padding:2px 8px; border-radius:4px; background:rgba(16,185,129,0.2); color:#10B981; font-weight:700;">Derived</span>
+            <div class="cnm-form-group cnm-u-xd5b433">
+                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x4feedf">
+                    <label class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x1fd7aa">Recovery Plan Sequence</label>
+                    <span id="lblRecoverySourceBadge" class="cnm-u-xcdc34a cnm-u-xebf01a cnm-u-x903ce3 cnm-u-x24b0e2 cnm-u-x1b1142 cnm-u-font-bold">Derived</span>
                 </div>
-                <textarea id="riseCardRecoveryInput" class="cnm-input" style="width:100%; height:55px; resize:none; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); color:#FFF; padding:10px 14px; border-radius:8px; font-size:13px; box-sizing:border-box;">Pause pen (30s) → 4-4-4 Box Breathing (3 cycles) → Execute TQ Protocol → Move to next question.</textarea>
+                <textarea id="riseCardRecoveryInput" class="cnm-input cnm-u-w-full cnm-u-xa51f7f cnm-u-xe83667 cnm-u-x87bbc0 cnm-u-x50a0db cnm-u-xbbd2b8 cnm-u-x8ebf6e cnm-u-x76ed9a cnm-u-xeefff2 cnm-u-x9da40e">Pause pen (30s) → 4-4-4 Box Breathing (3 cycles) → Execute TQ Protocol → Move to next question.</textarea>
                 
                 <!-- CUSTOM OVERWRITE OPTION PROMPT (Hidden by default) -->
-                <div id="recoveryUpdatePrompt" style="display:none; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); border-radius:6px; padding:8px 12px; margin-top:8px; justify-content:space-between; align-items:center;">
-                    <span style="font-size:11px; color:#FDE68A;">Update recovery plan for this breathing technique?</span>
-                    <div style="display:flex; gap:8px;">
-                        <button type="button" style="background:#F59E0B; color:#0F172A; border:none; padding:4px 10px; border-radius:4px; font-size:11px; font-weight:800; cursor:pointer;" onclick="applyAnchorRecoveryUpdate();">Update Plan</button>
-                        <button type="button" style="background:rgba(255,255,255,0.1); color:#FFF; border:none; padding:4px 10px; border-radius:4px; font-size:11px; cursor:pointer;" onclick="dismissAnchorRecoveryPrompt();">Keep My Plan</button>
+                <div id="recoveryUpdatePrompt" class="cnm-u-hidden cnm-u-xfae91f cnm-u-x675301 cnm-u-xb08f71 cnm-u-x966836 cnm-u-mt-2 cnm-u-justify-between cnm-u-items-center">
+                    <span class="cnm-u-xe9e0e4 cnm-u-x8d8b4c">Update recovery plan for this breathing technique?</span>
+                    <div class="cnm-u-flex cnm-u-gap-2">
+                        <button type="button" onclick="applyAnchorRecoveryUpdate();" class="cnm-u-x3e057c cnm-u-x0f094d cnm-u-x067d8a cnm-u-x348ff7 cnm-u-x903ce3 cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-x8410c9">Update Plan</button>
+                        <button type="button" onclick="dismissAnchorRecoveryPrompt();" class="cnm-u-x78a854 cnm-u-xbbd2b8 cnm-u-x067d8a cnm-u-x348ff7 cnm-u-x903ce3 cnm-u-xe9e0e4 cnm-u-x8410c9">Keep My Plan</button>
                     </div>
                 </div>
             </div>
@@ -183,9 +183,9 @@ $restNonce   = wp_create_nonce('wp_rest');
         </div>
 
         <!-- FORM BOTTOM FOOTER WITH AUTOSAVE INDICATOR -->
-        <div style="display:flex; justify-content:flex-end; align-items:center; margin-top:16px; pt-12; border-top:1px solid rgba(255,255,255,0.08);">
-            <span style="font-size:12px; color:rgba(255,255,255,0.6); display:inline-flex; align-items:center; gap:6px;">
-                <span style="width:7px; height:7px; border-radius:50%; background:#10B981; display:inline-block;"></span>
+        <div class="cnm-u-flex cnm-u-justify-end cnm-u-items-center cnm-u-mt-4 cnm-u-x87dc2b">
+            <span class="cnm-u-x7a4594 cnm-u-xd8f0f0 cnm-u-iflex cnm-u-items-center cnm-u-x63af93">
+                <span class="cnm-u-xb5950c cnm-u-x327a0c cnm-u-x30e897 cnm-u-x5213f5 cnm-u-ib"></span>
                 ✓ All changes auto-saved to draft
             </span>
         </div>
@@ -195,97 +195,97 @@ $restNonce   = wp_create_nonce('wp_rest');
     <!-- ═══════════════════════════════════════
          4. DEDICATED CARD PREVIEW SECTION (FRONT & BACK SIDE-BY-SIDE)
     ════════════════════════════════════════ -->
-    <div class="cnm-card cnm-glass-card" id="colPreviewSection" style="padding:28px; background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.1); border-radius:14px; margin-bottom:36px;">
+    <div class="cnm-card cnm-glass-card cnm-u-x263cc9 cnm-u-xe67cfd cnm-u-x82d3c8 cnm-u-x41655f cnm-u-x4827bf" id="colPreviewSection">
         
-        <div style="text-align:center; margin-bottom:28px;">
-            <h2 style="font-size:20px; font-weight:800; color:#FFFFFF; margin:0 0 4px 0; letter-spacing:0.5px;">
+        <div class="cnm-u-text-center cnm-u-x3e43f6">
+            <h2 class="cnm-u-x4ef9d2 cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-xa238d6 cnm-u-x5db9ed">
                 YOUR RISE CARD
             </h2>
-            <p style="font-size:13px; color:rgba(255,255,255,0.7); margin:0;">
+            <p class="cnm-u-xeefff2 cnm-u-xe055ae cnm-u-m-0">
                 Preview the card you will carry into your exam.
             </p>
         </div>
 
         <!-- FRONT + BACK CARDS SIDE BY SIDE -->
-        <div style="display:flex; justify-content:center; align-items:center; gap:36px; flex-wrap:wrap; margin-bottom:32px;">
+        <div class="cnm-u-flex cnm-u-justify-center cnm-u-items-center cnm-u-x3442df cnm-u-flex-wrap cnm-u-x7316ba">
 
             <!-- FRONT OF CARD CONTAINER (3.5" x 2" Ratio) -->
-            <div style="display:flex; flex-direction:column; align-items:center;">
-                <div style="font-size:11px; font-weight:800; color:#F59E0B; letter-spacing:1px; margin-bottom:8px; text-transform:uppercase;">
+            <div class="cnm-u-flex cnm-u-flex-col cnm-u-items-center">
+                <div class="cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-x2ecb57 cnm-u-mb-2 cnm-u-x4342a5">
                     FRONT OF CARD
                 </div>
-                <div id="pocketCardFrontContainer" class="cnm-pocket-card front" style="width:380px; max-width:100%; min-height:230px; background:linear-gradient(145deg, #090E1A 0%, #151D2A 100%); border:1.5px solid rgba(245,158,11,0.6); border-radius:12px; padding:20px; box-shadow:0 12px 32px rgba(0,0,0,0.5); color:#FFFFFF; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-sizing:border-box;">
+                <div id="pocketCardFrontContainer" class="cnm-pocket-card front cnm-u-x949ee7 cnm-u-xeef7ea cnm-u-xe4d8c2 cnm-u-x7178af cnm-u-xdf3fc7 cnm-u-xf9fa07 cnm-u-xf8d354 cnm-u-x393323 cnm-u-xbbd2b8 cnm-u-xb6c20a cnm-u-x9da40e">
                     
-                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:8px; margin-bottom:14px;">
-                        <span style="font-size:9.5px; font-weight:800; letter-spacing:1.5px; color:#F59E0B;">CNM STUDENT OS</span>
-                        <span style="font-size:11px; font-weight:900; letter-spacing:1px; color:#FFFFFF;">— RISE PROTOCOL —</span>
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-xa497bb cnm-u-xa2525a cnm-u-x390758">
+                        <span class="cnm-u-xa7b54d cnm-u-x6b1af0 cnm-u-x1d24cb cnm-u-xce8662">CNM STUDENT OS</span>
+                        <span class="cnm-u-xe9e0e4 cnm-u-x1b959d cnm-u-x2ecb57 cnm-u-xbbd2b8">— RISE PROTOCOL —</span>
                     </div>
 
-                    <div class="cnm-rise-letters-grid" style="display:flex; flex-direction:column; gap:10px;">
-                        <div class="cnm-letter-row" style="display:flex; align-items:flex-start; gap:10px;">
-                            <span class="cnm-letter-badge" style="width:24px; height:24px; border-radius:4px; background:#F59E0B; color:#0F172A; font-weight:900; font-size:13px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">R</span>
-                            <div style="font-size:11.5px; line-height:1.4; color:rgba(255,255,255,0.95);">
-                                <strong style="color:#F59E0B; font-weight:800;">REST:</strong> <span id="previewFrontR">Trust your preparation. Let go of perfection.</span>
+                    <div class="cnm-rise-letters-grid cnm-u-flex cnm-u-flex-col cnm-u-xa6798b">
+                        <div class="cnm-letter-row cnm-u-flex cnm-u-items-start cnm-u-xa6798b">
+                            <span class="cnm-letter-badge cnm-u-xca63c2 cnm-u-xde3f80 cnm-u-x903ce3 cnm-u-x3e057c cnm-u-x0f094d cnm-u-x1b959d cnm-u-xeefff2 cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-u-xc2bafe">R</span>
+                            <div class="cnm-u-x556be5 cnm-u-x0c84f6 cnm-u-x26772f">
+                                <strong class="cnm-u-xce8662 cnm-u-x6b1af0">REST:</strong> <span id="previewFrontR">Trust your preparation. Let go of perfection.</span>
                             </div>
                         </div>
-                        <div class="cnm-letter-row" style="display:flex; align-items:flex-start; gap:10px;">
-                            <span class="cnm-letter-badge" style="width:24px; height:24px; border-radius:4px; background:#F59E0B; color:#0F172A; font-weight:900; font-size:13px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">I</span>
-                            <div style="font-size:11.5px; line-height:1.4; color:rgba(255,255,255,0.95);">
-                                <strong style="color:#F59E0B; font-weight:800;">INTENTION:</strong> <span id="previewFrontI">I will stay calm. I will stay logical. I will keep moving.</span>
+                        <div class="cnm-letter-row cnm-u-flex cnm-u-items-start cnm-u-xa6798b">
+                            <span class="cnm-letter-badge cnm-u-xca63c2 cnm-u-xde3f80 cnm-u-x903ce3 cnm-u-x3e057c cnm-u-x0f094d cnm-u-x1b959d cnm-u-xeefff2 cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-u-xc2bafe">I</span>
+                            <div class="cnm-u-x556be5 cnm-u-x0c84f6 cnm-u-x26772f">
+                                <strong class="cnm-u-xce8662 cnm-u-x6b1af0">INTENTION:</strong> <span id="previewFrontI">I will stay calm. I will stay logical. I will keep moving.</span>
                             </div>
                         </div>
-                        <div class="cnm-letter-row" style="display:flex; align-items:flex-start; gap:10px;">
-                            <span class="cnm-letter-badge" style="width:24px; height:24px; border-radius:4px; background:#F59E0B; color:#0F172A; font-weight:900; font-size:13px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">S</span>
-                            <div style="font-size:11.5px; line-height:1.4; color:rgba(255,255,255,0.95);">
-                                <strong style="color:#F59E0B; font-weight:800;">STRATEGY:</strong> <span id="previewFrontS">Easy questions first. Use TQ protocol. Manage time.</span>
+                        <div class="cnm-letter-row cnm-u-flex cnm-u-items-start cnm-u-xa6798b">
+                            <span class="cnm-letter-badge cnm-u-xca63c2 cnm-u-xde3f80 cnm-u-x903ce3 cnm-u-x3e057c cnm-u-x0f094d cnm-u-x1b959d cnm-u-xeefff2 cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-u-xc2bafe">S</span>
+                            <div class="cnm-u-x556be5 cnm-u-x0c84f6 cnm-u-x26772f">
+                                <strong class="cnm-u-xce8662 cnm-u-x6b1af0">STRATEGY:</strong> <span id="previewFrontS">Easy questions first. Use TQ protocol. Manage time.</span>
                             </div>
                         </div>
-                        <div class="cnm-letter-row" style="display:flex; align-items:flex-start; gap:10px;">
-                            <span class="cnm-letter-badge" style="width:24px; height:24px; border-radius:4px; background:#F59E0B; color:#0F172A; font-weight:900; font-size:13px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">E</span>
-                            <div style="font-size:11.5px; line-height:1.4; color:rgba(255,255,255,0.95);">
-                                <strong style="color:#F59E0B; font-weight:800;">EXECUTE:</strong> <span id="previewFrontE">One question at a time. Focus on what I can control.</span>
+                        <div class="cnm-letter-row cnm-u-flex cnm-u-items-start cnm-u-xa6798b">
+                            <span class="cnm-letter-badge cnm-u-xca63c2 cnm-u-xde3f80 cnm-u-x903ce3 cnm-u-x3e057c cnm-u-x0f094d cnm-u-x1b959d cnm-u-xeefff2 cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-u-xc2bafe">E</span>
+                            <div class="cnm-u-x556be5 cnm-u-x0c84f6 cnm-u-x26772f">
+                                <strong class="cnm-u-xce8662 cnm-u-x6b1af0">EXECUTE:</strong> <span id="previewFrontE">One question at a time. Focus on what I can control.</span>
                             </div>
                         </div>
                     </div>
 
-                    <div style="margin-top:14px; border-top:1px dashed rgba(255,255,255,0.15); padding-top:8px; text-align:center; font-size:10px; font-weight:800; color:#F59E0B; letter-spacing:0.5px;">
+                    <div class="cnm-u-xb26aec cnm-u-x810e5d cnm-u-xd8852e cnm-u-text-center cnm-u-xcdc34a cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-x5db9ed">
                         "I DON'T RISE TO THE OCCASION. I FOLLOW MY SYSTEM."
                     </div>
                 </div>
             </div>
 
             <!-- BACK OF CARD CONTAINER (3.5" x 2" Ratio) -->
-            <div style="display:flex; flex-direction:column; align-items:center;">
-                <div style="font-size:11px; font-weight:800; color:rgba(255,255,255,0.7); letter-spacing:1px; margin-bottom:8px; text-transform:uppercase;">
+            <div class="cnm-u-flex cnm-u-flex-col cnm-u-items-center">
+                <div class="cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-xe055ae cnm-u-x2ecb57 cnm-u-mb-2 cnm-u-x4342a5">
                     BACK OF CARD
                 </div>
-                <div id="pocketCardBackContainer" class="cnm-pocket-card back" style="width:380px; max-width:100%; min-height:230px; background:linear-gradient(145deg, #090E1A 0%, #151D2A 100%); border:1.5px solid rgba(255,255,255,0.2); border-radius:12px; padding:18px; box-shadow:0 12px 32px rgba(0,0,0,0.5); color:#FFFFFF; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-sizing:border-box;">
+                <div id="pocketCardBackContainer" class="cnm-pocket-card back cnm-u-x949ee7 cnm-u-xeef7ea cnm-u-xe4d8c2 cnm-u-x7178af cnm-u-xd2e637 cnm-u-xf9fa07 cnm-u-x0af041 cnm-u-x393323 cnm-u-xbbd2b8 cnm-u-xb6c20a cnm-u-x9da40e">
                     
-                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:6px; margin-bottom:10px;">
-                        <span id="previewCardName" style="font-size:12px; font-weight:800; color:#F59E0B;"><?php echo esc_html($studentNameRaw); ?></span>
-                        <span id="previewCardExam" style="font-size:11px; font-weight:600; color:rgba(255,255,255,0.6);"><?php echo esc_html($targetExam); ?></span>
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-xa497bb cnm-u-xab6d56 cnm-u-x2d98ad">
+                        <span id="previewCardName" class="cnm-u-x7a4594 cnm-u-x6b1af0 cnm-u-xce8662"><?php echo esc_html($studentNameRaw); ?></span>
+                        <span id="previewCardExam" class="cnm-u-xe9e0e4 cnm-u-font-semi cnm-u-xd8f0f0"><?php echo esc_html($targetExam); ?></span>
                     </div>
 
-                    <div style="display:flex; flex-direction:column; gap:8px;">
+                    <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-2">
                         <div>
-                            <span style="font-size:9px; font-weight:800; color:#F59E0B; letter-spacing:0.5px; display:block;">💬 MY MANTRA</span>
-                            <div id="previewCardMantra" style="font-size:11px; color:#FFF; font-weight:600; line-height:1.3;">One Question At A Time. Stay Calm. Stay Logical. Keep Moving.</div>
+                            <span class="cnm-u-x900fb8 cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-x5db9ed cnm-u-block">💬 MY MANTRA</span>
+                            <div id="previewCardMantra" class="cnm-u-xe9e0e4 cnm-u-xbbd2b8 cnm-u-font-semi cnm-u-x116212">One Question At A Time. Stay Calm. Stay Logical. Keep Moving.</div>
                         </div>
                         <div>
-                            <span style="font-size:9px; font-weight:800; color:#EF4444; letter-spacing:0.5px; display:block;">⚠️ MY TRIGGER</span>
-                            <div id="previewCardTrigger" style="font-size:11px; color:#FFF; font-weight:600;">Difficult Questions in Test</div>
+                            <span class="cnm-u-x900fb8 cnm-u-x6b1af0 cnm-u-xe8f3aa cnm-u-x5db9ed cnm-u-block">⚠️ MY TRIGGER</span>
+                            <div id="previewCardTrigger" class="cnm-u-xe9e0e4 cnm-u-xbbd2b8 cnm-u-font-semi">Difficult Questions in Test</div>
                         </div>
                         <div>
-                            <span style="font-size:9px; font-weight:800; color:#3B82F6; letter-spacing:0.5px; display:block;">🫁 ANCHOR BREATH</span>
-                            <div id="previewCardBreath" style="font-size:11px; color:#FFF; font-weight:600;">4-4-4 Box Breathing</div>
+                            <span class="cnm-u-x900fb8 cnm-u-x6b1af0 cnm-u-x9952b5 cnm-u-x5db9ed cnm-u-block">🫁 ANCHOR BREATH</span>
+                            <div id="previewCardBreath" class="cnm-u-xe9e0e4 cnm-u-xbbd2b8 cnm-u-font-semi">4-4-4 Box Breathing</div>
                         </div>
                         <div>
-                            <span style="font-size:9px; font-weight:800; color:#10B981; letter-spacing:0.5px; display:block;">🔄 RECOVERY PLAN</span>
-                            <div id="previewCardRecovery" style="font-size:11px; color:#FFF; font-weight:600; line-height:1.3;">Pause pen (30s) → 4-4-4 Box Breathing (3 cycles) → Execute TQ Protocol → Move to next question.</div>
+                            <span class="cnm-u-x900fb8 cnm-u-x6b1af0 cnm-u-x1b1142 cnm-u-x5db9ed cnm-u-block">🔄 RECOVERY PLAN</span>
+                            <div id="previewCardRecovery" class="cnm-u-xe9e0e4 cnm-u-xbbd2b8 cnm-u-font-semi cnm-u-x116212">Pause pen (30s) → 4-4-4 Box Breathing (3 cycles) → Execute TQ Protocol → Move to next question.</div>
                         </div>
                     </div>
 
-                    <div style="margin-top:10px; border-top:1px dashed rgba(255,255,255,0.15); padding-top:6px; text-align:center; font-size:9px; font-weight:700; color:rgba(255,255,255,0.6);">
+                    <div class="cnm-u-x54d32d cnm-u-x810e5d cnm-u-x443c60 cnm-u-text-center cnm-u-x900fb8 cnm-u-font-bold cnm-u-xd8f0f0">
                         I TRUST MY PREPARATION. I EXECUTE MY PLAN. I EARN MY RESULT.
                     </div>
                 </div>
@@ -296,34 +296,34 @@ $restNonce   = wp_create_nonce('wp_rest');
         <!-- ═══════════════════════════════════════
              5. CARD ACTIONS (DIRECTLY BELOW CARDS)
         ════════════════════════════════════════ -->
-        <div id="colActionsSection" style="max-width:520px; margin:0 auto; text-align:center;">
+        <div id="colActionsSection" class="cnm-u-xffa089 cnm-u-xce8ec9 cnm-u-text-center">
             
             <!-- ONE PRIMARY ACTION BUTTON -->
-            <button type="button" id="btnFinalizeCard" style="width:100%; background:linear-gradient(135deg, #F59E0B 0%, #D97706 100%); color:#0F172A; border:none; padding:14px; border-radius:10px; font-weight:800; font-size:15px; cursor:pointer; margin-bottom:14px; box-shadow:0 6px 20px rgba(245,158,11,0.35); transition:all 0.2s;" onclick="finalizeCardVersion();">
+            <button type="button" id="btnFinalizeCard" onclick="finalizeCardVersion();" class="cnm-u-w-full cnm-u-xaf3354 cnm-u-x1a1048 cnm-u-x067d8a cnm-u-xbb27b9 cnm-u-x420aab cnm-u-x6b1af0 cnm-u-xf11276 cnm-u-x8410c9 cnm-u-x390758 cnm-u-x113584 cnm-u-x5625f5">
                 🚀 Save My RISE Card
             </button>
 
             <!-- SECONDARY ACTION BUTTONS -->
-            <div style="display:flex; gap:10px; margin-bottom:20px;">
-                <button type="button" style="flex:1; background:rgba(255,255,255,0.08); color:#FFF; border:1px solid rgba(255,255,255,0.2); padding:10px; border-radius:8px; font-size:12.5px; font-weight:600; cursor:pointer;" onclick="downloadPDFCard();">
+            <div class="cnm-u-flex cnm-u-xa6798b cnm-u-mb-5">
+                <button type="button" onclick="downloadPDFCard();" class="cnm-u-xee3d55 cnm-u-x0881c5 cnm-u-xbbd2b8 cnm-u-x20f19d cnm-u-x801160 cnm-u-x76ed9a cnm-u-xad2a2a cnm-u-font-semi cnm-u-x8410c9">
                     📥 Download PDF
                 </button>
-                <button type="button" style="flex:1; background:rgba(255,255,255,0.08); color:#FFF; border:1px solid rgba(255,255,255,0.2); padding:10px; border-radius:8px; font-size:12.5px; font-weight:600; cursor:pointer;" onclick="window.print();">
+                <button type="button" onclick="window.print();" class="cnm-u-xee3d55 cnm-u-x0881c5 cnm-u-xbbd2b8 cnm-u-x20f19d cnm-u-x801160 cnm-u-x76ed9a cnm-u-xad2a2a cnm-u-font-semi cnm-u-x8410c9">
                     🖨️ Print Card
                 </button>
-                <button type="button" style="flex:1; background:rgba(255,255,255,0.08); color:#FFF; border:1px solid rgba(255,255,255,0.2); padding:10px; border-radius:8px; font-size:12.5px; font-weight:600; cursor:pointer;" onclick="openShareModal();">
+                <button type="button" onclick="openShareModal();" class="cnm-u-xee3d55 cnm-u-x0881c5 cnm-u-xbbd2b8 cnm-u-x20f19d cnm-u-x801160 cnm-u-x76ed9a cnm-u-xad2a2a cnm-u-font-semi cnm-u-x8410c9">
                     🔗 Share Link
                 </button>
             </div>
 
             <!-- EXPANDABLE RECOMMENDATION RATIONALE -->
-            <div style="margin-bottom:16px;">
-                <a href="#" onclick="toggleExplainability(); return false;" style="font-size:12px; color:#F59E0B; text-decoration:none; font-weight:600; display:inline-flex; align-items:center; gap:4px;">
+            <div class="cnm-u-mb-4">
+                <a href="#" onclick="toggleExplainability(); return false;" class="cnm-u-x7a4594 cnm-u-xce8662 cnm-u-xbc605c cnm-u-font-semi cnm-u-iflex cnm-u-items-center cnm-u-gap-1">
                     🧠 Why this was recommended <span id="explainIcon">▼</span>
                 </a>
-                <div id="explainContent" style="display:none; margin-top:10px; font-size:12px; color:rgba(255,255,255,0.75); line-height:1.5; background:rgba(0,0,0,0.4); padding:14px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); text-align:left;">
+                <div id="explainContent" class="cnm-u-hidden cnm-u-x54d32d cnm-u-x7a4594 cnm-u-xcb8d41 cnm-u-xc09af2 cnm-u-x87bbc0 cnm-u-xbb27b9 cnm-u-x76ed9a cnm-u-x82d3c8 cnm-u-x26cef2">
                     <div id="explainTriggerText">Derived from your Panic Trigger Detector assessment.</div>
-                    <div id="explainRecoveryText" style="margin-top:6px;">Based on your 5-step Panic Reset Protocol.</div>
+                    <div id="explainRecoveryText" class="cnm-u-x082f6e">Based on your 5-step Panic Reset Protocol.</div>
                 </div>
             </div>
 
@@ -334,22 +334,22 @@ $restNonce   = wp_create_nonce('wp_rest');
     <!-- ═══════════════════════════════════════
          6. YOUR RISE CARD HISTORY (PERMANENT SERVER-BACKED SNAPSHOTS)
     ════════════════════════════════════════ -->
-    <div class="cnm-card cnm-glass-card" style="padding:28px; background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.1); border-radius:14px; margin-top:36px; margin-bottom:40px;">
-        <div style="border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:14px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <div class="cnm-card cnm-glass-card cnm-u-x263cc9 cnm-u-xe67cfd cnm-u-x82d3c8 cnm-u-x41655f cnm-u-x0540b6 cnm-u-xbf952b">
+        <div class="cnm-u-xa497bb cnm-u-x3ac866 cnm-u-mb-5 cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-gap-3">
             <div>
-                <h3 style="font-size:18px; font-weight:800; color:#F59E0B; margin:0 0 4px 0; letter-spacing:0.5px;">YOUR RISE CARD HISTORY</h3>
-                <p style="font-size:13px; color:rgba(255,255,255,0.7); margin:0;">
+                <h3 class="cnm-u-x35868d cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-xa238d6 cnm-u-x5db9ed">YOUR RISE CARD HISTORY</h3>
+                <p class="cnm-u-xeefff2 cnm-u-xe055ae cnm-u-m-0">
                     Persistent history of all your finalized exam-day card snapshots.
                 </p>
             </div>
-            <span id="riseCardHistoryCountBadge" style="font-size:11px; padding:4px 12px; border-radius:12px; background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.4); color:#F59E0B; font-weight:700;">
+            <span id="riseCardHistoryCountBadge" class="cnm-u-xe9e0e4 cnm-u-x2be79f cnm-u-xf9fa07 cnm-u-x09272e cnm-u-x965037 cnm-u-xce8662 cnm-u-font-bold">
                 0 Saved Cards
             </span>
         </div>
 
-        <div id="riseCardHistoryContainer" style="max-height:280px; overflow-y:auto; overflow-x:hidden; padding-right:6px;">
-            <div id="riseCardHistoryGrid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap:16px;">
-                <div style="grid-column:1/-1; text-align:center; padding:24px; color:rgba(255,255,255,0.5); font-size:13px;">
+        <div id="riseCardHistoryContainer" class="cnm-u-xaa6c3d cnm-u-xdb6e0e cnm-u-xb41964 cnm-u-x9d37a2">
+            <div id="riseCardHistoryGrid" class="cnm-u-grid cnm-u-x2c0dfe cnm-u-gap-4">
+                <div class="cnm-u-x90e9d2 cnm-u-text-center cnm-u-x0acd09 cnm-u-x175d91 cnm-u-xeefff2">
                     🎯 No finalized RISE cards saved yet. Complete your details above and click "Save My RISE Card" to create your v1 history record.
                 </div>
             </div>
@@ -361,40 +361,40 @@ $restNonce   = wp_create_nonce('wp_rest');
 <!-- ═══════════════════════════════════════
      7. DEDICATED PRINT / PDF SHEET (HIDDEN IN BROWSER, VISIBLE ON PRINT)
 ════════════════════════════════════════ -->
-<div id="riseCardPrintSheet" class="cnm-print-sheet" style="display:none;">
+<div id="riseCardPrintSheet" class="cnm-print-sheet cnm-u-hidden">
     <div class="cnm-print-card-box">
         <div class="cnm-print-card-header">RISE CARD — FRONT PROTOCOL</div>
-        <div class="cnm-pocket-card front" style="border:2px solid #000000; padding:16px; background:#FFFFFF; color:#000000;">
-            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #000; padding-bottom:6px; margin-bottom:10px;">
-                <span style="font-size:10px; font-weight:800; color:#000;">CNM STUDENT OS</span>
-                <span style="font-size:11px; font-weight:900; color:#000;">— RISE PROTOCOL —</span>
+        <div class="cnm-pocket-card front cnm-u-x9de4d9 cnm-u-x872b66 cnm-u-x3e542b cnm-u-x0d755c">
+            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x6284fa cnm-u-xab6d56 cnm-u-x2d98ad">
+                <span class="cnm-u-xcdc34a cnm-u-x6b1af0 cnm-u-x0d755c">CNM STUDENT OS</span>
+                <span class="cnm-u-xe9e0e4 cnm-u-x1b959d cnm-u-x0d755c">— RISE PROTOCOL —</span>
             </div>
-            <div style="display:flex; flex-direction:column; gap:8px; font-size:11px; color:#000;">
-                <div><strong style="color:#000;">R — REST:</strong> <span id="printFrontR">Trust your preparation. Let go of perfection.</span></div>
-                <div><strong style="color:#000;">I — INTENTION:</strong> <span id="printFrontI">I will stay calm. I will stay logical. I will keep moving.</span></div>
-                <div><strong style="color:#000;">S — STRATEGY:</strong> <span id="printFrontS">Easy questions first. Use TQ protocol. Manage time.</span></div>
-                <div><strong style="color:#000;">E — EXECUTE:</strong> <span id="printFrontE">One question at a time. Focus on what I can control.</span></div>
+            <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-2 cnm-u-xe9e0e4 cnm-u-x0d755c">
+                <div><strong class="cnm-u-x0d755c">R — REST:</strong> <span id="printFrontR">Trust your preparation. Let go of perfection.</span></div>
+                <div><strong class="cnm-u-x0d755c">I — INTENTION:</strong> <span id="printFrontI">I will stay calm. I will stay logical. I will keep moving.</span></div>
+                <div><strong class="cnm-u-x0d755c">S — STRATEGY:</strong> <span id="printFrontS">Easy questions first. Use TQ protocol. Manage time.</span></div>
+                <div><strong class="cnm-u-x0d755c">E — EXECUTE:</strong> <span id="printFrontE">One question at a time. Focus on what I can control.</span></div>
             </div>
-            <div style="margin-top:12px; border-top:1px dashed #000; padding-top:6px; text-align:center; font-size:9.5px; font-weight:800; color:#000;">
+            <div class="cnm-u-mt-3 cnm-u-xadcd5c cnm-u-x443c60 cnm-u-text-center cnm-u-xa7b54d cnm-u-x6b1af0 cnm-u-x0d755c">
                 "I DON'T RISE TO THE OCCASION. I FOLLOW MY SYSTEM."
             </div>
         </div>
     </div>
 
-    <div class="cnm-print-card-box" style="margin-top:20px;">
+    <div class="cnm-print-card-box cnm-u-mt-5">
         <div class="cnm-print-card-header">RISE CARD — BACK OPERATING SYSTEM</div>
-        <div class="cnm-pocket-card back" style="border:2px solid #000000; padding:16px; background:#FFFFFF; color:#000000;">
-            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #000; padding-bottom:6px; margin-bottom:10px;">
-                <span id="printCardName" style="font-size:12px; font-weight:800; color:#000;"><?php echo esc_html($studentNameRaw); ?></span>
-                <span id="printCardExam" style="font-size:11px; font-weight:600; color:#000;"><?php echo esc_html($targetExam); ?></span>
+        <div class="cnm-pocket-card back cnm-u-x9de4d9 cnm-u-x872b66 cnm-u-x3e542b cnm-u-x0d755c">
+            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x6284fa cnm-u-xab6d56 cnm-u-x2d98ad">
+                <span id="printCardName" class="cnm-u-x7a4594 cnm-u-x6b1af0 cnm-u-x0d755c"><?php echo esc_html($studentNameRaw); ?></span>
+                <span id="printCardExam" class="cnm-u-xe9e0e4 cnm-u-font-semi cnm-u-x0d755c"><?php echo esc_html($targetExam); ?></span>
             </div>
-            <div style="display:flex; flex-direction:column; gap:6px; font-size:10.5px; color:#000;">
-                <div><strong style="color:#000;">MY MANTRA:</strong> <span id="printCardMantra">One Question At A Time. Stay Calm. Stay Logical. Keep Moving.</span></div>
-                <div><strong style="color:#000;">MY TRIGGER:</strong> <span id="printCardTrigger">Difficult Questions in Test</span></div>
-                <div><strong style="color:#000;">MY ANCHOR BREATH:</strong> <span id="printCardBreath">4-4-4 Box Breathing</span></div>
-                <div><strong style="color:#000;">MY RECOVERY PLAN:</strong> <span id="printCardRecovery">Pause pen (30s) → 4-4-4 Box Breathing (3 cycles) → Execute TQ Protocol → Move to next question.</span></div>
+            <div class="cnm-u-flex cnm-u-flex-col cnm-u-x63af93 cnm-u-x05998e cnm-u-x0d755c">
+                <div><strong class="cnm-u-x0d755c">MY MANTRA:</strong> <span id="printCardMantra">One Question At A Time. Stay Calm. Stay Logical. Keep Moving.</span></div>
+                <div><strong class="cnm-u-x0d755c">MY TRIGGER:</strong> <span id="printCardTrigger">Difficult Questions in Test</span></div>
+                <div><strong class="cnm-u-x0d755c">MY ANCHOR BREATH:</strong> <span id="printCardBreath">4-4-4 Box Breathing</span></div>
+                <div><strong class="cnm-u-x0d755c">MY RECOVERY PLAN:</strong> <span id="printCardRecovery">Pause pen (30s) → 4-4-4 Box Breathing (3 cycles) → Execute TQ Protocol → Move to next question.</span></div>
             </div>
-            <div style="margin-top:10px; border-top:1px dashed #000; padding-top:6px; text-align:center; font-size:9px; font-weight:800; color:#000;">
+            <div class="cnm-u-x54d32d cnm-u-xadcd5c cnm-u-x443c60 cnm-u-text-center cnm-u-x900fb8 cnm-u-x6b1af0 cnm-u-x0d755c">
                 I TRUST MY PREPARATION. I EXECUTE MY PLAN. I EARN MY RESULT.
             </div>
         </div>
@@ -402,16 +402,16 @@ $restNonce   = wp_create_nonce('wp_rest');
 </div>
 
 <!-- SHARE MODAL -->
-<div id="riseCardShareModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:99999; justify-content:center; align-items:center;">
-    <div style="background:#0F172A; border:1px solid rgba(245,158,11,0.5); border-radius:12px; padding:24px; max-width:450px; width:90%; color:#FFF;">
-        <h3 style="margin:0 0 8px 0; font-size:16px; color:#F59E0B;">🔗 Share RISE Card</h3>
-        <p style="font-size:12px; color:rgba(255,255,255,0.7); margin-bottom:16px;">
+<div id="riseCardShareModal" class="cnm-u-hidden cnm-u-x8c08ae cnm-u-x6ff034 cnm-u-x818d7f cnm-u-w-full cnm-u-x5e11b4 cnm-u-x7e211f cnm-u-x865a05 cnm-u-justify-center cnm-u-items-center">
+    <div class="cnm-u-xb3d20e cnm-u-x3ab049 cnm-u-xf9fa07 cnm-u-x0acd09 cnm-u-x1f985d cnm-u-x950cc1 cnm-u-xbbd2b8">
+        <h3 class="cnm-u-xee3d77 cnm-u-xb87efa cnm-u-xce8662">🔗 Share RISE Card</h3>
+        <p class="cnm-u-x7a4594 cnm-u-xe055ae cnm-u-mb-4">
             This sanitized link allows viewing only your card design (Front & Back). Private telemetry and scores are strictly hidden.
         </p>
-        <input type="text" id="shareCardUrlInput" readonly style="width:100%; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.2); color:#FFF; padding:8px 12px; border-radius:6px; font-size:12px; margin-bottom:16px;">
-        <div style="display:flex; justify-content:flex-end; gap:10px;">
-            <button type="button" class="cnm-btn-sm" style="background:rgba(255,255,255,0.1); color:#FFF; border:none; padding:8px 14px; border-radius:6px; cursor:pointer;" onclick="closeShareModal();">Close</button>
-            <button type="button" class="cnm-btn-sm btn-gold" style="background:#F59E0B; color:#0F172A; border:none; padding:8px 14px; border-radius:6px; font-weight:800; cursor:pointer;" onclick="copyShareUrl();">Copy Link</button>
+        <input type="text" id="shareCardUrlInput" readonly class="cnm-u-w-full cnm-u-xb2255a cnm-u-x20f19d cnm-u-xbbd2b8 cnm-u-x966836 cnm-u-xb08f71 cnm-u-x7a4594 cnm-u-mb-4">
+        <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b">
+            <button type="button" class="cnm-btn-sm cnm-u-x78a854 cnm-u-xbbd2b8 cnm-u-x067d8a cnm-u-x4d580a cnm-u-xb08f71 cnm-u-x8410c9" onclick="closeShareModal();">Close</button>
+            <button type="button" class="cnm-btn-sm btn-gold cnm-u-x3e057c cnm-u-x0f094d cnm-u-x067d8a cnm-u-x4d580a cnm-u-xb08f71 cnm-u-x6b1af0 cnm-u-x8410c9" onclick="copyShareUrl();">Copy Link</button>
         </div>
     </div>
 </div>
@@ -698,7 +698,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         if (!history || !Array.isArray(history) || history.length === 0) {
             grid.innerHTML = `
-                <div style="grid-column:1/-1; text-align:center; padding:24px; color:rgba(255,255,255,0.5); font-size:13px;">
+                <div class="cnm-u-x90e9d2 cnm-u-text-center cnm-u-x0acd09 cnm-u-x175d91 cnm-u-xeefff2">
                     🎯 No finalized RISE cards saved yet. Complete your details above and click "Save My RISE Card" to create your v1 history record.
                 </div>`;
             if (countBadge) countBadge.textContent = '0 Saved Cards';
@@ -717,19 +717,19 @@ document.addEventListener('DOMContentLoaded', function() {
             const target  = item.target || '';
 
             html += `
-                <div class="cnm-history-card-item" style="background:linear-gradient(145deg, rgba(15,23,42,0.9), rgba(30,41,59,0.9)); border:1px solid rgba(245,158,11,0.3); border-radius:10px; padding:16px 18px; display:flex; flex-direction:column; justify-content:space-between; transition:all 0.2s; box-shadow:0 4px 16px rgba(0,0,0,0.3);">
+                <div class="cnm-history-card-item cnm-u-xee57c9 cnm-u-x675301 cnm-u-x420aab cnm-u-x72286c cnm-u-flex cnm-u-flex-col cnm-u-justify-between cnm-u-x5625f5 cnm-u-x2f6205">
                     <div>
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:8px;">
-                            <span style="font-size:12px; font-weight:800; color:#F59E0B;">RISE CARD • ${versionLabel}</span>
-                            <span style="font-size:11px; color:rgba(255,255,255,0.5);">${dateStr}</span>
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-2 cnm-u-xad0718 cnm-u-xa2525a">
+                            <span class="cnm-u-x7a4594 cnm-u-x6b1af0 cnm-u-xce8662">RISE CARD • ${versionLabel}</span>
+                            <span class="cnm-u-xe9e0e4 cnm-u-x175d91">${dateStr}</span>
                         </div>
-                        <div style="font-size:13px; font-weight:700; color:#FFF; margin-bottom:4px;">${exam}</div>
-                        ${target ? `<div style="font-size:11px; color:rgba(255,255,255,0.7); margin-bottom:8px;">Target: ${target}</div>` : ''}
-                        <div style="font-size:11px; color:rgba(255,255,255,0.85); margin-bottom:4px;">
-                            <strong style="color:#EF4444;">Trigger:</strong> ${trigger}
+                        <div class="cnm-u-xeefff2 cnm-u-font-bold cnm-u-xbbd2b8 cnm-u-mb-1">${exam}</div>
+                        ${target ? `<div class="cnm-u-xe9e0e4 cnm-u-xe055ae cnm-u-mb-2">Target: ${target}</div>` : ''}
+                        <div class="cnm-u-xe9e0e4 cnm-u-x1fd7aa cnm-u-mb-1">
+                            <strong class="cnm-u-xe8f3aa">Trigger:</strong> ${trigger}
                         </div>
-                        <div style="font-size:11px; color:rgba(255,255,255,0.85);">
-                            <strong style="color:#3B82F6;">Anchor:</strong> ${breath}
+                        <div class="cnm-u-xe9e0e4 cnm-u-x1fd7aa">
+                            <strong class="cnm-u-x9952b5">Anchor:</strong> ${breath}
                         </div>
                     </div>
                 </div>`;

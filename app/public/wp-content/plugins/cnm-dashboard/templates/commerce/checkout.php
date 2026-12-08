@@ -181,8 +181,8 @@ window.CNM_I18N_CONFIG = window.CNM_LANG_CONFIG;
 </head>
 <body>
     <a href="#main-content" class="cnm-skip-link">Skip to main content</a>
-    <div style="max-width: 920px; width: 100%; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-        <a href="<?php echo esc_url(site_url('/dashboard/upgrade')); ?>" class="nav-back" style="margin-bottom: 0;">&larr; Back to Plans &amp; Workspace</a>
+    <div class="cnm-u-xfd9f6e cnm-u-w-full cnm-u-mb-3 cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-u-flex-wrap">
+        <a href="<?php echo esc_url(site_url('/dashboard/upgrade')); ?>" class="nav-back cnm-u-mb-0">&larr; Back to Plans &amp; Workspace</a>
         <?php if (function_exists('cnm_render_lang_toggle_html')) { echo cnm_render_lang_toggle_html($cnmChkLang, 'checkout'); } ?>
     </div>
     <?php
@@ -225,13 +225,13 @@ window.CNM_I18N_CONFIG = window.CNM_LANG_CONFIG;
             </ul>
 
             <div class="price-box">
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+                <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-2 cnm-u-flex-wrap">
                     <div class="price-label">Program Fee</div>
-                    <span class="cnm-badge" style="margin-bottom: 0;">
+                    <span class="cnm-badge cnm-u-mb-0">
                         <?php echo ($offer['offer_code'] ?? '') === 'full_cnm_pro' ? '~₹41 / day · Save ₹9,996' : '~₹14 / day · 365 Days'; ?>
                     </span>
                 </div>
-                <div class="price-value">₹<?php echo esc_html(number_format($offer['amount'] / 100, 2)); ?> <span style="font-size: 14px; font-weight: normal; color: #94a3b8;"><?php echo esc_html($offer['currency']); ?></span></div>
+                <div class="price-value">₹<?php echo esc_html(number_format($offer['amount'] / 100, 2)); ?> <span class="cnm-u-xdf6710 cnm-u-x10ba0c cnm-u-x648508"><?php echo esc_html($offer['currency']); ?></span></div>
                 <div class="price-terms">
                     Term: <strong><?php echo esc_html($offer['access_terms']['duration_days'] ?? 365); ?> Days (1 Year)</strong> from activation. Single payment; finite UTC expiry.
                 </div>
@@ -239,14 +239,14 @@ window.CNM_I18N_CONFIG = window.CNM_LANG_CONFIG;
         </div>
 
         <!-- Right: Identity & Checkout Trigger -->
-        <div class="cnm-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+        <div class="cnm-card cnm-u-flex cnm-u-flex-col cnm-u-justify-between">
             <div>
-                <h2 style="font-size: 18px; margin-bottom: 16px;">Student Enrolment</h2>
+                <h2 class="cnm-u-x35868d cnm-u-mb-4">Student Enrolment</h2>
 
                 <div id="checkout-alert" class="alert alert-danger" role="alert" aria-live="assertive"></div>
 
                 <?php if (!$isConfigured): ?>
-                    <div class="alert alert-warning" style="display: block;">
+                    <div class="alert alert-warning cnm-u-block">
                         <strong>Online Checkout Unavailable:</strong><br>
                         Payment gateway credentials are not configured on this server. Please contact an administrator.
                     </div>
@@ -254,10 +254,10 @@ window.CNM_I18N_CONFIG = window.CNM_LANG_CONFIG;
 
                 <?php if ($isLoggedIn): ?>
                     <?php if ($isParent): ?>
-                        <div class="alert alert-info" style="display: block;">
+                        <div class="alert alert-info cnm-u-block">
                             <strong>Parent-Pays Enrolment:</strong><br>
                             <span data-no-i18n="1">Payer: <?php echo esc_html($currentUser->display_name); ?> (<?php echo esc_html($currentUser->user_email); ?>)</span><br>
-                            <span class="cnm-chk-subnote" style="font-size: 12px; color: #cbd5e1;">Entitlements will be activated directly on your selected linked student&rsquo;s account, with GST invoice issued to you.</span>
+                            <span class="cnm-chk-subnote cnm-u-x7a4594 cnm-u-x475438">Entitlements will be activated directly on your selected linked student&rsquo;s account, with GST invoice issued to you.</span>
                         </div>
                         <?php if (!empty($linkedStudents)): ?>
                             <div class="cnm-chk-field">
@@ -271,15 +271,15 @@ window.CNM_I18N_CONFIG = window.CNM_LANG_CONFIG;
                                 </select>
                             </div>
                         <?php else: ?>
-                            <div class="alert alert-warning" style="display: block;">
+                            <div class="alert alert-warning cnm-u-block">
                                 <strong>No Linked Student Found:</strong> Please link your student account from the Parent Portal before purchasing.
                             </div>
                         <?php endif; ?>
                     <?php else: ?>
-                        <div class="alert alert-info" style="display: block;">
+                        <div class="alert alert-info cnm-u-block">
                             <strong>Enrolling Active Student:</strong><br>
                             <span data-no-i18n="1"><?php echo esc_html($currentUser->display_name); ?> (<?php echo esc_html($currentUser->user_email); ?>)</span><br>
-                            <span class="cnm-chk-subnote" style="font-size: 12px; color: #cbd5e1;">Your account identity and existing course history will be preserved.</span>
+                            <span class="cnm-chk-subnote cnm-u-x7a4594 cnm-u-x475438">Your account identity and existing course history will be preserved.</span>
                         </div>
                     <?php endif; ?>
 
@@ -295,24 +295,24 @@ window.CNM_I18N_CONFIG = window.CNM_LANG_CONFIG;
                     </div>
 
                     <div class="cnm-chk-field">
-                        <label for="chk-buyer-gstin">Buyer GSTIN <span style="font-weight: 400;">(Optional — for business tax credit)</span></label>
-                        <input type="text" id="chk-buyer-gstin" name="buyer_gstin" maxlength="15" placeholder="e.g. 27AABCU9603R1ZM" autocomplete="off" style="text-transform: uppercase;">
+                        <label for="chk-buyer-gstin">Buyer GSTIN <span class="cnm-u-x1c653f">(Optional — for business tax credit)</span></label>
+                        <input type="text" id="chk-buyer-gstin" name="buyer_gstin" maxlength="15" placeholder="e.g. 27AABCU9603R1ZM" autocomplete="off" class="cnm-u-x4342a5">
                     </div>
 
-                    <div class="cnm-chk-assurance-box" style="padding: 12px 14px; border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.08); font-size: 12.5px; line-height: 1.5; margin-top: 12px;">
-                        <strong style="display: block; color: #10b981; margin-bottom: 3px;">100% Progress Continuity</strong>
+                    <div class="cnm-chk-assurance-box cnm-u-x3ba727 cnm-u-x76ed9a cnm-u-x8b30c6 cnm-u-x7e0180 cnm-u-xad2a2a cnm-u-xc09af2 cnm-u-mt-3">
+                        <strong class="cnm-u-block cnm-u-x1b1142 cnm-u-x6c1e6a">100% Progress Continuity</strong>
                         <span class="cnm-chk-subnote">All saved Rank Snapshot ratings, Focus Block minutes, and study notes transfer automatically the second payment verifies.</span>
                     </div>
                 <?php else: ?>
-                    <div class="alert alert-warning" style="display: block;">
+                    <div class="alert alert-warning cnm-u-block">
                         <strong>Authentication Required:</strong><br>
                         To ensure account ownership and protect student records, please sign in or create an account before enrolling.
                     </div>
-                    <div style="display: flex; gap: 10px; margin-top: 14px;">
-                        <a href="<?php echo esc_url($loginUrl); ?>" class="btn-checkout" style="background: rgba(255,255,255,0.1); color: #fff; margin-top: 0;">
+                    <div class="cnm-u-flex cnm-u-xa6798b cnm-u-xb26aec">
+                        <a href="<?php echo esc_url($loginUrl); ?>" class="btn-checkout cnm-u-x78a854 cnm-u-xbbd2b8 cnm-u-xc31228">
                             Sign In
                         </a>
-                        <a href="<?php echo esc_url($registerUrl); ?>" class="btn-checkout" style="background: var(--gold); color: #000; margin-top: 0;">
+                        <a href="<?php echo esc_url($registerUrl); ?>" class="btn-checkout cnm-u-xeee21b cnm-u-x0f094d cnm-u-xc31228">
                             Create Account
                         </a>
                     </div>
@@ -320,9 +320,9 @@ window.CNM_I18N_CONFIG = window.CNM_LANG_CONFIG;
             </div>
 
             <div>
-                <div style="border-top: 1px solid rgba(255,255,255,0.08); padding-top: 14px; margin-top: 16px;">
+                <div class="cnm-u-x87dc2b cnm-u-xcd6488 cnm-u-mt-4">
                     <div class="cnm-gst-box" id="cnmGstBreakdownBox" aria-live="polite">
-                        <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--gold); margin-bottom: 6px;">
+                        <div class="cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-x4342a5 cnm-u-xbe57a0 cnm-u-x3c372a cnm-u-x4feedf">
                             Indian GST Breakdown (18% Inclusive &middot; SAC 999293)
                         </div>
                         <div class="cnm-gst-row">
@@ -337,15 +337,15 @@ window.CNM_I18N_CONFIG = window.CNM_LANG_CONFIG;
                             <span>SGST (9%)</span>
                             <strong id="gstSgstVal">₹<?php echo esc_html(number_format(((int) $gstBreakdown['sgst_paise']) / 100, 2)); ?></strong>
                         </div>
-                        <div class="cnm-gst-row" id="gstIgstRow" style="display: none;">
+                        <div class="cnm-gst-row cnm-u-hidden" id="gstIgstRow">
                             <span>IGST (18%)</span>
                             <strong id="gstIgstVal">₹<?php echo esc_html(number_format(((int) $gstBreakdown['igst_paise']) / 100, 2)); ?></strong>
                         </div>
                     </div>
 
-                    <div style="display: flex; justify-content: space-between; font-size: 14px; margin: 12px 0 8px;">
-                        <span style="color: var(--text-muted);">Total Payable (Incl. 18% GST):</span>
-                        <strong style="color: var(--gold); font-size: 17px;">₹<?php echo esc_html(number_format($offer['amount'] / 100, 2)); ?></strong>
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-xdf6710 cnm-u-x05d1d2">
+                        <span class="cnm-u-xbf4b67">Total Payable (Incl. 18% GST):</span>
+                        <strong class="cnm-u-x3c372a cnm-u-x364996">₹<?php echo esc_html(number_format($offer['amount'] / 100, 2)); ?></strong>
                     </div>
 
                     <?php if ($isLoggedIn && $isConfigured && (!$isParent || !empty($linkedStudents))): ?>
@@ -366,14 +366,14 @@ window.CNM_I18N_CONFIG = window.CNM_LANG_CONFIG;
                         </button>
                     <?php endif; ?>
 
-                    <p style="text-align: center; font-size: 11.5px; color: var(--text-muted); margin-top: 10px; line-height: 1.5;">
+                    <p class="cnm-u-text-center cnm-u-x556be5 cnm-u-xbf4b67 cnm-u-x54d32d cnm-u-xc09af2">
                         By proceeding, you agree to our
-                        <a href="<?php echo esc_url(home_url('/terms')); ?>" target="_blank" rel="noopener noreferrer" style="color: var(--gold);">Terms of Service</a>,
-                        <a href="<?php echo esc_url(home_url('/privacy-policy')); ?>" target="_blank" rel="noopener noreferrer" style="color: var(--gold);">Privacy Policy</a>, and
-                        <a href="<?php echo esc_url(home_url('/refund-policy')); ?>" target="_blank" rel="noopener noreferrer" style="color: var(--gold);">Refund Policy</a>.
+                        <a href="<?php echo esc_url(home_url('/terms')); ?>" target="_blank" rel="noopener noreferrer" class="cnm-u-x3c372a">Terms of Service</a>,
+                        <a href="<?php echo esc_url(home_url('/privacy-policy')); ?>" target="_blank" rel="noopener noreferrer" class="cnm-u-x3c372a">Privacy Policy</a>, and
+                        <a href="<?php echo esc_url(home_url('/refund-policy')); ?>" target="_blank" rel="noopener noreferrer" class="cnm-u-x3c372a">Refund Policy</a>.
                     </p>
 
-                    <p style="display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center; font-size: 11px; color: #64748b; margin-top: 8px;">
+                    <p class="cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-u-x63af93 cnm-u-text-center cnm-u-xe9e0e4 cnm-u-x648508 cnm-u-mt-2">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                         <span>256-bit Encrypted &bull; Server-Verified &bull; Instant GST Tax Invoice</span>
                     </p>

@@ -42,41 +42,41 @@ $stats = $insights; // passed from controller
 
         <!-- Main Content Area -->
         <main class="cnm-main-content">
-            <div class="cnm-container py-8 max-w-5xl mx-auto" style="padding: 32px 16px;">
+            <div class="cnm-container py-8 max-w-5xl mx-auto cnm-u-x91b301">
                 <!-- Page Header -->
-                <div class="mb-8" style="margin-bottom: 24px;">
-                    <h1 class="text-3xl font-black text-white tracking-tight" style="font-size: 32px; font-weight: 900; color: #fff; margin: 0; display: flex; align-items: center; gap: 12px;">
-                        <span style="background: linear-gradient(135deg, var(--primary-gold), var(--primary-purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">REFOCUS</span>
-                        <span style="font-size: 14px; background: rgba(139, 92, 246, 0.15); border: 1px solid rgba(139, 92, 246, 0.3); color: #c084fc; padding: 4px 10px; border-radius: 12px; font-weight: 700; text-transform: uppercase;">Study Session Tracker</span>
+                <div class="mb-8 cnm-u-mb-6">
+                    <h1 class="text-3xl font-black text-white tracking-tight cnm-u-x425b32 cnm-u-x1b959d cnm-u-xbbd2b8 cnm-u-m-0 cnm-u-flex cnm-u-items-center cnm-u-gap-3">
+                        <span class="cnm-u-x875c5b cnm-u-x4bd3dd cnm-u-x5698d8">REFOCUS</span>
+                        <span class="cnm-u-xdf6710 cnm-u-xfbe957 cnm-u-xb2144e cnm-u-x21b55e cnm-u-x348ff7 cnm-u-xf9fa07 cnm-u-font-bold cnm-u-x4342a5">Study Session Tracker</span>
                     </h1>
-                    <p style="color: var(--text-muted); font-size: 14px; margin-top: 6px;">Calibrate your focus ratios, block cognitive distractions, and feed the Readiness Engine with real-time study telemetry.</p>
+                    <p class="cnm-u-xbf4b67 cnm-u-xdf6710 cnm-u-x082f6e">Calibrate your focus ratios, block cognitive distractions, and feed the Readiness Engine with real-time study telemetry.</p>
                 </div>
 
                 <!-- Tabs Navigation Bar -->
-                <div style="display: flex; gap: 8px; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 12px; margin-bottom: 24px;">
-                    <button type="button" id="tab-btn-timer" class="refocus-tab-btn active" onclick="switchRefocusTab('timer')" style="background: none; border: none; padding: 8px 16px; color: var(--primary-gold); font-size: 14px; font-weight: 800; cursor: pointer; border-bottom: 2px solid var(--primary-gold); transition: all 0.2s; outline: none;">
+                <div class="cnm-u-flex cnm-u-gap-2 cnm-u-xde699e cnm-u-x9800b6 cnm-u-mb-6">
+                    <button type="button" id="tab-btn-timer" class="refocus-tab-btn active cnm-u-x44a448 cnm-u-x067d8a cnm-u-x398bc3 cnm-u-x38ae72 cnm-u-xdf6710 cnm-u-x6b1af0 cnm-u-x8410c9 cnm-u-x1da836 cnm-u-x5625f5 cnm-u-x7d5edc" onclick="switchRefocusTab('timer')">
                         Focus Timer
                     </button>
-                    <button type="button" id="tab-btn-insights" class="refocus-tab-btn" onclick="switchRefocusTab('insights')" style="background: none; border: none; padding: 8px 16px; color: var(--text-muted); font-size: 14px; font-weight: 700; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; outline: none;">
+                    <button type="button" id="tab-btn-insights" class="refocus-tab-btn cnm-u-x44a448 cnm-u-x067d8a cnm-u-x398bc3 cnm-u-xbf4b67 cnm-u-xdf6710 cnm-u-font-bold cnm-u-x8410c9 cnm-u-xa8dd6e cnm-u-x5625f5 cnm-u-x7d5edc" onclick="switchRefocusTab('insights')">
                         Focus Insights
                     </button>
                 </div>
 
                 <!-- TAB CONTENT: TIMER WORKSPACE -->
                 <div id="refocus-timer-tab-content">
-                    <div style="display: grid; grid-template-columns: 1fr; gap: 24px; min-height: 500px;">
+                    <div class="cnm-u-grid cnm-u-x888228 cnm-u-gap-6 cnm-u-x539fb3">
                         <!-- MAIN WORKSPACE CONTAINER -->
-                        <div id="workspace-card" class="cnm-card" style="background: rgba(30, 41, 59, 0.35); border: 1px solid var(--border-color); border-radius: 16px; padding: 32px; backdrop-filter: blur(20px); position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                        <div id="workspace-card" class="cnm-card cnm-u-x4332fd cnm-u-x87cb09 cnm-u-x96e646 cnm-u-xcee304 cnm-u-x08563b cnm-u-x50666a cnm-u-x9e7cc8 cnm-u-flex cnm-u-flex-col cnm-u-items-center cnm-u-justify-center">
                             
                             <!-- SETUP STATE VIEW -->
-                            <div id="view-setup" style="width: 100%; max-w-md; transition: opacity 0.3s ease;">
-                                <h2 style="font-size: 18px; font-weight: 700; color: #fff; margin-bottom: 20px; text-align: center;">Set Up Your Study Session</h2>
+                            <div id="view-setup" class="cnm-u-w-full cnm-u-x0affbb">
+                                <h2 class="cnm-u-x35868d cnm-u-font-bold cnm-u-xbbd2b8 cnm-u-mb-5 cnm-u-text-center">Set Up Your Study Session</h2>
                                 
-                                <form id="refocus-setup-form" onsubmit="event.preventDefault(); startFocusSession();" style="display: flex; flex-direction: column; gap: 16px;">
+                                <form id="refocus-setup-form" onsubmit="event.preventDefault(); startFocusSession();" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-4">
                                     <!-- Subject Selector -->
                                     <div>
-                                        <label for="subject_id" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">Select Subject *</label>
-                                        <select id="subject_id" required onchange="filterTopics()" style="width: 100%; height: 42px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 8px; color: #fff; padding: 0 12px; font-size: 14px; outline: none; transition: border-color 0.2s;">
+                                        <label for="subject_id" class="cnm-u-block cnm-u-x7a4594 cnm-u-font-semi cnm-u-x0f6b1e cnm-u-x4feedf cnm-u-x4342a5 cnm-u-x5db9ed">Select Subject *</label>
+                                        <select id="subject_id" required onchange="filterTopics()" class="cnm-u-w-full cnm-u-x5a9436 cnm-u-x5ef3be cnm-u-x87cb09 cnm-u-x76ed9a cnm-u-xbbd2b8 cnm-u-x2de22f cnm-u-xdf6710 cnm-u-x7d5edc cnm-u-x1c417b">
                                             <option value="">-- Choose Subject --</option>
                                             <?php foreach ($subjects as $s) : ?>
                                                 <option value="<?php echo esc_attr($s->subject_id); ?>"><?php echo esc_html($s->subject_name); ?></option>
@@ -86,136 +86,136 @@ $stats = $insights; // passed from controller
 
                                     <!-- Topic Selector -->
                                     <div>
-                                        <label for="topic_id" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">Select Topic *</label>
-                                        <select id="topic_id" required onchange="filterSubTopics()" style="width: 100%; height: 42px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 8px; color: #fff; padding: 0 12px; font-size: 14px; outline: none; transition: border-color 0.2s;">
+                                        <label for="topic_id" class="cnm-u-block cnm-u-x7a4594 cnm-u-font-semi cnm-u-x0f6b1e cnm-u-x4feedf cnm-u-x4342a5 cnm-u-x5db9ed">Select Topic *</label>
+                                        <select id="topic_id" required onchange="filterSubTopics()" class="cnm-u-w-full cnm-u-x5a9436 cnm-u-x5ef3be cnm-u-x87cb09 cnm-u-x76ed9a cnm-u-xbbd2b8 cnm-u-x2de22f cnm-u-xdf6710 cnm-u-x7d5edc cnm-u-x1c417b">
                                             <option value="">-- Choose Topic --</option>
                                         </select>
                                     </div>
 
                                     <!-- Sub-Topic Selector -->
                                     <div>
-                                        <label for="sub_topic_id" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">Select Sub-Topic *</label>
-                                        <select id="sub_topic_id" required style="width: 100%; height: 42px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 8px; color: #fff; padding: 0 12px; font-size: 14px; outline: none; transition: border-color 0.2s;">
+                                        <label for="sub_topic_id" class="cnm-u-block cnm-u-x7a4594 cnm-u-font-semi cnm-u-x0f6b1e cnm-u-x4feedf cnm-u-x4342a5 cnm-u-x5db9ed">Select Sub-Topic *</label>
+                                        <select id="sub_topic_id" required class="cnm-u-w-full cnm-u-x5a9436 cnm-u-x5ef3be cnm-u-x87cb09 cnm-u-x76ed9a cnm-u-xbbd2b8 cnm-u-x2de22f cnm-u-xdf6710 cnm-u-x7d5edc cnm-u-x1c417b">
                                             <option value="">-- Choose Sub-Topic --</option>
                                         </select>
                                     </div>
 
                                     <!-- Duration Presets -->
                                     <div>
-                                        <label style="display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">Session Target Duration</label>
-                                        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;">
-                                            <button type="button" class="preset-btn active" onclick="setDurationPreset(1500, this)" style="height: 38px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); border-radius: 6px; color: #fff; font-size: 12px; cursor: pointer; transition: all 0.2s; font-weight: 700;">25 M</button>
-                                            <button type="button" class="preset-btn" onclick="setDurationPreset(2700, this)" style="height: 38px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); border-radius: 6px; color: #fff; font-size: 12px; cursor: pointer; transition: all 0.2s; font-weight: 700;">45 M</button>
-                                            <button type="button" class="preset-btn" onclick="setDurationPreset(3600, this)" style="height: 38px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); border-radius: 6px; color: #fff; font-size: 12px; cursor: pointer; transition: all 0.2s; font-weight: 700;">60 M</button>
-                                            <button type="button" class="preset-btn" onclick="setDurationPreset(5400, this)" style="height: 38px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); border-radius: 6px; color: #fff; font-size: 12px; cursor: pointer; transition: all 0.2s; font-weight: 700;">90 M</button>
+                                        <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-semi cnm-u-x0f6b1e cnm-u-mb-2 cnm-u-x4342a5 cnm-u-x5db9ed">Session Target Duration</label>
+                                        <div class="cnm-u-grid cnm-u-x30f3d6 cnm-u-gap-2 cnm-u-mb-3">
+                                            <button type="button" class="preset-btn active cnm-u-x9f2af7 cnm-u-x5660d9 cnm-u-x87cb09 cnm-u-xb08f71 cnm-u-xbbd2b8 cnm-u-x7a4594 cnm-u-x8410c9 cnm-u-x5625f5 cnm-u-font-bold" onclick="setDurationPreset(1500, this)">25 M</button>
+                                            <button type="button" class="preset-btn cnm-u-x9f2af7 cnm-u-x5660d9 cnm-u-x87cb09 cnm-u-xb08f71 cnm-u-xbbd2b8 cnm-u-x7a4594 cnm-u-x8410c9 cnm-u-x5625f5 cnm-u-font-bold" onclick="setDurationPreset(2700, this)">45 M</button>
+                                            <button type="button" class="preset-btn cnm-u-x9f2af7 cnm-u-x5660d9 cnm-u-x87cb09 cnm-u-xb08f71 cnm-u-xbbd2b8 cnm-u-x7a4594 cnm-u-x8410c9 cnm-u-x5625f5 cnm-u-font-bold" onclick="setDurationPreset(3600, this)">60 M</button>
+                                            <button type="button" class="preset-btn cnm-u-x9f2af7 cnm-u-x5660d9 cnm-u-x87cb09 cnm-u-xb08f71 cnm-u-xbbd2b8 cnm-u-x7a4594 cnm-u-x8410c9 cnm-u-x5625f5 cnm-u-font-bold" onclick="setDurationPreset(5400, this)">90 M</button>
                                         </div>
-                                        <input type="number" id="custom_duration" placeholder="Or enter custom minutes..." min="1" max="480" oninput="setCustomDuration(this)" style="width: 100%; height: 42px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 8px; color: #fff; padding: 0 12px; font-size: 14px; outline: none; transition: border-color 0.2s;">
+                                        <input type="number" id="custom_duration" placeholder="Or enter custom minutes..." min="1" max="480" oninput="setCustomDuration(this)" class="cnm-u-w-full cnm-u-x5a9436 cnm-u-x5ef3be cnm-u-x87cb09 cnm-u-x76ed9a cnm-u-xbbd2b8 cnm-u-x2de22f cnm-u-xdf6710 cnm-u-x7d5edc cnm-u-x1c417b">
                                     </div>
 
                                     <!-- Notes -->
                                     <div>
-                                        <label for="notes" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">Study Notes / Focus Goal</label>
-                                        <textarea id="notes" placeholder="What are you focusing on in this block?" style="width: 100%; height: 80px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); border-radius: 8px; color: #fff; padding: 10px 12px; font-size: 14px; outline: none; transition: border-color 0.2s; resize: none;"></textarea>
+                                        <label for="notes" class="cnm-u-block cnm-u-x7a4594 cnm-u-font-semi cnm-u-x0f6b1e cnm-u-x4feedf cnm-u-x4342a5 cnm-u-x5db9ed">Study Notes / Focus Goal</label>
+                                        <textarea id="notes" placeholder="What are you focusing on in this block?" class="cnm-u-w-full cnm-u-x70178f cnm-u-x5ef3be cnm-u-x87cb09 cnm-u-x76ed9a cnm-u-xbbd2b8 cnm-u-x96bfe9 cnm-u-xdf6710 cnm-u-x7d5edc cnm-u-x1c417b cnm-u-xe83667"></textarea>
                                     </div>
 
                                     <!-- Submit Button -->
-                                    <button type="submit" class="cnm-btn cnm-btn-primary" style="height: 46px; border-radius: 8px; font-size: 14px; font-weight: 800; color: #000; text-transform: uppercase; letter-spacing: 0.5px; width: 100%; cursor: pointer; margin-top: 8px; border: none; background: var(--primary-gold);">
+                                    <button type="submit" class="cnm-btn cnm-btn-primary cnm-u-x74d961 cnm-u-x76ed9a cnm-u-xdf6710 cnm-u-x6b1af0 cnm-u-x0f094d cnm-u-x4342a5 cnm-u-x5db9ed cnm-u-w-full cnm-u-x8410c9 cnm-u-mt-2 cnm-u-x067d8a cnm-u-x25d848">
                                         Start Study Block
                                     </button>
                                 </form>
                             </div>
 
                             <!-- COUNTDOWN TIMER VIEW -->
-                            <div id="view-timer" style="display: none; width: 100%; flex-direction: column; align-items: center; gap: 24px; transition: opacity 0.3s ease;">
+                            <div id="view-timer" class="cnm-u-hidden cnm-u-w-full cnm-u-flex-col cnm-u-items-center cnm-u-gap-6 cnm-u-x0affbb">
                                 <!-- Glowing Circle Dial -->
-                                <div style="position: relative; width: 260px; height: 260px; display: flex; align-items: center; justify-content: center;">
+                                <div class="cnm-u-x50666a cnm-u-xf98e8d cnm-u-xcad227 cnm-u-flex cnm-u-items-center cnm-u-justify-center">
                                     <svg width="260" height="260" viewBox="0 0 260 260">
                                         <circle cx="130" cy="130" r="110" stroke="rgba(255,255,255,0.03)" stroke-width="8" fill="none"></circle>
-                                        <circle id="timer-progress-ring" cx="130" cy="130" r="110" stroke="var(--primary-gold)" stroke-width="8" fill="none" stroke-dasharray="691" stroke-dashoffset="0" stroke-linecap="round" style="transition: stroke-dashoffset 1s linear; transform: rotate(-90deg); transform-origin: 50% 50%; filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.45));"></circle>
+                                        <circle id="timer-progress-ring" cx="130" cy="130" r="110" stroke="var(--primary-gold)" stroke-width="8" fill="none" stroke-dasharray="691" stroke-dashoffset="0" stroke-linecap="round" class="cnm-u-x57d9ab cnm-u-x6e5e6d cnm-u-x624ae3 cnm-u-xf4953a"></circle>
                                     </svg>
                                     <!-- Core timer numerical display -->
-                                    <div style="position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-                                        <span id="timer-display-time" style="font-size: 48px; font-weight: 900; color: #fff; font-family: monospace; letter-spacing: -1px; line-height: 1;">25:00</span>
-                                        <span id="timer-display-label" style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; tracking-widest: 1px; margin-top: 6px;">Focus Phase</span>
+                                    <div class="cnm-u-x9eb582 cnm-u-flex cnm-u-flex-col cnm-u-items-center cnm-u-justify-center">
+                                        <span id="timer-display-time" class="cnm-u-xac1941 cnm-u-x1b959d cnm-u-xbbd2b8 cnm-u-xa93517 cnm-u-x5ebdd8 cnm-u-x6b9c27">25:00</span>
+                                        <span id="timer-display-label" class="cnm-u-xcdc34a cnm-u-xbf4b67 cnm-u-x4342a5 cnm-u-xc73a7d cnm-u-x082f6e">Focus Phase</span>
                                     </div>
                                 </div>
 
                                 <!-- Stats Panel -->
-                                <div style="display: flex; gap: 32px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px 32px; justify-content: center; width: 100%; max-w-sm;">
-                                    <div style="text-align: center;">
-                                        <span id="stat-distractions" style="font-size: 20px; font-weight: 800; color: #f43f5e; display: block;">0</span>
-                                        <span style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Distractions</span>
+                                <div class="cnm-u-flex cnm-u-x6250f1 cnm-u-xa321fa cnm-u-x87cb09 cnm-u-xf9fa07 cnm-u-x18efc0 cnm-u-justify-center cnm-u-w-full">
+                                    <div class="cnm-u-text-center">
+                                        <span id="stat-distractions" class="cnm-u-x4ef9d2 cnm-u-x6b1af0 cnm-u-xaa2e0e cnm-u-block">0</span>
+                                        <span class="cnm-u-xcdc34a cnm-u-xbf4b67 cnm-u-x4342a5">Distractions</span>
                                     </div>
-                                    <div style="width: 1px; background: var(--border-color);"></div>
-                                    <div style="text-align: center;">
-                                        <span id="stat-pauses" style="font-size: 20px; font-weight: 800; color: var(--primary-gold); display: block;">0</span>
-                                        <span style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Pauses</span>
+                                    <div class="cnm-u-x293027 cnm-u-xb3d82d"></div>
+                                    <div class="cnm-u-text-center">
+                                        <span id="stat-pauses" class="cnm-u-x4ef9d2 cnm-u-x6b1af0 cnm-u-x38ae72 cnm-u-block">0</span>
+                                        <span class="cnm-u-xcdc34a cnm-u-xbf4b67 cnm-u-x4342a5">Pauses</span>
                                     </div>
-                                    <div style="width: 1px; background: var(--border-color);"></div>
-                                    <div style="text-align: center;">
-                                        <span id="stat-focus-score" style="font-size: 20px; font-weight: 800; color: var(--primary-emerald); display: block;">100</span>
-                                        <span style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Focus Score</span>
+                                    <div class="cnm-u-x293027 cnm-u-xb3d82d"></div>
+                                    <div class="cnm-u-text-center">
+                                        <span id="stat-focus-score" class="cnm-u-x4ef9d2 cnm-u-x6b1af0 cnm-u-x08c79a cnm-u-block">100</span>
+                                        <span class="cnm-u-xcdc34a cnm-u-xbf4b67 cnm-u-x4342a5">Focus Score</span>
                                     </div>
                                 </div>
 
                                 <!-- Actions Controls -->
-                                <div style="display: flex; gap: 16px; align-items: center; justify-content: center; width: 100%; max-w-md;">
-                                    <button type="button" onclick="logDistraction()" class="cnm-btn" style="height: 44px; padding: 0 20px; background: rgba(244, 63, 94, 0.15); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.3); border-radius: 8px; font-weight: 800; font-size: 12px; text-transform: uppercase; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s;" onmouseover="this.style.background='rgba(244, 63, 94, 0.25)'" onmouseout="this.style.background='rgba(244, 63, 94, 0.15)'">
+                                <div class="cnm-u-flex cnm-u-gap-4 cnm-u-items-center cnm-u-justify-center cnm-u-w-full">
+                                    <button type="button" onclick="logDistraction()" class="cnm-btn cnm-u-x317192 cnm-u-x452328 cnm-u-xa2838f cnm-u-xca8b42 cnm-u-x7ec1e2 cnm-u-x76ed9a cnm-u-x6b1af0 cnm-u-x7a4594 cnm-u-x4342a5 cnm-u-x8410c9 cnm-u-iflex cnm-u-items-center cnm-u-gap-2 cnm-u-x5625f5" onmouseover="this.style.background='rgba(244, 63, 94, 0.25)'" onmouseout="this.style.background='rgba(244, 63, 94, 0.15)'">
                                         ⚠️ Log Distraction
                                     </button>
-                                    <button type="button" id="btn-pause-resume" onclick="togglePauseResume()" class="cnm-btn" style="height: 44px; padding: 0 24px; background: var(--primary-gold); color: #000; border: none; border-radius: 8px; font-weight: 800; font-size: 12px; text-transform: uppercase; cursor: pointer; transition: all 0.2s;">
+                                    <button type="button" id="btn-pause-resume" onclick="togglePauseResume()" class="cnm-btn cnm-u-x317192 cnm-u-x8d0710 cnm-u-x25d848 cnm-u-x0f094d cnm-u-x067d8a cnm-u-x76ed9a cnm-u-x6b1af0 cnm-u-x7a4594 cnm-u-x4342a5 cnm-u-x8410c9 cnm-u-x5625f5">
                                         Pause
                                     </button>
-                                    <button type="button" onclick="cancelSession()" class="cnm-btn" style="height: 44px; padding: 0 20px; background: rgba(255,255,255,0.05); color: var(--text-muted); border: 1px solid var(--border-color); border-radius: 8px; font-weight: 800; font-size: 12px; text-transform: uppercase; cursor: pointer; transition: all 0.2s;">
+                                    <button type="button" onclick="cancelSession()" class="cnm-btn cnm-u-x317192 cnm-u-x452328 cnm-u-x5660d9 cnm-u-xbf4b67 cnm-u-x87cb09 cnm-u-x76ed9a cnm-u-x6b1af0 cnm-u-x7a4594 cnm-u-x4342a5 cnm-u-x8410c9 cnm-u-x5625f5">
                                         Cancel
                                     </button>
                                 </div>
                             </div>
 
                             <!-- SELF RATING / DIALOG LOGGING STATE VIEW -->
-                            <div id="view-rating" style="display: none; width: 100%; max-w-md; flex-direction: column; align-items: center; text-align: center; gap: 24px; transition: opacity 0.3s ease;">
+                            <div id="view-rating" class="cnm-u-hidden cnm-u-w-full cnm-u-flex-col cnm-u-items-center cnm-u-text-center cnm-u-gap-6 cnm-u-x0affbb">
                                 <div>
-                                    <span style="font-size: 40px; display: block; margin-bottom: 8px;">🏆</span>
-                                    <h2 style="font-size: 20px; font-weight: 800; color: #fff; margin: 0;">Session Completed!</h2>
-                                    <p id="rating-explanation-text" style="font-size: 13px; color: var(--text-muted); margin-top: 8px; line-height: 1.5;"></p>
+                                    <span class="cnm-u-x98facc cnm-u-block cnm-u-mb-2">🏆</span>
+                                    <h2 class="cnm-u-x4ef9d2 cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-m-0">Session Completed!</h2>
+                                    <p id="rating-explanation-text" class="cnm-u-xeefff2 cnm-u-xbf4b67 cnm-u-mt-2 cnm-u-xc09af2"></p>
                                 </div>
 
                                 <div>
-                                    <span style="font-size: 11px; text-transform: uppercase; color: var(--text-secondary); font-weight: 700; letter-spacing: 0.5px; display: block; margin-bottom: 8px;">Rate Your Self-Focus Level</span>
-                                    <div style="display: flex; gap: 8px; justify-content: center;">
-                                        <button type="button" onclick="setRatingValue(1)" class="star-btn" style="background: none; border: none; font-size: 28px; cursor: pointer; outline: none; transition: transform 0.15s ease;">★</button>
-                                        <button type="button" onclick="setRatingValue(2)" class="star-btn" style="background: none; border: none; font-size: 28px; cursor: pointer; outline: none; transition: transform 0.15s ease;">★</button>
-                                        <button type="button" onclick="setRatingValue(3)" class="star-btn" style="background: none; border: none; font-size: 28px; cursor: pointer; outline: none; transition: transform 0.15s ease;">★</button>
-                                        <button type="button" onclick="setRatingValue(4)" class="star-btn" style="background: none; border: none; font-size: 28px; cursor: pointer; outline: none; transition: transform 0.15s ease;">★</button>
-                                        <button type="button" onclick="setRatingValue(5)" class="star-btn" style="background: none; border: none; font-size: 28px; cursor: pointer; outline: none; transition: transform 0.15s ease;">★</button>
+                                    <span class="cnm-u-xe9e0e4 cnm-u-x4342a5 cnm-u-x0f6b1e cnm-u-font-bold cnm-u-x5db9ed cnm-u-block cnm-u-mb-2">Rate Your Self-Focus Level</span>
+                                    <div class="cnm-u-flex cnm-u-gap-2 cnm-u-justify-center">
+                                        <button type="button" onclick="setRatingValue(1)" class="star-btn cnm-u-x44a448 cnm-u-x067d8a cnm-u-x264028 cnm-u-x8410c9 cnm-u-x7d5edc cnm-u-x2713d2">★</button>
+                                        <button type="button" onclick="setRatingValue(2)" class="star-btn cnm-u-x44a448 cnm-u-x067d8a cnm-u-x264028 cnm-u-x8410c9 cnm-u-x7d5edc cnm-u-x2713d2">★</button>
+                                        <button type="button" onclick="setRatingValue(3)" class="star-btn cnm-u-x44a448 cnm-u-x067d8a cnm-u-x264028 cnm-u-x8410c9 cnm-u-x7d5edc cnm-u-x2713d2">★</button>
+                                        <button type="button" onclick="setRatingValue(4)" class="star-btn cnm-u-x44a448 cnm-u-x067d8a cnm-u-x264028 cnm-u-x8410c9 cnm-u-x7d5edc cnm-u-x2713d2">★</button>
+                                        <button type="button" onclick="setRatingValue(5)" class="star-btn cnm-u-x44a448 cnm-u-x067d8a cnm-u-x264028 cnm-u-x8410c9 cnm-u-x7d5edc cnm-u-x2713d2">★</button>
                                     </div>
                                 </div>
 
-                                <button type="button" id="btn-submit-telemetry" onclick="submitSessionTelemetry()" class="cnm-btn cnm-btn-primary" style="height: 46px; border-radius: 8px; font-size: 14px; font-weight: 800; color: #000; text-transform: uppercase; letter-spacing: 0.5px; width: 100%; cursor: pointer; border: none; background: var(--primary-gold);">
+                                <button type="button" id="btn-submit-telemetry" onclick="submitSessionTelemetry()" class="cnm-btn cnm-btn-primary cnm-u-x74d961 cnm-u-x76ed9a cnm-u-xdf6710 cnm-u-x6b1af0 cnm-u-x0f094d cnm-u-x4342a5 cnm-u-x5db9ed cnm-u-w-full cnm-u-x8410c9 cnm-u-x067d8a cnm-u-x25d848">
                                     Sync Focus Telemetry
                                 </button>
                             </div>
 
                             <!-- REST BREAK STATE VIEW -->
-                            <div id="view-break" style="display: none; width: 100%; max-w-md; flex-direction: column; align-items: center; text-align: center; gap: 24px; transition: opacity 0.3s ease;">
+                            <div id="view-break" class="cnm-u-hidden cnm-u-w-full cnm-u-flex-col cnm-u-items-center cnm-u-text-center cnm-u-gap-6 cnm-u-x0affbb">
                                 <div>
-                                    <span style="font-size: 40px; display: block; margin-bottom: 8px;">☕</span>
-                                    <h2 style="font-size: 20px; font-weight: 800; color: #fff; margin: 0;">Rest Break</h2>
-                                    <p style="font-size: 13px; color: var(--text-muted); margin-top: 8px; line-height: 1.5;">Give your brain a short break to recover. Refocus starts automatically when break ends.</p>
+                                    <span class="cnm-u-x98facc cnm-u-block cnm-u-mb-2">☕</span>
+                                    <h2 class="cnm-u-x4ef9d2 cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-m-0">Rest Break</h2>
+                                    <p class="cnm-u-xeefff2 cnm-u-xbf4b67 cnm-u-mt-2 cnm-u-xc09af2">Give your brain a short break to recover. Refocus starts automatically when break ends.</p>
                                 </div>
 
-                                <div style="position: relative; width: 200px; height: 200px; display: flex; align-items: center; justify-content: center;">
+                                <div class="cnm-u-x50666a cnm-u-xec060b cnm-u-x70e330 cnm-u-flex cnm-u-items-center cnm-u-justify-center">
                                     <svg width="200" height="200" viewBox="0 0 200 200">
                                         <circle cx="100" cy="100" r="80" stroke="rgba(255,255,255,0.03)" stroke-width="6" fill="none"></circle>
-                                        <circle id="break-progress-ring" cx="100" cy="100" r="80" stroke="var(--primary-purple)" stroke-width="6" fill="none" stroke-dasharray="502" stroke-dashoffset="0" stroke-linecap="round" style="transition: stroke-dashoffset 1s linear; transform: rotate(-90deg); transform-origin: 50% 50%; filter: drop-shadow(0 0 6px rgba(139, 92, 246, 0.45));"></circle>
+                                        <circle id="break-progress-ring" cx="100" cy="100" r="80" stroke="var(--primary-purple)" stroke-width="6" fill="none" stroke-dasharray="502" stroke-dashoffset="0" stroke-linecap="round" class="cnm-u-x57d9ab cnm-u-x6e5e6d cnm-u-x624ae3 cnm-u-xeb8ddf"></circle>
                                     </svg>
-                                    <div style="position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-                                        <span id="break-display-time" style="font-size: 36px; font-weight: 900; color: #fff; font-family: monospace; letter-spacing: -0.5px;">05:00</span>
-                                        <span style="font-size: 9px; color: var(--text-muted); text-transform: uppercase; tracking-widest: 1px; margin-top: 4px;">Rest Phase</span>
+                                    <div class="cnm-u-x9eb582 cnm-u-flex cnm-u-flex-col cnm-u-items-center cnm-u-justify-center">
+                                        <span id="break-display-time" class="cnm-u-x2db830 cnm-u-x1b959d cnm-u-xbbd2b8 cnm-u-xa93517 cnm-u-xe386e2">05:00</span>
+                                        <span class="cnm-u-x900fb8 cnm-u-xbf4b67 cnm-u-x4342a5 cnm-u-xc73a7d cnm-u-mt-1">Rest Phase</span>
                                     </div>
                                 </div>
 
-                                <button type="button" onclick="skipBreak()" class="cnm-btn" style="height: 44px; padding: 0 24px; background: rgba(255,255,255,0.05); color: #fff; border: 1px solid var(--border-color); border-radius: 8px; font-weight: 800; font-size: 12px; text-transform: uppercase; cursor: pointer; transition: all 0.2s;">
+                                <button type="button" onclick="skipBreak()" class="cnm-btn cnm-u-x317192 cnm-u-x8d0710 cnm-u-x5660d9 cnm-u-xbbd2b8 cnm-u-x87cb09 cnm-u-x76ed9a cnm-u-x6b1af0 cnm-u-x7a4594 cnm-u-x4342a5 cnm-u-x8410c9 cnm-u-x5625f5">
                                     Skip Break & Setup Timer
                                 </button>
                             </div>
@@ -225,47 +225,47 @@ $stats = $insights; // passed from controller
                 </div>
 
                 <!-- TAB CONTENT: FOCUS INSIGHTS -->
-                <div id="refocus-insights-tab-content" style="display: none;">
+                <div id="refocus-insights-tab-content" class="cnm-u-hidden">
                     <!-- KPI Analytics Summaries -->
-                    <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 24px; width: 100%;">
+                    <div class="cnm-u-flex cnm-u-gap-5 cnm-u-flex-wrap cnm-u-mb-6 cnm-u-w-full">
                         <!-- Focus Grade Circle -->
-                        <div style="text-align: center; padding: 24px; background: rgba(30, 41, 59, 0.25); border-radius: 12px; border: 1px solid var(--border-color); display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 160px; flex: 1;">
-                            <span style="font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 800; letter-spacing: 0.5px; margin-bottom: 12px;">Focus Grade</span>
-                            <div style="width: 76px; height: 76px; border-radius: 50%; border: 3px solid var(--primary-gold); background: rgba(245, 158, 11, 0.05); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 16px rgba(245, 158, 11, 0.15);">
-                                <span style="font-size: 34px; font-weight: 900; color: #fff; line-height: 1;"><?php echo esc_html($stats['focus_grade']); ?></span>
+                        <div class="cnm-u-text-center cnm-u-x0acd09 cnm-u-xb6a983 cnm-u-xf9fa07 cnm-u-x87cb09 cnm-u-flex cnm-u-flex-col cnm-u-items-center cnm-u-justify-center cnm-u-x804f67 cnm-u-xee3d55">
+                            <span class="cnm-u-xcdc34a cnm-u-x4342a5 cnm-u-xbf4b67 cnm-u-x6b1af0 cnm-u-x5db9ed cnm-u-mb-3">Focus Grade</span>
+                            <div class="cnm-u-x132cd1 cnm-u-x2d017d cnm-u-x30e897 cnm-u-x46d899 cnm-u-x4e5b39 cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-u-x5ded49">
+                                <span class="cnm-u-xe205af cnm-u-x1b959d cnm-u-xbbd2b8 cnm-u-x6b9c27"><?php echo esc_html($stats['focus_grade']); ?></span>
                             </div>
-                            <span style="font-size: 11px; color: var(--text-secondary); margin-top: 10px; font-weight: 600;">Overall Level</span>
+                            <span class="cnm-u-xe9e0e4 cnm-u-x0f6b1e cnm-u-x54d32d cnm-u-font-semi">Overall Level</span>
                         </div>
 
                         <!-- Current/Longest Streak Card -->
-                        <div style="padding: 24px; background: rgba(30, 41, 59, 0.25); border-radius: 12px; border: 1px solid var(--border-color); flex: 1.5; min-width: 200px; display: flex; flex-direction: column; justify-content: center;">
-                            <span style="font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 800; letter-spacing: 0.5px; margin-bottom: 8px;">Focus Streak</span>
-                            <span style="font-size: 26px; font-weight: 900; color: var(--primary-gold); line-height: 1.1;"><?php echo esc_html($stats['current_streak']); ?> <span style="font-size: 13px; color: var(--text-muted); font-weight: 500;">Days Current</span></span>
-                            <span style="font-size: 12px; color: var(--text-secondary); margin-top: 8px; font-weight: 600;">Longest Streak: <?php echo esc_html($stats['longest_streak']); ?> days</span>
+                        <div class="cnm-u-x0acd09 cnm-u-xb6a983 cnm-u-xf9fa07 cnm-u-x87cb09 cnm-u-x8596c1 cnm-u-x824cd1 cnm-u-flex cnm-u-flex-col cnm-u-justify-center">
+                            <span class="cnm-u-xcdc34a cnm-u-x4342a5 cnm-u-xbf4b67 cnm-u-x6b1af0 cnm-u-x5db9ed cnm-u-mb-2">Focus Streak</span>
+                            <span class="cnm-u-xe48a4a cnm-u-x1b959d cnm-u-x38ae72 cnm-u-x86c9bc"><?php echo esc_html($stats['current_streak']); ?> <span class="cnm-u-xeefff2 cnm-u-xbf4b67 cnm-u-xaf5bb0">Days Current</span></span>
+                            <span class="cnm-u-x7a4594 cnm-u-x0f6b1e cnm-u-mt-2 cnm-u-font-semi">Longest Streak: <?php echo esc_html($stats['longest_streak']); ?> days</span>
                         </div>
 
                         <!-- Deep Work Hours -->
-                        <div style="padding: 24px; background: rgba(30, 41, 59, 0.25); border-radius: 12px; border: 1px solid var(--border-color); flex: 1.5; min-width: 200px; display: flex; flex-direction: column; justify-content: center;">
-                            <span style="font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 800; letter-spacing: 0.5px; margin-bottom: 8px;">Deep Work Hours</span>
-                            <span style="font-size: 26px; font-weight: 900; color: var(--primary-emerald); line-height: 1.1;"><?php echo esc_html($stats['deep_work_hours']); ?> <span style="font-size: 13px; color: var(--text-muted); font-weight: 500;">Hours</span></span>
-                            <span style="font-size: 12px; color: var(--text-secondary); margin-top: 8px; font-weight: 600;">Quality focus &ge; 80%</span>
+                        <div class="cnm-u-x0acd09 cnm-u-xb6a983 cnm-u-xf9fa07 cnm-u-x87cb09 cnm-u-x8596c1 cnm-u-x824cd1 cnm-u-flex cnm-u-flex-col cnm-u-justify-center">
+                            <span class="cnm-u-xcdc34a cnm-u-x4342a5 cnm-u-xbf4b67 cnm-u-x6b1af0 cnm-u-x5db9ed cnm-u-mb-2">Deep Work Hours</span>
+                            <span class="cnm-u-xe48a4a cnm-u-x1b959d cnm-u-x08c79a cnm-u-x86c9bc"><?php echo esc_html($stats['deep_work_hours']); ?> <span class="cnm-u-xeefff2 cnm-u-xbf4b67 cnm-u-xaf5bb0">Hours</span></span>
+                            <span class="cnm-u-x7a4594 cnm-u-x0f6b1e cnm-u-mt-2 cnm-u-font-semi">Quality focus &ge; 80%</span>
                         </div>
 
                         <!-- Most Distracting Subject -->
-                        <div style="padding: 24px; background: rgba(30, 41, 59, 0.25); border-radius: 12px; border: 1px solid var(--border-color); flex: 1.5; min-width: 200px; display: flex; flex-direction: column; justify-content: center;">
-                            <span style="font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 800; letter-spacing: 0.5px; margin-bottom: 8px;">Most Distracting Subject</span>
-                            <span style="font-size: 20px; font-weight: 900; color: #fb7185; line-height: 1.2; word-break: break-all;"><?php echo esc_html($stats['most_distracting_subject']); ?></span>
-                            <span style="font-size: 12px; color: var(--text-secondary); margin-top: 8px; font-weight: 600;">Needs focus calibration</span>
+                        <div class="cnm-u-x0acd09 cnm-u-xb6a983 cnm-u-xf9fa07 cnm-u-x87cb09 cnm-u-x8596c1 cnm-u-x824cd1 cnm-u-flex cnm-u-flex-col cnm-u-justify-center">
+                            <span class="cnm-u-xcdc34a cnm-u-x4342a5 cnm-u-xbf4b67 cnm-u-x6b1af0 cnm-u-x5db9ed cnm-u-mb-2">Most Distracting Subject</span>
+                            <span class="cnm-u-x4ef9d2 cnm-u-x1b959d cnm-u-xca8b42 cnm-u-x973ba1 cnm-u-x7ef263"><?php echo esc_html($stats['most_distracting_subject']); ?></span>
+                            <span class="cnm-u-x7a4594 cnm-u-x0f6b1e cnm-u-mt-2 cnm-u-font-semi">Needs focus calibration</span>
                         </div>
                     </div>
 
                     <!-- Row 2: Parent Summary (Supportive and Explanatory) -->
-                    <div style="margin-bottom: 24px;">
-                        <div style="background: linear-gradient(135deg, rgba(245, 158, 11, 0.04), rgba(139, 92, 246, 0.04)); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 12px; padding: 24px; display: flex; align-items: flex-start; gap: 16px; border-left: 4px solid var(--primary-gold);">
-                            <span style="font-size: 24px; line-height: 1;">👨‍👩‍👦</span>
+                    <div class="cnm-u-mb-6">
+                        <div class="cnm-u-x06fe54 cnm-u-xa402ad cnm-u-xf9fa07 cnm-u-x0acd09 cnm-u-flex cnm-u-items-start cnm-u-gap-4 cnm-u-x03d099">
+                            <span class="cnm-u-x7f0901 cnm-u-x6b9c27">👨‍👩‍👦</span>
                             <div>
-                                <h4 style="font-size: 14px; font-weight: 800; color: var(--primary-gold); margin: 0 0 6px 0; text-transform: uppercase; letter-spacing: 0.5px;">Parent Summary Report</h4>
-                                <p style="font-size: 13px; color: var(--text-secondary); margin: 0; line-height: 1.6;">
+                                <h4 class="cnm-u-xdf6710 cnm-u-x6b1af0 cnm-u-x38ae72 cnm-u-x98fa46 cnm-u-x4342a5 cnm-u-x5db9ed">Parent Summary Report</h4>
+                                <p class="cnm-u-xeefff2 cnm-u-x0f6b1e cnm-u-m-0 cnm-u-x6dbc24">
                                     <?php echo esc_html($stats['parent_summary']); ?>
                                 </p>
                             </div>
@@ -273,65 +273,65 @@ $stats = $insights; // passed from controller
                     </div>
 
                     <!-- Row 3: Trends & Readiness Integrations -->
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; margin-bottom: 24px;">
+                    <div class="cnm-u-grid cnm-u-x02eca4 cnm-u-gap-6 cnm-u-mb-6">
                         <!-- Weekly Focus Trend (7 vs 30 days) -->
-                        <div class="cnm-card" style="background: rgba(30, 41, 59, 0.25); border: 1px solid var(--border-color); border-radius: 12px; padding: 24px;">
-                            <h3 style="font-size: 15px; font-weight: 800; color: #fff; margin: 0 0 16px 0; border-bottom: 1px solid rgba(255,255,255,0.04); padding-bottom: 8px;">Weekly Focus Trend</h3>
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-                                <div style="background: rgba(0,0,0,0.15); border: 1px solid rgba(255,255,255,0.03); padding: 16px; border-radius: 8px;">
-                                    <span style="font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 8px;">Last 7 Days</span>
-                                    <span style="font-weight: 800; font-size: 18px; color: #fff; display: block;"><?php echo esc_html($stats['trends']['last_7_days']['sessions']); ?> <span style="font-size: 11px; color: var(--text-muted); font-weight: 500;">sessions</span></span>
-                                    <span style="font-weight: 700; font-size: 13px; color: var(--primary-gold); display: block; margin-top: 4px;"><?php echo esc_html($stats['trends']['last_7_days']['study_hours']); ?>h <span style="font-size: 11px; color: var(--text-muted); font-weight: 500;">focused</span></span>
-                                    <span style="font-size: 11px; color: var(--text-secondary); display: block; margin-top: 4px;">Score: <?php echo esc_html($stats['trends']['last_7_days']['avg_score']); ?>%</span>
+                        <div class="cnm-card cnm-u-xb6a983 cnm-u-x87cb09 cnm-u-xf9fa07 cnm-u-x0acd09">
+                            <h3 class="cnm-u-xf11276 cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-x41f4e7 cnm-u-x6720cc cnm-u-xa2525a">Weekly Focus Trend</h3>
+                            <div class="cnm-u-grid cnm-u-x80ed41 cnm-u-gap-4">
+                                <div class="cnm-u-xf3d512 cnm-u-xdaa1ab cnm-u-x872b66 cnm-u-x76ed9a">
+                                    <span class="cnm-u-xcdc34a cnm-u-x4342a5 cnm-u-xbf4b67 cnm-u-font-bold cnm-u-block cnm-u-mb-2">Last 7 Days</span>
+                                    <span class="cnm-u-x6b1af0 cnm-u-x35868d cnm-u-xbbd2b8 cnm-u-block"><?php echo esc_html($stats['trends']['last_7_days']['sessions']); ?> <span class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-xaf5bb0">sessions</span></span>
+                                    <span class="cnm-u-font-bold cnm-u-xeefff2 cnm-u-x38ae72 cnm-u-block cnm-u-mt-1"><?php echo esc_html($stats['trends']['last_7_days']['study_hours']); ?>h <span class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-xaf5bb0">focused</span></span>
+                                    <span class="cnm-u-xe9e0e4 cnm-u-x0f6b1e cnm-u-block cnm-u-mt-1">Score: <?php echo esc_html($stats['trends']['last_7_days']['avg_score']); ?>%</span>
                                 </div>
-                                <div style="background: rgba(0,0,0,0.15); border: 1px solid rgba(255,255,255,0.03); padding: 16px; border-radius: 8px;">
-                                    <span style="font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; display: block; margin-bottom: 8px;">Last 30 Days</span>
-                                    <span style="font-weight: 800; font-size: 18px; color: #fff; display: block;"><?php echo esc_html($stats['trends']['last_30_days']['sessions']); ?> <span style="font-size: 11px; color: var(--text-muted); font-weight: 500;">sessions</span></span>
-                                    <span style="font-weight: 700; font-size: 13px; color: var(--primary-gold); display: block; margin-top: 4px;"><?php echo esc_html($stats['trends']['last_30_days']['study_hours']); ?>h <span style="font-size: 11px; color: var(--text-muted); font-weight: 500;">focused</span></span>
-                                    <span style="font-size: 11px; color: var(--text-secondary); display: block; margin-top: 4px;">Score: <?php echo esc_html($stats['trends']['last_30_days']['avg_score']); ?>%</span>
+                                <div class="cnm-u-xf3d512 cnm-u-xdaa1ab cnm-u-x872b66 cnm-u-x76ed9a">
+                                    <span class="cnm-u-xcdc34a cnm-u-x4342a5 cnm-u-xbf4b67 cnm-u-font-bold cnm-u-block cnm-u-mb-2">Last 30 Days</span>
+                                    <span class="cnm-u-x6b1af0 cnm-u-x35868d cnm-u-xbbd2b8 cnm-u-block"><?php echo esc_html($stats['trends']['last_30_days']['sessions']); ?> <span class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-xaf5bb0">sessions</span></span>
+                                    <span class="cnm-u-font-bold cnm-u-xeefff2 cnm-u-x38ae72 cnm-u-block cnm-u-mt-1"><?php echo esc_html($stats['trends']['last_30_days']['study_hours']); ?>h <span class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-xaf5bb0">focused</span></span>
+                                    <span class="cnm-u-xe9e0e4 cnm-u-x0f6b1e cnm-u-block cnm-u-mt-1">Score: <?php echo esc_html($stats['trends']['last_30_days']['avg_score']); ?>%</span>
                                 </div>
                             </div>
                         </div>
 
                         <!-- Readiness Integration -->
-                        <div class="cnm-card" style="background: rgba(30, 41, 59, 0.25); border: 1px solid var(--border-color); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between; border-left: 4px solid var(--primary-purple);">
-                            <div style="display: flex; gap: 12px; align-items: flex-start;">
-                                <span style="font-size: 22px; line-height: 1;">⚙️</span>
+                        <div class="cnm-card cnm-u-xb6a983 cnm-u-x87cb09 cnm-u-xf9fa07 cnm-u-x0acd09 cnm-u-flex cnm-u-flex-col cnm-u-justify-between cnm-u-x31a383">
+                            <div class="cnm-u-flex cnm-u-gap-3 cnm-u-items-start">
+                                <span class="cnm-u-x253abc cnm-u-x6b9c27">⚙️</span>
                                 <div>
-                                    <h4 style="font-size: 14px; font-weight: 800; color: var(--primary-purple); margin: 0 0 6px 0; text-transform: uppercase; letter-spacing: 0.5px;">Readiness Score Integration</h4>
-                                    <p style="font-size: 12px; color: var(--text-secondary); margin: 0; line-height: 1.5;">
+                                    <h4 class="cnm-u-xdf6710 cnm-u-x6b1af0 cnm-u-x2ed718 cnm-u-x98fa46 cnm-u-x4342a5 cnm-u-x5db9ed">Readiness Score Integration</h4>
+                                    <p class="cnm-u-x7a4594 cnm-u-x0f6b1e cnm-u-m-0 cnm-u-xc09af2">
                                         Your focus performance averages contribute to the <strong>Focus Component (15% Weight)</strong>. Keep your scores high to maximize readiness!
                                     </p>
-                                    <p style="font-size: 11px; color: var(--text-muted); margin-top: 8px; line-height: 1.5;">
+                                    <p class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-mt-2 cnm-u-xc09af2">
                                         Readiness calculations automatically run upon completed sessions.
                                     </p>
                                 </div>
                             </div>
-                            <div style="margin-top: 16px; display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.15); padding: 12px 18px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.03);">
-                                <span style="font-size: 12px; color: var(--text-secondary); font-weight: 600;">Focus Component Current</span>
-                                <strong style="font-size: 18px; color: var(--primary-purple);"><?php echo $dto->readinessUnlocked ? esc_html($dto->readinessScore) . '%' : esc_html($stats['avg_focus_score']) . '%'; ?></strong>
+                            <div class="cnm-u-mt-4 cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-xf3d512 cnm-u-x98ff73 cnm-u-x76ed9a cnm-u-xdaa1ab">
+                                <span class="cnm-u-x7a4594 cnm-u-x0f6b1e cnm-u-font-semi">Focus Component Current</span>
+                                <strong class="cnm-u-x35868d cnm-u-x2ed718"><?php echo $dto->readinessUnlocked ? esc_html($dto->readinessScore) . '%' : esc_html($stats['avg_focus_score']) . '%'; ?></strong>
                             </div>
                         </div>
                     </div>
 
                     <!-- Row 4: Subject Analytics rankings and milestones -->
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; margin-bottom: 24px;">
+                    <div class="cnm-u-grid cnm-u-x02eca4 cnm-u-gap-6 cnm-u-mb-6">
                         <!-- Subject rankings -->
-                        <div class="cnm-card" style="background: rgba(30, 41, 59, 0.25); border: 1px solid var(--border-color); border-radius: 12px; padding: 24px;">
-                            <h3 style="font-size: 15px; font-weight: 800; color: #fff; margin: 0 0 16px 0; border-bottom: 1px solid rgba(255,255,255,0.04); padding-bottom: 8px;">Subject Focus Strength</h3>
+                        <div class="cnm-card cnm-u-xb6a983 cnm-u-x87cb09 cnm-u-xf9fa07 cnm-u-x0acd09">
+                            <h3 class="cnm-u-xf11276 cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-x41f4e7 cnm-u-x6720cc cnm-u-xa2525a">Subject Focus Strength</h3>
                             <?php if (empty($stats['subject_rankings'])) : ?>
-                                <p style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 32px 0;">No subject-specific focus data available.</p>
+                                <p class="cnm-u-x7a4594 cnm-u-xbf4b67 cnm-u-text-center cnm-u-x29383c">No subject-specific focus data available.</p>
                             <?php else : ?>
-                                <div style="display: flex; flex-direction: column; gap: 12px;">
+                                <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3">
                                     <?php foreach ($stats['subject_rankings'] as $idx => $sr) : ?>
-                                        <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.015); border: 1px solid rgba(255,255,255,0.04); border-radius: 8px; padding: 12px 16px;">
+                                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-xdbe9f2 cnm-u-x86fcca cnm-u-x76ed9a cnm-u-xb5edc1">
                                             <div>
-                                                <strong style="color: #fff; font-size: 13px;"><?php echo esc_html($sr['name']); ?></strong>
-                                                <span style="font-size: 11px; color: var(--text-muted); display: block; margin-top: 2px;"><?php echo esc_html($sr['sessions']); ?> sessions • <?php echo esc_html($sr['hours']); ?>h study</span>
+                                                <strong class="cnm-u-xbbd2b8 cnm-u-xeefff2"><?php echo esc_html($sr['name']); ?></strong>
+                                                <span class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-block cnm-u-xaeb83f"><?php echo esc_html($sr['sessions']); ?> sessions • <?php echo esc_html($sr['hours']); ?>h study</span>
                                             </div>
-                                            <div style="text-align: right;">
-                                                <strong style="color: var(--primary-gold); font-size: 14px;"><?php echo esc_html($sr['avg_score']); ?>%</strong>
-                                                <span style="font-size: 10px; color: var(--text-muted); display: block; margin-top: 2px;">Focus score</span>
+                                            <div class="cnm-u-text-right">
+                                                <strong class="cnm-u-x38ae72 cnm-u-xdf6710"><?php echo esc_html($sr['avg_score']); ?>%</strong>
+                                                <span class="cnm-u-xcdc34a cnm-u-xbf4b67 cnm-u-block cnm-u-xaeb83f">Focus score</span>
                                             </div>
                                         </div>
                                     <?php endforeach; ?>
@@ -340,9 +340,9 @@ $stats = $insights; // passed from controller
                         </div>
 
                         <!-- Focus Milestones (Medals) -->
-                        <div class="cnm-card" style="background: rgba(30, 41, 59, 0.25); border: 1px solid var(--border-color); border-radius: 12px; padding: 24px;">
-                            <h3 style="font-size: 15px; font-weight: 800; color: #fff; margin: 0 0 16px 0; border-bottom: 1px solid rgba(255,255,255,0.04); padding-bottom: 8px;">Focus Milestones</h3>
-                            <div style="display: flex; flex-direction: column; gap: 12px;">
+                        <div class="cnm-card cnm-u-xb6a983 cnm-u-x87cb09 cnm-u-xf9fa07 cnm-u-x0acd09">
+                            <h3 class="cnm-u-xf11276 cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-x41f4e7 cnm-u-x6720cc cnm-u-xa2525a">Focus Milestones</h3>
+                            <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3">
                                 <?php foreach ($stats['milestones'] as $m) : ?>
                                     <?php
                                     $badgeBg = $m['unlocked'] ? 'rgba(245, 158, 11, 0.08)' : 'rgba(255,255,255,0.02)';
@@ -354,7 +354,7 @@ $stats = $insights; // passed from controller
                                         <span style="font-size: 20px; color: <?php echo esc_attr($badgeColor); ?>; line-height: 1;"><?php echo $m['unlocked'] ? '🏆' : '🔒'; ?></span>
                                         <div>
                                             <h4 style="font-size: 12.5px; font-weight: 700; color: <?php echo esc_attr($titleColor); ?>; margin: 0;"><?php echo esc_html($m['title']); ?></h4>
-                                            <p style="font-size: 11px; color: var(--text-muted); margin-top: 4px; line-height: 1.3;"><?php echo esc_html($m['desc']); ?></p>
+                                            <p class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-mt-1 cnm-u-x116212"><?php echo esc_html($m['desc']); ?></p>
                                         </div>
                                     </div>
                                 <?php endforeach; ?>
@@ -363,39 +363,39 @@ $stats = $insights; // passed from controller
                     </div>
 
                     <!-- Row 5: Detailed Focus Session Logs -->
-                    <div class="cnm-card" style="background: rgba(30, 41, 59, 0.25); border: 1px solid var(--border-color); border-radius: 12px; padding: 0; overflow: hidden; margin-bottom: 24px;">
-                        <div style="padding: 20px; border-bottom: 1px solid var(--border-color); background: rgba(255,255,255,0.015);">
-                            <h3 style="font-size: 15px; font-weight: 800; color: #fff; margin: 0;">Session History Logs</h3>
+                    <div class="cnm-card cnm-u-xb6a983 cnm-u-x87cb09 cnm-u-xf9fa07 cnm-u-xbcb0a0 cnm-u-x9e7cc8 cnm-u-mb-6">
+                        <div class="cnm-u-xf8d354 cnm-u-x31df06 cnm-u-xdbe9f2">
+                            <h3 class="cnm-u-xf11276 cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-m-0">Session History Logs</h3>
                         </div>
                         <div id="focus-history-table-container"></div>
-                        <div id="focus-history-pagination" style="display: none; padding: 12px 20px; border-top: 1px solid var(--border-color); background: rgba(0,0,0,0.15);"></div>
+                        <div id="focus-history-pagination" class="cnm-u-hidden cnm-u-x885b48 cnm-u-x882a3e cnm-u-xf3d512"></div>
                     </div>
 
                     <!-- Edit Focus Session Modal -->
-                    <div id="editFocusModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 10000; justify-content: center; align-items: center; padding: 16px;">
-                        <div class="cnm-card" style="width: 100%; max-width: 480px; background: #1e293b; border: 1px solid var(--border-color); border-radius: 12px; padding: 24px; box-sizing: border-box;">
-                            <h3 style="color: #fff; font-size: 16px; font-weight: 800; margin: 0 0 16px 0;">Edit Study Session</h3>
+                    <div id="editFocusModal" class="cnm-u-hidden cnm-u-x8c08ae cnm-u-xc01d9c cnm-u-xeabbde cnm-u-xb0c8d4 cnm-u-justify-center cnm-u-items-center cnm-u-x872b66">
+                        <div class="cnm-card cnm-u-w-full cnm-u-xd34b0d cnm-u-x8baa02 cnm-u-x87cb09 cnm-u-xf9fa07 cnm-u-x0acd09 cnm-u-x9da40e">
+                            <h3 class="cnm-u-xbbd2b8 cnm-u-xb87efa cnm-u-x6b1af0 cnm-u-x41f4e7">Edit Study Session</h3>
                             <input type="hidden" id="edit-session-id">
                             
-                            <div style="margin-bottom: 16px;">
-                                <label style="display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; font-weight: 600;">Self Rating</label>
-                                <div style="display: flex; gap: 8px; font-size: 28px; line-height: 1;" id="edit-stars-container">
-                                    <span style="cursor: pointer; user-select: none;" onclick="setEditRating(1)">☆</span>
-                                    <span style="cursor: pointer; user-select: none;" onclick="setEditRating(2)">☆</span>
-                                    <span style="cursor: pointer; user-select: none;" onclick="setEditRating(3)">☆</span>
-                                    <span style="cursor: pointer; user-select: none;" onclick="setEditRating(4)">☆</span>
-                                    <span style="cursor: pointer; user-select: none;" onclick="setEditRating(5)">☆</span>
+                            <div class="cnm-u-mb-4">
+                                <label class="cnm-u-block cnm-u-x7a4594 cnm-u-x0f6b1e cnm-u-x4feedf cnm-u-font-semi">Self Rating</label>
+                                <div id="edit-stars-container" class="cnm-u-flex cnm-u-gap-2 cnm-u-x264028 cnm-u-x6b9c27">
+                                    <span onclick="setEditRating(1)" class="cnm-u-x8410c9 cnm-u-xc6b099">☆</span>
+                                    <span onclick="setEditRating(2)" class="cnm-u-x8410c9 cnm-u-xc6b099">☆</span>
+                                    <span onclick="setEditRating(3)" class="cnm-u-x8410c9 cnm-u-xc6b099">☆</span>
+                                    <span onclick="setEditRating(4)" class="cnm-u-x8410c9 cnm-u-xc6b099">☆</span>
+                                    <span onclick="setEditRating(5)" class="cnm-u-x8410c9 cnm-u-xc6b099">☆</span>
                                 </div>
                             </div>
 
-                            <div style="margin-bottom: 20px;">
-                                <label style="display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; font-weight: 600;">Notes & Reflections</label>
-                                <textarea id="edit-session-notes" rows="4" style="width: 100%; background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); border-radius: 6px; color: #fff; padding: 10px; font-size: 13px; resize: vertical; box-sizing: border-box; font-family: inherit; outline: none;"></textarea>
+                            <div class="cnm-u-mb-5">
+                                <label class="cnm-u-block cnm-u-x7a4594 cnm-u-x0f6b1e cnm-u-x4feedf cnm-u-font-semi">Notes & Reflections</label>
+                                <textarea id="edit-session-notes" rows="4" class="cnm-u-w-full cnm-u-xf9a8b1 cnm-u-x87cb09 cnm-u-xb08f71 cnm-u-xbbd2b8 cnm-u-x801160 cnm-u-xeefff2 cnm-u-x58ccd1 cnm-u-x9da40e cnm-u-xc5fa07 cnm-u-x7d5edc"></textarea>
                             </div>
 
-                            <div style="display: flex; justify-content: flex-end; gap: 12px;">
-                                <button onclick="closeEditFocusModal()" style="background: rgba(255,255,255,0.05); color: #fff; border: 1px solid var(--border-color); padding: 8px 16px; font-size: 13px; cursor: pointer; border-radius: 6px; font-weight: 600;">Cancel</button>
-                                <button onclick="submitEditFocus()" style="background: var(--primary-gold); color: #000; border: none; padding: 8px 16px; font-size: 13px; cursor: pointer; border-radius: 6px; font-weight: 600;">Save Changes</button>
+                            <div class="cnm-u-flex cnm-u-justify-end cnm-u-gap-3">
+                                <button onclick="closeEditFocusModal()" class="cnm-u-x5660d9 cnm-u-xbbd2b8 cnm-u-x87cb09 cnm-u-x398bc3 cnm-u-xeefff2 cnm-u-x8410c9 cnm-u-xb08f71 cnm-u-font-semi">Cancel</button>
+                                <button onclick="submitEditFocus()" class="cnm-u-x25d848 cnm-u-x0f094d cnm-u-x067d8a cnm-u-x398bc3 cnm-u-xeefff2 cnm-u-x8410c9 cnm-u-xb08f71 cnm-u-font-semi">Save Changes</button>
                             </div>
                         </div>
                     </div>
@@ -788,7 +788,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const container = document.getElementById('focus-history-table-container');
         if (!container) return;
 
-        container.innerHTML = '<p style="text-align: center; color: var(--text-muted); padding: 24px;">Loading session history...</p>';
+        container.innerHTML = '<p class="cnm-u-text-center cnm-u-xbf4b67 cnm-u-x0acd09">Loading session history...</p>';
 
         fetch(`/wp-json/cnm-dashboard/v1/refocus/history?page=${page}&limit=10`, {
             headers: {
@@ -804,22 +804,22 @@ document.addEventListener('DOMContentLoaded', function() {
             const pag = res.pagination || { current_page: 1, total_pages: 1 };
 
             if (history.length === 0) {
-                container.innerHTML = '<p style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 48px 0;">No completed study blocks logged yet.</p>';
+                container.innerHTML = '<p class="cnm-u-x7a4594 cnm-u-xbf4b67 cnm-u-text-center cnm-u-xece916">No completed study blocks logged yet.</p>';
                 document.getElementById('focus-history-pagination').style.display = 'none';
                 return;
             }
 
             let html = `
-                <div style="overflow-x: auto; width: 100%;">
-                    <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 12.5px;">
-                        <thead style="background: rgba(0,0,0,0.3); border-bottom: 1px solid var(--border-color);">
+                <div class="cnm-u-x42d445 cnm-u-w-full">
+                    <table class="cnm-u-w-full cnm-u-x57b942 cnm-u-x26cef2 cnm-u-xad2a2a">
+                        <thead class="cnm-u-x5ef3be cnm-u-x31df06">
                             <tr>
-                                <th style="padding: 12px 18px; color: var(--text-muted); font-size: 10px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Date</th>
-                                <th style="padding: 12px 18px; color: var(--text-muted); font-size: 10px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Topic Concept</th>
-                                <th style="padding: 12px 18px; color: var(--text-muted); font-size: 10px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Duration (Actual / Target)</th>
-                                <th style="padding: 12px 18px; color: var(--text-muted); font-size: 10px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Focus Score</th>
-                                <th style="padding: 12px 18px; color: var(--text-muted); font-size: 10px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Self Rating</th>
-                                <th style="padding: 12px 18px; color: var(--text-muted); font-size: 10px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; text-align: right;">Actions</th>
+                                <th class="cnm-u-x98ff73 cnm-u-xbf4b67 cnm-u-xcdc34a cnm-u-x4342a5 cnm-u-font-bold cnm-u-x5db9ed">Date</th>
+                                <th class="cnm-u-x98ff73 cnm-u-xbf4b67 cnm-u-xcdc34a cnm-u-x4342a5 cnm-u-font-bold cnm-u-x5db9ed">Topic Concept</th>
+                                <th class="cnm-u-x98ff73 cnm-u-xbf4b67 cnm-u-xcdc34a cnm-u-x4342a5 cnm-u-font-bold cnm-u-x5db9ed">Duration (Actual / Target)</th>
+                                <th class="cnm-u-x98ff73 cnm-u-xbf4b67 cnm-u-xcdc34a cnm-u-x4342a5 cnm-u-font-bold cnm-u-x5db9ed">Focus Score</th>
+                                <th class="cnm-u-x98ff73 cnm-u-xbf4b67 cnm-u-xcdc34a cnm-u-x4342a5 cnm-u-font-bold cnm-u-x5db9ed">Self Rating</th>
+                                <th class="cnm-u-x98ff73 cnm-u-xbf4b67 cnm-u-xcdc34a cnm-u-x4342a5 cnm-u-font-bold cnm-u-x5db9ed cnm-u-text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -832,32 +832,32 @@ document.addEventListener('DOMContentLoaded', function() {
                 const hasRating = Number.isInteger(parsedRating) && parsedRating >= 1 && parsedRating <= 5;
                 const stars = hasRating
                     ? ('★'.repeat(parsedRating) + '☆'.repeat(5 - parsedRating))
-                    : '<span style="color: var(--text-muted); font-size: 12px;">Unrated</span>';
+                    : '<span class="cnm-u-xbf4b67 cnm-u-x7a4594">Unrated</span>';
                 const editRatingArg = hasRating ? parsedRating : 'null';
 
                 html += `
-                    <tr style="border-bottom: 1px solid var(--border-color); background: rgba(255,255,255,0.002); transition: background 0.15s;">
-                        <td style="padding: 14px 18px; color: #fff; font-weight: 600;">
+                    <tr class="cnm-u-x31df06 cnm-u-x25acba cnm-u-x499ae8">
+                        <td class="cnm-u-xfb77ce cnm-u-xbbd2b8 cnm-u-font-semi">
                             ${dateStr}
                         </td>
-                        <td style="padding: 14px 18px;">
-                            <strong style="color: #fff; display: block; font-size: 13px;">${row.subTopicName || 'Concept'}</strong>
-                            <span style="font-size: 10px; color: var(--text-muted); margin-top: 4px; display: block; font-weight: 600;">
+                        <td class="cnm-u-xfb77ce">
+                            <strong class="cnm-u-xbbd2b8 cnm-u-block cnm-u-xeefff2">${row.subTopicName || 'Concept'}</strong>
+                            <span class="cnm-u-xcdc34a cnm-u-xbf4b67 cnm-u-mt-1 cnm-u-block cnm-u-font-semi">
                                 ${row.subjectName} • ${row.topicName}
                             </span>
                         </td>
-                        <td style="padding: 14px 18px; color: #fff;">
-                            ${Math.round(row.durationSeconds / 60)} Min <span style="font-size: 11px; color: var(--text-muted);">/ ${Math.round(row.plannedDurationSeconds / 60)} Min</span>
+                        <td class="cnm-u-xfb77ce cnm-u-xbbd2b8">
+                            ${Math.round(row.durationSeconds / 60)} Min <span class="cnm-u-xe9e0e4 cnm-u-xbf4b67">/ ${Math.round(row.plannedDurationSeconds / 60)} Min</span>
                         </td>
-                        <td style="padding: 14px 18px;">
-                            <strong style="color: var(--primary-gold); font-size: 13px;">${Math.round(row.focusRatio * 100)}%</strong>
+                        <td class="cnm-u-xfb77ce">
+                            <strong class="cnm-u-x38ae72 cnm-u-xeefff2">${Math.round(row.focusRatio * 100)}%</strong>
                         </td>
-                        <td style="padding: 14px 18px; color: var(--primary-gold); font-size: 14px;">
+                        <td class="cnm-u-xfb77ce cnm-u-x38ae72 cnm-u-xdf6710">
                             ${stars}
                         </td>
-                        <td style="padding: 14px 18px; text-align: right; display: flex; gap: 8px; justify-content: flex-end; align-items: center;">
-                            <button onclick="openEditFocusModal(${row.sessionId}, '${escapeJs(row.notes)}', ${editRatingArg})" style="background: none; border: none; color: var(--primary-gold); cursor: pointer; font-size: 14px;" title="Edit">✏️</button>
-                            <button onclick="deleteFocusSession(${row.sessionId})" style="background: none; border: none; color: #f44336; cursor: pointer; font-size: 14px;" title="Delete">🗑️</button>
+                        <td class="cnm-u-xfb77ce cnm-u-text-right cnm-u-flex cnm-u-gap-2 cnm-u-justify-end cnm-u-items-center">
+                            <button onclick="openEditFocusModal(${row.sessionId}, '${escapeJs(row.notes)}', ${editRatingArg})" title="Edit" class="cnm-u-x44a448 cnm-u-x067d8a cnm-u-x38ae72 cnm-u-x8410c9 cnm-u-xdf6710">✏️</button>
+                            <button onclick="deleteFocusSession(${row.sessionId})" title="Delete" class="cnm-u-x44a448 cnm-u-x067d8a cnm-u-xe8f3aa cnm-u-x8410c9 cnm-u-xdf6710">🗑️</button>
                         </td>
                     </tr>
                 `;
@@ -874,7 +874,7 @@ document.addEventListener('DOMContentLoaded', function() {
             window.cnmRenderPagination('focus-history-pagination', pag.current_page, pag.total_pages, 'cnmFocusPageChange');
         })
         .catch(err => {
-            container.innerHTML = `<p style="text-align: center; color: #ff5252; padding: 24px;">Failed to load session history: ${err.message}</p>`;
+            container.innerHTML = `<p class="cnm-u-text-center cnm-u-xdafa35 cnm-u-x0acd09">Failed to load session history: ${err.message}</p>`;
         });
     };
 

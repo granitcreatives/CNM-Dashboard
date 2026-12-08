@@ -97,11 +97,11 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
      data-default-review-date="<?php echo esc_attr($defaultReviewDate); ?>">
 
     <!-- Return to Plan & REFOCUS Navigation -->
-    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; gap: 8px;">
-        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-            <a class="btn text" href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>" style="font-weight: 600; display: inline-flex; align-items: center; gap: 6px; font-size: 13px;">← REFOCUS Overview</a>
-            <a class="btn text" href="#plan" style="font-weight: 600; display: inline-flex; align-items: center; gap: 6px; font-size: 13px;">← Weekly Planner Hub</a>
-            <a class="btn text" href="<?php echo esc_url(site_url('/dashboard/refocus/blueprint')); ?>" style="font-weight: 600; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--gold);">90-Day Blueprint ↗</a>
+    <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-mb-4 cnm-u-x9800b6 cnm-u-x9d2155 cnm-u-flex-wrap cnm-u-gap-2">
+        <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-3 cnm-u-flex-wrap">
+            <a class="btn text cnm-u-font-semi cnm-u-iflex cnm-u-items-center cnm-u-x63af93 cnm-u-xeefff2" href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>">← REFOCUS Overview</a>
+            <a class="btn text cnm-u-font-semi cnm-u-iflex cnm-u-items-center cnm-u-x63af93 cnm-u-xeefff2" href="#plan">← Weekly Planner Hub</a>
+            <a class="btn text cnm-u-font-semi cnm-u-iflex cnm-u-items-center cnm-u-x63af93 cnm-u-xeefff2 cnm-u-x3c372a" href="<?php echo esc_url(site_url('/dashboard/refocus/blueprint')); ?>">90-Day Blueprint ↗</a>
         </div>
         <span class="tag gold">REFOCUS · POWER PLANNER</span>
     </div>
@@ -109,7 +109,7 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
     <!-- 1. Hero Header Bar -->
     <div class="cnm-planner-header-bar">
         <div class="cnm-planner-title-block">
-            <div style="display: flex; align-items: center; gap: 14px;">
+            <div class="cnm-u-flex cnm-u-items-center cnm-u-x1e4e71">
                 <div class="cnm-planner-icon-badge">⚡</div>
                 <div>
                     <h2 class="cnm-planner-main-title">WEEKLY POWER PLANNER</h2>
@@ -119,16 +119,16 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
         </div>
 
         <!-- Date Header Navigation with Inner Arrow Icons inside Date Box -->
-        <div class="cnm-planner-header-nav" style="display: flex; align-items: center; gap: 8px;">
-            <div class="cnm-date-display-box" style="display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; padding: 5px 10px;">
-                <button type="button" class="cnm-date-arrow-btn" id="prevDayBtn" title="Previous Day" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: var(--primary-gold); cursor: pointer; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; transition: all 0.2s ease;">
+        <div class="cnm-planner-header-nav cnm-u-flex cnm-u-items-center cnm-u-gap-2">
+            <div class="cnm-date-display-box cnm-u-flex cnm-u-items-center cnm-u-xa6798b cnm-u-xb2255a cnm-u-x50a0db cnm-u-x420aab cnm-u-x0911a8">
+                <button type="button" class="cnm-date-arrow-btn cnm-u-x99cb54 cnm-u-x82d3c8 cnm-u-x38ae72 cnm-u-x8410c9 cnm-u-xb87efa cnm-u-x6b1af0 cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-u-x3666be cnm-u-xfbc1ae cnm-u-xb08f71 cnm-u-x4e108a" id="prevDayBtn" title="Previous Day">
                     ‹
                 </button>
                 
-                <span id="selectedDateTitle" style="font-size: 13.5px; font-weight: 800; color: var(--primary-gold);">Monday, 3 Aug 2026</span>
-                <span class="today-badge" id="selectedTodayBadge" style="display: none; background: var(--primary-gold); color: #000; font-size: 9.5px; font-weight: 900; padding: 2px 7px; border-radius: 4px; text-transform: uppercase;">TODAY</span>
+                <span id="selectedDateTitle" class="cnm-u-x309466 cnm-u-x6b1af0 cnm-u-x38ae72">Monday, 3 Aug 2026</span>
+                <span class="today-badge cnm-u-hidden cnm-u-x25d848 cnm-u-x0f094d cnm-u-xa7b54d cnm-u-x1b959d cnm-u-x7fea3f cnm-u-x903ce3 cnm-u-x4342a5" id="selectedTodayBadge">TODAY</span>
                 
-                <button type="button" class="cnm-date-arrow-btn" id="nextDayBtn" title="Next Day" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: var(--primary-gold); cursor: pointer; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; transition: all 0.2s ease;">
+                <button type="button" class="cnm-date-arrow-btn cnm-u-x99cb54 cnm-u-x82d3c8 cnm-u-x38ae72 cnm-u-x8410c9 cnm-u-xb87efa cnm-u-x6b1af0 cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-u-x3666be cnm-u-xfbc1ae cnm-u-xb08f71 cnm-u-x4e108a" id="nextDayBtn" title="Next Day">
                     ›
                 </button>
             </div>
@@ -137,7 +137,7 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
 
     <!-- 2. Top Controls Bar & Legend -->
     <div class="cnm-planner-controls-bar">
-        <div style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap;">
+        <div class="cnm-u-flex cnm-u-x1e4e71 cnm-u-items-center cnm-u-flex-wrap">
             <!-- Subject Color Legend -->
             <div class="cnm-planner-legend">
                 <span class="cnm-legend-item tag-physics">Physics</span>
@@ -150,68 +150,68 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
             </div>
         </div>
 
-        <button type="button" class="cnm-btn-theme-gold" id="openAddBlockModalBtn" style="background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%); color: #000000; font-weight: 900; border: none; border-radius: 8px; padding: 9px 22px; font-size: 13px; cursor: pointer; box-shadow: 0 4px 14px rgba(212, 175, 55, 0.35); transition: all 0.2s ease;">+ Add Task</button>
+        <button type="button" class="cnm-btn-theme-gold cnm-u-x404753 cnm-u-x0d755c cnm-u-x1b959d cnm-u-x067d8a cnm-u-x76ed9a cnm-u-xdd01a7 cnm-u-xeefff2 cnm-u-x8410c9 cnm-u-x751816 cnm-u-x4e108a" id="openAddBlockModalBtn">+ Add Task</button>
     </div>
 
     <!-- 2b. ACTIVE RECALL REVIEW QUEUE (COLLAPSIBLE) -->
-    <div class="cnm-review-queue-section cnm-card cnm-glass-card" id="cnmReviewQueueSection" style="margin-bottom: 20px; padding: 16px 20px; border: 1px solid rgba(212, 175, 55, 0.25); background: linear-gradient(180deg, rgba(20, 20, 20, 0.75) 0%, rgba(12, 12, 12, 0.9) 100%); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.45);">
+    <div class="cnm-review-queue-section cnm-card cnm-glass-card cnm-u-mb-5 cnm-u-x401e6d cnm-u-xd38266 cnm-u-x64202f cnm-u-xf9fa07 cnm-u-xc7559e" id="cnmReviewQueueSection">
         <!-- Header Strip -->
-        <div class="cnm-rq-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; cursor: pointer;" id="cnmRqToggleHeader">
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <div style="width: 34px; height: 34px; border-radius: 8px; background: rgba(212, 175, 55, 0.15); border: 1px solid rgba(212, 175, 55, 0.35); display: flex; align-items: center; justify-content: center; font-size: 17px; color: var(--primary-gold);">
+        <div class="cnm-rq-header cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-x1e4e71 cnm-u-x8410c9" id="cnmRqToggleHeader">
+            <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-3">
+                <div class="cnm-u-x274116 cnm-u-x64d7b6 cnm-u-x76ed9a cnm-u-xecf65c cnm-u-x2b8f7c cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-u-x364996 cnm-u-x38ae72">
                     ⚡
                 </div>
                 <div>
-                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                        <h3 style="margin: 0; font-size: 14px; font-weight: 900; letter-spacing: 0.6px; color: #ffffff; text-transform: uppercase;">
+                    <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b cnm-u-flex-wrap">
+                        <h3 class="cnm-u-m-0 cnm-u-xdf6710 cnm-u-x1b959d cnm-u-x291cef cnm-u-xbbd2b8 cnm-u-x4342a5">
                             Active Recall Review Queue
                         </h3>
-                        <div style="display: flex; gap: 6px; align-items: center;" id="cnmRqBadgesRow">
-                            <span class="cnm-rq-badge cnm-rq-badge-overdue" id="rqBadgeOverdue" style="display: none; background: rgba(239, 68, 68, 0.2); color: #FCA5A5; border: 1px solid rgba(239, 68, 68, 0.4); font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 12px;">Overdue: <strong id="rqCountOverdue">0</strong></span>
-                            <span class="cnm-rq-badge cnm-rq-badge-today" id="rqBadgeToday" style="display: none; background: rgba(212, 175, 55, 0.2); color: #FDE047; border: 1px solid rgba(212, 175, 55, 0.4); font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 12px;">Due Today: <strong id="rqCountToday">0</strong></span>
-                            <span class="cnm-rq-badge cnm-rq-badge-upcoming" id="rqBadgeUpcoming" style="background: rgba(59, 130, 246, 0.15); color: #93C5FD; border: 1px solid rgba(59, 130, 246, 0.3); font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 12px;">Upcoming (7d): <strong id="rqCountUpcoming">0</strong></span>
+                        <div id="cnmRqBadgesRow" class="cnm-u-flex cnm-u-x63af93 cnm-u-items-center">
+                            <span class="cnm-rq-badge cnm-rq-badge-overdue cnm-u-hidden cnm-u-x3f141a cnm-u-x8b328e cnm-u-x6dbe2f cnm-u-x05998e cnm-u-x6b1af0 cnm-u-xebf01a cnm-u-xf9fa07" id="rqBadgeOverdue">Overdue: <strong id="rqCountOverdue">0</strong></span>
+                            <span class="cnm-rq-badge cnm-rq-badge-today cnm-u-hidden cnm-u-x45f517 cnm-u-xa13c09 cnm-u-xa09263 cnm-u-x05998e cnm-u-x6b1af0 cnm-u-xebf01a cnm-u-xf9fa07" id="rqBadgeToday">Due Today: <strong id="rqCountToday">0</strong></span>
+                            <span class="cnm-rq-badge cnm-rq-badge-upcoming cnm-u-x654103 cnm-u-xee0034 cnm-u-x5e213c cnm-u-x05998e cnm-u-x6b1af0 cnm-u-xebf01a cnm-u-xf9fa07" id="rqBadgeUpcoming">Upcoming (7d): <strong id="rqCountUpcoming">0</strong></span>
                         </div>
                     </div>
-                    <p style="margin: 3px 0 0 0; font-size: 11.5px; color: var(--text-muted);">
+                    <p class="cnm-u-x74640e cnm-u-x556be5 cnm-u-xbf4b67">
                         Spaced retrieval with transparent interval defaults (1, 3, 7, 14, 30 days). Student-reported recall outcomes.
                     </p>
                 </div>
             </div>
 
-            <div style="display: flex; align-items: center; gap: 10px;" onclick="event.stopPropagation();">
-                <button type="button" class="cnm-btn-theme-gold" id="openAddReviewItemBtn" style="background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%); color: #000; font-weight: 900; border: none; border-radius: 7px; padding: 7px 16px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(212,175,55,0.3); transition: all 0.2s ease;">
+            <div onclick="event.stopPropagation();" class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b">
+                <button type="button" class="cnm-btn-theme-gold cnm-u-x404753 cnm-u-x0d755c cnm-u-x1b959d cnm-u-x067d8a cnm-u-x244373 cnm-u-x80cbd4 cnm-u-x7a4594 cnm-u-x8410c9 cnm-u-flex cnm-u-items-center cnm-u-x63af93 cnm-u-x89808b cnm-u-x4e108a" id="openAddReviewItemBtn">
                     <span>+</span> Add Review Item
                 </button>
-                <button type="button" class="cnm-rq-toggle-btn" id="cnmRqToggleBtn" title="Toggle Review Queue" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: var(--primary-gold); width: 30px; height: 30px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 15px; transition: transform 0.2s ease;">
+                <button type="button" class="cnm-rq-toggle-btn cnm-u-x99cb54 cnm-u-x701142 cnm-u-x38ae72 cnm-u-xf145b7 cnm-u-x4392f3 cnm-u-xb08f71 cnm-u-x8410c9 cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-u-xf11276 cnm-u-x0eaae8" id="cnmRqToggleBtn" title="Toggle Review Queue">
                     ▾
                 </button>
             </div>
         </div>
 
         <!-- Collapsible Body Content -->
-        <div class="cnm-rq-body" id="cnmRqBody" style="margin-top: 14px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 14px;">
+        <div class="cnm-rq-body cnm-u-xb26aec cnm-u-x87dc2b cnm-u-xcd6488" id="cnmRqBody">
             <!-- Filter Tabs -->
-            <div style="display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center;">
-                <button type="button" class="cnm-rq-tab-btn active" data-tab="all" style="background: rgba(212, 175, 55, 0.2); color: var(--primary-gold); border: 1px solid rgba(212, 175, 55, 0.4); padding: 5px 12px; font-size: 11.5px; font-weight: 800; border-radius: 6px; cursor: pointer;">
+            <div class="cnm-u-flex cnm-u-gap-2 cnm-u-x390758 cnm-u-flex-wrap cnm-u-items-center">
+                <button type="button" class="cnm-rq-tab-btn active cnm-u-x45f517 cnm-u-x38ae72 cnm-u-xa09263 cnm-u-x9ece07 cnm-u-x556be5 cnm-u-x6b1af0 cnm-u-xb08f71 cnm-u-x8410c9" data-tab="all">
                     All (Due & Upcoming)
                 </button>
-                <button type="button" class="cnm-rq-tab-btn" data-tab="overdue" style="background: rgba(255,255,255,0.05); color: #E5E7EB; border: 1px solid rgba(255,255,255,0.1); padding: 5px 12px; font-size: 11.5px; font-weight: 700; border-radius: 6px; cursor: pointer;">
+                <button type="button" class="cnm-rq-tab-btn cnm-u-x5660d9 cnm-u-x1a1048 cnm-u-x82d3c8 cnm-u-x9ece07 cnm-u-x556be5 cnm-u-font-bold cnm-u-xb08f71 cnm-u-x8410c9" data-tab="overdue">
                     Overdue (<span id="rqTabCountOverdue">0</span>)
                 </button>
-                <button type="button" class="cnm-rq-tab-btn" data-tab="today" style="background: rgba(255,255,255,0.05); color: #E5E7EB; border: 1px solid rgba(255,255,255,0.1); padding: 5px 12px; font-size: 11.5px; font-weight: 700; border-radius: 6px; cursor: pointer;">
+                <button type="button" class="cnm-rq-tab-btn cnm-u-x5660d9 cnm-u-x1a1048 cnm-u-x82d3c8 cnm-u-x9ece07 cnm-u-x556be5 cnm-u-font-bold cnm-u-xb08f71 cnm-u-x8410c9" data-tab="today">
                     Due Today (<span id="rqTabCountToday">0</span>)
                 </button>
-                <button type="button" class="cnm-rq-tab-btn" data-tab="upcoming" style="background: rgba(255,255,255,0.05); color: #E5E7EB; border: 1px solid rgba(255,255,255,0.1); padding: 5px 12px; font-size: 11.5px; font-weight: 700; border-radius: 6px; cursor: pointer;">
+                <button type="button" class="cnm-rq-tab-btn cnm-u-x5660d9 cnm-u-x1a1048 cnm-u-x82d3c8 cnm-u-x9ece07 cnm-u-x556be5 cnm-u-font-bold cnm-u-xb08f71 cnm-u-x8410c9" data-tab="upcoming">
                     Upcoming 7 Days (<span id="rqTabCountUpcoming">0</span>)
                 </button>
-                <button type="button" class="cnm-rq-tab-btn" data-tab="archived" style="background: rgba(255,255,255,0.05); color: var(--text-muted); border: 1px solid rgba(255,255,255,0.1); padding: 5px 12px; font-size: 11.5px; font-weight: 700; border-radius: 6px; cursor: pointer; margin-left: auto;">
+                <button type="button" class="cnm-rq-tab-btn cnm-u-x5660d9 cnm-u-xbf4b67 cnm-u-x82d3c8 cnm-u-x9ece07 cnm-u-x556be5 cnm-u-font-bold cnm-u-xb08f71 cnm-u-x8410c9 cnm-u-ml-auto" data-tab="archived">
                     📦 Archived (<span id="rqCountArchived">0</span>)
                 </button>
             </div>
 
             <!-- Items List Container -->
-            <div id="cnmRqItemsContainer" style="display: flex; flex-direction: column; gap: 10px;">
-                <div style="text-align: center; padding: 20px 0; color: var(--text-muted); font-size: 12px;">
+            <div id="cnmRqItemsContainer" class="cnm-u-flex cnm-u-flex-col cnm-u-xa6798b">
+                <div class="cnm-u-text-center cnm-u-x3c9ee7 cnm-u-xbf4b67 cnm-u-x7a4594">
                     Loading review queue... ⏳
                 </div>
             </div>
@@ -223,17 +223,17 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
 
         <!-- MAIN PLANNER CONTAINER (DE-CONGESTED 7-COLUMN TABLE) -->
         <div class="cnm-planner-grid-container">
-            <div class="cnm-card cnm-glass-card" style="padding: 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.4);">
+            <div class="cnm-card cnm-glass-card cnm-u-x872b66 cnm-u-x8941ac">
                 
                 <table class="cnm-planner-table">
                     <thead>
                         <tr>
-                            <th style="width: 110px;">Time Block</th>
+                            <th class="cnm-u-x9ed99d">Time Block</th>
                             <?php foreach ($daysOfWeek as $day): ?>
                             <th class="day-col-header" data-day="<?php echo esc_attr($day); ?>">
-                                <div style="font-size: 12px; font-weight: 800; letter-spacing: 0.5px;"><?php echo strtoupper(substr($day, 0, 3)); ?></div>
-                                <div style="font-size: 10px; opacity: 0.7; font-weight: 600; text-transform: none; margin-top: 2px;"><?php echo esc_html((string) $day); ?></div>
-                                <span class="today-badge col-badge" style="display: none; margin-top: 2px;">TODAY</span>
+                                <div class="cnm-u-x7a4594 cnm-u-x6b1af0 cnm-u-x5db9ed"><?php echo strtoupper(substr($day, 0, 3)); ?></div>
+                                <div class="cnm-u-xcdc34a cnm-u-xf91366 cnm-u-font-semi cnm-u-x5e677f cnm-u-xaeb83f"><?php echo esc_html((string) $day); ?></div>
+                                <span class="today-badge col-badge cnm-u-hidden cnm-u-xaeb83f">TODAY</span>
                             </th>
                             <?php endforeach; ?>
                         </tr>
@@ -242,7 +242,7 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
                         <?php foreach ($timeBlocks as $blockName => $bMeta): ?>
                         <tr>
                             <td class="time-block-label">
-                                <div style="font-size: 16px; margin-bottom: 2px;"><?php echo esc_html((string) $bMeta['icon']); ?></div>
+                                <div class="cnm-u-xb87efa cnm-u-xcdbb71"><?php echo esc_html((string) $bMeta['icon']); ?></div>
                                 <strong><?php echo esc_html($blockName); ?></strong>
                                 <span><?php echo esc_html($bMeta['time']); ?></span>
                             </td>
@@ -259,19 +259,19 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
                 </table>
 
                 <!-- Bottom Table Execution Progress Strip (Matching 2nd Reference Screenshot) -->
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08); flex-wrap: wrap; gap: 12px;">
-                    <div style="display: flex; align-items: center; gap: 12px; flex: 1; max-width: 400px;">
-                        <span style="font-size: 12px; font-weight: 700; color: var(--text-secondary); white-space: nowrap;">Progress this Week</span>
-                        <div style="flex: 1; height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden;">
-                            <div id="tableBottomProgressFill" style="width: 0%; height: 100%; background: linear-gradient(90deg, var(--primary-gold) 0%, var(--primary-emerald) 100%); transition: width 0.3s ease;"></div>
+                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mt-4 cnm-u-xa702f8 cnm-u-x87dc2b cnm-u-flex-wrap cnm-u-gap-3">
+                    <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-3 cnm-u-xee3d55 cnm-u-x2c8110">
+                        <span class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x0f6b1e cnm-u-x93c6e1">Progress this Week</span>
+                        <div class="cnm-u-xee3d55 cnm-u-x2cd242 cnm-u-x0881c5 cnm-u-xeeaa02 cnm-u-x9e7cc8">
+                            <div id="tableBottomProgressFill" class="cnm-u-xa8a534 cnm-u-x5e11b4 cnm-u-x2e5705 cnm-u-xf0b22a"></div>
                         </div>
-                        <span style="font-size: 12px; font-weight: 800; color: var(--primary-gold);" id="tableBottomProgressText">0%</span>
+                        <span id="tableBottomProgressText" class="cnm-u-x7a4594 cnm-u-x6b1af0 cnm-u-x38ae72">0%</span>
                     </div>
 
-                    <div style="display: flex; align-items: center; gap: 16px; font-size: 11.5px; color: var(--text-secondary);">
-                        <span style="display: flex; align-items: center; gap: 4px;"><span style="color: #10b981; font-weight: 800;">✓</span> Completed</span>
-                        <span style="display: flex; align-items: center; gap: 4px;"><span style="color: #f59e0b; font-weight: 800;">○</span> Pending</span>
-                        <span style="display: flex; align-items: center; gap: 4px;"><span style="color: #60a5fa; font-weight: 800;">⚡</span> In Progress</span>
+                    <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-4 cnm-u-x556be5 cnm-u-x0f6b1e">
+                        <span class="cnm-u-flex cnm-u-items-center cnm-u-gap-1"><span class="cnm-u-x1b1142 cnm-u-x6b1af0">✓</span> Completed</span>
+                        <span class="cnm-u-flex cnm-u-items-center cnm-u-gap-1"><span class="cnm-u-xce8662 cnm-u-x6b1af0">○</span> Pending</span>
+                        <span class="cnm-u-flex cnm-u-items-center cnm-u-gap-1"><span class="cnm-u-xc5021f cnm-u-x6b1af0">⚡</span> In Progress</span>
                     </div>
                 </div>
 
@@ -282,18 +282,18 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
         <div class="cnm-planner-sidebar">
             
             <!-- AI RECOMMENDED FOCUS Card (Weightage-Aware Chapter Priority Engine) -->
-            <div class="cnm-card cnm-glass-card" style="padding: 18px; border-left: 4px solid var(--primary-gold);">
-                <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+            <div class="cnm-card cnm-glass-card cnm-u-x0af041 cnm-u-x03d099">
+                <div class="cnm-card-header cnm-u-x31df06 cnm-u-xa2525a">
                     <div>
-                        <h3 class="cnm-title-section" style="font-size: 13px; color: var(--primary-gold);">🤖 AI RECOMMENDED FOCUS</h3>
-                        <span style="font-size: 10px; color: var(--text-muted); display: block; margin-top: 2px;">Rank Snapshot + Exam Weightage</span>
+                        <h3 class="cnm-title-section cnm-u-xeefff2 cnm-u-x38ae72">🤖 AI RECOMMENDED FOCUS</h3>
+                        <span class="cnm-u-xcdc34a cnm-u-xbf4b67 cnm-u-block cnm-u-xaeb83f">Rank Snapshot + Exam Weightage</span>
                     </div>
                     <span class="cnm-label-small cnm-badge-gold">Rank Engine</span>
                 </div>
 
-                <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 12px;" id="aiRecContainer">
+                <div id="aiRecContainer" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3 cnm-u-mt-3">
                     <?php if (empty($aiRecommendations)): ?>
-                        <div style="font-size: 12px; color: var(--text-secondary); text-align: center; padding: 14px 10px; background: rgba(0,0,0,0.25); border-radius: 8px; border: 1px dashed rgba(255,255,255,0.1);">
+                        <div class="cnm-u-x7a4594 cnm-u-x0f6b1e cnm-u-text-center cnm-u-x5f6587 cnm-u-xf9a8b1 cnm-u-x76ed9a cnm-u-x51012d">
                             <?php if (!empty($hasBcCandidates)): ?>
                                 🎯 All current high-priority chapters have been allocated to this week's planner.
                             <?php else: ?>
@@ -309,13 +309,13 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
                             if ($rec['priority_level'] === 'MAINTENANCE') $rBadgeColor = '#10b981';
                             $pScore = $rec['priority_score'] ?? 0;
                         ?>
-                            <div class="cnm-rec-item" style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px;">
-                                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+                            <div class="cnm-rec-item cnm-u-x3327a4 cnm-u-x2acde7 cnm-u-x420aab cnm-u-xe850a7 cnm-u-flex cnm-u-flex-col cnm-u-x63af93">
+                                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start cnm-u-gap-2">
                                     <div>
-                                        <div style="font-size: 12.5px; font-weight: 800; color: #ffffff; line-height: 1.3;">
+                                        <div class="cnm-u-xad2a2a cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-x116212">
                                             <?php echo ($rIdx + 1) . '. ' . esc_html($rec['chapter']); ?>
                                         </div>
-                                        <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
+                                        <div class="cnm-u-xe9e0e4 cnm-u-x0f6b1e cnm-u-xaeb83f">
                                             <?php echo esc_html($rec['subject']); ?> • <?php echo esc_html($rec['class_level']); ?> • Grade <?php echo esc_html($rec['grade']); ?> • <?php echo esc_html($rec['weightage_label']); ?> • Score <?php echo number_format((float)$pScore, 2); ?>
                                         </div>
                                     </div>
@@ -328,15 +328,15 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
                                     "<?php echo esc_html($rec['reason']); ?>"
                                 </div>
 
-                                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2px;">
-                                    <span style="font-size: 10.5px; color: var(--text-muted);">
+                                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-xaeb83f">
+                                    <span class="cnm-u-x05998e cnm-u-xbf4b67">
                                         Rec: <?php echo (int)$rec['recommended_blocks']; ?> Focus Block<?php echo $rec['recommended_blocks'] > 1 ? 's' : ''; ?>
                                     </span>
-                                    <button type="button" class="cnm-btn-schedule-block" 
+                                    <button type="button" class="cnm-btn-schedule-block cnm-u-x67d5c0 cnm-u-x37d664 cnm-u-x38ae72 cnm-u-x05998e cnm-u-font-bold cnm-u-x348ff7 cnm-u-xb08f71 cnm-u-x8410c9 cnm-u-x4e108a" 
                                             data-chap-name="<?php echo esc_attr($rec['chapter']); ?>"
                                             data-subject="<?php echo esc_attr($rec['subject']); ?>"
                                             data-class="<?php echo esc_attr($rec['class_level']); ?>"
-                                            style="background: rgba(212,175,55,0.15); border: 1px solid var(--primary-gold); color: var(--primary-gold); font-size: 10.5px; font-weight: 700; padding: 4px 10px; border-radius: 6px; cursor: pointer; transition: all 0.2s ease;">
+                                           >
                                         + Schedule Block
                                     </button>
                                 </div>
@@ -347,57 +347,57 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
             </div>
 
             <!-- Week Summary Execution Card -->
-            <div class="cnm-card cnm-glass-card" style="padding: 18px;">
-                <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
-                    <h3 class="cnm-title-section" style="font-size: 13px;">📋 WEEK SUMMARY</h3>
+            <div class="cnm-card cnm-glass-card cnm-u-x0af041">
+                <div class="cnm-card-header cnm-u-x31df06 cnm-u-xa2525a">
+                    <h3 class="cnm-title-section cnm-u-xeefff2">📋 WEEK SUMMARY</h3>
                     <span class="cnm-label-small cnm-badge-gold">Execution</span>
                 </div>
                 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px;">
-                    <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; text-align: center;">
-                        <span style="font-size: 20px; font-weight: 900; color: #ffffff; display: block;" id="sidebarTotalTasks">0</span>
-                        <span style="font-size: 10.5px; color: var(--text-muted);">Total Tasks</span>
+                <div class="cnm-u-grid cnm-u-x80ed41 cnm-u-xa6798b cnm-u-xb26aec">
+                    <div class="cnm-u-x5ef3be cnm-u-x5a50ff cnm-u-x76ed9a cnm-u-x801160 cnm-u-text-center">
+                        <span id="sidebarTotalTasks" class="cnm-u-x4ef9d2 cnm-u-x1b959d cnm-u-xbbd2b8 cnm-u-block">0</span>
+                        <span class="cnm-u-x05998e cnm-u-xbf4b67">Total Tasks</span>
                     </div>
-                    <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; text-align: center;">
-                        <span style="font-size: 20px; font-weight: 900; color: #10b981; display: block;" id="sidebarCompTasks">0</span>
-                        <span style="font-size: 10.5px; color: var(--text-muted);">Completed</span>
+                    <div class="cnm-u-x5ef3be cnm-u-x5a50ff cnm-u-x76ed9a cnm-u-x801160 cnm-u-text-center">
+                        <span id="sidebarCompTasks" class="cnm-u-x4ef9d2 cnm-u-x1b959d cnm-u-x1b1142 cnm-u-block">0</span>
+                        <span class="cnm-u-x05998e cnm-u-xbf4b67">Completed</span>
                     </div>
-                    <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; text-align: center;">
-                        <span style="font-size: 20px; font-weight: 900; color: #60a5fa; display: block;" id="sidebarProgTasks">0</span>
-                        <span style="font-size: 10.5px; color: var(--text-muted);">In Progress</span>
+                    <div class="cnm-u-x5ef3be cnm-u-x5a50ff cnm-u-x76ed9a cnm-u-x801160 cnm-u-text-center">
+                        <span id="sidebarProgTasks" class="cnm-u-x4ef9d2 cnm-u-x1b959d cnm-u-xc5021f cnm-u-block">0</span>
+                        <span class="cnm-u-x05998e cnm-u-xbf4b67">In Progress</span>
                     </div>
-                    <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; text-align: center;">
-                        <span style="font-size: 20px; font-weight: 900; color: #f59e0b; display: block;" id="sidebarPendTasks">0</span>
-                        <span style="font-size: 10.5px; color: var(--text-muted);">Pending</span>
+                    <div class="cnm-u-x5ef3be cnm-u-x5a50ff cnm-u-x76ed9a cnm-u-x801160 cnm-u-text-center">
+                        <span id="sidebarPendTasks" class="cnm-u-x4ef9d2 cnm-u-x1b959d cnm-u-xce8662 cnm-u-block">0</span>
+                        <span class="cnm-u-x05998e cnm-u-xbf4b67">Pending</span>
                     </div>
                 </div>
 
-                <div style="margin-top: 14px;">
-                    <div style="display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; margin-bottom: 6px;">
+                <div class="cnm-u-xb26aec">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-x556be5 cnm-u-font-bold cnm-u-x4feedf">
                         <span>Completion Rate</span>
-                        <span style="color: var(--primary-gold);" id="sidebarCompRateText">0%</span>
+                        <span id="sidebarCompRateText" class="cnm-u-x38ae72">0%</span>
                     </div>
-                    <div style="height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;">
-                        <div id="sidebarCompRateBar" style="width: 0%; height: 100%; background: #10b981; transition: width 0.3s ease;"></div>
+                    <div class="cnm-u-x2cd242 cnm-u-x99cb54 cnm-u-xeeaa02 cnm-u-x9e7cc8">
+                        <div id="sidebarCompRateBar" class="cnm-u-xa8a534 cnm-u-x5e11b4 cnm-u-x5213f5 cnm-u-xf0b22a"></div>
                     </div>
                 </div>
             </div>
 
             <!-- Focus Subjects Distribution Card -->
-            <div class="cnm-card cnm-glass-card" style="padding: 18px;">
-                <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
-                    <h3 class="cnm-title-section" style="font-size: 13px;">🎯 FOCUS SUBJECTS</h3>
+            <div class="cnm-card cnm-glass-card cnm-u-x0af041">
+                <div class="cnm-card-header cnm-u-x31df06 cnm-u-xa2525a">
+                    <h3 class="cnm-title-section cnm-u-xeefff2">🎯 FOCUS SUBJECTS</h3>
                     <span class="cnm-label-small cnm-badge-purple"><?php echo esc_html($targetExam); ?></span>
                 </div>
-                <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px;" id="subjectDistributionWrap">
+                <div id="subjectDistributionWrap" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-2 cnm-u-mt-3">
                     <!-- Dynamic Subject Focus Items Rendered Here -->
                 </div>
             </div>
 
             <!-- AI Weekly Strategy / Planner Intelligence Card -->
-            <div class="cnm-card cnm-glass-card" style="padding: 16px; border-left: 4px solid var(--primary-purple);">
-                <div style="font-size: 11px; font-weight: 800; color: #A78BFA; text-transform: uppercase; margin-bottom: 4px;">🤖 AI Weekly Strategy</div>
-                <div style="font-size: 12px; color: var(--text-primary); line-height: 1.4;" id="plannerIntelligenceList">
+            <div class="cnm-card cnm-glass-card cnm-u-x872b66 cnm-u-x31a383">
+                <div class="cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-x88160c cnm-u-x4342a5 cnm-u-mb-1">🤖 AI Weekly Strategy</div>
+                <div id="plannerIntelligenceList" class="cnm-u-x7a4594 cnm-u-x29dc4c cnm-u-x0c84f6">
                     Maintain balanced focus distribution across Physics, Chemistry, and Math throughout this week.
                 </div>
             </div>
@@ -407,34 +407,34 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
     </div>
 
     <!-- 4. Bottom Coaching Tip Strip (Matching 2nd Reference Screenshot) -->
-    <div class="cnm-card cnm-glass-card" style="margin-top: 18px; padding: 16px 22px; border-left: 4px solid var(--primary-gold);">
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <div style="font-size: 22px;">💡</div>
+    <div class="cnm-card cnm-glass-card cnm-u-xfb3bd8 cnm-u-x69af10 cnm-u-x03d099">
+        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-x1e4e71">
+            <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-3">
+                <div class="cnm-u-x253abc">💡</div>
                 <div>
-                    <h4 style="margin: 0 0 2px 0; font-size: 13.5px; font-weight: 800; color: var(--primary-gold);">Planner Tip</h4>
-                    <p style="margin: 0; font-size: 12.5px; color: var(--text-secondary);">
+                    <h4 class="cnm-u-x805803 cnm-u-x309466 cnm-u-x6b1af0 cnm-u-x38ae72">Planner Tip</h4>
+                    <p class="cnm-u-m-0 cnm-u-xad2a2a cnm-u-x0f6b1e">
                         Plan your week on Sunday. Follow the plan with discipline. Review & improve every week.
                     </p>
                 </div>
             </div>
 
-            <div style="font-size: 12px; font-style: italic; color: rgba(255,255,255,0.7); text-align: right;">
-                “A good plan today is a great rank tomorrow.” — <strong style="color: var(--primary-gold); font-style: normal;">CNM System Labs</strong>
+            <div class="cnm-u-x7a4594 cnm-u-xb99638 cnm-u-xe055ae cnm-u-text-right">
+                “A good plan today is a great rank tomorrow.” — <strong class="cnm-u-x38ae72 cnm-u-x4a5f0b">CNM System Labs</strong>
             </div>
         </div>
     </div>
 
     <!-- 4b. NEXT STEP FOOTER (STUDENT OS GUIDED FLOW) -->
-    <div class="cnm-planner-next-step-footer" style="margin-top: 18px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px 22px;">
-        <span style="font-size: 13px; color: var(--text-muted); flex: 1;">Ready to execute? Start your deep work session:</span>
-        <a href="#" class="cnm-nav-link" data-target="refocus-focus-block" style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--primary-gold); text-decoration: none; padding: 8px 16px; border: 1px solid rgba(245,158,11,0.35); border-radius: 8px;">
+    <div class="cnm-planner-next-step-footer cnm-u-xfb3bd8 cnm-u-flex cnm-u-items-center cnm-u-gap-4 cnm-u-flex-wrap cnm-u-x6930dc cnm-u-x87cb09 cnm-u-xf9fa07 cnm-u-x69af10">
+        <span class="cnm-u-xeefff2 cnm-u-xbf4b67 cnm-u-xee3d55">Ready to execute? Start your deep work session:</span>
+        <a href="#" class="cnm-nav-link cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-xdf6710 cnm-u-font-bold cnm-u-x38ae72 cnm-u-xbc605c cnm-u-x398bc3 cnm-u-x6453fd cnm-u-x76ed9a" data-target="refocus-focus-block">
             <span>→</span> Start Focus Block
         </a>
     </div>
 
     <!-- 5. ADD / EDIT TASK MODAL DIALOG -->
-    <div class="cnm-modal-backdrop" id="addBlockModal" style="display: none;">
+    <div class="cnm-modal-backdrop cnm-u-hidden" id="addBlockModal">
         <div class="cnm-modal-dialog">
             <div class="cnm-modal-header">
                 <h3 class="cnm-modal-title" id="modalTitle">⚡ Add Focus Task</h3>
@@ -445,7 +445,7 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
                 <input type="hidden" id="editingBlockId" value="">
                 <input type="hidden" id="editingBlockDate" value="">
                 
-                <div class="cnm-form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div class="cnm-form-grid cnm-u-grid cnm-u-x80ed41 cnm-u-x1e4e71">
                     <!-- Day -->
                     <div class="cnm-form-group">
                         <label class="cnm-form-label" for="blockDay">Day</label>
@@ -529,44 +529,44 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
                 </div>
 
                 <!-- Notes -->
-                <div class="cnm-form-group" style="margin-top: 14px;">
+                <div class="cnm-form-group cnm-u-xb26aec">
                     <label class="cnm-form-label" for="blockNotes">Notes / Objectives</label>
-                    <textarea id="blockNotes" class="cnm-select" style="width: 100%; height: 70px; padding: 10px;" rows="2" placeholder="e.g. Focus on solving 25 PYQ questions..."></textarea>
+                    <textarea id="blockNotes" class="cnm-select cnm-u-w-full cnm-u-x53fade cnm-u-x801160" rows="2" placeholder="e.g. Focus on solving 25 PYQ questions..."></textarea>
                 </div>
 
-                <div class="cnm-modal-footer" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
-                    <button type="button" class="cnm-btn-modal-delete" id="deleteBlockBtn" style="display: none; margin-right: auto; background: rgba(239, 68, 68, 0.15); color: #F87171; border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; padding: 9px 18px; font-size: 12.5px; font-weight: 700; cursor: pointer;">Delete Task</button>
-                    <button type="button" class="cnm-btn-modal-cancel" id="cancelBlockModalBtn" style="background: rgba(255,255,255,0.06); color: #E5E7EB; border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 9px 20px; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: all 0.2s ease;">Cancel</button>
-                    <button type="submit" class="cnm-btn-modal-save" style="background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%); color: #000000; font-weight: 900; border: none; border-radius: 8px; padding: 9px 24px; font-size: 13px; cursor: pointer; box-shadow: 0 4px 14px rgba(212, 175, 55, 0.35); transition: all 0.2s ease;">Save Task</button>
+                <div class="cnm-modal-footer cnm-u-flex cnm-u-justify-end cnm-u-xa6798b cnm-u-mt-5">
+                    <button type="button" class="cnm-btn-modal-delete cnm-u-hidden cnm-u-x1c1322 cnm-u-x17b4cc cnm-u-xdafa35 cnm-u-xf0c6ea cnm-u-x76ed9a cnm-u-x8f5f2e cnm-u-xad2a2a cnm-u-font-bold cnm-u-x8410c9" id="deleteBlockBtn">Delete Task</button>
+                    <button type="button" class="cnm-btn-modal-cancel cnm-u-x99cb54 cnm-u-x1a1048 cnm-u-x701142 cnm-u-x76ed9a cnm-u-x3d1ee5 cnm-u-xad2a2a cnm-u-font-bold cnm-u-x8410c9 cnm-u-x4e108a" id="cancelBlockModalBtn">Cancel</button>
+                    <button type="submit" class="cnm-btn-modal-save cnm-u-x404753 cnm-u-x0d755c cnm-u-x1b959d cnm-u-x067d8a cnm-u-x76ed9a cnm-u-xc27d19 cnm-u-xeefff2 cnm-u-x8410c9 cnm-u-x751816 cnm-u-x4e108a">Save Task</button>
                 </div>
             </form>
         </div>
     </div>
 
     <!-- 6. MOVE TASK ACCESSIBLE MODAL DIALOG (TOUCH & KEYBOARD) -->
-    <div class="cnm-modal-backdrop" id="moveTaskModal" style="display: none;">
-        <div class="cnm-modal-dialog" style="max-width: 440px;">
+    <div class="cnm-modal-backdrop cnm-u-hidden" id="moveTaskModal">
+        <div class="cnm-modal-dialog cnm-u-xef634e">
             <div class="cnm-modal-header">
-                <h3 class="cnm-modal-title" style="display: flex; align-items: center; gap: 8px;">
-                    <span style="color: var(--primary-gold);">⇄</span> Move Focus Task
+                <h3 class="cnm-modal-title cnm-u-flex cnm-u-items-center cnm-u-gap-2">
+                    <span class="cnm-u-x38ae72">⇄</span> Move Focus Task
                 </h3>
                 <button type="button" class="cnm-modal-close-btn" id="closeMoveTaskModalBtn">&times;</button>
             </div>
-            <div style="padding: 20px 24px;">
-                <p id="moveTaskChapterName" style="margin: 0 0 16px 0; font-size: 13.5px; font-weight: 800; color: var(--primary-gold); line-height: 1.3;"></p>
+            <div class="cnm-u-xb516f2">
+                <p id="moveTaskChapterName" class="cnm-u-x41f4e7 cnm-u-x309466 cnm-u-x6b1af0 cnm-u-x38ae72 cnm-u-x116212"></p>
                 <input type="hidden" id="moveTaskId" value="">
                 <input type="hidden" id="moveTaskFromDate" value="">
 
-                <div style="display: flex; flex-direction: column; gap: 14px;">
+                <div class="cnm-u-flex cnm-u-flex-col cnm-u-x1e4e71">
                     <div class="cnm-form-group">
                         <label class="cnm-form-label" for="moveTaskDestinationDay">Destination Day</label>
-                        <select id="moveTaskDestinationDay" class="cnm-select" style="width: 100%;">
+                        <select id="moveTaskDestinationDay" class="cnm-select cnm-u-w-full">
                         </select>
                     </div>
 
                     <div class="cnm-form-group">
                         <label class="cnm-form-label" for="moveTaskDestinationSlot">Destination Time Slot</label>
-                        <select id="moveTaskDestinationSlot" class="cnm-select" style="width: 100%;">
+                        <select id="moveTaskDestinationSlot" class="cnm-select cnm-u-w-full">
                             <option value="Morning">Morning (6 AM – 9 AM)</option>
                             <option value="Late Morning">Late Morning (9 AM – 12 PM)</option>
                             <option value="Afternoon">Afternoon (12 PM – 3 PM)</option>
@@ -575,9 +575,9 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
                         </select>
                     </div>
 
-                    <div class="cnm-modal-footer" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px;">
-                        <button type="button" class="cnm-btn-modal-cancel" id="cancelMoveTaskModalBtn" style="background: rgba(255,255,255,0.06); color: #E5E7EB; border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 8px 18px; font-size: 12.5px; font-weight: 700; cursor: pointer;">Cancel</button>
-                        <button type="button" class="cnm-btn-modal-save" id="confirmMoveTaskBtn" style="background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%); color: #000; font-weight: 900; border: none; border-radius: 8px; padding: 8px 22px; font-size: 12.5px; cursor: pointer;">Confirm Move</button>
+                    <div class="cnm-modal-footer cnm-u-flex cnm-u-justify-end cnm-u-xa6798b cnm-u-x54d32d">
+                        <button type="button" class="cnm-btn-modal-cancel cnm-u-x99cb54 cnm-u-x1a1048 cnm-u-x701142 cnm-u-x76ed9a cnm-u-x940887 cnm-u-xad2a2a cnm-u-font-bold cnm-u-x8410c9" id="cancelMoveTaskModalBtn">Cancel</button>
+                        <button type="button" class="cnm-btn-modal-save cnm-u-x404753 cnm-u-x0d755c cnm-u-x1b959d cnm-u-x067d8a cnm-u-x76ed9a cnm-u-x9b3e78 cnm-u-xad2a2a cnm-u-x8410c9" id="confirmMoveTaskBtn">Confirm Move</button>
                     </div>
                 </div>
             </div>
@@ -585,37 +585,37 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
     </div>
 
     <!-- 7. REVIEW ITEM MODAL (ADD / EDIT) -->
-    <div class="cnm-modal-backdrop" id="reviewItemModal" style="display: none;">
-        <div class="cnm-modal-dialog" style="max-width: 540px;">
+    <div class="cnm-modal-backdrop cnm-u-hidden" id="reviewItemModal">
+        <div class="cnm-modal-dialog cnm-u-x7da948">
             <div class="cnm-modal-header">
                 <h3 class="cnm-modal-title" id="reviewItemModalTitle">⚡ Add Review Item</h3>
                 <button type="button" class="cnm-modal-close-btn" id="closeReviewItemModalBtn">&times;</button>
             </div>
 
-            <form id="reviewItemForm" style="padding: 20px 24px;">
+            <form id="reviewItemForm" class="cnm-u-xb516f2">
                 <input type="hidden" id="rqEditItemUid" value="">
                 <input type="hidden" id="rqEditVersion" value="">
 
-                <div id="rqItemConflictAlert" style="display: none; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; font-size: 12px; color: #FCA5A5;">
-                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                <div id="rqItemConflictAlert" class="cnm-u-hidden cnm-u-x17b4cc cnm-u-x6dbe2f cnm-u-x76ed9a cnm-u-x3ba727 cnm-u-x390758 cnm-u-x7a4594 cnm-u-x8b328e">
+                    <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between">
                         <strong id="rqConflictMsg">Conflict: This item was modified by another update.</strong>
-                        <button type="button" id="rqDismissConflictBtn" style="background: none; border: none; color: #fff; cursor: pointer; font-size: 14px;">✕</button>
+                        <button type="button" id="rqDismissConflictBtn" class="cnm-u-x44a448 cnm-u-x067d8a cnm-u-xbbd2b8 cnm-u-x8410c9 cnm-u-xdf6710">✕</button>
                     </div>
-                    <div style="margin-top: 4px; font-size: 11px; opacity: 0.9;">Your unsaved changes below are preserved. Click "Save Review Item" to overwrite with current version.</div>
+                    <div class="cnm-u-mt-1 cnm-u-xe9e0e4 cnm-u-x4bc24a">Your unsaved changes below are preserved. Click "Save Review Item" to overwrite with current version.</div>
                 </div>
 
-                <div style="display: flex; flex-direction: column; gap: 14px;">
+                <div class="cnm-u-flex cnm-u-flex-col cnm-u-x1e4e71">
                     <!-- Concept / Topic Title -->
                     <div class="cnm-form-group">
-                        <label class="cnm-form-label" for="rqConceptTitle">Concept / Topic Title <span style="color: var(--primary-gold);">*</span></label>
-                        <input type="text" id="rqConceptTitle" class="cnm-select" style="width: 100%; padding: 9px 12px;" placeholder="e.g. Bernoulli Principle & Continuity Equation" required>
+                        <label class="cnm-form-label" for="rqConceptTitle">Concept / Topic Title <span class="cnm-u-x38ae72">*</span></label>
+                        <input type="text" id="rqConceptTitle" class="cnm-select cnm-u-w-full cnm-u-xf83d26" placeholder="e.g. Bernoulli Principle & Continuity Equation" required>
                     </div>
 
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div class="cnm-u-grid cnm-u-x80ed41 cnm-u-gap-3">
                         <!-- Subject -->
                         <div class="cnm-form-group">
                             <label class="cnm-form-label" for="rqSubject">Subject</label>
-                            <select id="rqSubject" class="cnm-select" style="width: 100%;" required>
+                            <select id="rqSubject" class="cnm-select cnm-u-w-full" required>
                                 <?php foreach ($activeSubjects as $subj): ?>
                                     <option value="<?php echo esc_attr($subj); ?>"><?php echo esc_html($subj); ?></option>
                                 <?php endforeach; ?>
@@ -625,181 +625,181 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
                         <!-- Next Review Date (Default tomorrow in Asia/Kolkata) -->
                         <div class="cnm-form-group">
                             <label class="cnm-form-label" for="rqNextReviewDate">Next Review Date (Asia/Kolkata)</label>
-                            <input type="date" id="rqNextReviewDate" class="cnm-select" style="width: 100%; padding: 8px 10px;" value="<?php echo esc_attr($defaultReviewDate ?? date('Y-m-d', strtotime('+1 day'))); ?>" required>
+                            <input type="date" id="rqNextReviewDate" class="cnm-select cnm-u-w-full cnm-u-x24a4ec" value="<?php echo esc_attr($defaultReviewDate ?? date('Y-m-d', strtotime('+1 day'))); ?>" required>
                         </div>
                     </div>
 
                     <!-- Optional Chapter / Topic Link -->
                     <div class="cnm-form-group">
                         <label class="cnm-form-label" for="rqChapterLink">Chapter / Curriculum Link (Optional)</label>
-                        <input type="text" id="rqChapterLink" class="cnm-select" style="width: 100%; padding: 9px 12px;" placeholder="e.g. 05 Work Energy Power (or custom topic)">
+                        <input type="text" id="rqChapterLink" class="cnm-select cnm-u-w-full cnm-u-xf83d26" placeholder="e.g. 05 Work Energy Power (or custom topic)">
                     </div>
 
                     <!-- Optional Recall Prompt -->
                     <div class="cnm-form-group">
                         <label class="cnm-form-label" for="rqRecallPrompt">Active Recall Prompt / Question (Optional)</label>
-                        <textarea id="rqRecallPrompt" class="cnm-select" style="width: 100%; height: 60px; padding: 8px 10px;" rows="2" placeholder="e.g. State the assumptions and formula for Bernoulli equation..."></textarea>
+                        <textarea id="rqRecallPrompt" class="cnm-select cnm-u-w-full cnm-u-x425edc cnm-u-x24a4ec" rows="2" placeholder="e.g. State the assumptions and formula for Bernoulli equation..."></textarea>
                     </div>
 
                     <!-- Optional Short Note / Explanation -->
                     <div class="cnm-form-group">
                         <label class="cnm-form-label" for="rqShortNote">Saved Note / Answer (Hidden during initial recall attempt)</label>
-                        <textarea id="rqShortNote" class="cnm-select" style="width: 100%; height: 75px; padding: 8px 10px;" rows="3" placeholder="e.g. P + 1/2 rho v^2 + rho g h = const. Flow must be laminar, incompressible, non-viscous..."></textarea>
+                        <textarea id="rqShortNote" class="cnm-select cnm-u-w-full cnm-u-x071f2a cnm-u-x24a4ec" rows="3" placeholder="e.g. P + 1/2 rho v^2 + rho g h = const. Flow must be laminar, incompressible, non-viscous..."></textarea>
                     </div>
                 </div>
 
-                <div class="cnm-modal-footer" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
-                    <button type="button" class="cnm-btn-modal-cancel" id="cancelReviewItemModalBtn" style="background: rgba(255,255,255,0.06); color: #E5E7EB; border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 9px 18px; font-size: 12.5px; font-weight: 700; cursor: pointer;">Cancel</button>
-                    <button type="submit" class="cnm-btn-modal-save" id="saveReviewItemSubmitBtn" style="background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%); color: #000; font-weight: 900; border: none; border-radius: 8px; padding: 9px 24px; font-size: 13px; cursor: pointer; box-shadow: 0 4px 14px rgba(212, 175, 55, 0.35);">Save Review Item</button>
+                <div class="cnm-modal-footer cnm-u-flex cnm-u-justify-end cnm-u-xa6798b cnm-u-mt-5">
+                    <button type="button" class="cnm-btn-modal-cancel cnm-u-x99cb54 cnm-u-x1a1048 cnm-u-x701142 cnm-u-x76ed9a cnm-u-x8f5f2e cnm-u-xad2a2a cnm-u-font-bold cnm-u-x8410c9" id="cancelReviewItemModalBtn">Cancel</button>
+                    <button type="submit" class="cnm-btn-modal-save cnm-u-x404753 cnm-u-x0d755c cnm-u-x1b959d cnm-u-x067d8a cnm-u-x76ed9a cnm-u-xc27d19 cnm-u-xeefff2 cnm-u-x8410c9 cnm-u-x751816" id="saveReviewItemSubmitBtn">Save Review Item</button>
                 </div>
             </form>
         </div>
     </div>
 
     <!-- 8. ACTIVE RECALL REVIEW MODAL -->
-    <div class="cnm-modal-backdrop" id="reviewRecallModal" style="display: none;">
-        <div class="cnm-modal-dialog" style="max-width: 580px;">
+    <div class="cnm-modal-backdrop cnm-u-hidden" id="reviewRecallModal">
+        <div class="cnm-modal-dialog cnm-u-x5eb543">
             <div class="cnm-modal-header">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <span style="font-size: 20px; color: var(--primary-gold);">🧠</span>
+                <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b">
+                    <span class="cnm-u-x4ef9d2 cnm-u-x38ae72">🧠</span>
                     <div>
-                        <h3 class="cnm-modal-title" style="margin: 0; font-size: 15px;">Active Recall Review</h3>
-                        <span id="recallItemMetaSubtitle" style="font-size: 11.5px; color: var(--text-muted);">Concept Review</span>
+                        <h3 class="cnm-modal-title cnm-u-m-0 cnm-u-xf11276">Active Recall Review</h3>
+                        <span id="recallItemMetaSubtitle" class="cnm-u-x556be5 cnm-u-xbf4b67">Concept Review</span>
                     </div>
                 </div>
                 <button type="button" class="cnm-modal-close-btn" id="closeReviewRecallModalBtn">&times;</button>
             </div>
 
-            <div style="padding: 20px 24px; display: flex; flex-direction: column; gap: 16px;">
+            <div class="cnm-u-xb516f2 cnm-u-flex cnm-u-flex-col cnm-u-gap-4">
                 <input type="hidden" id="recallModalItemUid" value="">
                 <input type="hidden" id="recallModalCurrentIndex" value="0">
                 <input type="hidden" id="recallModalSelectedResult" value="">
 
                 <!-- Concept Header Block -->
-                <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 14px 16px;">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 6px;">
-                        <h4 id="recallModalConceptTitle" style="margin: 0; font-size: 15px; font-weight: 900; color: #ffffff;">Concept Title</h4>
-                        <span id="recallModalSubjectTag" class="cnm-task-tag" style="flex-shrink: 0;">Physics</span>
+                <div class="cnm-u-x5ef3be cnm-u-x82d3c8 cnm-u-x420aab cnm-u-xae39ed">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start cnm-u-xa6798b cnm-u-x4feedf">
+                        <h4 id="recallModalConceptTitle" class="cnm-u-m-0 cnm-u-xf11276 cnm-u-x1b959d cnm-u-xbbd2b8">Concept Title</h4>
+                        <span id="recallModalSubjectTag" class="cnm-task-tag cnm-u-xc2bafe">Physics</span>
                     </div>
-                    <div style="display: flex; gap: 12px; font-size: 11.5px; color: var(--text-secondary); flex-wrap: wrap;">
+                    <div class="cnm-u-flex cnm-u-gap-3 cnm-u-x556be5 cnm-u-x0f6b1e cnm-u-flex-wrap">
                         <span id="recallModalIntervalText">Current Interval: <strong>1 day (Default)</strong></span>
                         <span id="recallModalNextDueText">Next Due: <strong>Tomorrow</strong></span>
                     </div>
                 </div>
 
                 <!-- Step 1: Recall Prompt -->
-                <div style="background: rgba(212,175,55,0.06); border: 1px solid rgba(212,175,55,0.25); border-radius: 10px; padding: 14px 16px;">
-                    <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--primary-gold);">1. Recall Prompt</span>
-                    <p id="recallModalPromptText" style="margin: 8px 0 0 0; font-size: 13.5px; color: #E5E7EB; line-height: 1.45; font-weight: 600;">
+                <div class="cnm-u-xe9ab6a cnm-u-x20f4ac cnm-u-x420aab cnm-u-xae39ed">
+                    <span class="cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-x4342a5 cnm-u-x5db9ed cnm-u-x38ae72">1. Recall Prompt</span>
+                    <p id="recallModalPromptText" class="cnm-u-x96d8ce cnm-u-x309466 cnm-u-x1a1048 cnm-u-xda9c52 cnm-u-font-semi">
                         Prompt text...
                     </p>
-                    <p style="margin: 8px 0 0 0; font-size: 11.5px; color: var(--text-muted); font-style: italic;">
+                    <p class="cnm-u-x96d8ce cnm-u-x556be5 cnm-u-xbf4b67 cnm-u-xb99638">
                         Attempt to recall the principle, formula, or steps from memory before revealing the note below.
                     </p>
                 </div>
 
                 <!-- Reveal Saved Note Button -->
-                <div id="rqRevealNoteTriggerWrap" style="text-align: center;">
-                    <button type="button" id="rqRevealNoteBtn" style="background: rgba(255,255,255,0.08); color: #ffffff; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 10px 24px; font-size: 12.5px; font-weight: 800; cursor: pointer; transition: all 0.2s ease;">
+                <div id="rqRevealNoteTriggerWrap" class="cnm-u-text-center">
+                    <button type="button" id="rqRevealNoteBtn" class="cnm-u-x0881c5 cnm-u-xbbd2b8 cnm-u-x20f19d cnm-u-x76ed9a cnm-u-x59646f cnm-u-xad2a2a cnm-u-x6b1af0 cnm-u-x8410c9 cnm-u-x4e108a">
                         👁️ Reveal Saved Note / Answer
                     </button>
                 </div>
 
                 <!-- Step 2: Saved Note (Hidden by default until revealed) -->
-                <div id="rqRevealedNoteSection" style="display: none; flex-direction: column; gap: 14px;">
-                    <div style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; padding: 14px 16px;">
-                        <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #34D399;">2. Saved Explanation / Key Notes</span>
-                        <p id="recallModalSavedNoteText" style="margin: 8px 0 0 0; font-size: 13px; color: #E5E7EB; line-height: 1.5; white-space: pre-wrap;">
+                <div id="rqRevealedNoteSection" class="cnm-u-hidden cnm-u-flex-col cnm-u-x1e4e71">
+                    <div class="cnm-u-x87bbc0 cnm-u-x50a0db cnm-u-x420aab cnm-u-xae39ed">
+                        <span class="cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-x4342a5 cnm-u-x5db9ed cnm-u-x254d0c">2. Saved Explanation / Key Notes</span>
+                        <p id="recallModalSavedNoteText" class="cnm-u-x96d8ce cnm-u-xeefff2 cnm-u-x1a1048 cnm-u-xc09af2 cnm-u-x17d8c5">
                             Saved note text...
                         </p>
                     </div>
 
                     <!-- Step 3: Record Recall Result -->
                     <div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                            <span style="font-size: 12px; font-weight: 800; text-transform: uppercase; color: #ffffff;">3. Record Recall Result (Student-Reported)</span>
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-2">
+                            <span class="cnm-u-x7a4594 cnm-u-x6b1af0 cnm-u-x4342a5 cnm-u-xbbd2b8">3. Record Recall Result (Student-Reported)</span>
                         </div>
 
                         <!-- 3 Choice Cards -->
-                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;" id="rqRecallOutcomeChoices">
-                            <button type="button" class="cnm-recall-choice-btn" data-outcome="could_not_recall" style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; padding: 10px 8px; cursor: pointer; text-align: center; transition: all 0.2s ease;">
-                                <div style="font-size: 18px; margin-bottom: 3px;">❌</div>
-                                <div style="font-size: 11.5px; font-weight: 800; color: #FCA5A5;">Could Not Recall</div>
-                                <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">Reset to 1d (Index 0)</div>
+                        <div id="rqRecallOutcomeChoices" class="cnm-u-grid cnm-u-xbbd9b2 cnm-u-gap-2">
+                            <button type="button" class="cnm-recall-choice-btn cnm-u-x4a7a8c cnm-u-xf0c6ea cnm-u-x76ed9a cnm-u-x74f0f7 cnm-u-x8410c9 cnm-u-text-center cnm-u-x4e108a" data-outcome="could_not_recall">
+                                <div class="cnm-u-x35868d cnm-u-x6c1e6a">❌</div>
+                                <div class="cnm-u-x556be5 cnm-u-x6b1af0 cnm-u-x8b328e">Could Not Recall</div>
+                                <div class="cnm-u-xcdc34a cnm-u-xbf4b67 cnm-u-xaeb83f">Reset to 1d (Index 0)</div>
                             </button>
 
-                            <button type="button" class="cnm-recall-choice-btn" data-outcome="partly_recalled" style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 8px; padding: 10px 8px; cursor: pointer; text-align: center; transition: all 0.2s ease;">
-                                <div style="font-size: 18px; margin-bottom: 3px;">⚠️</div>
-                                <div style="font-size: 11.5px; font-weight: 800; color: #FDE047;">Partly Recalled</div>
-                                <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">Retain current interval</div>
+                            <button type="button" class="cnm-recall-choice-btn cnm-u-x151b67 cnm-u-x1f3c95 cnm-u-x76ed9a cnm-u-x74f0f7 cnm-u-x8410c9 cnm-u-text-center cnm-u-x4e108a" data-outcome="partly_recalled">
+                                <div class="cnm-u-x35868d cnm-u-x6c1e6a">⚠️</div>
+                                <div class="cnm-u-x556be5 cnm-u-x6b1af0 cnm-u-xa13c09">Partly Recalled</div>
+                                <div class="cnm-u-xcdc34a cnm-u-xbf4b67 cnm-u-xaeb83f">Retain current interval</div>
                             </button>
 
-                            <button type="button" class="cnm-recall-choice-btn" data-outcome="recalled_independently" style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 8px; padding: 10px 8px; cursor: pointer; text-align: center; transition: all 0.2s ease;">
-                                <div style="font-size: 18px; margin-bottom: 3px;">✅</div>
-                                <div style="font-size: 11.5px; font-weight: 800; color: #34D399;">Recalled Independently</div>
-                                <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">Advance 1 step (cap 30d)</div>
+                            <button type="button" class="cnm-recall-choice-btn cnm-u-x042a75 cnm-u-x8add7f cnm-u-x76ed9a cnm-u-x74f0f7 cnm-u-x8410c9 cnm-u-text-center cnm-u-x4e108a" data-outcome="recalled_independently">
+                                <div class="cnm-u-x35868d cnm-u-x6c1e6a">✅</div>
+                                <div class="cnm-u-x556be5 cnm-u-x6b1af0 cnm-u-x254d0c">Recalled Independently</div>
+                                <div class="cnm-u-xcdc34a cnm-u-xbf4b67 cnm-u-xaeb83f">Advance 1 step (cap 30d)</div>
                             </button>
                         </div>
                     </div>
 
                     <!-- Step 4: Proposed Next Date & Student Override -->
-                    <div id="rqSchedulePreviewSection" style="display: none; background: rgba(0,0,0,0.3); border: 1px solid rgba(212,175,55,0.25); border-radius: 8px; padding: 12px 14px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                    <div id="rqSchedulePreviewSection" class="cnm-u-hidden cnm-u-x5ef3be cnm-u-x20f4ac cnm-u-x76ed9a cnm-u-x3ba727">
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-gap-2">
                             <div>
-                                <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Proposed Next Date</span>
-                                <div id="rqProposedDateLabel" style="font-size: 13.5px; font-weight: 800; color: var(--primary-gold);">2026-10-20 (3 days)</div>
+                                <span class="cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-xbf4b67 cnm-u-x4342a5">Proposed Next Date</span>
+                                <div id="rqProposedDateLabel" class="cnm-u-x309466 cnm-u-x6b1af0 cnm-u-x38ae72">2026-10-20 (3 days)</div>
                             </div>
-                            <div style="display: flex; align-items: center; gap: 8px;">
-                                <label for="rqCustomNextDateInput" style="font-size: 11px; color: var(--text-secondary);">Override Date:</label>
-                                <input type="date" id="rqCustomNextDateInput" class="cnm-select" style="padding: 4px 8px; font-size: 11.5px; border-radius: 6px;">
+                            <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2">
+                                <label for="rqCustomNextDateInput" class="cnm-u-xe9e0e4 cnm-u-x0f6b1e">Override Date:</label>
+                                <input type="date" id="rqCustomNextDateInput" class="cnm-select cnm-u-xc19378 cnm-u-x556be5 cnm-u-xb08f71">
                             </div>
                         </div>
-                        <p style="margin: 6px 0 0 0; font-size: 10.5px; color: var(--text-muted); line-height: 1.35;">
+                        <p class="cnm-u-x8705c6 cnm-u-x05998e cnm-u-xbf4b67 cnm-u-xc86ad6">
                             Default intervals (1, 3, 7, 14, 30 calendar days) are editable scheduling defaults, not scientifically optimized predictions.
                         </p>
                     </div>
                 </div>
 
-                <div class="cnm-modal-footer" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px;">
-                    <button type="button" class="cnm-btn-modal-cancel" id="cancelReviewRecallModalBtn" style="background: rgba(255,255,255,0.06); color: #E5E7EB; border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 9px 18px; font-size: 12.5px; font-weight: 700; cursor: pointer;">Close</button>
-                    <button type="button" class="cnm-btn-modal-save" id="submitRecallOutcomeBtn" disabled style="background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%); color: #000; font-weight: 900; border: none; border-radius: 8px; padding: 9px 24px; font-size: 13px; cursor: not-allowed; opacity: 0.5;">Submit Review</button>
+                <div class="cnm-modal-footer cnm-u-flex cnm-u-justify-end cnm-u-xa6798b cnm-u-mt-1">
+                    <button type="button" class="cnm-btn-modal-cancel cnm-u-x99cb54 cnm-u-x1a1048 cnm-u-x701142 cnm-u-x76ed9a cnm-u-x8f5f2e cnm-u-xad2a2a cnm-u-font-bold cnm-u-x8410c9" id="cancelReviewRecallModalBtn">Close</button>
+                    <button type="button" class="cnm-btn-modal-save cnm-u-x404753 cnm-u-x0d755c cnm-u-x1b959d cnm-u-x067d8a cnm-u-x76ed9a cnm-u-xc27d19 cnm-u-xeefff2 cnm-u-xeba8ef cnm-u-xdb9ab8" id="submitRecallOutcomeBtn" disabled>Submit Review</button>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- 9. SCHEDULE REVISION TASK MODAL -->
-    <div class="cnm-modal-backdrop" id="scheduleRevisionTaskModal" style="display: none;">
-        <div class="cnm-modal-dialog" style="max-width: 480px;">
+    <div class="cnm-modal-backdrop cnm-u-hidden" id="scheduleRevisionTaskModal">
+        <div class="cnm-modal-dialog cnm-u-xd34b0d">
             <div class="cnm-modal-header">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <span style="font-size: 18px; color: var(--primary-gold);">📅</span>
-                    <h3 class="cnm-modal-title" style="margin: 0; font-size: 15px;">Schedule Revision Task</h3>
+                <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b">
+                    <span class="cnm-u-x35868d cnm-u-x38ae72">📅</span>
+                    <h3 class="cnm-modal-title cnm-u-m-0 cnm-u-xf11276">Schedule Revision Task</h3>
                 </div>
                 <button type="button" class="cnm-modal-close-btn" id="closeSchedTaskModalBtn">&times;</button>
             </div>
 
-            <form id="scheduleRevisionTaskForm" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 14px;">
+            <form id="scheduleRevisionTaskForm" class="cnm-u-xb516f2 cnm-u-flex cnm-u-flex-col cnm-u-x1e4e71">
                 <input type="hidden" id="schedTaskItemUid" value="">
 
-                <div id="schedTaskDuplicateAlert" style="display: none; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #FDE047;">
+                <div id="schedTaskDuplicateAlert" class="cnm-u-hidden cnm-u-xb39f5c cnm-u-xf495aa cnm-u-x76ed9a cnm-u-x96bfe9 cnm-u-x7a4594 cnm-u-xa13c09">
                     <span id="schedTaskDuplicateMsg">A revision task for this concept is already scheduled on this date.</span>
                 </div>
 
-                <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 12px 14px;">
-                    <div id="schedTaskConceptTitle" style="font-size: 14px; font-weight: 800; color: #ffffff;">Concept Title</div>
-                    <div id="schedTaskSubject" style="font-size: 11.5px; color: var(--primary-gold); margin-top: 2px;">Subject</div>
+                <div class="cnm-u-x5ef3be cnm-u-x82d3c8 cnm-u-x76ed9a cnm-u-x3ba727">
+                    <div id="schedTaskConceptTitle" class="cnm-u-xdf6710 cnm-u-x6b1af0 cnm-u-xbbd2b8">Concept Title</div>
+                    <div id="schedTaskSubject" class="cnm-u-x556be5 cnm-u-x38ae72 cnm-u-xaeb83f">Subject</div>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="cnm-u-grid cnm-u-x80ed41 cnm-u-gap-3">
                     <div class="cnm-form-group">
-                        <label class="cnm-form-label" for="schedTaskDateInput">Date <span style="color: var(--primary-gold);">*</span></label>
-                        <input type="date" id="schedTaskDateInput" class="cnm-select" style="width: 100%; padding: 8px 10px;" required>
+                        <label class="cnm-form-label" for="schedTaskDateInput">Date <span class="cnm-u-x38ae72">*</span></label>
+                        <input type="date" id="schedTaskDateInput" class="cnm-select cnm-u-w-full cnm-u-x24a4ec" required>
                     </div>
 
                     <div class="cnm-form-group">
-                        <label class="cnm-form-label" for="schedTaskSlotSelect">Time Slot <span style="color: var(--primary-gold);">*</span></label>
-                        <select id="schedTaskSlotSelect" class="cnm-select" style="width: 100%;" required>
+                        <label class="cnm-form-label" for="schedTaskSlotSelect">Time Slot <span class="cnm-u-x38ae72">*</span></label>
+                        <select id="schedTaskSlotSelect" class="cnm-select cnm-u-w-full" required>
                             <?php foreach ($timeBlocks as $bName => $bMeta): ?>
                                 <option value="<?php echo esc_attr($bName); ?>"><?php echo esc_html($bName); ?> (<?php echo esc_html($bMeta['time']); ?>)</option>
                             <?php endforeach; ?>
@@ -809,7 +809,7 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
 
                 <div class="cnm-form-group">
                     <label class="cnm-form-label" for="schedTaskDurationSelect">Estimated Duration</label>
-                    <select id="schedTaskDurationSelect" class="cnm-select" style="width: 100%;">
+                    <select id="schedTaskDurationSelect" class="cnm-select cnm-u-w-full">
                         <option value="30">30 mins</option>
                         <option value="45" selected>45 mins</option>
                         <option value="60">60 mins (1 hr)</option>
@@ -819,12 +819,12 @@ $approvedTaskTypes = ['Theory', 'Problem Solving', 'Revision', 'PYQs', 'Mock Tes
 
                 <div class="cnm-form-group">
                     <label class="cnm-form-label" for="schedTaskNotesInput">Task Notes / Objective</label>
-                    <textarea id="schedTaskNotesInput" class="cnm-select" style="width: 100%; height: 55px; padding: 8px 10px;" rows="2"></textarea>
+                    <textarea id="schedTaskNotesInput" class="cnm-select cnm-u-w-full cnm-u-xa51f7f cnm-u-x24a4ec" rows="2"></textarea>
                 </div>
 
-                <div class="cnm-modal-footer" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px;">
-                    <button type="button" class="cnm-btn-modal-cancel" id="cancelSchedTaskModalBtn" style="background: rgba(255,255,255,0.06); color: #E5E7EB; border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 9px 18px; font-size: 12.5px; font-weight: 700; cursor: pointer;">Cancel</button>
-                    <button type="submit" class="cnm-btn-modal-save" id="submitSchedTaskBtn" style="background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%); color: #000; font-weight: 900; border: none; border-radius: 8px; padding: 9px 24px; font-size: 13px; cursor: pointer; box-shadow: 0 4px 14px rgba(212, 175, 55, 0.35);">Add to Planner</button>
+                <div class="cnm-modal-footer cnm-u-flex cnm-u-justify-end cnm-u-xa6798b cnm-u-x082f6e">
+                    <button type="button" class="cnm-btn-modal-cancel cnm-u-x99cb54 cnm-u-x1a1048 cnm-u-x701142 cnm-u-x76ed9a cnm-u-x8f5f2e cnm-u-xad2a2a cnm-u-font-bold cnm-u-x8410c9" id="cancelSchedTaskModalBtn">Cancel</button>
+                    <button type="submit" class="cnm-btn-modal-save cnm-u-x404753 cnm-u-x0d755c cnm-u-x1b959d cnm-u-x067d8a cnm-u-x76ed9a cnm-u-xc27d19 cnm-u-xeefff2 cnm-u-x8410c9 cnm-u-x751816" id="submitSchedTaskBtn">Add to Planner</button>
                 </div>
             </form>
         </div>
@@ -1610,24 +1610,24 @@ document.addEventListener('DOMContentLoaded', () => {
         const weeklyGoalWrap = document.getElementById('weeklyGoalProgressWrap');
         if (weeklyGoalWrap) {
             if (monSunPlannedMins === 0) {
-                weeklyGoalWrap.innerHTML = '<div style="font-size: 12px; color: var(--text-muted);">No study blocks scheduled for this week yet.</div>';
+                weeklyGoalWrap.innerHTML = '<div class="cnm-u-x7a4594 cnm-u-xbf4b67">No study blocks scheduled for this week yet.</div>';
             } else {
                 const weeklyPct = Math.round((monSunCompletedMins / monSunPlannedMins) * 100);
                 const compHrs = (monSunCompletedMins / 60).toFixed(1);
                 const remHrs = (Math.max(0, monSunPlannedMins - monSunCompletedMins) / 60).toFixed(1);
 
                 weeklyGoalWrap.innerHTML = `
-                    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 8px;">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-xd6573b cnm-u-mb-2">
                         <div>
-                            <span style="font-size: 24px; font-weight: 900; color: var(--primary-gold);">${weeklyPct}%</span>
-                            <span style="font-size: 10.5px; color: var(--text-muted); display: block;">Weekly Goal Execution</span>
+                            <span class="cnm-u-x7f0901 cnm-u-x1b959d cnm-u-x38ae72">${weeklyPct}%</span>
+                            <span class="cnm-u-x05998e cnm-u-xbf4b67 cnm-u-block">Weekly Goal Execution</span>
                         </div>
-                        <div style="text-align: right; font-size: 11px; color: var(--text-secondary);">
-                            <div>Completed: <strong style="color: #10b981;">${compHrs}h</strong></div>
-                            <div>Remaining: <strong style="color: #f59e0b;">${remHrs}h</strong></div>
+                        <div class="cnm-u-text-right cnm-u-xe9e0e4 cnm-u-x0f6b1e">
+                            <div>Completed: <strong class="cnm-u-x1b1142">${compHrs}h</strong></div>
+                            <div>Remaining: <strong class="cnm-u-xce8662">${remHrs}h</strong></div>
                         </div>
                     </div>
-                    <div style="height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;">
+                    <div class="cnm-u-x2cd242 cnm-u-x99cb54 cnm-u-xeeaa02 cnm-u-x9e7cc8">
                         <div style="width: ${weeklyPct}%; height: 100%; background: linear-gradient(90deg, var(--primary-gold) 0%, var(--primary-emerald) 100%);"></div>
                     </div>
                 `;
@@ -1985,8 +1985,8 @@ document.addEventListener('DOMContentLoaded', () => {
             document.body.appendChild(banner);
         }
         banner.innerHTML = `<span>⚠️ <strong>Plan conflict detected:</strong> A newer plan was published. Unsaved edits preserved in local recovery.</span>
-            <button onclick="location.reload()" style="background:#fff;color:#b91c1c;border:none;padding:5px 12px;border-radius:4px;cursor:pointer;font-weight:bold;font-size:12px;">Reload Plan</button>
-            <button onclick="this.parentElement.remove()" style="background:transparent;color:#fff;border:none;cursor:pointer;font-size:16px;">✕</button>`;
+            <button onclick="location.reload()" class="cnm-u-x3e542b cnm-u-xdafa35 cnm-u-x067d8a cnm-u-x9ece07 cnm-u-x903ce3 cnm-u-x8410c9 cnm-u-x78d7af cnm-u-x7a4594">Reload Plan</button>
+            <button onclick="this.parentElement.remove()" class="cnm-u-x6572da cnm-u-xbbd2b8 cnm-u-x067d8a cnm-u-x8410c9 cnm-u-xb87efa">✕</button>`;
     }
 
     function savePlannerState(previousPlannerMap) {
@@ -2595,7 +2595,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? "🎯 All current high-priority chapters have been allocated to this week's planner."
                 : "🎯 You're currently in maintenance mode. No high-priority B/C chapters require immediate planner allocation.";
             container.innerHTML = `
-                <div style="font-size: 12px; color: var(--text-secondary); text-align: center; padding: 14px 10px; background: rgba(0,0,0,0.25); border-radius: 8px; border: 1px dashed rgba(255,255,255,0.1);">
+                <div class="cnm-u-x7a4594 cnm-u-x0f6b1e cnm-u-text-center cnm-u-x5f6587 cnm-u-xf9a8b1 cnm-u-x76ed9a cnm-u-x51012d">
                     ${emptyMsg}
                 </div>
             `;
@@ -2615,13 +2615,13 @@ document.addEventListener('DOMContentLoaded', () => {
             const blockLabel = numBlocks > 1 ? 'Focus Blocks' : 'Focus Block';
 
             html += `
-                <div class="cnm-rec-item" style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px;">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+                <div class="cnm-rec-item cnm-u-x3327a4 cnm-u-x2acde7 cnm-u-x420aab cnm-u-xe850a7 cnm-u-flex cnm-u-flex-col cnm-u-x63af93">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start cnm-u-gap-2">
                         <div>
-                            <div style="font-size: 12.5px; font-weight: 800; color: #ffffff; line-height: 1.3;">
+                            <div class="cnm-u-xad2a2a cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-x116212">
                                 ${rIdx + 1}. ${escapeHtmlStr(rec.chapter)}
                             </div>
-                            <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
+                            <div class="cnm-u-xe9e0e4 cnm-u-x0f6b1e cnm-u-xaeb83f">
                                 ${escapeHtmlStr(rec.subject)} • ${escapeHtmlStr(rec.class_level)} • Grade ${escapeHtmlStr(rec.grade)} • ${escapeHtmlStr(rec.weightage_label)} • Score ${pScore.toFixed(2)}
                             </div>
                         </div>
@@ -2634,15 +2634,15 @@ document.addEventListener('DOMContentLoaded', () => {
                         "${escapeHtmlStr(rec.reason)}"
                     </div>
 
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2px;">
-                        <span style="font-size: 10.5px; color: var(--text-muted);">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-xaeb83f">
+                        <span class="cnm-u-x05998e cnm-u-xbf4b67">
                             Rec: ${numBlocks} ${blockLabel}
                         </span>
-                        <button type="button" class="cnm-btn-schedule-block" 
+                        <button type="button" class="cnm-btn-schedule-block cnm-u-x67d5c0 cnm-u-x37d664 cnm-u-x38ae72 cnm-u-x05998e cnm-u-font-bold cnm-u-x348ff7 cnm-u-xb08f71 cnm-u-x8410c9 cnm-u-x4e108a" 
                                 data-chap-name="${escapeHtmlStr(rec.chapter)}"
                                 data-subject="${escapeHtmlStr(rec.subject)}"
                                 data-class="${escapeHtmlStr(rec.class_level)}"
-                                style="background: rgba(212,175,55,0.15); border: 1px solid var(--primary-gold); color: var(--primary-gold); font-size: 10.5px; font-weight: 700; padding: 4px 10px; border-radius: 6px; cursor: pointer; transition: all 0.2s ease;">
+                               >
                             + Schedule Block
                         </button>
                     </div>
@@ -2834,7 +2834,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (rqActiveTab === 'archived') emptyMsg = 'No archived concepts. Active concepts can be archived when fully mastered.';
 
             container.innerHTML = `
-                <div style="text-align: center; padding: 28px 16px; background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px dashed rgba(255,255,255,0.1); color: var(--text-muted); font-size: 12.5px;">
+                <div class="cnm-u-text-center cnm-u-x4d47be cnm-u-xa321fa cnm-u-x76ed9a cnm-u-x51012d cnm-u-xbf4b67 cnm-u-xad2a2a">
                     ${emptyMsg}
                 </div>
             `;
@@ -2849,65 +2849,65 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Recall Result formatting (Student-reported)
             const recallOutcome = it.latest_recall_result || it.last_recall_result;
-            let recallBadgeHtml = '<span style="font-size: 11px; color: var(--text-muted);">⚪ Not yet reviewed</span>';
+            let recallBadgeHtml = '<span class="cnm-u-xe9e0e4 cnm-u-xbf4b67">⚪ Not yet reviewed</span>';
             if (recallOutcome === 'recalled_independently') {
-                recallBadgeHtml = '<span style="font-size: 10.5px; font-weight: 800; color: #34D399; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); padding: 2px 7px; border-radius: 4px;">✅ Recalled Independently</span>';
+                recallBadgeHtml = '<span class="cnm-u-x05998e cnm-u-x6b1af0 cnm-u-x254d0c cnm-u-x83b80b cnm-u-x53abad cnm-u-x7fea3f cnm-u-x903ce3">✅ Recalled Independently</span>';
             } else if (recallOutcome === 'partly_recalled') {
-                recallBadgeHtml = '<span style="font-size: 10.5px; font-weight: 800; color: #FDE047; background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.3); padding: 2px 7px; border-radius: 4px;">⚠️ Partly Recalled</span>';
+                recallBadgeHtml = '<span class="cnm-u-x05998e cnm-u-x6b1af0 cnm-u-xa13c09 cnm-u-x09272e cnm-u-x675301 cnm-u-x7fea3f cnm-u-x903ce3">⚠️ Partly Recalled</span>';
             } else if (recallOutcome === 'could_not_recall') {
-                recallBadgeHtml = '<span style="font-size: 10.5px; font-weight: 800; color: #FCA5A5; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); padding: 2px 7px; border-radius: 4px;">❌ Could Not Recall</span>';
+                recallBadgeHtml = '<span class="cnm-u-x05998e cnm-u-x6b1af0 cnm-u-x8b328e cnm-u-x155aa5 cnm-u-x52457a cnm-u-x7fea3f cnm-u-x903ce3">❌ Could Not Recall</span>';
             }
 
             // Relative date badge
             let dateBadge = '';
             if (it.is_archived) {
-                dateBadge = '<span style="font-size: 10.5px; color: var(--text-muted); background: rgba(255,255,255,0.06); padding: 2px 7px; border-radius: 4px;">Archived</span>';
+                dateBadge = '<span class="cnm-u-x05998e cnm-u-xbf4b67 cnm-u-x99cb54 cnm-u-x7fea3f cnm-u-x903ce3">Archived</span>';
             } else if (it.is_overdue) {
-                dateBadge = `<span style="font-size: 10.5px; font-weight: 800; color: #FCA5A5; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.35); padding: 2px 7px; border-radius: 4px;">⚠️ Overdue (${escapeHtmlStr(it.relative_label)})</span>`;
+                dateBadge = `<span class="cnm-u-x05998e cnm-u-x6b1af0 cnm-u-x8b328e cnm-u-x155aa5 cnm-u-x790397 cnm-u-x7fea3f cnm-u-x903ce3">⚠️ Overdue (${escapeHtmlStr(it.relative_label)})</span>`;
             } else if (it.is_today) {
-                dateBadge = '<span style="font-size: 10.5px; font-weight: 800; color: #FDE047; background: rgba(212,175,55,0.15); border: 1px solid rgba(212,175,55,0.4); padding: 2px 7px; border-radius: 4px;">⚡ Due Today</span>';
+                dateBadge = '<span class="cnm-u-x05998e cnm-u-x6b1af0 cnm-u-xa13c09 cnm-u-x67d5c0 cnm-u-x594158 cnm-u-x7fea3f cnm-u-x903ce3">⚡ Due Today</span>';
             } else {
-                dateBadge = `<span style="font-size: 10.5px; font-weight: 700; color: #93C5FD; background: rgba(59,130,246,0.12); padding: 2px 7px; border-radius: 4px;">📅 ${escapeHtmlStr(it.relative_label)}</span>`;
+                dateBadge = `<span class="cnm-u-x05998e cnm-u-font-bold cnm-u-xee0034 cnm-u-x4c1a4b cnm-u-x7fea3f cnm-u-x903ce3">📅 ${escapeHtmlStr(it.relative_label)}</span>`;
             }
 
             const promptSnippet = it.recall_prompt ? `<div style="font-size: 11.5px; color: #d1d5db; font-style: italic; margin-top: 5px; line-height: 1.35; background: rgba(255,255,255,0.02); padding: 5px 8px; border-radius: 4px; border-left: 2px solid ${subjColor};">Prompt: "${escapeHtmlStr(it.recall_prompt)}"</div>` : '';
-            const chapterTag = it.chapter_link ? `<span class="cnm-badge-gold" style="font-size: 10px; padding: 2px 6px;">${escapeHtmlStr(it.chapter_link)}</span>` : '';
+            const chapterTag = it.chapter_link ? `<span class="cnm-badge-gold cnm-u-xcdc34a cnm-u-x2108a8">${escapeHtmlStr(it.chapter_link)}</span>` : '';
 
             html += `
                 <div class="cnm-card cnm-glass-card" style="padding: 12px 16px; border-left: 4px solid ${subjColor}; background: rgba(255,255,255,0.02); border-radius: 8px; display: flex; flex-direction: column; gap: 8px;" data-item-uid="${escapeHtmlStr(it.item_uid)}">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
-                        <div style="flex: 1; min-width: 240px;">
-                            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start cnm-u-gap-3 cnm-u-flex-wrap">
+                        <div class="cnm-u-xee3d55 cnm-u-x8a5002">
+                            <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-mb-1 cnm-u-flex-wrap">
                                 <span style="font-size: 10px; font-weight: 800; color: ${subjColor}; background: ${subjColor}20; padding: 2px 7px; border-radius: 4px;">${escapeHtmlStr(it.subject)}</span>
                                 ${chapterTag}
-                                <span style="font-size: 10.5px; color: var(--text-muted);">Interval: <strong>${it.interval_days}d</strong> (Step ${it.interval_index + 1}/5)</span>
+                                <span class="cnm-u-x05998e cnm-u-xbf4b67">Interval: <strong>${it.interval_days}d</strong> (Step ${it.interval_index + 1}/5)</span>
                                 ${dateBadge}
                             </div>
-                            <h4 style="margin: 0; font-size: 14.5px; font-weight: 800; color: #ffffff; line-height: 1.3;">
+                            <h4 class="cnm-u-m-0 cnm-u-x22baad cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-x116212">
                                 ${escapeHtmlStr(it.concept_title)}
                             </h4>
                             ${promptSnippet}
-                            <div style="display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap;">
-                                <span style="font-size: 11px; color: var(--text-secondary);">Last Recall:</span>
+                            <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b cnm-u-x082f6e cnm-u-flex-wrap">
+                                <span class="cnm-u-xe9e0e4 cnm-u-x0f6b1e">Last Recall:</span>
                                 ${recallBadgeHtml}
-                                <span style="font-size: 10px; color: var(--text-muted);">(Student-reported)</span>
-                                <span style="font-size: 11px; color: var(--text-secondary); margin-left: 6px;">Next: <strong>${escapeHtmlStr(it.next_review_date)}</strong></span>
+                                <span class="cnm-u-xcdc34a cnm-u-xbf4b67">(Student-reported)</span>
+                                <span class="cnm-u-xe9e0e4 cnm-u-x0f6b1e cnm-u-x09f9b3">Next: <strong>${escapeHtmlStr(it.next_review_date)}</strong></span>
                             </div>
                         </div>
 
-                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex-shrink: 0;">
+                        <div class="cnm-u-flex cnm-u-items-center cnm-u-x63af93 cnm-u-flex-wrap cnm-u-xc2bafe">
                             ${!it.is_archived ? `
-                                <button type="button" class="cnm-btn-theme-gold cnm-rq-action-review" data-uid="${escapeHtmlStr(it.item_uid)}" style="background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%); color: #000; font-weight: 900; border: none; border-radius: 6px; padding: 6px 14px; font-size: 11.5px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+                                <button type="button" class="cnm-btn-theme-gold cnm-rq-action-review cnm-u-x404753 cnm-u-x0d755c cnm-u-x1b959d cnm-u-x067d8a cnm-u-xb08f71 cnm-u-xc53472 cnm-u-x556be5 cnm-u-x8410c9 cnm-u-flex cnm-u-items-center cnm-u-x0880e8" data-uid="${escapeHtmlStr(it.item_uid)}">
                                     <span>⚡</span> Review
                                 </button>
-                                <button type="button" class="cnm-rq-action-sched" data-uid="${escapeHtmlStr(it.item_uid)}" style="background: rgba(255,255,255,0.06); color: #E5E7EB; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 6px 10px; font-size: 11px; font-weight: 700; cursor: pointer;">
+                                <button type="button" class="cnm-rq-action-sched cnm-u-x99cb54 cnm-u-x1a1048 cnm-u-x50a0db cnm-u-xb08f71 cnm-u-x5d9a1b cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-x8410c9" data-uid="${escapeHtmlStr(it.item_uid)}">
                                     📅 Schedule Task
                                 </button>
                             ` : ''}
-                            <button type="button" class="cnm-rq-action-edit" data-uid="${escapeHtmlStr(it.item_uid)}" style="background: rgba(255,255,255,0.04); color: #9CA3AF; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 6px 9px; font-size: 11px; cursor: pointer;" title="Edit Review Item">
+                            <button type="button" class="cnm-rq-action-edit cnm-u-xa38688 cnm-u-x648508 cnm-u-x82d3c8 cnm-u-xb08f71 cnm-u-xec9b4c cnm-u-xe9e0e4 cnm-u-x8410c9" data-uid="${escapeHtmlStr(it.item_uid)}" title="Edit Review Item">
                                 ✏️
                             </button>
-                            <button type="button" class="cnm-rq-action-archive" data-uid="${escapeHtmlStr(it.item_uid)}" data-archived="${it.is_archived ? '1' : '0'}" style="background: rgba(255,255,255,0.04); color: #9CA3AF; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 6px 9px; font-size: 11px; cursor: pointer;" title="${it.is_archived ? 'Unarchive Item' : 'Archive Item'}">
+                            <button type="button" class="cnm-rq-action-archive cnm-u-xa38688 cnm-u-x648508 cnm-u-x82d3c8 cnm-u-xb08f71 cnm-u-xec9b4c cnm-u-xe9e0e4 cnm-u-x8410c9" data-uid="${escapeHtmlStr(it.item_uid)}" data-archived="${it.is_archived ? '1' : '0'}" title="${it.is_archived ? 'Unarchive Item' : 'Archive Item'}">
                                 ${it.is_archived ? '↩️' : '📦'}
                             </button>
                         </div>

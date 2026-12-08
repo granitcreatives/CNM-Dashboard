@@ -27,39 +27,39 @@ $isFullyActivated = !empty($checklist['is_fully_activated']);
 $readiness = $checklist['academic_readiness'] ?? [];
 ?>
 
-<div class="cnm-card cnm-glass-card" id="studentOnboardingJourneyCard" style="grid-column: span 2; width: 100%; border: 1px solid rgba(212, 175, 55, 0.3); background: rgba(15, 23, 42, 0.6); margin-top: 16px; border-radius: 12px; padding: 20px;">
+<div class="cnm-card cnm-glass-card cnm-u-x1f61f2 cnm-u-w-full cnm-u-x9048d6 cnm-u-xf10caa cnm-u-mt-4 cnm-u-xf9fa07 cnm-u-xf8d354" id="studentOnboardingJourneyCard">
     <!-- Header -->
-    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 14px; margin-bottom: 16px;">
-        <div style="display: flex; align-items: center; gap: 10px;">
-            <span style="font-size: 22px;">🎯</span>
+    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-gap-3 cnm-u-xa1ea26 cnm-u-x3ac866 cnm-u-mb-4">
+        <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b">
+            <span class="cnm-u-x253abc">🎯</span>
             <div>
-                <h3 style="margin: 0; font-size: 17px; font-weight: 700; color: var(--text-primary, #f8fafc);">Your Getting Started Checklist</h3>
-                <span style="font-size: 12px; color: var(--text-muted, #94a3b8);">Simple setup steps to personalize your study workspace</span>
+                <h3 class="cnm-u-m-0 cnm-u-x364996 cnm-u-font-bold cnm-u-x9c2bab">Your Getting Started Checklist</h3>
+                <span class="cnm-u-x7a4594 cnm-u-x1fdb9a">Simple setup steps to personalize your study workspace</span>
             </div>
         </div>
-        <div style="display: flex; align-items: center; gap: 10px;">
-            <span style="font-size: 13px; font-weight: 700; color: var(--primary-gold, #f59e0b);"><?php echo (int) $completedCount; ?> / <?php echo (int) $totalCount; ?> Completed (<?php echo (int) $progressPct; ?>%)</span>
-            <div style="width: 120px; height: 8px; background: rgba(255, 255, 255, 0.1); border-radius: 4px; overflow: hidden;">
+        <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b">
+            <span class="cnm-u-xeefff2 cnm-u-font-bold cnm-u-x30da45"><?php echo (int) $completedCount; ?> / <?php echo (int) $totalCount; ?> Completed (<?php echo (int) $progressPct; ?>%)</span>
+            <div class="cnm-u-x3b3384 cnm-u-xbafe50 cnm-u-x7adab0 cnm-u-x903ce3 cnm-u-x9e7cc8">
                 <div style="width: <?php echo (int) $progressPct; ?>%; height: 100%; background: linear-gradient(90deg, #f59e0b, #10b981); border-radius: 4px;"></div>
             </div>
         </div>
     </div>
 
     <!-- Academic Readiness Separation Banner -->
-    <div style="background: rgba(148, 163, 184, 0.08); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-        <div style="display: flex; align-items: center; gap: 8px;">
-            <span style="font-size: 14px;">🔒</span>
-            <span style="font-size: 12px; color: #cbd5e1;">
+    <div class="cnm-u-xde925f cnm-u-x3ffd38 cnm-u-x76ed9a cnm-u-x8ebf6e cnm-u-mb-4 cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-xa6798b">
+        <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2">
+            <span class="cnm-u-xdf6710">🔒</span>
+            <span class="cnm-u-x7a4594 cnm-u-x475438">
                 <strong>Academic Readiness Baseline:</strong> <?php echo number_format((float)($readiness['score'] ?? 0), 2); ?>% (<?php echo esc_html($readiness['state'] ?? 'Collecting Data'); ?>) — <?php echo esc_html($readiness['risk_summary'] ?? 'Insufficient evidence'); ?>
             </span>
         </div>
-        <span style="font-size: 11px; color: #94a3b8; font-style: italic;">
+        <span class="cnm-u-xe9e0e4 cnm-u-x648508 cnm-u-xb99638">
             Your setup progress is tracked separately from your academic readiness score.
         </span>
     </div>
 
     <!-- Milestones Grid -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
+    <div class="cnm-u-grid cnm-u-xe16840 cnm-u-gap-3">
         <?php foreach ($milestones as $key => $m): 
             $isDone = !empty($m['completed']);
             $cardBorder = $isDone ? 'rgba(16, 185, 129, 0.3)' : 'rgba(255, 255, 255, 0.1)';
@@ -69,20 +69,20 @@ $readiness = $checklist['academic_readiness'] ?? [];
         ?>
         <div style="padding: 14px; border-radius: 8px; border: 1px solid <?php echo esc_attr($cardBorder); ?>; background: <?php echo esc_attr($cardBg); ?>; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;">
             <div>
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                    <span style="font-size: 13px; font-weight: 700; color: #f1f5f9;"><?php echo esc_html($m['title']); ?></span>
+                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x4feedf">
+                    <span class="cnm-u-xeefff2 cnm-u-font-bold cnm-u-x6a0f6c"><?php echo esc_html($m['title']); ?></span>
                     <span style="font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: <?php echo esc_attr($badgeBg); ?>; color: <?php echo esc_attr($badgeColor); ?>;">
                         <?php echo $isDone ? '✓ Completed' : '⏳ Pending'; ?>
                     </span>
                 </div>
-                <p style="margin: 0 0 8px 0; font-size: 12px; color: var(--text-secondary, #94a3b8); line-height: 1.3;">
+                <p class="cnm-u-xee3d77 cnm-u-x7a4594 cnm-u-x83bd9d cnm-u-x116212">
                     <?php echo esc_html($m['description']); ?>
                 </p>
             </div>
 
             <div>
                 <?php if ($isDone): ?>
-                    <div style="font-size: 11px; color: #10b981; font-weight: 500;">
+                    <div class="cnm-u-xe9e0e4 cnm-u-x1b1142 cnm-u-xaf5bb0">
                         <?php if (!empty($m['completed_at'])): ?>
                             Completed: <?php echo esc_html(substr((string)$m['completed_at'], 0, 10)); ?>
                         <?php else: ?>
@@ -95,36 +95,36 @@ $readiness = $checklist['academic_readiness'] ?? [];
                         <?php endif; ?>
                     </div>
                     <?php if ($key === 'diagnostic_completed'): ?>
-                        <div style="margin-top: 6px;">
-                            <button type="button" id="btnOpenDiagModal" onclick="openDiagResultModal()" class="cnm-btn" style="display: none; min-height: 44px; background: rgba(245, 158, 11, 0.2); color: var(--primary-gold, #f59e0b); border: 1px solid rgba(245, 158, 11, 0.4); padding: 10px 14px; font-size: 12px; border-radius: 6px; font-weight: 600; cursor: pointer;">
+                        <div class="cnm-u-x082f6e">
+                            <button type="button" id="btnOpenDiagModal" onclick="openDiagResultModal()" class="cnm-btn cnm-u-hidden cnm-u-minh-44 cnm-u-x0c406d cnm-u-x30da45 cnm-u-xf495aa cnm-u-x8ebf6e cnm-u-x7a4594 cnm-u-xb08f71 cnm-u-font-semi cnm-u-x8410c9">
                                 Retry Saved Submission →
                             </button>
                         </div>
                     <?php endif; ?>
                 <?php else: ?>
-                    <div style="font-size: 11px; color: #f87171; margin-bottom: 8px; line-height: 1.3;">
+                    <div class="cnm-u-xe9e0e4 cnm-u-xdafa35 cnm-u-mb-2 cnm-u-x116212">
                         ⚠️ <?php echo esc_html($m['missing_note'] ?? 'Action required.'); ?>
                     </div>
                     <?php if ($key === 'diagnostic_completed'): ?>
-                        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                            <button type="button" id="btnOpenDiagModal" onclick="openDiagResultModal()" class="cnm-btn" style="min-height: 44px; background: var(--primary-gold, #f59e0b); color: #000; border: none; padding: 10px 16px; font-size: 12px; border-radius: 6px; font-weight: 700; cursor: pointer;">
+                        <div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center cnm-u-flex-wrap">
+                            <button type="button" id="btnOpenDiagModal" onclick="openDiagResultModal()" class="cnm-btn cnm-u-minh-44 cnm-u-xa25fd8 cnm-u-x0f094d cnm-u-x067d8a cnm-u-x237f7c cnm-u-x7a4594 cnm-u-xb08f71 cnm-u-font-bold cnm-u-x8410c9">
                                 Log Diagnostic Result →
                             </button>
-                            <a href="<?php echo esc_url(home_url('/dashboard/rise')); ?>" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 12px; color: var(--primary-gold, #f59e0b); text-decoration: underline;">
+                            <a href="<?php echo esc_url(home_url('/dashboard/rise')); ?>" class="cnm-u-iflex cnm-u-items-center cnm-u-minh-44 cnm-u-x8cbd29 cnm-u-x7a4594 cnm-u-x30da45 cnm-u-x744734">
                                 Open RISE Tests
                             </a>
                         </div>
                     <?php elseif ($key === 'first_mission_completed'): ?>
-                        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                            <button type="button" id="btnCompleteFirstMission" onclick="completeFirstMissionAction()" class="cnm-btn" style="min-height: 44px; background: var(--primary-gold, #f59e0b); color: #000; border: none; padding: 10px 16px; font-size: 12px; border-radius: 6px; font-weight: 700; cursor: pointer;">
+                        <div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center cnm-u-flex-wrap">
+                            <button type="button" id="btnCompleteFirstMission" onclick="completeFirstMissionAction()" class="cnm-btn cnm-u-minh-44 cnm-u-xa25fd8 cnm-u-x0f094d cnm-u-x067d8a cnm-u-x237f7c cnm-u-x7a4594 cnm-u-xb08f71 cnm-u-font-bold cnm-u-x8410c9">
                                 Complete First Mission →
                             </button>
-                            <a href="<?php echo esc_url(home_url('/dashboard/refocus/daily-missions')); ?>" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 12px; color: var(--primary-gold, #f59e0b); text-decoration: underline;">
+                            <a href="<?php echo esc_url(home_url('/dashboard/refocus/daily-missions')); ?>" class="cnm-u-iflex cnm-u-items-center cnm-u-minh-44 cnm-u-x8cbd29 cnm-u-x7a4594 cnm-u-x30da45 cnm-u-x744734">
                                 Missions View
                             </a>
                         </div>
                     <?php elseif (!empty($m['action_url'])): ?>
-                        <a href="<?php echo esc_url(home_url($m['action_url'])); ?>" class="cnm-btn cnm-btn--primary" style="display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px; font-size: 12px; text-decoration: none; border-radius: 6px; font-weight: 600;">
+                        <a href="<?php echo esc_url(home_url($m['action_url'])); ?>" class="cnm-btn cnm-btn--primary cnm-u-iflex cnm-u-items-center cnm-u-minh-44 cnm-u-x237f7c cnm-u-x7a4594 cnm-u-xbc605c cnm-u-xb08f71 cnm-u-font-semi">
                             <?php echo esc_html($m['action_label'] ?? 'Take Action →'); ?>
                         </a>
                     <?php endif; ?>
@@ -135,27 +135,27 @@ $readiness = $checklist['academic_readiness'] ?? [];
     </div>
 
     <!-- Student-Facing Modal for Logging Diagnostic Result -->
-    <div id="diagResultModal" role="dialog" aria-modal="true" aria-labelledby="diagResultModalTitle" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); z-index: 99999; align-items: center; justify-content: center; backdrop-filter: blur(4px);">
-        <div style="background: #0f172a; border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 12px; padding: 24px; max-width: 500px; width: 90%; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5); color: #f8fafc;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px;">
-                <h3 id="diagResultModalTitle" style="margin: 0; font-size: 16px; font-weight: 700; color: var(--primary-gold, #f59e0b); display: flex; align-items: center; gap: 8px;">
+    <div id="diagResultModal" role="dialog" aria-modal="true" aria-labelledby="diagResultModalTitle" class="cnm-u-hidden cnm-u-x8c08ae cnm-u-xc01d9c cnm-u-xe12ed2 cnm-u-x865a05 cnm-u-items-center cnm-u-justify-center cnm-u-x6d3863">
+        <div class="cnm-u-xb3d20e cnm-u-xf495aa cnm-u-xf9fa07 cnm-u-x0acd09 cnm-u-x72fca9 cnm-u-x950cc1 cnm-u-x5a67c9 cnm-u-x6a0f6c">
+            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-4 cnm-u-xa497bb cnm-u-xb8fb4b">
+                <h3 id="diagResultModalTitle" class="cnm-u-m-0 cnm-u-xb87efa cnm-u-font-bold cnm-u-x30da45 cnm-u-flex cnm-u-items-center cnm-u-gap-2">
                     <span>📝</span> Log Diagnostic Result
                 </h3>
-                <button type="button" aria-label="Close" onclick="closeDiagResultModal()" style="min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; background: none; border: none; color: #94a3b8; font-size: 20px; cursor: pointer; line-height: 1;">&times;</button>
+                <button type="button" aria-label="Close" onclick="closeDiagResultModal()" class="cnm-u-x121dd7 cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-u-x44a448 cnm-u-x067d8a cnm-u-x648508 cnm-u-x4ef9d2 cnm-u-x8410c9 cnm-u-x6b9c27">&times;</button>
             </div>
-            <p style="font-size: 12px; color: #94a3b8; margin-top: 0; margin-bottom: 16px; line-height: 1.4;">
+            <p class="cnm-u-x7a4594 cnm-u-x648508 cnm-u-xc31228 cnm-u-mb-4 cnm-u-x0c84f6">
                 Log your starting practice test score so we can establish a clear study baseline for your plan.
             </p>
-            <div id="diagModalAlert" style="display: none; padding: 10px; border-radius: 6px; font-size: 12px; margin-bottom: 12px;"></div>
-            <form id="diagResultForm" onsubmit="submitDiagResultForm(event)" style="display: flex; flex-direction: column; gap: 12px;">
+            <div id="diagModalAlert" class="cnm-u-hidden cnm-u-x801160 cnm-u-xb08f71 cnm-u-x7a4594 cnm-u-mb-3"></div>
+            <form id="diagResultForm" onsubmit="submitDiagResultForm(event)" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3">
                 <div>
-                    <label for="modal_diag_test_name" style="display: block; font-size: 11px; font-weight: 600; color: #cbd5e1; margin-bottom: 4px;">Test Name</label>
-                    <input type="text" id="modal_diag_test_name" value="" placeholder="e.g. NEET Baseline Diagnostic" oninput="saveDiagDraft()" required style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 8px 10px; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                    <label for="modal_diag_test_name" class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-semi cnm-u-x475438 cnm-u-mb-1">Test Name</label>
+                    <input type="text" id="modal_diag_test_name" value="" placeholder="e.g. NEET Baseline Diagnostic" oninput="saveDiagDraft()" required class="cnm-u-w-full cnm-u-x5ef3be cnm-u-x20f19d cnm-u-xbbd2b8 cnm-u-x24a4ec cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
                 </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+                <div class="cnm-u-grid cnm-u-xbbd9b2 cnm-u-xa6798b">
                     <div>
-                        <label for="modal_diag_source" style="display: block; font-size: 11px; font-weight: 600; color: #cbd5e1; margin-bottom: 4px;">Test Source</label>
-                        <select id="modal_diag_source" onchange="saveDiagDraft()" style="width: 100%; background: #1e293b; border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 8px 10px; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                        <label for="modal_diag_source" class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-semi cnm-u-x475438 cnm-u-mb-1">Test Source</label>
+                        <select id="modal_diag_source" onchange="saveDiagDraft()" class="cnm-u-w-full cnm-u-x8baa02 cnm-u-x20f19d cnm-u-xbbd2b8 cnm-u-x24a4ec cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
                             <option value="Allen">Allen</option>
                             <option value="Aakash">Aakash</option>
                             <option value="PW">PW</option>
@@ -164,39 +164,39 @@ $readiness = $checklist['academic_readiness'] ?? [];
                         </select>
                     </div>
                     <div>
-                        <label for="modal_diag_stream" style="display: block; font-size: 11px; font-weight: 600; color: #cbd5e1; margin-bottom: 4px;">Subject Stream</label>
-                        <select id="modal_diag_stream" onchange="saveDiagDraft()" style="width: 100%; background: #1e293b; border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 8px 10px; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                        <label for="modal_diag_stream" class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-semi cnm-u-x475438 cnm-u-mb-1">Subject Stream</label>
+                        <select id="modal_diag_stream" onchange="saveDiagDraft()" class="cnm-u-w-full cnm-u-x8baa02 cnm-u-x20f19d cnm-u-xbbd2b8 cnm-u-x24a4ec cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
                             <option value="NEET">NEET</option>
                             <option value="JEE">JEE</option>
                         </select>
                     </div>
                     <div>
-                        <label for="modal_diag_attempt_date" style="display: block; font-size: 11px; font-weight: 600; color: #cbd5e1; margin-bottom: 4px;">Attempt Date</label>
-                        <input type="date" id="modal_diag_attempt_date" oninput="saveDiagDraft()" onchange="saveDiagDraft()" required style="width: 100%; background: #1e293b; border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 8px 10px; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                        <label for="modal_diag_attempt_date" class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-semi cnm-u-x475438 cnm-u-mb-1">Attempt Date</label>
+                        <input type="date" id="modal_diag_attempt_date" oninput="saveDiagDraft()" onchange="saveDiagDraft()" required class="cnm-u-w-full cnm-u-x8baa02 cnm-u-x20f19d cnm-u-xbbd2b8 cnm-u-x24a4ec cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
                     </div>
                 </div>
-                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+                <div class="cnm-u-grid cnm-u-xa89407 cnm-u-xa6798b">
                     <div>
-                        <label for="modal_diag_physics" style="display: block; font-size: 11px; font-weight: 600; color: #cbd5e1; margin-bottom: 4px;">Physics Marks</label>
-                        <input type="number" id="modal_diag_physics" value="" placeholder="0.0" step="any" oninput="saveDiagDraft()" required style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 8px; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                        <label for="modal_diag_physics" class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-semi cnm-u-x475438 cnm-u-mb-1">Physics Marks</label>
+                        <input type="number" id="modal_diag_physics" value="" placeholder="0.0" step="any" oninput="saveDiagDraft()" required class="cnm-u-w-full cnm-u-x5ef3be cnm-u-x20f19d cnm-u-xbbd2b8 cnm-u-xcb92ec cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
                     </div>
                     <div>
-                        <label for="modal_diag_chemistry" style="display: block; font-size: 11px; font-weight: 600; color: #cbd5e1; margin-bottom: 4px;">Chemistry Marks</label>
-                        <input type="number" id="modal_diag_chemistry" value="" placeholder="0.0" step="any" oninput="saveDiagDraft()" required style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 8px; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                        <label for="modal_diag_chemistry" class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-semi cnm-u-x475438 cnm-u-mb-1">Chemistry Marks</label>
+                        <input type="number" id="modal_diag_chemistry" value="" placeholder="0.0" step="any" oninput="saveDiagDraft()" required class="cnm-u-w-full cnm-u-x5ef3be cnm-u-x20f19d cnm-u-xbbd2b8 cnm-u-xcb92ec cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
                     </div>
                     <div>
-                        <label id="modal_diag_lbl_bio" for="modal_diag_math_bio" style="display: block; font-size: 11px; font-weight: 600; color: #cbd5e1; margin-bottom: 4px;">Biology/Maths Marks</label>
-                        <input type="number" id="modal_diag_math_bio" value="" placeholder="0.0" step="any" oninput="saveDiagDraft()" required style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 8px; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                        <label id="modal_diag_lbl_bio" for="modal_diag_math_bio" class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-semi cnm-u-x475438 cnm-u-mb-1">Biology/Maths Marks</label>
+                        <input type="number" id="modal_diag_math_bio" value="" placeholder="0.0" step="any" oninput="saveDiagDraft()" required class="cnm-u-w-full cnm-u-x5ef3be cnm-u-x20f19d cnm-u-xbbd2b8 cnm-u-xcb92ec cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
                     </div>
                 </div>
                 <div>
-                    <label for="modal_diag_max_marks" style="display: block; font-size: 11px; font-weight: 600; color: #cbd5e1; margin-bottom: 4px;">Maximum Score</label>
-                    <input type="number" id="modal_diag_max_marks" value="" placeholder="720" step="any" oninput="saveDiagDraft()" required style="width: 100%; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 8px 10px; border-radius: 6px; font-size: 13px; box-sizing: border-box;">
+                    <label for="modal_diag_max_marks" class="cnm-u-block cnm-u-xe9e0e4 cnm-u-font-semi cnm-u-x475438 cnm-u-mb-1">Maximum Score</label>
+                    <input type="number" id="modal_diag_max_marks" value="" placeholder="720" step="any" oninput="saveDiagDraft()" required class="cnm-u-w-full cnm-u-x5ef3be cnm-u-x20f19d cnm-u-xbbd2b8 cnm-u-x24a4ec cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
                 </div>
-                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; flex-wrap: wrap;">
-                    <button type="button" id="btnAbandonDiagDraft" onclick="abandonDiagDraft()" class="cnm-btn" style="min-height: 44px; background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); padding: 10px 14px; border-radius: 6px; font-size: 12px; cursor: pointer; display: none;">Abandon Draft / Reset</button>
-                    <button type="button" onclick="closeDiagResultModal()" class="cnm-btn" style="min-height: 44px; background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 10px 16px; border-radius: 6px; font-size: 12px; cursor: pointer;">Cancel</button>
-                    <button type="submit" id="btnSubmitDiagResult" class="cnm-btn" style="min-height: 44px; background: var(--primary-gold, #f59e0b); color: #000; border: none; padding: 10px 18px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;">Save Logged Diagnostic Result</button>
+                <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b cnm-u-x54d32d cnm-u-flex-wrap">
+                    <button type="button" id="btnAbandonDiagDraft" onclick="abandonDiagDraft()" class="cnm-btn cnm-u-minh-44 cnm-u-x3f141a cnm-u-x8b328e cnm-u-x6dbe2f cnm-u-x8ebf6e cnm-u-xb08f71 cnm-u-x7a4594 cnm-u-x8410c9 cnm-u-hidden">Abandon Draft / Reset</button>
+                    <button type="button" onclick="closeDiagResultModal()" class="cnm-btn cnm-u-minh-44 cnm-u-x78a854 cnm-u-xbbd2b8 cnm-u-x20f19d cnm-u-x237f7c cnm-u-xb08f71 cnm-u-x7a4594 cnm-u-x8410c9">Cancel</button>
+                    <button type="submit" id="btnSubmitDiagResult" class="cnm-btn cnm-u-minh-44 cnm-u-xa25fd8 cnm-u-x0f094d cnm-u-x067d8a cnm-u-x3c4a19 cnm-u-xb08f71 cnm-u-x7a4594 cnm-u-font-bold cnm-u-x8410c9">Save Logged Diagnostic Result</button>
                 </div>
             </form>
         </div>

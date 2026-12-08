@@ -15,11 +15,11 @@ $journeyNonce  = wp_create_nonce('wp_rest');
 <div class="cnm-card cnm-journey-widget" id="journeyWidget" aria-label="My Journey Timeline">
     <!-- Header -->
     <div class="cnm-card-header">
-        <div style="display: flex; align-items: center; gap: 10px;">
+        <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b">
             <span class="cnm-journey-icon-header">📍</span>
             <span class="cnm-title-section">My Journey</span>
         </div>
-        <span class="cnm-label-small" id="journeyWidgetBadge" style="color: var(--primary-gold); opacity: 0; transition: opacity 0.3s;">Loading...</span>
+        <span class="cnm-label-small cnm-u-x38ae72 cnm-u-xc5e8ff cnm-u-xc92fbb" id="journeyWidgetBadge">Loading...</span>
     </div>
 
     <!-- Category Filter Pills -->
@@ -48,7 +48,7 @@ $journeyNonce  = wp_create_nonce('wp_rest');
         </div>
 
         <!-- Empty state (hidden by default) -->
-        <div class="cnm-journey-empty" id="journeyEmptyState" style="display: none;" aria-hidden="true">
+        <div class="cnm-journey-empty cnm-u-hidden" id="journeyEmptyState" aria-hidden="true">
             <div class="cnm-journey-empty-icon">🗺️</div>
             <p class="cnm-journey-empty-title">Your Journey starts today</p>
             <p class="cnm-journey-empty-sub">Complete a study session or take a test to begin.</p>
@@ -63,19 +63,19 @@ $journeyNonce  = wp_create_nonce('wp_rest');
         </div>
 
         <!-- Error state (hidden by default) -->
-        <div class="cnm-journey-error" id="journeyErrorState" style="display: none;" aria-hidden="true">
-            <p class="cnm-text-body" style="color: var(--color-danger); text-align: center; padding: 20px;">
+        <div class="cnm-journey-error cnm-u-hidden" id="journeyErrorState" aria-hidden="true">
+            <p class="cnm-text-body cnm-u-x1f6293 cnm-u-text-center cnm-u-xf8d354">
                 ⚠️ Could not load Journey. <button class="cnm-link" id="journeyRetryBtn" onclick="cnmLoadJourneyWidget()">Retry</button>
             </p>
         </div>
 
         <!-- Events container (hidden until loaded) -->
-        <div id="journeyEventsContainer" style="display: none;" aria-label="Journey events">
+        <div id="journeyEventsContainer" aria-label="Journey events" class="cnm-u-hidden">
         </div>
     </div>
 
     <!-- Footer -->
-    <div class="cnm-journey-footer" id="journeyWidgetFooter" style="display: none;">
+    <div class="cnm-journey-footer cnm-u-hidden" id="journeyWidgetFooter">
         <button class="cnm-journey-view-all" onclick="cnmOpenJourneyPage()" id="journeyViewAllBtn">
             View Complete Journey →
         </button>
@@ -513,7 +513,7 @@ $journeyNonce  = wp_create_nonce('wp_rest');
 
         // Action recommendation
         var nextHtml = event.action_recommendation
-            ? '<div class="cnm-journey-action-block" style="margin-top: 6px; padding: 6px 10px; background: rgba(245, 158, 11, 0.08); border-left: 3px solid var(--primary-gold); border-radius: 4px; font-size: 11px; color: var(--text-primary); font-weight: 600;">💡 ' + escHtml(event.action_recommendation) + '</div>'
+            ? '<div class="cnm-journey-action-block cnm-u-x082f6e cnm-u-x5d9a1b cnm-u-x315ffe cnm-u-x7e214a cnm-u-x903ce3 cnm-u-xe9e0e4 cnm-u-x29dc4c cnm-u-font-semi">💡 ' + escHtml(event.action_recommendation) + '</div>'
             : '';
 
         card.innerHTML =

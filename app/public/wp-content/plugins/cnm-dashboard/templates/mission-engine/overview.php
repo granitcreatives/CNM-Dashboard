@@ -39,7 +39,7 @@
 
     <?php if ($set1Complete && !$hasSet2) : ?>
         <div class="p-6 bg-gradient-to-r from-emerald-950/40 to-indigo-950/20 border border-emerald-500/30 rounded-xl text-center mb-8 shadow-lg flex flex-col items-center justify-center gap-3">
-            <span style="font-size: 36px; display: block; filter: drop-shadow(0 0 8px rgba(16,185,129,0.3));">🎉</span>
+            <span class="cnm-u-x2db830 cnm-u-block cnm-u-x9d64be">🎉</span>
             <h3 class="text-lg font-extrabold text-white">Mission Set Complete!</h3>
             <p class="text-sm text-gray-300 max-w-md leading-relaxed">Awesome! You have completed today's first set of daily missions. Challenge yourself with a bonus set!</p>
             <button onclick="generateBonusSet()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg transition shadow-md">
@@ -48,13 +48,13 @@
         </div>
     <?php elseif ($set2Complete) : ?>
         <div class="p-6 bg-gradient-to-r from-emerald-950/40 to-indigo-950/20 border border-emerald-500/30 rounded-xl text-center mb-8 shadow-lg flex flex-col items-center justify-center gap-2">
-            <span style="font-size: 36px; display: block; filter: drop-shadow(0 0 8px rgba(16,185,129,0.3));">🏆</span>
+            <span class="cnm-u-x2db830 cnm-u-block cnm-u-x9d64be">🏆</span>
             <h3 class="text-lg font-extrabold text-white">All Daily Objectives Fulfilled!</h3>
             <p class="text-sm text-gray-300 max-w-md leading-relaxed">Fantastic work! You have checked off both mission sets. Your streak is secure and telemetry has rolled over.</p>
         </div>
     <?php elseif ((int)$progress === 100 && !$hasSet2) : ?>
         <div class="p-6 bg-gradient-to-r from-emerald-950/40 to-indigo-950/20 border border-emerald-500/30 rounded-xl text-center mb-8 shadow-lg flex flex-col items-center justify-center gap-2">
-            <span style="font-size: 36px; display: block; filter: drop-shadow(0 0 8px rgba(16,185,129,0.3));">🏆</span>
+            <span class="cnm-u-x2db830 cnm-u-block cnm-u-x9d64be">🏆</span>
             <h3 class="text-lg font-extrabold text-white">All Daily Objectives Fulfilled!</h3>
             <p class="text-sm text-gray-300 max-w-md leading-relaxed">Fantastic work! You have checked off all daily missions. Your streak is secure and telemetry has rolled over.</p>
         </div>

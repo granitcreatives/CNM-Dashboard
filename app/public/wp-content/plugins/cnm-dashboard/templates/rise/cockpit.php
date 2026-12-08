@@ -81,7 +81,7 @@ $totalQ      = count($questions);
     </header>
 
     <!-- Collapsible Keyboard Exam-Hall Shortcuts Legend -->
-    <div id="cnmCbtKeysLegend" class="cnm-rise-cbt-keys-bar" style="display: none;" role="region" aria-label="Keyboard shortcuts">
+    <div id="cnmCbtKeysLegend" class="cnm-rise-cbt-keys-bar cnm-u-hidden" role="region" aria-label="Keyboard shortcuts">
         <span><kbd>1–4</kbd> Select Option</span>
         <span><kbd>C</kbd> or <kbd>X</kbd> Clear Response</span>
         <span><kbd>M</kbd> Mark for Review &amp; Next</span>
@@ -90,7 +90,7 @@ $totalQ      = count($questions);
     </div>
 
     <!-- Disconnect / Conflict Alert Banner -->
-    <div id="cnmCockpitAlert" class="cnm-rise-conflict-banner" role="alert" style="display: none;"></div>
+    <div id="cnmCockpitAlert" class="cnm-rise-conflict-banner cnm-u-hidden" role="alert"></div>
 
     <!-- Main Examination Grid: Question Stage (Left) + Navigation Palette (Right) -->
     <div class="cnm-rise-cockpit-layout">
@@ -114,9 +114,9 @@ $totalQ      = count($questions);
             </div>
 
             <!-- Subtle Per-Question Time-Sink Tactical Nudge (>180s) -->
-            <div id="cnmTimeSinkAlert" class="cnm-rise-timesink-banner" style="display: none;" role="status" aria-live="polite">
+            <div id="cnmTimeSinkAlert" class="cnm-rise-timesink-banner cnm-u-hidden" role="status" aria-live="polite">
                 <div class="cnm-rise-timesink-msg">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="vertical-align: -2px; margin-right: 4px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class="cnm-u-xd5444d cnm-u-x043e24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                     <span>3m+ on this Q &mdash; Mark for Review &amp; Keep Moving?</span>
                 </div>
                 <div class="cnm-rise-timesink-actions">
@@ -131,16 +131,16 @@ $totalQ      = count($questions);
             $skipRuleSeconds = $isNeetExam ? 48 : 90;
             $skipRuleLabel = "⏱ " . $skipRuleSeconds . "s Skip Rule · Mark for Round 2 & lock easy marks first";
             ?>
-            <div id="cnmRiseSkipRuleCue" class="cnm-rise-skip-rule-cue" style="display: none;" role="status" aria-live="polite" data-threshold="<?php echo (int)$skipRuleSeconds; ?>" data-exam-type="<?php echo esc_attr($examType); ?>">
+            <div id="cnmRiseSkipRuleCue" class="cnm-rise-skip-rule-cue cnm-u-hidden" role="status" aria-live="polite" data-threshold="<?php echo (int)$skipRuleSeconds; ?>" data-exam-type="<?php echo esc_attr($examType); ?>">
                 <div class="cnm-skip-rule-text">
                     <span class="cnm-skip-rule-clock" aria-hidden="true">⏱</span>
                     <span id="cnmSkipRuleMsg"><?php echo esc_html($skipRuleLabel); ?></span>
                 </div>
                 <div class="cnm-skip-rule-actions">
-                    <button type="button" class="cnm-rise-btn cnm-rise-btn-sm cnm-skip-rule-btn" id="cnmSkipRuleMarkNextBtn" style="min-height: 44px; padding: 6px 14px; font-weight: 700;">
+                    <button type="button" class="cnm-rise-btn cnm-rise-btn-sm cnm-skip-rule-btn cnm-u-minh-44 cnm-u-xc53472 cnm-u-font-bold" id="cnmSkipRuleMarkNextBtn">
                         Mark &amp; Next (M)
                     </button>
-                    <button type="button" class="cnm-rise-btn cnm-rise-btn-secondary cnm-rise-btn-sm" id="cnmSkipRuleDismissBtn" style="min-height: 44px; padding: 6px 12px;" aria-label="Dismiss skip rule">
+                    <button type="button" class="cnm-rise-btn cnm-rise-btn-secondary cnm-rise-btn-sm cnm-u-minh-44 cnm-u-xd11d5c" id="cnmSkipRuleDismissBtn" aria-label="Dismiss skip rule">
                         Dismiss
                     </button>
                 </div>
@@ -206,19 +206,19 @@ $totalQ      = count($questions);
             
             <div class="cnm-rise-palette-legend" aria-label="NTA 5-State Question Palette Legend">
                 <div class="cnm-rise-legend-item">
-                    <span class="cnm-rise-pill-sample cnm-rise-pill-unanswered" style="background: #475569;"></span> Not Visited
+                    <span class="cnm-rise-pill-sample cnm-rise-pill-unanswered cnm-u-x51bb70"></span> Not Visited
                 </div>
                 <div class="cnm-rise-legend-item">
-                    <span class="cnm-rise-pill-sample" style="background: #DC2626; border-radius: 4px;"></span> Not Answered
+                    <span class="cnm-rise-pill-sample cnm-u-xe51076 cnm-u-x903ce3"></span> Not Answered
                 </div>
                 <div class="cnm-rise-legend-item">
                     <span class="cnm-rise-pill-sample cnm-rise-pill-answered"></span> Answered
                 </div>
                 <div class="cnm-rise-legend-item">
-                    <span class="cnm-rise-pill-sample cnm-rise-pill-flagged" style="background: #7C3AED; border-radius: 999px;"></span> Marked for Review
+                    <span class="cnm-rise-pill-sample cnm-rise-pill-flagged cnm-u-xbaa133 cnm-u-x84b5b1"></span> Marked for Review
                 </div>
-                <div class="cnm-rise-legend-item" style="grid-column: 1 / -1;">
-                    <span class="cnm-rise-pill-sample" style="background: #7C3AED; border-radius: 999px; box-shadow: inset 0 0 0 2px #10B981;"></span> Answered &amp; Marked for Review (Evaluated per NTA rules)
+                <div class="cnm-rise-legend-item cnm-u-xd5b433">
+                    <span class="cnm-rise-pill-sample cnm-u-xbaa133 cnm-u-x84b5b1 cnm-u-x3445db"></span> Answered &amp; Marked for Review (Evaluated per NTA rules)
                 </div>
             </div>
 
@@ -250,15 +250,15 @@ $totalQ      = count($questions);
             <div class="cnm-rise-palette-stats">
                 <div class="cnm-rise-stat-line">
                     <span>Answered:</span>
-                    <strong id="cnmCountAnswered" style="color: #10B981;"><?php echo (int)$rehearsal['answered_count']; ?></strong>
+                    <strong id="cnmCountAnswered" class="cnm-u-x1b1142"><?php echo (int)$rehearsal['answered_count']; ?></strong>
                 </div>
                 <div class="cnm-rise-stat-line">
                     <span>Marked for Review:</span>
-                    <strong id="cnmCountFlagged" style="color: #F43F5E;"><?php echo count($flags); ?></strong>
+                    <strong id="cnmCountFlagged" class="cnm-u-xaa2e0e"><?php echo count($flags); ?></strong>
                 </div>
                 <div class="cnm-rise-stat-line">
                     <span>Unvisited / Unanswered:</span>
-                    <strong id="cnmCountUnanswered" style="color: #BBC7D8;"><?php echo $totalQ - (int)$rehearsal['answered_count']; ?></strong>
+                    <strong id="cnmCountUnanswered" class="cnm-u-x5aa9fd"><?php echo $totalQ - (int)$rehearsal['answered_count']; ?></strong>
                 </div>
             </div>
         </aside>
@@ -266,7 +266,7 @@ $totalQ      = count($questions);
     </div>
 
     <!-- Final Submission Confirmation Modal -->
-    <div id="cnmSubmitModal" class="cnm-rise-modal-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="cnmModalTitle">
+    <div id="cnmSubmitModal" class="cnm-rise-modal-backdrop cnm-u-hidden" role="dialog" aria-modal="true" aria-labelledby="cnmModalTitle">
         <div class="cnm-rise-modal-dialog">
             <h2 id="cnmModalTitle" class="cnm-rise-modal-h2">Confirm Examination Submission</h2>
             
@@ -281,20 +281,20 @@ $totalQ      = count($questions);
                 </div>
                 <div class="cnm-rise-modal-row">
                     <span>Answered:</span>
-                    <strong id="cnmModalAnswered" style="color: #10B981;">0</strong>
+                    <strong id="cnmModalAnswered" class="cnm-u-x1b1142">0</strong>
                 </div>
                 <div class="cnm-rise-modal-row">
                     <span>Marked for Review:</span>
-                    <strong id="cnmModalFlagged" style="color: #F43F5E;">0</strong>
+                    <strong id="cnmModalFlagged" class="cnm-u-xaa2e0e">0</strong>
                 </div>
                 <div class="cnm-rise-modal-row">
                     <span>Unvisited / Unanswered:</span>
-                    <strong id="cnmModalUnanswered" style="color: #F2B84B;">0</strong>
+                    <strong id="cnmModalUnanswered" class="cnm-u-x4b9ce8">0</strong>
                 </div>
             </div>
 
             <!-- Unanswered Warning Notice -->
-            <div id="cnmUnansweredWarning" class="cnm-rise-modal-warning" style="display: none;" role="alert">
+            <div id="cnmUnansweredWarning" class="cnm-rise-modal-warning cnm-u-hidden" role="alert">
                 <strong>Attention:</strong> You have unattempted questions. Under standard exam rules, unattempted questions receive 0 marks.
             </div>
 

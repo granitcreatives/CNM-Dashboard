@@ -5,42 +5,7 @@
  * `assets/css/refocus-theme.css`. Zero global style leakage.
  */
 
-.cnm-refocus-theme {
-    --rh-bg: var(--cnm-refocus-bg);
-    --rh-rail-bg: var(--cnm-refocus-sidebar-bg);
-    --rh-card: var(--cnm-refocus-card-bg);
-    --rh-card-elev: var(--cnm-refocus-surface-raised);
-    --rh-card-hover: var(--cnm-refocus-surface-hover);
-    --rh-inset: #0B1323;
-    --rh-border: var(--cnm-refocus-border);
-    --rh-border-strong: var(--cnm-refocus-border-strong);
-    --rh-text: var(--cnm-refocus-text-primary);
-    --rh-muted: var(--cnm-refocus-text-secondary);
-    --rh-subtle: var(--cnm-refocus-text-subtle);
-    --rh-gold: var(--cnm-refocus-gold);
-    --rh-gold-hover: var(--cnm-refocus-gold-hover);
-    --rh-gold-ink: var(--cnm-refocus-gold-ink);
-    --rh-gold-soft: var(--cnm-refocus-gold-soft);
-    --rh-gold-border: var(--cnm-refocus-gold-border);
-    --rh-emerald: var(--cnm-refocus-success);
-    --rh-emerald-soft: var(--cnm-refocus-success-soft);
-    --rh-emerald-border: var(--cnm-refocus-success-border);
-    --rh-attention: var(--cnm-refocus-attention);
-    --rh-attention-text: var(--cnm-refocus-attention-text);
-    --rh-attention-soft: var(--cnm-refocus-attention-soft);
-    --rh-attention-border: var(--cnm-refocus-attention-border);
-    --rh-danger: var(--cnm-refocus-danger);
-    --rh-danger-text: var(--cnm-refocus-danger-text);
-    --rh-danger-soft: var(--cnm-refocus-danger-soft);
-    --rh-danger-border: var(--cnm-refocus-danger-border);
-    --rh-sky: #38BDF8;
-    --rh-sky-soft: rgba(56, 189, 248, 0.14);
-    --rh-sky-border: rgba(56, 189, 248, 0.40);
-    --rh-font: var(--cnm-refocus-font-sans);
-    --rh-radius-lg: var(--cnm-refocus-radius-card, 14px);
-    --rh-radius-md: 14px;
-    --rh-radius-sm: 8px;
-}
+
 
 .cnm-refocus-theme *,
 .cnm-refocus-theme *::before,
@@ -55,7 +20,7 @@
 html {
     margin: 0;
     padding: 0;
-    background: #070E1B;
+    background: var(--cnm-surface-page);
     overflow-x: clip;
 }
 
@@ -236,15 +201,15 @@ body.cnm-refocus-theme {
 .cnm-rh-nav-link[aria-current="page"] {
     background: rgba(242, 184, 75, 0.12) !important;
     border-color: rgba(242, 184, 75, 0.25) !important;
-    border-left: 3px solid #F2B84B !important;
+    border-left: 3px solid var(--cnm-gold) !important;
     box-shadow: none !important;
-    color: #F2B84B !important;
+    color: var(--cnm-gold-text) !important;
     font-weight: 700 !important;
 }
 
 .cnm-rh-nav-link.is-active svg,
 .cnm-rh-nav-link[aria-current="page"] svg {
-    color: #F2B84B !important;
+    color: var(--cnm-gold-text) !important;
 }
 
 .cnm-rh-nav-disabled {
@@ -443,7 +408,7 @@ body.cnm-refocus-theme {
 
 .cnm-dm-btn:hover {
     background: var(--rh-card-hover);
-    border-color: #4D6485;
+    border-color: var(--cnm-ink-faint);
 }
 
 .cnm-dm-btn:disabled {
@@ -830,7 +795,7 @@ body.cnm-refocus-theme {
 .cnm-dm-progress-fill {
     height: 100%;
     border-radius: 999px;
-    background: linear-gradient(90deg, #34D399 0%, #4ADE80 100%);
+    background: linear-gradient(90deg, var(--cnm-status-success) 0%, var(--cnm-green) 100%);
     transition: width 0.2s ease;
 }
 
@@ -992,7 +957,7 @@ body.cnm-refocus-theme {
 }
 
 .cnm-dm-mission-card--spotlight {
-    background: linear-gradient(180deg, #16233A 0%, #111A2B 100%);
+    background: linear-gradient(180deg, var(--cnm-surface-elevated) 0%, var(--cnm-surface-card) 100%);
     border: 1.5px solid var(--rh-gold-border);
     padding: 20px 22px;
     box-shadow: 0 12px 28px rgba(3, 8, 18, 0.42);
@@ -1004,7 +969,7 @@ body.cnm-refocus-theme {
 
 .cnm-dm-mission-card--overdue {
     border-color: var(--rh-attention-border);
-    background: #121C2E;
+    background: var(--cnm-surface-card);
 }
 
 .cnm-dm-mission-card--completed {
@@ -1861,52 +1826,25 @@ body.cnm-refocus-theme {
 /* ==========================================================================
    Daylight Light Mode Overrides (REFOCUS Daily Missions — WCAG AA >= 4.5:1)
    ========================================================================== */
-html[data-cnm-theme="light"] .cnm-refocus-theme {
-    --rh-bg: #F3F6FB;
-    --rh-rail-bg: #FFFFFF;
-    --rh-card: #FFFFFF;
-    --rh-card-elev: #F8FAFC;
-    --rh-card-hover: #EEF3FA;
-    --rh-border: #CBD5E1;
-    --rh-border-strong: #94A3B8;
-    --rh-text: #0F172A;
-    --rh-muted: #334155;
-    --rh-subtle: #475569;
-    --rh-gold: #8A5200;
-    --rh-gold-hover: #734400;
-    --rh-gold-soft: rgba(138, 82, 0, 0.10);
-    --rh-gold-border: rgba(138, 82, 0, 0.36);
-    --rh-gold-ink: #17120A;
-    --rh-emerald: #047857;
-    --rh-emerald-soft: #ECFDF5;
-    --rh-emerald-border: #6EE7B7;
-    --rh-danger: #B91C1C;
-    --rh-danger-text: #991B1B;
-    --rh-danger-soft: #FEF2F2;
-    --rh-danger-border: #FCA5A5;
-    --rh-attention: #92400E;
-    --rh-attention-text: #92400E;
-    --rh-attention-soft: #FEF3C7;
-    --rh-attention-border: #F59E0B;
-}
+html[data-cnm-theme="light"] 
 
 html[data-cnm-theme="light"] .cnm-dm-mission-card--spotlight,
 html[data-cnm-theme="light"] .cnm-dm-outcome-panel,
 html[data-cnm-theme="light"] .cnm-dm-section--unscheduled {
-    background: #FFFFFF !important;
-    border-color: #CBD5E1 !important;
-    color: #0F172A !important;
+    background: var(--cnm-surface-card) !important;
+    border-color: var(--cnm-surface-border) !important;
+    color: var(--cnm-ink-primary) !important;
 }
 
 html[data-cnm-theme="light"] .cnm-dm-mission-card--completed,
 html[data-cnm-theme="light"] .cnm-dm-state-card--complete {
-    background: #ECFDF5 !important;
-    border-color: #6EE7B7 !important;
-    color: #064E3B !important;
+    background: var(--cnm-status-success-bg) !important;
+    border-color: var(--cnm-emerald-text) !important;
+    color: var(--cnm-emerald-text) !important;
 }
 
 html[data-cnm-theme="light"] .cnm-dm-mission-card--overdue {
-    background: #FEF2F2 !important;
-    border-color: #FCA5A5 !important;
-    color: #7F1D1D !important;
+    background: var(--cnm-status-error-bg-tint) !important;
+    border-color: var(--cnm-error-text) !important;
+    color: var(--cnm-error-text) !important;
 }

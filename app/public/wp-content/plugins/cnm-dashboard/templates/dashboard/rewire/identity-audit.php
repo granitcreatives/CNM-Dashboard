@@ -180,22 +180,22 @@ unset($rec);
 }
 </style>
 
-<div class="cnm-identity-audit-container" id="identityAuditWrapper" style="width:100%; max-width:none; margin:0; padding:16px 24px 80px; color:#F8FAFC; font-family:Inter, system-ui, -apple-system, sans-serif; box-sizing:border-box;">
+<div class="cnm-identity-audit-container cnm-u-w-full cnm-u-xe3b5b0 cnm-u-m-0 cnm-u-x1cb6c5 cnm-u-x6a0f6c cnm-u-x6cd1f3 cnm-u-x9da40e" id="identityAuditWrapper">
 
     <!-- ═══════════════════════════════════════
          1. PAGE HEADER
     ════════════════════════════════════════ -->
-    <div style="margin-bottom:28px;">
-        <a href="#rewire" onclick="if(window.location.hash!=='#rewire'){window.location.hash='rewire';}" style="display:inline-flex; align-items:center; gap:6px; color:#38BDF8; font-size:13px; font-weight:600; text-decoration:none; margin-bottom:16px; transition:all 0.2s ease;">
+    <div class="cnm-u-x3e43f6">
+        <a href="#rewire" onclick="if(window.location.hash!=='#rewire'){window.location.hash='rewire';}" class="cnm-u-iflex cnm-u-items-center cnm-u-x63af93 cnm-u-x984182 cnm-u-xeefff2 cnm-u-font-semi cnm-u-xbc605c cnm-u-mb-4 cnm-u-x4e108a">
             ← Back to REWIRE Dashboard
         </a>
-        <div style="font-size:11px; font-weight:800; color:#F59E0B; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:6px;">
+        <div class="cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-x1d24cb cnm-u-x4342a5 cnm-u-x4feedf">
             CNM SYSTEM LABS → REWIRE
         </div>
-        <h1 style="font-size:30px; font-weight:900; color:#FFF; margin:0 0 8px 0; letter-spacing:-0.5px; display:flex; align-items:center; gap:12px;">
+        <h1 class="cnm-u-x630fae cnm-u-x1b959d cnm-u-xbbd2b8 cnm-u-xee3d77 cnm-u-xe386e2 cnm-u-flex cnm-u-items-center cnm-u-gap-3">
             IDENTITY AUDIT™
         </h1>
-        <p style="font-size:15px; color:rgba(255,255,255,0.7); margin:0; line-height:1.5;">
+        <p class="cnm-u-xf11276 cnm-u-xe055ae cnm-u-m-0 cnm-u-xc09af2">
             "Rewrite the beliefs that are quietly controlling your performance."
         </p>
     </div>
@@ -203,17 +203,17 @@ unset($rec);
     <!-- ═══════════════════════════════════════
          2. SECTION 1 — BELIEF AUDIT INPUT (Full-Width Unboxed Section)
     ════════════════════════════════════════ -->
-    <div class="ia-belief-section" style="margin-bottom:36px; position:relative; width:100%;">
-        <h2 style="font-size:18px; font-weight:800; color:#F59E0B; margin:0 0 4px 0; letter-spacing:0.5px;">
+    <div class="ia-belief-section cnm-u-x4827bf cnm-u-x50666a cnm-u-w-full">
+        <h2 class="cnm-u-x35868d cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-xa238d6 cnm-u-x5db9ed">
             WHAT BELIEF IS HOLDING YOU BACK?
         </h2>
-        <p style="font-size:13.5px; color:rgba(255,255,255,0.7); margin:0 0 20px 0; line-height:1.5;">
+        <p class="cnm-u-x309466 cnm-u-xe055ae cnm-u-x337e09 cnm-u-xc09af2">
             Which thought most often gets in the way of your preparation? Select a belief below or describe your own.
         </p>
 
         <!-- Search Bar & Category Chips Container -->
-        <div style="margin-bottom:18px;">
-            <div id="iaCategoryChips" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+        <div class="cnm-u-xeb7e85">
+            <div id="iaCategoryChips" class="cnm-u-flex cnm-u-flex-wrap cnm-u-gap-2 cnm-u-x390758">
                 <?php foreach (['All', 'Confidence', 'Mistakes', 'Pressure', 'Time', 'Focus', 'Comparison', 'Failure', 'Procrastination', 'Ability'] as $cat): ?>
                     <button type="button" class="ia-chip<?php echo $cat === 'All' ? ' active' : ''; ?>" data-category="<?php echo esc_attr($cat); ?>" style="<?php echo $cat === 'All' ? 'background:rgba(245,158,11,0.2); border:1px solid #F59E0B; color:#F59E0B;' : 'background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.8);'; ?> padding:6px 14px; border-radius:20px; font-size:12.5px; font-weight:600; cursor:pointer; transition:all 0.2s ease;">
                         <?php echo esc_html((string) $cat); ?>
@@ -221,9 +221,9 @@ unset($rec);
                 <?php endforeach; ?>
             </div>
 
-            <div style="position:relative; display:flex; align-items:center;">
-                <span style="position:absolute; left:14px; font-size:14px; color:rgba(255,255,255,0.4);">🔍</span>
-                <input type="text" id="iaBeliefSearch" placeholder="Search limiting beliefs by keyword..." style="width:100%; padding:11px 14px 11px 38px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:10px; color:#FFF; font-size:13.5px; outline:none; box-sizing:border-box; transition:border-color 0.2s ease;" />
+            <div class="cnm-u-x50666a cnm-u-flex cnm-u-items-center">
+                <span class="cnm-u-x9eb582 cnm-u-xb2637e cnm-u-xdf6710 cnm-u-x709770">🔍</span>
+                <input type="text" id="iaBeliefSearch" placeholder="Search limiting beliefs by keyword..." class="cnm-u-w-full cnm-u-x508a87 cnm-u-x87bbc0 cnm-u-x50a0db cnm-u-x420aab cnm-u-xbbd2b8 cnm-u-x309466 cnm-u-x7d5edc cnm-u-x9da40e cnm-u-x828348" />
             </div>
         </div>
 
@@ -235,7 +235,7 @@ unset($rec);
                 $bId   = $b['id'] ?? ('belief_' . $bIdx);
             ?>
                 <label class="ia-belief-card" data-belief="<?php echo esc_attr($bText); ?>" data-category="<?php echo esc_attr($bCat); ?>">
-                    <input type="radio" name="ia_limiting_belief" value="<?php echo esc_attr($bText); ?>" class="ia-belief-radio" style="position:absolute; opacity:0; pointer-events:none;" />
+                    <input type="radio" name="ia_limiting_belief" value="<?php echo esc_attr($bText); ?>" class="ia-belief-radio cnm-u-x9eb582 cnm-u-xc5e8ff cnm-u-x8a3031" />
                     <div class="ia-card-inner">
                         <div class="ia-card-checkbox">
                             <span class="ia-check-icon">✓</span>
@@ -249,17 +249,17 @@ unset($rec);
             <?php endforeach; ?>
         </div>
 
-        <div id="iaBeliefNoResults" style="display:none; padding:20px; text-align:center; color:rgba(255,255,255,0.5); font-size:13px; background:rgba(0,0,0,0.2); border-radius:10px; margin-bottom:16px;">
+        <div id="iaBeliefNoResults" class="cnm-u-hidden cnm-u-xf8d354 cnm-u-text-center cnm-u-x175d91 cnm-u-xeefff2 cnm-u-xa321fa cnm-u-x420aab cnm-u-mb-4">
             No matching belief found in library. Describe your own belief below!
         </div>
 
-        <div style="text-align:center; font-size:11px; font-weight:800; color:rgba(255,255,255,0.4); letter-spacing:1.5px; margin-bottom:14px; text-transform:uppercase;">
+        <div class="cnm-u-text-center cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-x709770 cnm-u-x1d24cb cnm-u-x390758 cnm-u-x4342a5">
             OR WRITE YOUR OWN
         </div>
 
-        <textarea id="iaLimitingBeliefInput" rows="3" placeholder="Describe the belief that's holding you back..." style="width:100%; padding:16px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.15); border-radius:12px; color:#FFF; font-size:14.5px; line-height:1.5; outline:none; resize:vertical; margin-bottom:16px; box-sizing:border-box; transition:border-color 0.2s ease;"></textarea>
+        <textarea id="iaLimitingBeliefInput" rows="3" placeholder="Describe the belief that's holding you back..." class="cnm-u-w-full cnm-u-x872b66 cnm-u-x3327a4 cnm-u-x50a0db cnm-u-xf9fa07 cnm-u-xbbd2b8 cnm-u-x22baad cnm-u-xc09af2 cnm-u-x7d5edc cnm-u-x58ccd1 cnm-u-mb-4 cnm-u-x9da40e cnm-u-x828348"></textarea>
 
-        <button type="button" id="btnAnalyzeBelief" disabled style="width:100%; background:linear-gradient(135deg, #F59E0B 0%, #D97706 100%); border:none; color:#000; padding:16px; border-radius:12px; font-weight:900; font-size:15px; letter-spacing:0.5px; cursor:not-allowed; opacity:0.5; transition:all 0.2s ease; box-shadow:0 4px 16px rgba(245,158,11,0.25);">
+        <button type="button" id="btnAnalyzeBelief" disabled class="cnm-u-w-full cnm-u-xaf3354 cnm-u-x067d8a cnm-u-x0d755c cnm-u-x872b66 cnm-u-xf9fa07 cnm-u-x1b959d cnm-u-xf11276 cnm-u-x5db9ed cnm-u-xeba8ef cnm-u-xdb9ab8 cnm-u-x4e108a cnm-u-xeffdbb">
             🧠 ANALYZE MY BELIEF
         </button>
     </div>
@@ -267,43 +267,43 @@ unset($rec);
     <!-- ═══════════════════════════════════════
          3. SECTION 2 & 3 — CNM COACH ANALYSIS & EMPOWERING BELIEF (Progressive)
     ════════════════════════════════════════ -->
-    <div id="iaAnalysisResultSection" style="display:none; margin-bottom:28px;">
+    <div id="iaAnalysisResultSection" class="cnm-u-hidden cnm-u-x3e43f6">
         
         <!-- CNM Coach Explanation Card -->
-        <div class="cnm-card cnm-glass-card" style="padding:24px; background:rgba(15,23,42,0.9); border:1.5px solid rgba(56,189,248,0.3); border-radius:16px; margin-bottom:20px; box-shadow:0 8px 32px rgba(0,0,0,0.4);">
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:10px;">
-                <span style="font-size:12px; font-weight:800; color:#38BDF8; letter-spacing:1px; text-transform:uppercase; display:flex; align-items:center; gap:6px;">
+        <div class="cnm-card cnm-glass-card cnm-u-x0acd09 cnm-u-xae08fe cnm-u-x40f839 cnm-u-x96e646 cnm-u-mb-5 cnm-u-x51e344">
+            <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-x390758 cnm-u-xad0718 cnm-u-xb8fb4b">
+                <span class="cnm-u-x7a4594 cnm-u-x6b1af0 cnm-u-x984182 cnm-u-x2ecb57 cnm-u-x4342a5 cnm-u-flex cnm-u-items-center cnm-u-x63af93">
                     🧠 CNM COACH ANALYSIS
                 </span>
-                <span id="iaMatchTypeBadge" style="font-size:11px; padding:3px 10px; border-radius:12px; background:rgba(56,189,248,0.15); border:1px solid rgba(56,189,248,0.4); color:#38BDF8; font-weight:700;">
+                <span id="iaMatchTypeBadge" class="cnm-u-xe9e0e4 cnm-u-xdb8a1a cnm-u-xf9fa07 cnm-u-x1e6344 cnm-u-x57cb2c cnm-u-x984182 cnm-u-font-bold">
                     Approved Library Match
                 </span>
             </div>
 
-            <div style="margin-bottom:14px;">
-                <div style="font-size:11px; font-weight:700; color:rgba(255,255,255,0.5); text-transform:uppercase; margin-bottom:4px;">YOUR LIMITING BELIEF</div>
-                <div id="iaDisplayLimitingBelief" style="font-size:15px; font-weight:700; color:#FCA5A5; font-style:italic;">
+            <div class="cnm-u-x390758">
+                <div class="cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-x175d91 cnm-u-x4342a5 cnm-u-mb-1">YOUR LIMITING BELIEF</div>
+                <div id="iaDisplayLimitingBelief" class="cnm-u-xf11276 cnm-u-font-bold cnm-u-x8b328e cnm-u-xb99638">
                     "I'm not smart enough to solve difficult problems."
                 </div>
             </div>
 
             <div>
-                <div style="font-size:11px; font-weight:700; color:rgba(255,255,255,0.5); text-transform:uppercase; margin-bottom:4px;">WHAT THIS BELIEF IS DOING</div>
-                <p id="iaDisplayCoachAnalysis" style="font-size:14px; color:#E2E8F0; margin:0; line-height:1.6;">
+                <div class="cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-x175d91 cnm-u-x4342a5 cnm-u-mb-1">WHAT THIS BELIEF IS DOING</div>
+                <p id="iaDisplayCoachAnalysis" class="cnm-u-xdf6710 cnm-u-x6a0f6c cnm-u-m-0 cnm-u-x6dbc24">
                     You're treating difficulty as evidence about your intelligence rather than as feedback about the skill you're currently training.
                 </p>
             </div>
         </div>
 
         <!-- Empowering Belief Hero Card -->
-        <div class="cnm-card cnm-glass-card" style="padding:28px; background:radial-gradient(circle at top left, rgba(245,158,11,0.15), rgba(15,23,42,0.95)); border:2px solid #F59E0B; border-radius:16px; box-shadow:0 8px 32px rgba(245,158,11,0.2);">
-            <span style="font-size:11px; font-weight:800; color:#F59E0B; letter-spacing:1px; text-transform:uppercase; display:block; margin-bottom:8px;">
+        <div class="cnm-card cnm-glass-card cnm-u-x263cc9 cnm-u-xbb5a34 cnm-u-x5db5c2 cnm-u-x96e646 cnm-u-xd56c04">
+            <span class="cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-x2ecb57 cnm-u-x4342a5 cnm-u-block cnm-u-mb-2">
                 YOUR RECOMMENDED EMPOWERING BELIEF
             </span>
-            <div id="iaDisplayEmpoweringBelief" style="font-size:20px; font-weight:900; color:#FFF; line-height:1.4; margin-bottom:20px;">
+            <div id="iaDisplayEmpoweringBelief" class="cnm-u-x4ef9d2 cnm-u-x1b959d cnm-u-xbbd2b8 cnm-u-x0c84f6 cnm-u-mb-5">
                 "I am a resilient problem-solver who breaks down complex concepts until they yield."
             </div>
-            <button type="button" id="btnUseEmpoweringBelief" style="background:#F59E0B; border:none; color:#000; padding:12px 24px; border-radius:10px; font-weight:800; font-size:13.5px; cursor:pointer; transition:all 0.2s ease;">
+            <button type="button" id="btnUseEmpoweringBelief" class="cnm-u-x3e057c cnm-u-x067d8a cnm-u-x0f094d cnm-u-xab97eb cnm-u-x420aab cnm-u-x6b1af0 cnm-u-x309466 cnm-u-x8410c9 cnm-u-x4e108a">
                 ⚡ USE THIS BELIEF
             </button>
         </div>
@@ -312,70 +312,70 @@ unset($rec);
     <!-- ═══════════════════════════════════════
          4. SECTION 4 & 5 — PERSONALIZE & 3 REFERENCES (Progressive)
     ════════════════════════════════════════ -->
-    <div id="iaPersonalizeSection" style="display:none; margin-bottom:28px;">
+    <div id="iaPersonalizeSection" class="cnm-u-hidden cnm-u-x3e43f6">
         
         <!-- Personalize Textarea Card -->
-        <div class="cnm-card cnm-glass-card" style="padding:28px; background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.12); border-radius:16px; margin-bottom:24px; box-shadow:0 8px 32px rgba(0,0,0,0.4);">
-            <h2 style="font-size:18px; font-weight:800; color:#F59E0B; margin:0 0 6px 0; letter-spacing:0.5px;">
+        <div class="cnm-card cnm-glass-card cnm-u-x263cc9 cnm-u-xe67cfd cnm-u-x701142 cnm-u-x96e646 cnm-u-mb-6 cnm-u-x51e344">
+            <h2 class="cnm-u-x35868d cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-x98fa46 cnm-u-x5db9ed">
                 MAKE IT YOURS
             </h2>
-            <p style="font-size:13.5px; color:rgba(255,255,255,0.7); margin:0 0 16px 0; line-height:1.5;">
+            <p class="cnm-u-x309466 cnm-u-xe055ae cnm-u-x41f4e7 cnm-u-xc09af2">
                 Rewrite this belief in words that feel natural and believable to you.
             </p>
 
-            <textarea id="iaStudentEmpoweringInput" rows="3" style="width:100%; padding:16px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.15); border-radius:12px; color:#10B981; font-weight:700; font-size:15px; line-height:1.5; outline:none; resize:vertical; box-sizing:border-box;"></textarea>
+            <textarea id="iaStudentEmpoweringInput" rows="3" class="cnm-u-w-full cnm-u-x872b66 cnm-u-x3327a4 cnm-u-x50a0db cnm-u-xf9fa07 cnm-u-x1b1142 cnm-u-font-bold cnm-u-xf11276 cnm-u-xc09af2 cnm-u-x7d5edc cnm-u-x58ccd1 cnm-u-x9da40e"></textarea>
         </div>
 
         <!-- 3 Evidence References Card -->
-        <div class="cnm-card cnm-glass-card" style="padding:28px; background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.12); border-radius:16px; margin-bottom:24px; box-shadow:0 8px 32px rgba(0,0,0,0.4);">
-            <h2 style="font-size:18px; font-weight:800; color:#10B981; margin:0 0 6px 0; letter-spacing:0.5px;">
+        <div class="cnm-card cnm-glass-card cnm-u-x263cc9 cnm-u-xe67cfd cnm-u-x701142 cnm-u-x96e646 cnm-u-mb-6 cnm-u-x51e344">
+            <h2 class="cnm-u-x35868d cnm-u-x6b1af0 cnm-u-x1b1142 cnm-u-x98fa46 cnm-u-x5db9ed">
                 PROVE IT WITH YOUR OWN EVIDENCE
             </h2>
-            <p style="font-size:13.5px; color:rgba(255,255,255,0.7); margin:0 0 20px 0; line-height:1.5;">
+            <p class="cnm-u-x309466 cnm-u-xe055ae cnm-u-x337e09 cnm-u-xc09af2">
                 Your new belief becomes stronger when you can point to real evidence that supports it.
             </p>
 
             <!-- Reference 1 -->
-            <div style="margin-bottom:18px;">
-                <label style="font-size:12px; font-weight:700; color:#38BDF8; display:block; margin-bottom:6px;">
+            <div class="cnm-u-xeb7e85">
+                <label class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x984182 cnm-u-block cnm-u-x4feedf">
                     REFERENCE 1 — A time I have already demonstrated this:
                 </label>
-                <input type="text" id="iaRef1Input" placeholder="e.g. When I solved 15 Physics numericals after breaking them down into steps." style="width:100%; padding:12px 14px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.12); border-radius:10px; color:#FFF; font-size:13.5px; outline:none; box-sizing:border-box;" />
+                <input type="text" id="iaRef1Input" placeholder="e.g. When I solved 15 Physics numericals after breaking them down into steps." class="cnm-u-w-full cnm-u-x3ba727 cnm-u-x3327a4 cnm-u-x701142 cnm-u-x420aab cnm-u-xbbd2b8 cnm-u-x309466 cnm-u-x7d5edc cnm-u-x9da40e" />
             </div>
 
             <!-- Reference 2 -->
-            <div style="margin-bottom:18px;">
-                <label style="font-size:12px; font-weight:700; color:#38BDF8; display:block; margin-bottom:6px;">
+            <div class="cnm-u-xeb7e85">
+                <label class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x984182 cnm-u-block cnm-u-x4feedf">
                     REFERENCE 2 — Evidence that proves I can develop this:
                 </label>
-                <input type="text" id="iaRef2Input" placeholder="e.g. Every time I systematically review solutions in my Learning Ledger, my understanding improves." style="width:100%; padding:12px 14px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.12); border-radius:10px; color:#FFF; font-size:13.5px; outline:none; box-sizing:border-box;" />
+                <input type="text" id="iaRef2Input" placeholder="e.g. Every time I systematically review solutions in my Learning Ledger, my understanding improves." class="cnm-u-w-full cnm-u-x3ba727 cnm-u-x3327a4 cnm-u-x701142 cnm-u-x420aab cnm-u-xbbd2b8 cnm-u-x309466 cnm-u-x7d5edc cnm-u-x9da40e" />
             </div>
 
             <!-- Reference 3 -->
-            <div style="margin-bottom:10px;">
-                <label style="font-size:12px; font-weight:700; color:#38BDF8; display:block; margin-bottom:6px;">
+            <div class="cnm-u-x2d98ad">
+                <label class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x984182 cnm-u-block cnm-u-x4feedf">
                     REFERENCE 3 — An action I will take that reinforces this identity:
                 </label>
-                <input type="text" id="iaRef3Input" placeholder="e.g. I will execute a clean 90-minute Focus Block today without giving up on tough questions." style="width:100%; padding:12px 14px; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.12); border-radius:10px; color:#FFF; font-size:13.5px; outline:none; box-sizing:border-box;" />
+                <input type="text" id="iaRef3Input" placeholder="e.g. I will execute a clean 90-minute Focus Block today without giving up on tough questions." class="cnm-u-w-full cnm-u-x3ba727 cnm-u-x3327a4 cnm-u-x701142 cnm-u-x420aab cnm-u-xbbd2b8 cnm-u-x309466 cnm-u-x7d5edc cnm-u-x9da40e" />
             </div>
         </div>
 
         <!-- Rewired Identity Statement Preview -->
-        <div class="cnm-card cnm-glass-card" style="padding:24px; background:rgba(245,158,11,0.08); border:1.5px solid rgba(245,158,11,0.4); border-radius:16px; margin-bottom:24px;">
-            <span style="font-size:11px; font-weight:800; color:#F59E0B; letter-spacing:1px; text-transform:uppercase; display:block; margin-bottom:8px;">
+        <div class="cnm-card cnm-glass-card cnm-u-x0acd09 cnm-u-x132d80 cnm-u-x5a2edb cnm-u-x96e646 cnm-u-mb-6">
+            <span class="cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-x2ecb57 cnm-u-x4342a5 cnm-u-block cnm-u-mb-2">
                 MY REWIRED IDENTITY STATEMENT
             </span>
-            <div id="iaIdentityStatementBox" style="font-size:15px; font-weight:700; color:#FFF; line-height:1.6; font-style:italic;">
+            <div id="iaIdentityStatementBox" class="cnm-u-xf11276 cnm-u-font-bold cnm-u-xbbd2b8 cnm-u-x6dbc24 cnm-u-xb99638">
                 "I am a resilient problem-solver. Difficulty does not define my ability. I break problems down, stay with the process, and improve through deliberate practice."
             </div>
         </div>
 
         <!-- Save Button -->
-        <button type="button" id="btnSaveIdentityVault" style="width:100%; background:linear-gradient(135deg, #10B981 0%, #059669 100%); border:none; color:#FFF; padding:16px; border-radius:12px; font-weight:900; font-size:15.5px; letter-spacing:0.5px; cursor:pointer; box-shadow:0 4px 20px rgba(16,185,129,0.3); transition:all 0.2s ease;">
+        <button type="button" id="btnSaveIdentityVault" class="cnm-u-w-full cnm-u-xca2514 cnm-u-x067d8a cnm-u-xbbd2b8 cnm-u-x872b66 cnm-u-xf9fa07 cnm-u-x1b959d cnm-u-x1efdc0 cnm-u-x5db9ed cnm-u-x8410c9 cnm-u-xa9d223 cnm-u-x4e108a">
             ✓ SAVE TO MY IDENTITY VAULT
         </button>
 
-        <div id="iaToastMessage" style="display:none; margin-top:12px; padding:12px 16px; background:rgba(16,185,129,0.2); border:1px solid #10B981; border-radius:10px; color:#6EE7B7; font-size:13.5px; font-weight:700; text-align:center;">
+        <div id="iaToastMessage" class="cnm-u-hidden cnm-u-mt-3 cnm-u-xb5edc1 cnm-u-x24b0e2 cnm-u-x5bfcc6 cnm-u-x420aab cnm-u-xf2aefd cnm-u-x309466 cnm-u-font-bold cnm-u-text-center">
             ✓ Saved to your Identity Vault.
         </div>
     </div>
@@ -383,23 +383,23 @@ unset($rec);
     <!-- ═══════════════════════════════════════
          5. SECTION 8 — IDENTITY AUDIT HISTORY (Compact 2-Card Viewport)
     ════════════════════════════════════════ -->
-    <div class="cnm-card cnm-glass-card" style="padding:28px; background:rgba(15,23,42,0.85); border:1px solid rgba(255,255,255,0.12); border-radius:16px; margin-bottom:32px; box-shadow:0 8px 32px rgba(0,0,0,0.4);">
-        <div style="border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:14px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center;">
+    <div class="cnm-card cnm-glass-card cnm-u-x263cc9 cnm-u-xe67cfd cnm-u-x701142 cnm-u-x96e646 cnm-u-x7316ba cnm-u-x51e344">
+        <div class="cnm-u-xa497bb cnm-u-x3ac866 cnm-u-mb-5 cnm-u-flex cnm-u-justify-between cnm-u-items-center">
             <div>
-                <h3 style="font-size:18px; font-weight:800; color:#F59E0B; margin:0 0 4px 0; letter-spacing:0.5px;">YOUR IDENTITY AUDIT HISTORY</h3>
-                <p style="font-size:13px; color:rgba(255,255,255,0.7); margin:0;">
+                <h3 class="cnm-u-x35868d cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-xa238d6 cnm-u-x5db9ed">YOUR IDENTITY AUDIT HISTORY</h3>
+                <p class="cnm-u-xeefff2 cnm-u-xe055ae cnm-u-m-0">
                     Permanent vault of your disempowering belief reframes and evidence anchors.
                 </p>
             </div>
-            <span id="iaHistoryCountBadge" style="font-size:11px; padding:4px 12px; border-radius:12px; background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.4); color:#F59E0B; font-weight:700;">
+            <span id="iaHistoryCountBadge" class="cnm-u-xe9e0e4 cnm-u-x2be79f cnm-u-xf9fa07 cnm-u-x09272e cnm-u-x965037 cnm-u-xce8662 cnm-u-font-bold">
                 <?php echo count($historyRecords); ?> Saved Audits
             </span>
         </div>
 
         <div id="iaHistoryContainer" class="cnm-history-viewport">
-            <div id="iaHistoryGrid" style="display:flex; flex-direction:column; gap:16px;">
+            <div id="iaHistoryGrid" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-4">
                 <?php if (empty($historyRecords)): ?>
-                    <div style="text-align:center; padding:32px; color:rgba(255,255,255,0.5); font-size:13.5px;">
+                    <div class="cnm-u-text-center cnm-u-xcee304 cnm-u-x175d91 cnm-u-x309466">
                         🧠 No identity audits saved yet. Enter a disempowering belief above to complete your first audit!
                     </div>
                 <?php else: ?>
@@ -407,37 +407,37 @@ unset($rec);
                         $dateStr = !empty($item['created_at']) ? substr($item['created_at'], 0, 10) : 'Recent';
                         $cat = esc_html($item['belief_category'] ?? 'General');
                     ?>
-                        <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:20px;">
-                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                                <span style="font-size:11px; padding:3px 10px; border-radius:10px; background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.3); color:#F59E0B; font-weight:700;">
+                        <div class="cnm-u-xa38688 cnm-u-x2acde7 cnm-u-xf9fa07 cnm-u-xf8d354">
+                            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-3">
+                                <span class="cnm-u-xe9e0e4 cnm-u-xdb8a1a cnm-u-x420aab cnm-u-x09272e cnm-u-x675301 cnm-u-xce8662 cnm-u-font-bold">
                                     <?php echo esc_html((string) $cat); ?>
                                 </span>
-                                <span style="font-size:12px; color:rgba(255,255,255,0.5);"><?php echo esc_html((string) $dateStr); ?></span>
+                                <span class="cnm-u-x7a4594 cnm-u-x175d91"><?php echo esc_html((string) $dateStr); ?></span>
                             </div>
 
-                            <div style="margin-bottom:10px;">
-                                <span style="font-size:11px; font-weight:700; color:#FCA5A5; text-transform:uppercase;">LIMITING BELIEF:</span>
-                                <div style="font-size:13.5px; color:rgba(255,255,255,0.85); font-style:italic; margin-top:2px;">
+                            <div class="cnm-u-x2d98ad">
+                                <span class="cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-x8b328e cnm-u-x4342a5">LIMITING BELIEF:</span>
+                                <div class="cnm-u-x309466 cnm-u-x1fd7aa cnm-u-xb99638 cnm-u-xaeb83f">
                                     "<?php echo esc_html($item['limiting_belief']); ?>"
                                 </div>
                             </div>
 
-                            <div style="margin-bottom:10px;">
-                                <span style="font-size:11px; font-weight:700; color:#6EE7B7; text-transform:uppercase;">EMPOWERING BELIEF:</span>
-                                <div style="font-size:14px; font-weight:700; color:#10B981; margin-top:2px;">
+                            <div class="cnm-u-x2d98ad">
+                                <span class="cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-xf2aefd cnm-u-x4342a5">EMPOWERING BELIEF:</span>
+                                <div class="cnm-u-xdf6710 cnm-u-font-bold cnm-u-x1b1142 cnm-u-xaeb83f">
                                     "<?php echo esc_html($item['student_empowering_belief']); ?>"
                                 </div>
                             </div>
 
-                            <div style="background:rgba(245,158,11,0.08); border-left:3px solid #F59E0B; padding:10px 14px; border-radius:6px; margin-top:12px;">
-                                <span style="font-size:10.5px; font-weight:800; color:#F59E0B; text-transform:uppercase; display:block; margin-bottom:2px;">REWIRED IDENTITY STATEMENT</span>
-                                <div style="font-size:13px; color:#FFF; font-weight:600; line-height:1.4;">
+                            <div class="cnm-u-x132d80 cnm-u-x3162e0 cnm-u-x8ebf6e cnm-u-xb08f71 cnm-u-mt-3">
+                                <span class="cnm-u-x05998e cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-x4342a5 cnm-u-block cnm-u-xcdbb71">REWIRED IDENTITY STATEMENT</span>
+                                <div class="cnm-u-xeefff2 cnm-u-xbbd2b8 cnm-u-font-semi cnm-u-x0c84f6">
                                     <?php echo esc_html($item['identity_statement']); ?>
                                 </div>
                             </div>
 
                             <?php if (!empty($item['reference_1']) || !empty($item['reference_2']) || !empty($item['reference_3'])): ?>
-                                <div style="margin-top:12px; pt:8px; border-top:1px dashed rgba(255,255,255,0.08); font-size:12px; color:rgba(255,255,255,0.7);">
+                                <div class="cnm-u-mt-3 cnm-u-x810111 cnm-u-x013696 cnm-u-x7a4594 cnm-u-xe055ae">
                                     <?php if (!empty($item['reference_1'])): ?><div>• <strong>Past Proof:</strong> <?php echo esc_html($item['reference_1']); ?></div><?php endif; ?>
                                     <?php if (!empty($item['reference_2'])): ?><div>• <strong>Growth Evidence:</strong> <?php echo esc_html($item['reference_2']); ?></div><?php endif; ?>
                                     <?php if (!empty($item['reference_3'])): ?><div>• <strong>Action Anchor:</strong> <?php echo esc_html($item['reference_3']); ?></div><?php endif; ?>
@@ -871,7 +871,7 @@ unset($rec);
         if (!gridEl) return;
 
         if (!records || records.length === 0) {
-            gridEl.innerHTML = '<div style="text-align:center; padding:32px; color:rgba(255,255,255,0.5); font-size:13.5px;">🧠 No identity audits saved yet. Enter a disempowering belief above to complete your first audit!</div>';
+            gridEl.innerHTML = '<div class="cnm-u-text-center cnm-u-xcee304 cnm-u-x175d91 cnm-u-x309466">🧠 No identity audits saved yet. Enter a disempowering belief above to complete your first audit!</div>';
             return;
         }
 
@@ -889,36 +889,36 @@ unset($rec);
             if (item.reference_3) refsHtml += `<div>• <strong>Action Anchor:</strong> ${escapeHtml(item.reference_3)}</div>`;
 
             html += `
-                <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:20px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                        <span style="font-size:11px; padding:3px 10px; border-radius:10px; background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.3); color:#F59E0B; font-weight:700;">
+                <div class="cnm-u-xa38688 cnm-u-x2acde7 cnm-u-xf9fa07 cnm-u-xf8d354">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-3">
+                        <span class="cnm-u-xe9e0e4 cnm-u-xdb8a1a cnm-u-x420aab cnm-u-x09272e cnm-u-x675301 cnm-u-xce8662 cnm-u-font-bold">
                             ${cat}
                         </span>
-                        <span style="font-size:12px; color:rgba(255,255,255,0.5);">${dateStr}</span>
+                        <span class="cnm-u-x7a4594 cnm-u-x175d91">${dateStr}</span>
                     </div>
 
-                    <div style="margin-bottom:10px;">
-                        <span style="font-size:11px; font-weight:700; color:#FCA5A5; text-transform:uppercase;">LIMITING BELIEF:</span>
-                        <div style="font-size:13.5px; color:rgba(255,255,255,0.85); font-style:italic; margin-top:2px;">
+                    <div class="cnm-u-x2d98ad">
+                        <span class="cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-x8b328e cnm-u-x4342a5">LIMITING BELIEF:</span>
+                        <div class="cnm-u-x309466 cnm-u-x1fd7aa cnm-u-xb99638 cnm-u-xaeb83f">
                             "${lim}"
                         </div>
                     </div>
 
-                    <div style="margin-bottom:10px;">
-                        <span style="font-size:11px; font-weight:700; color:#6EE7B7; text-transform:uppercase;">EMPOWERING BELIEF:</span>
-                        <div style="font-size:14px; font-weight:700; color:#10B981; margin-top:2px;">
+                    <div class="cnm-u-x2d98ad">
+                        <span class="cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-xf2aefd cnm-u-x4342a5">EMPOWERING BELIEF:</span>
+                        <div class="cnm-u-xdf6710 cnm-u-font-bold cnm-u-x1b1142 cnm-u-xaeb83f">
                             "${emp}"
                         </div>
                     </div>
 
-                    <div style="background:rgba(245,158,11,0.08); border-left:3px solid #F59E0B; padding:10px 14px; border-radius:6px; margin-top:12px;">
-                        <span style="font-size:10.5px; font-weight:800; color:#F59E0B; text-transform:uppercase; display:block; margin-bottom:2px;">REWIRED IDENTITY STATEMENT</span>
-                        <div style="font-size:13px; color:#FFF; font-weight:600; line-height:1.4;">
+                    <div class="cnm-u-x132d80 cnm-u-x3162e0 cnm-u-x8ebf6e cnm-u-xb08f71 cnm-u-mt-3">
+                        <span class="cnm-u-x05998e cnm-u-x6b1af0 cnm-u-xce8662 cnm-u-x4342a5 cnm-u-block cnm-u-xcdbb71">REWIRED IDENTITY STATEMENT</span>
+                        <div class="cnm-u-xeefff2 cnm-u-xbbd2b8 cnm-u-font-semi cnm-u-x0c84f6">
                             ${stmt}
                         </div>
                     </div>
 
-                    ${refsHtml ? `<div style="margin-top:12px; pt:8px; border-top:1px dashed rgba(255,255,255,0.08); font-size:12px; color:rgba(255,255,255,0.7);">${refsHtml}</div>` : ''}
+                    ${refsHtml ? `<div class="cnm-u-mt-3 cnm-u-x810111 cnm-u-x013696 cnm-u-x7a4594 cnm-u-xe055ae">${refsHtml}</div>` : ''}
                 </div>
             `;
         });

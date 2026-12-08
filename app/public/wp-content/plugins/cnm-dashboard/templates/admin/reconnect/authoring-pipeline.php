@@ -98,13 +98,13 @@ foreach (($tree ?? []) as $cItem) {
                         Curriculum Matrix (<?php echo (int) $realCoursesCount; ?> Real RECONNECT Courses)
                     </a>
                     <span>/</span>
-                    <span style="color: #F2B84B; font-weight: 700;">7-Tab Authoring Studio</span>
+                    <span class="cnm-u-x4b9ce8 cnm-u-font-bold">7-Tab Authoring Studio</span>
                 </div>
                 <h1>
                     <span>RECONNECT Authoring Pipeline</span>
                     <span id="lessonStatusBadge" class="cnm-authoring-badge badge-draft">Draft</span>
                 </h1>
-                <p style="margin: 0; color: #94A3B8; font-size: 13px;">
+                <p class="cnm-u-m-0 cnm-u-x648508 cnm-u-xeefff2">
                     Curriculum engineering: First-principles concept lessons, interactive PEE specs, formula conditions, and canonical practice linking.
                 </p>
             </div>
@@ -115,7 +115,7 @@ foreach (($tree ?? []) as $cItem) {
                 <button type="button" class="cnm-btn-secondary" id="btnTogglePreview">
                     Toggle Student Preview
                 </button>
-                <button type="button" class="cnm-btn-secondary" id="btnUnpublishLesson" style="display: none;">
+                <button type="button" class="cnm-btn-secondary cnm-u-hidden" id="btnUnpublishLesson">
                     Revert to Draft
                 </button>
                 <button type="button" class="cnm-btn-gold" id="btnPublishLesson">
@@ -130,11 +130,11 @@ foreach (($tree ?? []) as $cItem) {
             <aside class="cnm-authoring-sidebar">
                 <!-- 1. Validation Gates Checklist Card (Above the Fold & Interactive) -->
                 <div class="cnm-auth-card" id="validationCard">
-                    <div class="cnm-auth-card-title" style="margin-bottom: 6px;">
+                    <div class="cnm-auth-card-title cnm-u-x4feedf">
                         <span>Publishing Readiness Gates</span>
-                        <span id="gatePassCountBadge" style="font-size: 12px; color: #F2B84B; font-weight: 700;">0/6</span>
+                        <span id="gatePassCountBadge" class="cnm-u-x7a4594 cnm-u-x4b9ce8 cnm-u-font-bold">0/6</span>
                     </div>
-                    <p style="margin: 0 0 10px 0; font-size: 11.5px; color: #94A3B8;">
+                    <p class="cnm-u-x2d71c3 cnm-u-x556be5 cnm-u-x648508">
                         Click any gate below to jump straight to its authoring tab.
                     </p>
                     <div id="validationGatesContainer">
@@ -199,24 +199,24 @@ foreach (($tree ?? []) as $cItem) {
                             <span class="cnm-auth-gate-jump">Tab 1 &rarr;</span>
                         </div>
                     </div>
-                    <div id="validationErrorsList" style="margin-top: 14px; padding: 10px; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.25); border-radius: 8px; color: #F87171; font-size: 12px; display: none;"></div>
+                    <div id="validationErrorsList" class="cnm-u-xb26aec cnm-u-x801160 cnm-u-x6d27c7 cnm-u-xea5388 cnm-u-x76ed9a cnm-u-xdafa35 cnm-u-x7a4594 cnm-u-hidden"></div>
                 </div>
 
                 <!-- 2. Lesson Hierarchy Card (Bounded Scroll, Real-Course Default, Live Search & Fixture Toggle) -->
                 <div class="cnm-auth-card" id="curriculumCard">
                     <div class="cnm-auth-card-title">
                         <span>Course Curriculum</span>
-                        <button type="button" class="cnm-btn-secondary" id="btnNewLessonModal" style="padding: 8px 14px; min-height: 44px; min-width: 44px; font-size: 12.5px;">
+                        <button type="button" class="cnm-btn-secondary cnm-u-x4d580a cnm-u-minh-44 cnm-u-x121dd7 cnm-u-xad2a2a" id="btnNewLessonModal">
                             + New Lesson
                         </button>
                     </div>
 
                     <!-- Inline New Lesson Creator Panel -->
-                    <div id="newLessonPanel" style="display: none; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 12px; margin-bottom: 14px;">
-                        <h4 style="margin: 0 0 8px 0; font-size: 13px; color: #F2B84B;">Create New Lesson</h4>
-                        <div class="cnm-auth-form-group" style="margin-bottom: 8px;">
+                    <div id="newLessonPanel" class="cnm-u-hidden cnm-u-xf9a8b1 cnm-u-x82d3c8 cnm-u-x76ed9a cnm-u-xe850a7 cnm-u-x390758">
+                        <h4 class="cnm-u-xee3d77 cnm-u-xeefff2 cnm-u-x4b9ce8">Create New Lesson</h4>
+                        <div class="cnm-auth-form-group cnm-u-mb-2">
                             <label class="cnm-auth-label" for="newLessonSectionSelect">Target Section *</label>
-                            <select id="newLessonSectionSelect" class="cnm-auth-select" style="min-height: 44px; padding: 8px 10px; font-size: 12.5px;">
+                            <select id="newLessonSectionSelect" class="cnm-auth-select cnm-u-minh-44 cnm-u-x24a4ec cnm-u-xad2a2a">
                                 <?php if (!empty($tree)): ?>
                                     <?php foreach ($tree as $c): ?>
                                         <?php $isFixOpt = !empty($c['is_fixture_like']); ?>
@@ -229,13 +229,13 @@ foreach (($tree ?? []) as $cItem) {
                                 <?php endif; ?>
                             </select>
                         </div>
-                        <div class="cnm-auth-form-group" style="margin-bottom: 10px;">
+                        <div class="cnm-auth-form-group cnm-u-x2d98ad">
                             <label class="cnm-auth-label" for="newLessonTitleInput">Title *</label>
-                            <input type="text" id="newLessonTitleInput" class="cnm-auth-input" placeholder="e.g. Parabolic Trajectory Geometry" style="min-height: 44px; padding: 8px 10px; font-size: 12.5px;">
+                            <input type="text" id="newLessonTitleInput" class="cnm-auth-input cnm-u-minh-44 cnm-u-x24a4ec cnm-u-xad2a2a" placeholder="e.g. Parabolic Trajectory Geometry">
                         </div>
-                        <div style="display: flex; gap: 8px;">
-                            <button type="button" class="cnm-btn-gold" id="btnSubmitNewLesson" style="padding: 6px 12px; min-height: 44px; font-size: 12px; flex: 1;">Create</button>
-                            <button type="button" class="cnm-btn-secondary" id="btnCancelNewLesson" style="padding: 6px 12px; min-height: 44px; font-size: 12px;">Cancel</button>
+                        <div class="cnm-u-flex cnm-u-gap-2">
+                            <button type="button" class="cnm-btn-gold cnm-u-xd11d5c cnm-u-minh-44 cnm-u-x7a4594 cnm-u-xee3d55" id="btnSubmitNewLesson">Create</button>
+                            <button type="button" class="cnm-btn-secondary cnm-u-xd11d5c cnm-u-minh-44 cnm-u-x7a4594" id="btnCancelNewLesson">Cancel</button>
                         </div>
                     </div>
 
@@ -253,7 +253,7 @@ foreach (($tree ?? []) as $cItem) {
 
                     <div class="cnm-auth-tree-list" id="curriculumTreeContainer">
                         <?php if (empty($tree)): ?>
-                            <p style="color: #94A3B8; font-size: 13px;">No RECONNECT courses authored yet.</p>
+                            <p class="cnm-u-x648508 cnm-u-xeefff2">No RECONNECT courses authored yet.</p>
                         <?php else: ?>
                             <?php foreach ($tree as $c): ?>
                                 <?php
@@ -265,7 +265,7 @@ foreach (($tree ?? []) as $cItem) {
                                      data-is-fixture="<?php echo $isFixCourse ? '1' : '0'; ?>">
                                     <div class="cnm-auth-tree-course-title"><?php echo esc_html($c['title']); ?></div>
                                     <?php if (empty($c['sections'])): ?>
-                                        <div style="font-size: 11.5px; color: #64748B; padding: 4px 8px;">0 chapters authored</div>
+                                        <div class="cnm-u-x556be5 cnm-u-x648508 cnm-u-xc19378">0 chapters authored</div>
                                     <?php endif; ?>
                                     <?php foreach ($c['sections'] as $secIdx => $s): ?>
                                         <?php
@@ -313,7 +313,7 @@ foreach (($tree ?? []) as $cItem) {
                                                     <span class="cnm-auth-lesson-name"><?php echo esc_html($l['title']); ?></span>
                                                     <span class="cnm-auth-tree-lesson-badges">
                                                         <span class="cnm-auth-tree-gates-mini<?php echo $gPassed === $gTotal ? ' is-ready' : ''; ?>"><?php echo $gPassed . '/' . $gTotal; ?></span>
-                                                        <span class="cnm-authoring-badge <?php echo $l['status'] === 'published' ? 'badge-published' : 'badge-draft'; ?>" style="font-size: 10px; padding: 2px 6px;">
+                                                        <span class="cnm-authoring-badge <?php echo $l['status'] === 'published' ? 'badge-published' : 'badge-draft'; ?> cnm-u-xcdc34a cnm-u-x2108a8">
                                                             <?php echo esc_html(strtoupper($l['status'])); ?>
                                                         </span>
                                                     </span>
@@ -346,13 +346,13 @@ foreach (($tree ?? []) as $cItem) {
                 </div>
 
                 <!-- Dirty Draft Recovery Banner -->
-                <div id="dirtyDraftRecoveryBanner" class="cnm-auth-draft-recovery" style="display: none;">
+                <div id="dirtyDraftRecoveryBanner" class="cnm-auth-draft-recovery cnm-u-hidden">
                     <div class="cnm-auth-draft-recovery-text">
                         <strong>Unsaved Local Draft Recovered:</strong> You have uncommitted changes from this browser (<span id="draftSavedTimestamp">recently</span>).
                     </div>
                     <div class="cnm-auth-draft-recovery-actions">
-                        <button type="button" class="cnm-btn-gold" id="btnRestoreDraft" style="padding: 8px 14px; font-size: 12.5px;">Restore Draft</button>
-                        <button type="button" class="cnm-btn-secondary" id="btnDiscardDraft" style="padding: 8px 14px; font-size: 12.5px;">Discard</button>
+                        <button type="button" class="cnm-btn-gold cnm-u-x4d580a cnm-u-xad2a2a" id="btnRestoreDraft">Restore Draft</button>
+                        <button type="button" class="cnm-btn-secondary cnm-u-x4d580a cnm-u-xad2a2a" id="btnDiscardDraft">Discard</button>
                     </div>
                 </div>
 
@@ -389,7 +389,7 @@ foreach (($tree ?? []) as $cItem) {
                 </nav>
 
                 <!-- Notification Bar -->
-                <div id="authoringNotice" role="status" aria-live="polite" style="display: none; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 13px;"></div>
+                <div id="authoringNotice" role="status" aria-live="polite" class="cnm-u-hidden cnm-u-xb5edc1 cnm-u-x76ed9a cnm-u-mb-4 cnm-u-xeefff2"></div>
 
                 <!-- Tab 1: Core Metadata & Taxonomy -->
                 <section class="cnm-auth-tab-pane" id="tabPane-core">
@@ -405,9 +405,9 @@ foreach (($tree ?? []) as $cItem) {
                                 </div>
                                 <div class="cnm-auth-form-group">
                                     <label class="cnm-auth-label" for="inputLessonSlug">URL Slug</label>
-                                    <div style="display: flex; gap: 8px; align-items: center;">
-                                        <input type="text" id="inputLessonSlug" class="cnm-auth-input" placeholder="e.g. projectile-motion-parabolic-trajectory" style="flex: 1 1 auto;">
-                                        <button type="button" id="btnAutoGenerateSlug" class="cnm-auth-quick-chip" style="flex-shrink: 0; white-space: nowrap;">Auto-Slug</button>
+                                    <div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center">
+                                        <input type="text" id="inputLessonSlug" class="cnm-auth-input cnm-u-x29578d" placeholder="e.g. projectile-motion-parabolic-trajectory">
+                                        <button type="button" id="btnAutoGenerateSlug" class="cnm-auth-quick-chip cnm-u-xc2bafe cnm-u-x93c6e1">Auto-Slug</button>
                                     </div>
                                 </div>
                             </div>
@@ -486,7 +486,7 @@ foreach (($tree ?? []) as $cItem) {
 
                                     <div class="cnm-auth-sequence-row">
                                         <div class="cnm-auth-toggle-copy">
-                                            <label class="cnm-auth-label" for="inputChapterSequence" style="margin-bottom: 2px;">Chapter Sequence Order (1..N)</label>
+                                            <label class="cnm-auth-label cnm-u-xcdbb71" for="inputChapterSequence">Chapter Sequence Order (1..N)</label>
                                             <span class="cnm-auth-toggle-desc">Controls the numbered chapter position (`01`..`N`) in the student course syllabus and Udemy curriculum rail.</span>
                                         </div>
                                         <input type="number" id="inputChapterSequence" class="cnm-auth-input cnm-auth-sequence-input" min="1" max="200" step="1" value="1">
@@ -505,7 +505,7 @@ foreach (($tree ?? []) as $cItem) {
                 </section>
 
                 <!-- Tab 2: Video & Captions -->
-                <section class="cnm-auth-tab-pane" id="tabPane-video" style="display: none;">
+                <section class="cnm-auth-tab-pane cnm-u-hidden" id="tabPane-video">
                     <div class="cnm-auth-card">
                         <div class="cnm-auth-card-title">
                             <span>Step 2 of 7 &mdash; Concept Video (Gate 1) &amp; Captions (Gate 2)</span>
@@ -521,9 +521,9 @@ foreach (($tree ?? []) as $cItem) {
                             </div>
 
                             <div class="cnm-auth-form-group">
-                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                                    <label class="cnm-auth-label" for="inputDuration" style="margin-bottom: 0;">Gate 1B: Duration (Seconds) *</label>
-                                    <span id="durationFormattedReadout" style="font-size: 12px; font-weight: 700; color: #F2B84B;">00:00</span>
+                                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x4feedf">
+                                    <label class="cnm-auth-label cnm-u-mb-0" for="inputDuration">Gate 1B: Duration (Seconds) *</label>
+                                    <span id="durationFormattedReadout" class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4b9ce8">00:00</span>
                                 </div>
                                 <input type="number" id="inputDuration" class="cnm-auth-input" placeholder="e.g. 720 (12 minutes)" min="1">
                                 <div class="cnm-auth-quick-chips">
@@ -554,34 +554,34 @@ foreach (($tree ?? []) as $cItem) {
                 </section>
 
                 <!-- Tab 3: Concept Visuals & Formula Cards -->
-                <section class="cnm-auth-tab-pane" id="tabPane-visuals" style="display: none;">
+                <section class="cnm-auth-tab-pane cnm-u-hidden" id="tabPane-visuals">
                     <!-- Concept Visuals -->
                     <div class="cnm-auth-card">
                         <div class="cnm-auth-card-title">
                             <span>Step 3A of 7 &mdash; Concept Visuals &amp; Diagrams (Gate 3 Option A)</span>
-                            <button type="button" class="cnm-btn-secondary" id="btnAddVisualBtn" style="padding: 8px 14px; min-height: 44px; min-width: 44px; font-size: 12.5px;">
+                            <button type="button" class="cnm-btn-secondary cnm-u-x4d580a cnm-u-minh-44 cnm-u-x121dd7 cnm-u-xad2a2a" id="btnAddVisualBtn">
                                 + Add Visual
                             </button>
                         </div>
                         <div id="visualsListContainer">
-                            <p style="color: #94A3B8; font-size: 13px;">No concept visuals attached yet.</p>
+                            <p class="cnm-u-x648508 cnm-u-xeefff2">No concept visuals attached yet.</p>
                         </div>
-                        <button type="button" class="cnm-btn-gold" id="btnSaveVisuals" style="margin-top: 10px;">Save Visuals</button>
+                        <button type="button" class="cnm-btn-gold cnm-u-x54d32d" id="btnSaveVisuals">Save Visuals</button>
                     </div>
 
                     <!-- Formula Cards (with Conditions) -->
                     <div class="cnm-auth-card">
                         <div class="cnm-auth-card-title">
                             <span>Step 3B of 7 &mdash; Formula Cards with Validity Conditions (Gate 3 Option B)</span>
-                            <button type="button" class="cnm-btn-secondary" id="btnAddFormulaBtn" style="padding: 8px 14px; min-height: 44px; min-width: 44px; font-size: 12.5px;">
+                            <button type="button" class="cnm-btn-secondary cnm-u-x4d580a cnm-u-minh-44 cnm-u-x121dd7 cnm-u-xad2a2a" id="btnAddFormulaBtn">
                                 + Add Formula
                             </button>
                         </div>
-                        <p style="color: #94A3B8; font-size: 12.5px; margin-top: -8px;">
+                        <p class="cnm-u-x648508 cnm-u-xad2a2a cnm-u-x6ce785">
                             NEET/JEE trap prevention: Every formula card must specify non-empty validity conditions and when NOT to use it.
                         </p>
                         <div id="formulasListContainer">
-                            <p style="color: #94A3B8; font-size: 13px;">No formula cards defined yet.</p>
+                            <p class="cnm-u-x648508 cnm-u-xeefff2">No formula cards defined yet.</p>
                         </div>
                         <div class="cnm-auth-step-footer">
                             <button type="button" class="cnm-btn-gold" id="btnSaveFormulas">Save Formula Cards</button>
@@ -594,11 +594,11 @@ foreach (($tree ?? []) as $cItem) {
                 </section>
 
                 <!-- Tab 4: Concept Handbook -->
-                <section class="cnm-auth-tab-pane" id="tabPane-handbook" style="display: none;">
+                <section class="cnm-auth-tab-pane cnm-u-hidden" id="tabPane-handbook">
                     <div class="cnm-auth-card">
                         <div class="cnm-auth-card-title">
                             <span>Step 4 of 7 &mdash; Concept Handbook &amp; Revision Notes</span>
-                            <button type="button" class="cnm-btn-secondary" id="btnAddHandbookSecBtn" style="padding: 8px 14px; min-height: 44px; min-width: 44px; font-size: 12.5px;">
+                            <button type="button" class="cnm-btn-secondary cnm-u-x4d580a cnm-u-minh-44 cnm-u-x121dd7 cnm-u-xad2a2a" id="btnAddHandbookSecBtn">
                                 + Add Section
                             </button>
                         </div>
@@ -607,7 +607,7 @@ foreach (($tree ?? []) as $cItem) {
                             <input type="text" id="inputHandbookTitle" class="cnm-auth-input" placeholder="e.g. Kinematics Concept Handbook">
                         </div>
                         <div id="handbookSectionsContainer">
-                            <p style="color: #94A3B8; font-size: 13px;">No handbook sections authored yet.</p>
+                            <p class="cnm-u-x648508 cnm-u-xeefff2">No handbook sections authored yet.</p>
                         </div>
                         <div class="cnm-auth-step-footer">
                             <button type="button" class="cnm-btn-gold" id="btnSaveHandbook">Save Handbook Sections</button>
@@ -620,15 +620,15 @@ foreach (($tree ?? []) as $cItem) {
                 </section>
 
                 <!-- Tab 5: Predict-Explore-Explain (PEE) -->
-                <section class="cnm-auth-tab-pane" id="tabPane-pee" style="display: none;">
+                <section class="cnm-auth-tab-pane cnm-u-hidden" id="tabPane-pee">
                     <div class="cnm-auth-card">
                         <div class="cnm-auth-card-title">
                             <span>Step 5 of 7 &mdash; Predict-Explore-Explain (PEE) Mental Model</span>
-                            <button type="button" class="cnm-btn-secondary" id="btnFillPeeStarter" style="padding: 8px 14px; min-height: 44px; font-size: 12.5px;">
+                            <button type="button" class="cnm-btn-secondary cnm-u-x4d580a cnm-u-minh-44 cnm-u-xad2a2a" id="btnFillPeeStarter">
                                 + Fill Starter Template
                             </button>
                         </div>
-                        <p style="color: #94A3B8; font-size: 12.5px; margin-top: -8px;">
+                        <p class="cnm-u-x648508 cnm-u-xad2a2a cnm-u-x6ce785">
                             Engage active mental modeling: ask the student to predict physical behavior before revealing the derivation.
                         </p>
                         <form id="formPeeSpec">
@@ -656,19 +656,19 @@ foreach (($tree ?? []) as $cItem) {
                 </section>
 
                 <!-- Tab 6: Concept Check (Checkpoint) -->
-                <section class="cnm-auth-tab-pane" id="tabPane-checkpoint" style="display: none;">
+                <section class="cnm-auth-tab-pane cnm-u-hidden" id="tabPane-checkpoint">
                     <div class="cnm-auth-card">
                         <div class="cnm-auth-card-title">
                             <span>Step 6 of 7 &mdash; Concept Check Questions (Gate 4: Minimum 1 MCQ)</span>
-                            <button type="button" class="cnm-btn-secondary" id="btnAddQuestionBtn" style="padding: 8px 14px; min-height: 44px; min-width: 44px; font-size: 12.5px;">
+                            <button type="button" class="cnm-btn-secondary cnm-u-x4d580a cnm-u-minh-44 cnm-u-x121dd7 cnm-u-xad2a2a" id="btnAddQuestionBtn">
                                 + Add Question
                             </button>
                         </div>
-                        <p style="color: #94A3B8; font-size: 12.5px; margin-top: -8px;">
+                        <p class="cnm-u-x648508 cnm-u-xad2a2a cnm-u-x6ce785">
                             Edit the question prompt, answer choices (`c1`&ndash;`c3`/`c4`), correct choice, and first-principles explanation.
                         </p>
                         <div id="checkpointQuestionsContainer">
-                            <p style="color: #94A3B8; font-size: 13px;">No concept check questions authored yet.</p>
+                            <p class="cnm-u-x648508 cnm-u-xeefff2">No concept check questions authored yet.</p>
                         </div>
                         <div class="cnm-auth-step-footer">
                             <button type="button" class="cnm-btn-gold" id="btnSaveCheckpoint">Save Concept Check</button>
@@ -681,13 +681,13 @@ foreach (($tree ?? []) as $cItem) {
                 </section>
 
                 <!-- Tab 7: Live Student Preview Simulator -->
-                <section class="cnm-auth-tab-pane" id="tabPane-preview" style="display: none;">
+                <section class="cnm-auth-tab-pane cnm-u-hidden" id="tabPane-preview">
                     <div class="cnm-auth-card">
                         <div class="cnm-auth-card-title">
                             <span>Step 7 of 7 &mdash; Student Experience Simulator</span>
                             <div>
-                                <label for="selectPreviewMode" style="font-size: 12.5px; color: #CBD5E1; margin-right: 8px;">View Mode:</label>
-                                <select id="selectPreviewMode" class="cnm-auth-select" style="display: inline-block; width: auto; min-height: 44px; padding: 6px 14px;">
+                                <label for="selectPreviewMode" class="cnm-u-xad2a2a cnm-u-x475438 cnm-u-xd1cc57">View Mode:</label>
+                                <select id="selectPreviewMode" class="cnm-auth-select cnm-u-ib cnm-u-x0a8ca1 cnm-u-minh-44 cnm-u-xc53472">
                                     <option value="entitled">Entitled Student (Full Access)</option>
                                     <option value="unentitled">Unentitled Student (Locked CTA)</option>
                                 </select>
@@ -695,7 +695,7 @@ foreach (($tree ?? []) as $cItem) {
                         </div>
 
                         <div id="previewSimulatorContainer" class="cnm-preview-frame">
-                            <div style="text-align: center; color: #94A3B8; padding: 40px;">
+                            <div class="cnm-u-text-center cnm-u-x648508 cnm-u-x73fc9c">
                                 Loading live simulation...
                             </div>
                         </div>
@@ -1324,7 +1324,7 @@ foreach (($tree ?? []) as $cItem) {
             const container = document.getElementById('curriculumTreeContainer');
             if (!container) return;
             if (!tree.length) {
-                container.innerHTML = '<p style="color: #94A3B8; font-size: 13px;">No RECONNECT courses authored yet.</p>';
+                container.innerHTML = '<p class="cnm-u-x648508 cnm-u-xeefff2">No RECONNECT courses authored yet.</p>';
                 return;
             }
             container.innerHTML = tree.map(c => {
@@ -1375,7 +1375,7 @@ foreach (($tree ?? []) as $cItem) {
                                     <span class="cnm-auth-lesson-name">${escHtml(l.title)}</span>
                                     <span class="cnm-auth-tree-lesson-badges">
                                         <span class="cnm-auth-tree-gates-mini ${gp === gt ? 'is-ready' : ''}">${gp}/${gt}</span>
-                                        <span class="cnm-authoring-badge ${l.status === 'published' ? 'badge-published' : 'badge-draft'}" style="font-size: 10px; padding: 2px 6px;">
+                                        <span class="cnm-authoring-badge ${l.status === 'published' ? 'badge-published' : 'badge-draft'} cnm-u-xcdc34a cnm-u-x2108a8">
                                             ${escHtml(String(l.status || 'draft').toUpperCase())}
                                         </span>
                                     </span>
@@ -1568,34 +1568,34 @@ foreach (($tree ?? []) as $cItem) {
         function renderFormulaCards() {
             const container = document.getElementById('formulasListContainer');
             if (!formulaCardsList.length) {
-                container.innerHTML = '<p style="color: #94A3B8; font-size: 13px;">No formula cards defined yet.</p>';
+                container.innerHTML = '<p class="cnm-u-x648508 cnm-u-xeefff2">No formula cards defined yet.</p>';
                 return;
             }
             container.innerHTML = formulaCardsList.map((fc, i) => `
                 <div class="cnm-auth-item-card" data-idx="${i}">
                     <div class="cnm-auth-item-card-header">
-                        <input type="text" class="cnm-auth-input fc-title-input" data-idx="${i}" value="${escHtml(fc.title || 'Formula ' + (i + 1))}" aria-label="Formula Title" style="min-height: 44px; width: 60%; font-size: 13px; font-weight: 600;">
-                        <span style="font-size: 11px; color: #94A3B8;">ID: ${escHtml(fc.id || 'fc_' + (i + 1))}</span>
-                        <button type="button" class="cnm-btn-secondary btn-del-fc" data-idx="${i}" style="padding: 6px 12px; min-height: 44px; min-width: 44px; font-size: 12px;">Remove</button>
+                        <input type="text" class="cnm-auth-input fc-title-input cnm-u-minh-44 cnm-u-xfa9644 cnm-u-xeefff2 cnm-u-font-semi" data-idx="${i}" value="${escHtml(fc.title || 'Formula ' + (i + 1))}" aria-label="Formula Title">
+                        <span class="cnm-u-xe9e0e4 cnm-u-x648508">ID: ${escHtml(fc.id || 'fc_' + (i + 1))}</span>
+                        <button type="button" class="cnm-btn-secondary btn-del-fc cnm-u-xd11d5c cnm-u-minh-44 cnm-u-x121dd7 cnm-u-x7a4594" data-idx="${i}">Remove</button>
                     </div>
-                    <div class="cnm-auth-grid-2col" style="margin-bottom: 8px;">
-                        <div class="cnm-auth-form-group" style="margin-bottom: 4px;">
-                            <label class="cnm-auth-label" style="font-size: 11.5px;">Formula LaTeX / Equation *</label>
-                            <input type="text" class="cnm-auth-input fc-formula-input" data-idx="${i}" value="${escHtml(fc.formula || '')}" style="font-family: monospace; color: #F2B84B; min-height: 44px;">
+                    <div class="cnm-auth-grid-2col cnm-u-mb-2">
+                        <div class="cnm-auth-form-group cnm-u-mb-1">
+                            <label class="cnm-auth-label cnm-u-x556be5">Formula LaTeX / Equation *</label>
+                            <input type="text" class="cnm-auth-input fc-formula-input cnm-u-xa93517 cnm-u-x4b9ce8 cnm-u-minh-44" data-idx="${i}" value="${escHtml(fc.formula || '')}">
                         </div>
-                        <div class="cnm-auth-form-group" style="margin-bottom: 4px;">
-                            <label class="cnm-auth-label" style="font-size: 11.5px;">SI Units / Dimensions</label>
-                            <input type="text" class="cnm-auth-input fc-units-input" data-idx="${i}" value="${escHtml(fc.units || '')}" placeholder="e.g. m or N·m" style="min-height: 44px;">
+                        <div class="cnm-auth-form-group cnm-u-mb-1">
+                            <label class="cnm-auth-label cnm-u-x556be5">SI Units / Dimensions</label>
+                            <input type="text" class="cnm-auth-input fc-units-input cnm-u-minh-44" data-idx="${i}" value="${escHtml(fc.units || '')}" placeholder="e.g. m or N·m">
                         </div>
                     </div>
                     <div class="cnm-auth-grid-2col">
-                        <div class="cnm-auth-form-group" style="margin-bottom: 6px;">
-                            <label class="cnm-auth-label" style="font-size: 11.5px;">Validity Conditions * (Required for Gate 3)</label>
-                            <input type="text" class="cnm-auth-input fc-cond-input" data-idx="${i}" value="${escHtml(fc.conditions || '')}" placeholder="e.g. Uniform g, flat ground" style="min-height: 44px;">
+                        <div class="cnm-auth-form-group cnm-u-x4feedf">
+                            <label class="cnm-auth-label cnm-u-x556be5">Validity Conditions * (Required for Gate 3)</label>
+                            <input type="text" class="cnm-auth-input fc-cond-input cnm-u-minh-44" data-idx="${i}" value="${escHtml(fc.conditions || '')}" placeholder="e.g. Uniform g, flat ground">
                         </div>
-                        <div class="cnm-auth-form-group" style="margin-bottom: 6px;">
-                            <label class="cnm-auth-label" style="font-size: 11.5px;">Caveats / Don't Use When</label>
-                            <input type="text" class="cnm-auth-input fc-caveat-input" data-idx="${i}" value="${escHtml(fc.caveats || '')}" placeholder="e.g. Non-zero air drag" style="min-height: 44px;">
+                        <div class="cnm-auth-form-group cnm-u-x4feedf">
+                            <label class="cnm-auth-label cnm-u-x556be5">Caveats / Don't Use When</label>
+                            <input type="text" class="cnm-auth-input fc-caveat-input cnm-u-minh-44" data-idx="${i}" value="${escHtml(fc.caveats || '')}" placeholder="e.g. Non-zero air drag">
                         </div>
                     </div>
                 </div>
@@ -1678,23 +1678,23 @@ foreach (($tree ?? []) as $cItem) {
         function renderVisualsList() {
             const container = document.getElementById('visualsListContainer');
             if (!visualsList.length) {
-                container.innerHTML = '<p style="color: #94A3B8; font-size: 13px;">No concept visuals attached yet.</p>';
+                container.innerHTML = '<p class="cnm-u-x648508 cnm-u-xeefff2">No concept visuals attached yet.</p>';
                 return;
             }
             container.innerHTML = visualsList.map((v, i) => `
                 <div class="cnm-auth-item-card" data-idx="${i}">
                     <div class="cnm-auth-item-card-header">
-                        <input type="text" class="cnm-auth-input vis-title-input" data-idx="${i}" value="${escHtml(v.title || 'Concept Visual')}" aria-label="Visual Title" style="min-height: 44px; width: 60%; font-size: 13px; font-weight: 600;">
-                        <span style="font-size: 11px; color: #94A3B8;">ID: ${escHtml(v.id)}</span>
-                        <button type="button" class="cnm-btn-secondary btn-del-vis" data-id="${escHtml(v.id)}" style="padding: 6px 12px; min-height: 44px; min-width: 44px; font-size: 12px;">Delete</button>
+                        <input type="text" class="cnm-auth-input vis-title-input cnm-u-minh-44 cnm-u-xfa9644 cnm-u-xeefff2 cnm-u-font-semi" data-idx="${i}" value="${escHtml(v.title || 'Concept Visual')}" aria-label="Visual Title">
+                        <span class="cnm-u-xe9e0e4 cnm-u-x648508">ID: ${escHtml(v.id)}</span>
+                        <button type="button" class="cnm-btn-secondary btn-del-vis cnm-u-xd11d5c cnm-u-minh-44 cnm-u-x121dd7 cnm-u-x7a4594" data-id="${escHtml(v.id)}">Delete</button>
                     </div>
-                    <div class="cnm-auth-form-group" style="margin-bottom: 8px;">
-                        <label class="cnm-auth-label" style="font-size: 11.5px;">Image / SVG URL</label>
-                        <input type="text" class="cnm-auth-input vis-url-input" data-idx="${i}" value="${escHtml(v.url || '')}" style="min-height: 44px;">
+                    <div class="cnm-auth-form-group cnm-u-mb-2">
+                        <label class="cnm-auth-label cnm-u-x556be5">Image / SVG URL</label>
+                        <input type="text" class="cnm-auth-input vis-url-input cnm-u-minh-44" data-idx="${i}" value="${escHtml(v.url || '')}">
                     </div>
-                    <div class="cnm-auth-form-group" style="margin-bottom: 4px;">
-                        <label class="cnm-auth-label" style="font-size: 11.5px;">Caption / Concept Breakdown</label>
-                        <input type="text" class="cnm-auth-input vis-caption-input" data-idx="${i}" value="${escHtml(v.caption || '')}" style="min-height: 44px;">
+                    <div class="cnm-auth-form-group cnm-u-mb-1">
+                        <label class="cnm-auth-label cnm-u-x556be5">Caption / Concept Breakdown</label>
+                        <input type="text" class="cnm-auth-input vis-caption-input cnm-u-minh-44" data-idx="${i}" value="${escHtml(v.caption || '')}">
                     </div>
                 </div>
             `).join('');
@@ -1777,19 +1777,19 @@ foreach (($tree ?? []) as $cItem) {
             const container = document.getElementById('handbookSectionsContainer');
             if (!container) return;
             if (!handbookSectionsList.length) {
-                container.innerHTML = '<p style="color: #94A3B8; font-size: 13px;">No handbook sections authored yet.</p>';
+                container.innerHTML = '<p class="cnm-u-x648508 cnm-u-xeefff2">No handbook sections authored yet.</p>';
                 return;
             }
             container.innerHTML = handbookSectionsList.map((sec, i) => `
                 <div class="cnm-auth-item-card" data-idx="${i}">
                     <div class="cnm-auth-item-card-header">
-                        <input type="text" class="cnm-auth-input hb-title-input" data-idx="${i}" value="${escHtml(sec.title || 'Section ' + (i + 1))}" aria-label="Handbook Section Title" style="min-height: 44px; width: 60%; font-size: 13px; font-weight: 600;">
-                        <span style="font-size: 11px; color: #94A3B8;">ID: ${escHtml(sec.id || 'hsec_' + (i + 1))}</span>
-                        <button type="button" class="cnm-btn-secondary btn-del-hb" data-idx="${i}" style="padding: 6px 12px; min-height: 44px; min-width: 44px; font-size: 12px;">Remove</button>
+                        <input type="text" class="cnm-auth-input hb-title-input cnm-u-minh-44 cnm-u-xfa9644 cnm-u-xeefff2 cnm-u-font-semi" data-idx="${i}" value="${escHtml(sec.title || 'Section ' + (i + 1))}" aria-label="Handbook Section Title">
+                        <span class="cnm-u-xe9e0e4 cnm-u-x648508">ID: ${escHtml(sec.id || 'hsec_' + (i + 1))}</span>
+                        <button type="button" class="cnm-btn-secondary btn-del-hb cnm-u-xd11d5c cnm-u-minh-44 cnm-u-x121dd7 cnm-u-x7a4594" data-idx="${i}">Remove</button>
                     </div>
-                    <div class="cnm-auth-form-group" style="margin-bottom: 4px;">
-                        <label class="cnm-auth-label" style="font-size: 11.5px;">Section Content</label>
-                        <textarea class="cnm-auth-textarea hb-content-input" data-idx="${i}" style="min-height: 70px;">${escHtml(sec.content || '')}</textarea>
+                    <div class="cnm-auth-form-group cnm-u-mb-1">
+                        <label class="cnm-auth-label cnm-u-x556be5">Section Content</label>
+                        <textarea class="cnm-auth-textarea hb-content-input cnm-u-xc70bbb" data-idx="${i}">${escHtml(sec.content || '')}</textarea>
                     </div>
                 </div>
             `).join('');
@@ -1855,7 +1855,7 @@ foreach (($tree ?? []) as $cItem) {
         function renderCheckpointQuestions() {
             const container = document.getElementById('checkpointQuestionsContainer');
             if (!checkpointQuestionsList.length) {
-                container.innerHTML = '<p style="color: #94A3B8; font-size: 13px;">No concept check questions authored yet.</p>';
+                container.innerHTML = '<p class="cnm-u-x648508 cnm-u-xeefff2">No concept check questions authored yet.</p>';
                 return;
             }
             container.innerHTML = checkpointQuestionsList.map((q, i) => {
@@ -1869,30 +1869,30 @@ foreach (($tree ?? []) as $cItem) {
                 return `
                 <div class="cnm-auth-item-card" data-idx="${i}">
                     <div class="cnm-auth-item-card-header">
-                        <input type="text" class="cnm-auth-input chk-prompt-input" data-idx="${i}" value="${escHtml(q.question_text || 'Question ' + (i + 1))}" aria-label="Question Prompt" style="min-height: 44px; width: 65%; font-size: 13px; font-weight: 600;">
-                        <span style="font-size: 11px; color: #94A3B8;">ID: ${escHtml(String(q.id || 'new'))}</span>
-                        <button type="button" class="cnm-btn-secondary btn-del-chk" data-idx="${i}" style="padding: 6px 12px; min-height: 44px; min-width: 44px; font-size: 12px;">Remove</button>
+                        <input type="text" class="cnm-auth-input chk-prompt-input cnm-u-minh-44 cnm-u-x725b64 cnm-u-xeefff2 cnm-u-font-semi" data-idx="${i}" value="${escHtml(q.question_text || 'Question ' + (i + 1))}" aria-label="Question Prompt">
+                        <span class="cnm-u-xe9e0e4 cnm-u-x648508">ID: ${escHtml(String(q.id || 'new'))}</span>
+                        <button type="button" class="cnm-btn-secondary btn-del-chk cnm-u-xd11d5c cnm-u-minh-44 cnm-u-x121dd7 cnm-u-x7a4594" data-idx="${i}">Remove</button>
                     </div>
                     <div class="cnm-auth-mcq-choices-grid">
                         ${choices.map((ch, cIdx) => `
                             <div class="cnm-auth-mcq-choice-row">
                                 <span class="cnm-auth-mcq-choice-tag">${escHtml(ch.id || ('c' + (cIdx + 1)))}</span>
-                                <input type="text" class="cnm-auth-input chk-choice-text-input" data-qidx="${i}" data-cidx="${cIdx}" value="${escHtml(ch.text || '')}" aria-label="Choice ${escHtml(ch.id)}" style="min-height: 44px; padding: 6px 10px; font-size: 12.5px;">
+                                <input type="text" class="cnm-auth-input chk-choice-text-input cnm-u-minh-44 cnm-u-x5d9a1b cnm-u-xad2a2a" data-qidx="${i}" data-cidx="${cIdx}" value="${escHtml(ch.text || '')}" aria-label="Choice ${escHtml(ch.id)}">
                             </div>
                         `).join('')}
                     </div>
-                    <div class="cnm-auth-grid-2col" style="margin-top: 8px;">
-                        <div class="cnm-auth-form-group" style="margin-bottom: 6px;">
-                            <label class="cnm-auth-label" style="font-size: 11.5px;">Correct Choice *</label>
-                            <select class="cnm-auth-select chk-correct-select" data-idx="${i}" aria-label="Correct Choice" style="min-height: 44px;">
+                    <div class="cnm-auth-grid-2col cnm-u-mt-2">
+                        <div class="cnm-auth-form-group cnm-u-x4feedf">
+                            <label class="cnm-auth-label cnm-u-x556be5">Correct Choice *</label>
+                            <select class="cnm-auth-select chk-correct-select cnm-u-minh-44" data-idx="${i}" aria-label="Correct Choice">
                                 ${choices.map(ch => `
                                     <option value="${escHtml(ch.id)}" ${ch.id === corrId ? 'selected' : ''}>${escHtml(ch.id)} &mdash; ${escHtml(ch.text || '')}</option>
                                 `).join('')}
                             </select>
                         </div>
-                        <div class="cnm-auth-form-group" style="margin-bottom: 6px;">
-                            <label class="cnm-auth-label" style="font-size: 11.5px;">First-Principles Explanation *</label>
-                            <input type="text" class="cnm-auth-input chk-expl-input" data-idx="${i}" value="${escHtml(q.explanation || '')}" style="min-height: 44px;">
+                        <div class="cnm-auth-form-group cnm-u-x4feedf">
+                            <label class="cnm-auth-label cnm-u-x556be5">First-Principles Explanation *</label>
+                            <input type="text" class="cnm-auth-input chk-expl-input cnm-u-minh-44" data-idx="${i}" value="${escHtml(q.explanation || '')}">
                         </div>
                     </div>
                 </div>
@@ -1981,12 +1981,12 @@ foreach (($tree ?? []) as $cItem) {
         async function renderLivePreview() {
             const mode = document.getElementById('selectPreviewMode').value;
             const container = document.getElementById('previewSimulatorContainer');
-            container.innerHTML = '<div style="text-align:center; padding: 30px; color: #94A3B8;">Loading student view simulation...</div>';
+            container.innerHTML = '<div class="cnm-u-text-center cnm-u-x6b881e cnm-u-x648508">Loading student view simulation...</div>';
             try {
                 const res = await fetch(`${root}/preview-data/${window.currentLessonId}?simulate=${mode}`, { headers });
                 const data = await res.json();
                 if (!data.success || !data.preview) {
-                    container.innerHTML = '<div style="color: #F87171;">Failed to load preview payload.</div>';
+                    container.innerHTML = '<div class="cnm-u-xdafa35">Failed to load preview payload.</div>';
                     return;
                 }
                 const p = data.preview;
@@ -1995,32 +1995,32 @@ foreach (($tree ?? []) as $cItem) {
                         <div class="cnm-preview-banner-lock">
                             <h3>${escHtml(p.cta_title)}</h3>
                             <p>${escHtml(p.cta_description)}</p>
-                            <button type="button" class="cnm-btn-gold" style="margin-top: 14px;">Enroll / Unlock Course</button>
+                            <button type="button" class="cnm-btn-gold cnm-u-xb26aec">Enroll / Unlock Course</button>
                         </div>
                     `;
                 } else {
                     container.innerHTML = `
-                        <div style="margin-bottom: 20px;">
-                            <h2 style="font-size: 18px; margin: 0 0 6px 0; color: #F4F7FC;">${escHtml(p.title)}</h2>
-                            <div style="font-size: 12.5px; color: #F2B84B;">${escHtml(p.course_title || 'RECONNECT')} &bull; ${escHtml(p.duration || 0)}s duration &bull; Status: ${escHtml(p.status || 'draft')}</div>
+                        <div class="cnm-u-mb-5">
+                            <h2 class="cnm-u-x35868d cnm-u-x98fa46 cnm-u-x1a1048">${escHtml(p.title)}</h2>
+                            <div class="cnm-u-xad2a2a cnm-u-x4b9ce8">${escHtml(p.course_title || 'RECONNECT')} &bull; ${escHtml(p.duration || 0)}s duration &bull; Status: ${escHtml(p.status || 'draft')}</div>
                         </div>
-                        <div style="background: #000; border-radius: 10px; height: 240px; display: flex; align-items: center; justify-content: center; color: #94A3B8; margin-bottom: 20px;">
+                        <div class="cnm-u-x58db52 cnm-u-x420aab cnm-u-x830c16 cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-u-x648508 cnm-u-mb-5">
                             [ Video Stream Player Simulator: ${escHtml(p.video_url || 'No video loaded')} ]
                         </div>
                         <div class="cnm-auth-grid-2col">
-                            <div style="background: rgba(255,255,255,0.02); padding: 14px; border-radius: 8px;">
-                                <h4 style="margin: 0 0 8px 0; color: #F2B84B;">Predict-Explore-Explain</h4>
-                                <div style="font-size: 12.5px; color: #CBD5E1;">${p.pee_spec ? escHtml(p.pee_spec.prompt || 'No prompt defined') : 'None'}</div>
+                            <div class="cnm-u-x1f92f6 cnm-u-xbb27b9 cnm-u-x76ed9a">
+                                <h4 class="cnm-u-xee3d77 cnm-u-x4b9ce8">Predict-Explore-Explain</h4>
+                                <div class="cnm-u-xad2a2a cnm-u-x475438">${p.pee_spec ? escHtml(p.pee_spec.prompt || 'No prompt defined') : 'None'}</div>
                             </div>
-                            <div style="background: rgba(255,255,255,0.02); padding: 14px; border-radius: 8px;">
-                                <h4 style="margin: 0 0 8px 0; color: #F2B84B;">Concept Check</h4>
-                                <div style="font-size: 12.5px; color: #CBD5E1;">${(p.checkpoint && p.checkpoint.questions) ? p.checkpoint.questions.length + ' questions ready' : '0 questions'}</div>
+                            <div class="cnm-u-x1f92f6 cnm-u-xbb27b9 cnm-u-x76ed9a">
+                                <h4 class="cnm-u-xee3d77 cnm-u-x4b9ce8">Concept Check</h4>
+                                <div class="cnm-u-xad2a2a cnm-u-x475438">${(p.checkpoint && p.checkpoint.questions) ? p.checkpoint.questions.length + ' questions ready' : '0 questions'}</div>
                             </div>
                         </div>
                     `;
                 }
             } catch (e) {
-                container.innerHTML = '<div style="color: #F87171;">Simulation error</div>';
+                container.innerHTML = '<div class="cnm-u-xdafa35">Simulation error</div>';
             }
         }
 

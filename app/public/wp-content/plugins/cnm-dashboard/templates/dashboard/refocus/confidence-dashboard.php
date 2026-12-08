@@ -23,7 +23,7 @@ $testsCount = (int) ($dto->testsCount ?? 0);
     <!-- 1. Hero Header -->
     <div class="cnm-confidence-header-bar">
         <div class="cnm-confidence-title-block">
-            <div style="display: flex; align-items: center; gap: 14px;">
+            <div class="cnm-u-flex cnm-u-items-center cnm-u-x1e4e71">
                 <div class="cnm-confidence-icon-badge">📈</div>
                 <div>
                     <h2 class="cnm-confidence-main-title">Confidence Dashboard</h2>
@@ -33,24 +33,24 @@ $testsCount = (int) ($dto->testsCount ?? 0);
         </div>
 
         <div class="cnm-confidence-header-telemetry">
-            <select class="cnm-select" style="height: 38px; font-size: 12px; margin-right: 6px;">
+            <select class="cnm-select cnm-u-x9f2af7 cnm-u-x7a4594 cnm-u-xa36b17">
                 <option>Last 30 Days</option>
                 <option>Last 60 Days</option>
                 <option>Full 90-Day Sprint</option>
             </select>
             <div class="cnm-confidence-chip">
                 <span class="cnm-confidence-chip-label">Study Streak</span>
-                <span class="cnm-confidence-chip-val" style="color: var(--primary-gold);">🔥 <?php echo (int) $dto->streakCount; ?> Days</span>
+                <span class="cnm-confidence-chip-val cnm-u-x38ae72">🔥 <?php echo (int) $dto->streakCount; ?> Days</span>
             </div>
             <div class="cnm-confidence-chip">
                 <span class="cnm-confidence-chip-label">Rank Score Tier</span>
-                <span class="cnm-confidence-chip-val" style="color: var(--primary-emerald);">
+                <span class="cnm-confidence-chip-val cnm-u-x08c79a">
                     <?php echo $hasData ? esc_html($dto->readinessTier) : 'Calibrating'; ?>
                 </span>
             </div>
             <div class="cnm-confidence-chip">
                 <span class="cnm-confidence-chip-label">Student Profile</span>
-                <span class="cnm-confidence-chip-val" style="color: var(--text-primary);"><?php echo esc_html($dto->userName); ?></span>
+                <span class="cnm-confidence-chip-val cnm-u-x29dc4c"><?php echo esc_html($dto->userName); ?></span>
             </div>
         </div>
     </div>
@@ -59,80 +59,80 @@ $testsCount = (int) ($dto->testsCount ?? 0);
     <div class="cnm-confidence-kpi-grid">
         <!-- Consistency -->
         <div class="cnm-confidence-kpi-card">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start">
                 <div>
                     <span class="cnm-confidence-kpi-label">Consistency</span>
-                    <div class="cnm-confidence-kpi-val" style="color: #06B6D4;"><?php echo $consistency > 0 ? $consistency . '%' : 'No Data Yet'; ?></div>
+                    <div class="cnm-confidence-kpi-val cnm-u-x984182"><?php echo $consistency > 0 ? $consistency . '%' : 'No Data Yet'; ?></div>
                     <span class="cnm-confidence-kpi-sub"><?php echo $consistency > 0 ? 'Based on recorded study days' : 'Complete a focus block or mission'; ?></span>
                 </div>
                 <svg width="44" height="44" viewBox="0 0 44 44">
                     <circle stroke="rgba(255,255,255,0.06)" stroke-width="4" fill="none" r="18" cx="22" cy="22"/>
-                    <circle stroke="#06B6D4" stroke-width="4" fill="none" r="18" cx="22" cy="22" stroke-dasharray="113" stroke-dashoffset="<?php echo 113 - (113 * max(0, min(100, $consistency)) / 100); ?>" stroke-linecap="round" style="transform: rotate(-90deg); transform-origin: center;"/>
+                    <circle stroke="#06B6D4" stroke-width="4" fill="none" r="18" cx="22" cy="22" stroke-dasharray="113" stroke-dashoffset="<?php echo 113 - (113 * max(0, min(100, $consistency)) / 100); ?>" stroke-linecap="round" class="cnm-u-x6e5e6d cnm-u-x2ef2b6" />
                 </svg>
             </div>
         </div>
 
         <!-- Accuracy -->
         <div class="cnm-confidence-kpi-card">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start">
                 <div>
                     <span class="cnm-confidence-kpi-label">Diagnostic Accuracy</span>
-                    <div class="cnm-confidence-kpi-val" style="color: var(--primary-emerald);"><?php echo $hasData ? $accuracy . '%' : 'No Data Yet'; ?></div>
+                    <div class="cnm-confidence-kpi-val cnm-u-x08c79a"><?php echo $hasData ? $accuracy . '%' : 'No Data Yet'; ?></div>
                     <span class="cnm-confidence-kpi-sub"><?php echo $hasData ? 'Derived from verified assessments' : 'Log mock tests to unlock'; ?></span>
                 </div>
                 <svg width="44" height="44" viewBox="0 0 44 44">
                     <circle stroke="rgba(255,255,255,0.06)" stroke-width="4" fill="none" r="18" cx="22" cy="22"/>
-                    <circle stroke="var(--primary-emerald)" stroke-width="4" fill="none" r="18" cx="22" cy="22" stroke-dasharray="113" stroke-dashoffset="<?php echo 113 - (113 * max(0, min(100, $accuracy)) / 100); ?>" stroke-linecap="round" style="transform: rotate(-90deg); transform-origin: center;"/>
+                    <circle stroke="var(--primary-emerald)" stroke-width="4" fill="none" r="18" cx="22" cy="22" stroke-dasharray="113" stroke-dashoffset="<?php echo 113 - (113 * max(0, min(100, $accuracy)) / 100); ?>" stroke-linecap="round" class="cnm-u-x6e5e6d cnm-u-x2ef2b6" />
                 </svg>
             </div>
         </div>
 
         <!-- Weak Areas Fixed -->
         <div class="cnm-confidence-kpi-card">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start">
                 <div>
                     <span class="cnm-confidence-kpi-label">Active Weak Areas</span>
-                    <div class="cnm-confidence-kpi-val" style="color: #A78BFA;"><?php echo count($dto->weaknesses) > 0 ? count($dto->weaknesses) . ' Active Gaps' : ($testsCount > 0 ? 'None Flagged' : 'No Data Yet'); ?></div>
+                    <div class="cnm-confidence-kpi-val cnm-u-x88160c"><?php echo count($dto->weaknesses) > 0 ? count($dto->weaknesses) . ' Active Gaps' : ($testsCount > 0 ? 'None Flagged' : 'No Data Yet'); ?></div>
                     <span class="cnm-confidence-kpi-sub"><?php echo $testsCount > 0 ? 'Tracked across test scores' : 'Flagged from mock tests'; ?></span>
                 </div>
                 <svg width="44" height="44" viewBox="0 0 44 44">
                     <circle stroke="rgba(255,255,255,0.06)" stroke-width="4" fill="none" r="18" cx="22" cy="22"/>
-                    <circle stroke="#A78BFA" stroke-width="4" fill="none" r="18" cx="22" cy="22" stroke-dasharray="113" stroke-dashoffset="<?php echo count($dto->weaknesses) > 0 ? 56 : 113; ?>" stroke-linecap="round" style="transform: rotate(-90deg); transform-origin: center;"/>
+                    <circle stroke="#A78BFA" stroke-width="4" fill="none" r="18" cx="22" cy="22" stroke-dasharray="113" stroke-dashoffset="<?php echo count($dto->weaknesses) > 0 ? 56 : 113; ?>" stroke-linecap="round" class="cnm-u-x6e5e6d cnm-u-x2ef2b6" />
                 </svg>
             </div>
         </div>
 
         <!-- Mock Tests Attempted -->
         <div class="cnm-confidence-kpi-card">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start">
                 <div>
                     <span class="cnm-confidence-kpi-label">Mock Tests Logged</span>
-                    <div class="cnm-confidence-kpi-val" style="color: #60A5FA;"><?php echo $testsCount > 0 ? $testsCount . ' Logged' : 'No Data Yet'; ?></div>
+                    <div class="cnm-confidence-kpi-val cnm-u-xc5021f"><?php echo $testsCount > 0 ? $testsCount . ' Logged' : 'No Data Yet'; ?></div>
                     <span class="cnm-confidence-kpi-sub"><?php echo $testsCount > 0 ? 'Verified test records' : 'Record a mock test to start'; ?></span>
                 </div>
                 <svg width="44" height="44" viewBox="0 0 44 44">
                     <circle stroke="rgba(255,255,255,0.06)" stroke-width="4" fill="none" r="18" cx="22" cy="22"/>
-                    <circle stroke="#60A5FA" stroke-width="4" fill="none" r="18" cx="22" cy="22" stroke-dasharray="113" stroke-dashoffset="<?php echo $testsCount > 0 ? max(0, 113 - min(113, $testsCount * 15)) : 113; ?>" stroke-linecap="round" style="transform: rotate(-90deg); transform-origin: center;"/>
+                    <circle stroke="#60A5FA" stroke-width="4" fill="none" r="18" cx="22" cy="22" stroke-dasharray="113" stroke-dashoffset="<?php echo $testsCount > 0 ? max(0, 113 - min(113, $testsCount * 15)) : 113; ?>" stroke-linecap="round" class="cnm-u-x6e5e6d cnm-u-x2ef2b6" />
                 </svg>
             </div>
         </div>
     </div>
 
     <!-- 3-Column Main Grid Layout (Left: Confidence Score Gauge | Right: Pillars & Subject Readiness) -->
-    <div class="cnm-confidence-main-grid" style="margin-top: 20px;">
+    <div class="cnm-confidence-main-grid cnm-u-mt-5">
         
         <!-- 3. Confidence Score Panel (Centerpiece Gauge Card) -->
         <div class="cnm-card cnm-glass-card cnm-confidence-gauge-card">
-            <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px; width: 100%;">
+            <div class="cnm-card-header cnm-u-x31df06 cnm-u-xb8fb4b cnm-u-w-full">
                 <h3 class="cnm-title-section">🧠 Overall Confidence Index</h3>
-                <span class="cnm-label-small" style="color: #06B6D4;">Verified Signal</span>
+                <span class="cnm-label-small cnm-u-x984182">Verified Signal</span>
             </div>
 
             <!-- Circular Gauge Ring -->
-            <div class="cnm-gauge-container" style="margin-top: 20px;">
+            <div class="cnm-gauge-container cnm-u-mt-5">
                 <svg width="220" height="220" viewBox="0 0 220 220">
                     <circle stroke="rgba(255, 255, 255, 0.06)" stroke-width="14" fill="transparent" r="90" cx="110" cy="110" />
-                    <circle stroke="url(#cyanGrad)" stroke-width="14" fill="transparent" r="90" cx="110" cy="110" stroke-dasharray="565" stroke-dashoffset="<?php echo 565 - (565 * max(0, min(100, $confidenceScore)) / 100); ?>" stroke-linecap="round" style="transform: rotate(-90deg); transform-origin: center;" />
+                    <circle stroke="url(#cyanGrad)" stroke-width="14" fill="transparent" r="90" cx="110" cy="110" stroke-dasharray="565" stroke-dashoffset="<?php echo 565 - (565 * max(0, min(100, $confidenceScore)) / 100); ?>" stroke-linecap="round" class="cnm-u-x6e5e6d cnm-u-x2ef2b6" />
                     <defs>
                         <linearGradient id="cyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                             <stop offset="0%" stop-color="#06B6D4" />
@@ -141,13 +141,13 @@ $testsCount = (int) ($dto->testsCount ?? 0);
                     </defs>
                 </svg>
                 <div class="cnm-gauge-inner">
-                    <div style="font-size: 42px; font-weight: 800; color: var(--text-primary); line-height: 1;"><?php echo $confidenceScore > 0 ? $confidenceScore . '%' : '0%'; ?></div>
-                    <div style="font-size: 12px; font-weight: 700; color: #06B6D4; margin-top: 6px; text-transform: uppercase; letter-spacing: 0.5px;"><?php echo $confidenceStatus; ?></div>
+                    <div class="cnm-u-xeadba8 cnm-u-x6b1af0 cnm-u-x29dc4c cnm-u-x6b9c27"><?php echo $confidenceScore > 0 ? $confidenceScore . '%' : '0%'; ?></div>
+                    <div class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x984182 cnm-u-x082f6e cnm-u-x4342a5 cnm-u-x5db9ed"><?php echo $confidenceStatus; ?></div>
                 </div>
             </div>
 
-            <div style="margin-top: 20px; text-align: center; width: 100%;">
-                <p style="font-size: 12px; color: var(--text-secondary); line-height: 1.4; margin: 0;">
+            <div class="cnm-u-mt-5 cnm-u-text-center cnm-u-w-full">
+                <p class="cnm-u-x7a4594 cnm-u-x0f6b1e cnm-u-x0c84f6 cnm-u-m-0">
                     <?php echo $confidenceScore > 0
                         ? 'Computed from your recorded mock test accuracy, consistency ratio, and weakness resolution.'
                         : 'Log verified mock tests and study blocks to calibrate your confidence index.'; ?>
@@ -156,11 +156,11 @@ $testsCount = (int) ($dto->testsCount ?? 0);
         </div>
 
         <!-- RIGHT SECTION: Subject Confidence & Honest Evidence -->
-        <div style="display: flex; flex-direction: column; gap: 20px;">
+        <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-5">
             
             <!-- 4. Subject-wise Confidence Table -->
-            <div class="cnm-card cnm-glass-card" style="padding: 22px;">
-                <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+            <div class="cnm-card cnm-glass-card cnm-u-xb254df">
+                <div class="cnm-card-header cnm-u-x31df06 cnm-u-xb8fb4b">
                     <h3 class="cnm-title-section">📚 Subject-wise Readiness</h3>
                     <span class="cnm-label-small cnm-badge-gold">Diagnostic Balance</span>
                 </div>
@@ -175,7 +175,7 @@ $testsCount = (int) ($dto->testsCount ?? 0);
                     ['cls' => 'tag-math',      'label' => $showBio ? 'Chemistry' : 'Mathematics', 'val' => $thirdSubScore, 'color' => '#A78BFA'],
                 ];
                 ?>
-                <div style="overflow-x: auto; margin-top: 14px;">
+                <div class="cnm-u-x42d445 cnm-u-xb26aec">
                     <table class="cnm-confidence-table">
                         <thead>
                             <tr>
@@ -192,8 +192,8 @@ $testsCount = (int) ($dto->testsCount ?? 0);
                             <tr>
                                 <td><span class="cnm-legend-item <?php echo esc_attr($sr['cls']); ?>"><?php echo esc_html($sr['label']); ?></span></td>
                                 <td><strong style="color: <?php echo esc_attr($sr['color']); ?>;"><?php echo $sVal !== null ? esc_html(round($sVal) . '%') : 'No Data Yet'; ?></strong></td>
-                                <td style="width: 160px;">
-                                    <div style="height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;">
+                                <td class="cnm-u-x611bf9">
+                                    <div class="cnm-u-x2cd242 cnm-u-x99cb54 cnm-u-xeeaa02 cnm-u-x9e7cc8">
                                         <div style="width: <?php echo $sVal !== null ? esc_attr((string) round($sVal)) : '0'; ?>%; height: 100%; background: <?php echo esc_attr($sr['color']); ?>;"></div>
                                     </div>
                                 </td>
@@ -209,44 +209,44 @@ $testsCount = (int) ($dto->testsCount ?? 0);
             <div class="cnm-confidence-grid-2col">
                 
                 <!-- 5. Verified Signal Pillars -->
-                <div class="cnm-card cnm-glass-card" style="padding: 20px;">
-                    <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+                <div class="cnm-card cnm-glass-card cnm-u-xf8d354">
+                    <div class="cnm-card-header cnm-u-x31df06 cnm-u-xb8fb4b">
                         <h3 class="cnm-title-section">🕸️ Verified Signal Breakdown</h3>
                         <span class="cnm-label-small cnm-badge-purple">Live Signals</span>
                     </div>
 
-                    <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 14px;">
-                        <div style="display: flex; justify-content: space-between; font-size: 12.5px;">
+                    <div class="cnm-u-flex cnm-u-flex-col cnm-u-xa6798b cnm-u-xb26aec">
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-xad2a2a">
                             <span>Study Consistency</span>
-                            <strong style="color: var(--primary-emerald);"><?php echo $consistency > 0 ? $consistency . '%' : 'No Data Yet'; ?></strong>
+                            <strong class="cnm-u-x08c79a"><?php echo $consistency > 0 ? $consistency . '%' : 'No Data Yet'; ?></strong>
                         </div>
-                        <div style="display: flex; justify-content: space-between; font-size: 12.5px;">
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-xad2a2a">
                             <span>Exam Accuracy</span>
-                            <strong style="color: var(--primary-emerald);"><?php echo $hasData ? $accuracy . '%' : 'No Data Yet'; ?></strong>
+                            <strong class="cnm-u-x08c79a"><?php echo $hasData ? $accuracy . '%' : 'No Data Yet'; ?></strong>
                         </div>
-                        <div style="display: flex; justify-content: space-between; font-size: 12.5px;">
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-xad2a2a">
                             <span>Mock Tests Logged</span>
-                            <strong style="color: #60A5FA;"><?php echo $testsCount > 0 ? $testsCount . ' Logged' : '0 Logged'; ?></strong>
+                            <strong class="cnm-u-xc5021f"><?php echo $testsCount > 0 ? $testsCount . ' Logged' : '0 Logged'; ?></strong>
                         </div>
-                        <div style="display: flex; justify-content: space-between; font-size: 12.5px;">
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-xad2a2a">
                             <span>Study Streak</span>
-                            <strong style="color: var(--primary-gold);"><?php echo (int) $dto->streakCount; ?> Days</strong>
+                            <strong class="cnm-u-x38ae72"><?php echo (int) $dto->streakCount; ?> Days</strong>
                         </div>
                     </div>
                 </div>
 
                 <!-- 6. How Confidence Is Earned -->
-                <div class="cnm-card cnm-glass-card" style="padding: 20px;">
-                    <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+                <div class="cnm-card cnm-glass-card cnm-u-xf8d354">
+                    <div class="cnm-card-header cnm-u-x31df06 cnm-u-xb8fb4b">
                         <h3 class="cnm-title-section">🚀 How Confidence Builds</h3>
-                        <span class="cnm-label-small" style="color: var(--primary-emerald);">Evidence Path</span>
+                        <span class="cnm-label-small cnm-u-x08c79a">Evidence Path</span>
                     </div>
 
-                    <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 12px; font-size: 12.5px; color: var(--text-secondary); line-height: 1.45;">
+                    <div class="cnm-u-flex cnm-u-flex-col cnm-u-xa6798b cnm-u-mt-3 cnm-u-xad2a2a cnm-u-x0f6b1e cnm-u-xda9c52">
                         <?php if (!$hasData && $testsCount === 0): ?>
-                        <p style="margin: 0;">No subject readiness shifts recorded yet. Complete mock tests in RISE or practice checkpoints in REINFORCE to populate real subject scores and trend deltas.</p>
+                        <p class="cnm-u-m-0">No subject readiness shifts recorded yet. Complete mock tests in RISE or practice checkpoints in REINFORCE to populate real subject scores and trend deltas.</p>
                         <?php else: ?>
-                        <p style="margin: 0;">Your subject bars reflect verified test scores and readiness assessments across <?php echo $testsCount; ?> recorded test(s).</p>
+                        <p class="cnm-u-m-0">Your subject bars reflect verified test scores and readiness assessments across <?php echo $testsCount; ?> recorded test(s).</p>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -258,26 +258,26 @@ $testsCount = (int) ($dto->testsCount ?? 0);
     </div>
 
     <!-- 7. Areas to Focus Sidebar & 8. Weekly Confidence Trend Row -->
-    <div class="cnm-confidence-grid-2col" style="margin-top: 20px;">
+    <div class="cnm-confidence-grid-2col cnm-u-mt-5">
         
         <!-- 7. Areas to Focus (Top Confidence Gaps Card) -->
-        <div class="cnm-card cnm-glass-card" style="padding: 22px;">
-            <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+        <div class="cnm-card cnm-glass-card cnm-u-xb254df">
+            <div class="cnm-card-header cnm-u-x31df06 cnm-u-xb8fb4b">
                 <h3 class="cnm-title-section">🎯 Top Areas to Rebuild Confidence</h3>
-                <span class="cnm-label-small" style="color: #EF4444;">Priority Focus</span>
+                <span class="cnm-label-small cnm-u-xe8f3aa">Priority Focus</span>
             </div>
 
-            <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 14px;">
+            <div class="cnm-u-flex cnm-u-flex-col cnm-u-xa6798b cnm-u-xb26aec">
                 <?php if (empty($dto->weaknesses)): ?>
-                <div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 12.5px;">
-                    <p style="margin: 0; font-weight: 600; color: var(--text-secondary);">No Critical Confidence Gaps</p>
-                    <p style="margin: 4px 0 0 0;">All subject nodes operating with high cognitive readiness.</p>
+                <div class="cnm-u-xf8d354 cnm-u-text-center cnm-u-xbf4b67 cnm-u-xad2a2a">
+                    <p class="cnm-u-m-0 cnm-u-font-semi cnm-u-x0f6b1e">No Critical Confidence Gaps</p>
+                    <p class="cnm-u-xbd940d">All subject nodes operating with high cognitive readiness.</p>
                 </div>
                 <?php else: ?>
                     <?php foreach ($dto->weaknesses as $w): ?>
-                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: rgba(239,68,68,0.05); border: 1px solid rgba(239,68,68,0.2); border-radius: 8px;">
-                        <span style="font-size: 13px; font-weight: 600; color: var(--text-primary);"><?php echo esc_html($w['topic_name']); ?></span>
-                        <span style="font-size: 12px; font-weight: 700; color: #EF4444;"><?php echo (int) $w['score']; ?>% Score</span>
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x8ebf6e cnm-u-x3cc422 cnm-u-x8587e7 cnm-u-x76ed9a">
+                        <span class="cnm-u-xeefff2 cnm-u-font-semi cnm-u-x29dc4c"><?php echo esc_html($w['topic_name']); ?></span>
+                        <span class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-xe8f3aa"><?php echo (int) $w['score']; ?>% Score</span>
                     </div>
                     <?php endforeach; ?>
                 <?php endif; ?>
@@ -285,17 +285,17 @@ $testsCount = (int) ($dto->testsCount ?? 0);
         </div>
 
         <!-- 8. Weekly Confidence Trend (8 Weeks Bar/Line Chart) -->
-        <div class="cnm-card cnm-glass-card" style="padding: 22px;">
-            <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+        <div class="cnm-card cnm-glass-card cnm-u-xb254df">
+            <div class="cnm-card-header cnm-u-x31df06 cnm-u-xb8fb4b">
                 <h3 class="cnm-title-section">📈 8-Week Confidence Progression Trend</h3>
                 <span class="cnm-label-small cnm-badge-gold">Trajectory</span>
             </div>
 
-            <div style="margin-top: 16px;">
-                <div style="padding: 32px; text-align: center; color: var(--text-muted); font-size: 13px;">
-                    <div style="font-size: 32px; margin-bottom: 8px;">📉</div>
-                    <p style="margin: 0; font-weight: 600; color: var(--text-secondary);"><?php echo $hasData ? 'Confidence Score: ' . $confidenceScore . '%' : 'No 8-Week Confidence Trend Recorded Yet'; ?></p>
-                    <p style="margin: 4px 0 0 0; font-size: 11.5px;">Weekly confidence snapshots accumulate as you complete weekly reviews and verified mock tests.</p>
+            <div class="cnm-u-mt-4">
+                <div class="cnm-u-xcee304 cnm-u-text-center cnm-u-xbf4b67 cnm-u-xeefff2">
+                    <div class="cnm-u-x425b32 cnm-u-mb-2">📉</div>
+                    <p class="cnm-u-m-0 cnm-u-font-semi cnm-u-x0f6b1e"><?php echo $hasData ? 'Confidence Score: ' . $confidenceScore . '%' : 'No 8-Week Confidence Trend Recorded Yet'; ?></p>
+                    <p class="cnm-u-xbd940d cnm-u-x556be5">Weekly confidence snapshots accumulate as you complete weekly reviews and verified mock tests.</p>
                 </div>
             </div>
         </div>
@@ -303,19 +303,19 @@ $testsCount = (int) ($dto->testsCount ?? 0);
     </div>
 
     <!-- 9. AI Confidence Insight & Today's Recommendation -->
-    <div class="cnm-card cnm-glass-card" style="margin-top: 20px; padding: 24px; border-left: 4px solid #06B6D4;">
-        <div style="display: flex; align-items: flex-start; gap: 16px;">
-            <div style="font-size: 28px;">🧠</div>
+    <div class="cnm-card cnm-glass-card cnm-u-mt-5 cnm-u-x0acd09 cnm-u-x5daf6d">
+        <div class="cnm-u-flex cnm-u-items-start cnm-u-gap-4">
+            <div class="cnm-u-x264028">🧠</div>
             <div>
-                <h4 style="margin: 0 0 4px 0; font-size: 16px; font-weight: 800; color: #06B6D4;">AI Confidence & Psychological Growth Insight</h4>
-                <p style="margin: 0 0 10px 0; font-size: 13px; color: var(--text-primary); line-height: 1.5;">
+                <h4 class="cnm-u-xa238d6 cnm-u-xb87efa cnm-u-x6b1af0 cnm-u-x984182">AI Confidence & Psychological Growth Insight</h4>
+                <p class="cnm-u-x2d71c3 cnm-u-xeefff2 cnm-u-x29dc4c cnm-u-xc09af2">
                     <?php if ($hasData): ?>
                         Your confidence index is at <strong><?php echo $confidenceScore; ?>%</strong> (<?php echo $confidenceStatus; ?>). Continue logging verified mocks and focus blocks to strengthen subject readiness.
                     <?php else: ?>
                         Complete verified diagnostic tests and focus sessions to unlock personalized confidence readiness insights.
                     <?php endif; ?>
                 </p>
-                <div style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">
+                <div class="cnm-u-x7a4594 cnm-u-font-semi cnm-u-x0f6b1e">
                     ⚡ Today's Coaching Advice: Execute a 25-minute focus session targeting your highest-gravity weakness node to lock in today's confidence gain.
                 </div>
             </div>

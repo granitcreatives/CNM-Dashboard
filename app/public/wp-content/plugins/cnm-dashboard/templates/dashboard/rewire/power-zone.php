@@ -233,7 +233,7 @@ $insideItems = [
         <div class="pz-panel-header">
             <div>
                 <div class="pz-panel-eyebrow pz-eyebrow--muted">○ OUTSIDE MY CONTROL</div>
-                <div class="pz-panel-title" style="color:var(--text-muted);">I release these with peace.</div>
+                <div class="pz-panel-title cnm-u-xbf4b67">I release these with peace.</div>
             </div>
             <div class="pz-panel-count pz-count--muted" id="pzReleaseCountBadge"><?php echo count($releasedItems); ?> released</div>
         </div>
@@ -276,7 +276,7 @@ $insideItems = [
 
     <!-- Today's Execution List -->
     <div class="pz-panel pz-panel--actions">
-        <div class="pz-panel-header" style="margin-bottom:16px;">
+        <div class="pz-panel-header cnm-u-mb-4">
             <div>
                 <div class="pz-panel-eyebrow pz-eyebrow--gold">✦ TODAY'S EXECUTION LIST</div>
                 <div class="pz-panel-title">Actions only I can take today.</div>
@@ -301,7 +301,7 @@ $insideItems = [
 
         <!-- Deep Work Session Launcher -->
         <div class="pz-panel pz-panel--session">
-            <div class="pz-panel-eyebrow pz-eyebrow--gold" style="margin-bottom:6px;">⚡ DEEP WORK SESSION</div>
+            <div class="pz-panel-eyebrow pz-eyebrow--gold cnm-u-x4feedf">⚡ DEEP WORK SESSION</div>
             <div class="pz-session-timer" id="pzSessionTimer">90:00</div>
             <div class="pz-session-status" id="pzSessionStatus">Ready for 90-minute focus</div>
             <button class="pz-session-btn" id="pzStartSessionBtn" type="button">▶ Begin 90-Min Session</button>
@@ -309,7 +309,7 @@ $insideItems = [
 
         <!-- Dynamic Recommended Next Action -->
         <div class="pz-panel pz-panel--next" id="pzNextActionPanel">
-            <div class="pz-panel-eyebrow pz-eyebrow--green" style="margin-bottom:8px;">→ RECOMMENDED NEXT ACTION</div>
+            <div class="pz-panel-eyebrow pz-eyebrow--green cnm-u-mb-2">→ RECOMMENDED NEXT ACTION</div>
             <div id="pzNextActionCardContainer">
                 <?php
                 $pendingActions = array_values(array_filter($controlActions, fn($a) => empty($a['done'])));
@@ -337,9 +337,9 @@ $insideItems = [
                     </button>
                 <?php else: ?>
                     <div class="pz-next-completed-state">
-                        <div style="font-size:32px; margin-bottom:8px;">🎉</div>
-                        <div class="pz-next-label" style="color:#10B981;">All Actions Executed Today!</div>
-                        <div class="pz-next-desc" style="margin-top:4px;">You have completed all controllable execution items. Excellent focus.</div>
+                        <div class="cnm-u-x425b32 cnm-u-mb-2">🎉</div>
+                        <div class="pz-next-label cnm-u-x1b1142">All Actions Executed Today!</div>
+                        <div class="pz-next-desc cnm-u-mt-1">You have completed all controllable execution items. Excellent focus.</div>
                     </div>
                 <?php endif; ?>
             </div>
@@ -362,7 +362,7 @@ $insideItems = [
 <!-- ═══════════════════════════════════════════════════════════════════
      SCREEN TIME COMMITMENT MODAL FORM
 ═══════════════════════════════════════════════════════════════════ -->
-<div class="pz-modal-overlay" id="pzScreenTimeModal" style="display: none;">
+<div class="pz-modal-overlay cnm-u-hidden" id="pzScreenTimeModal">
     <div class="pz-modal-card">
         <div class="pz-modal-header">
             <div class="pz-modal-icon">📵</div>
@@ -962,9 +962,9 @@ function updateRecommendedNextAction() {
     } else {
         container.innerHTML = `
             <div class="pz-next-completed-state">
-                <div style="font-size:32px; margin-bottom:8px;">🎉</div>
-                <div class="pz-next-label" style="color:#10B981;">All Actions Executed Today!</div>
-                <div class="pz-next-desc" style="margin-top:4px;">You have completed all controllable execution items. Excellent focus.</div>
+                <div class="cnm-u-x425b32 cnm-u-mb-2">🎉</div>
+                <div class="pz-next-label cnm-u-x1b1142">All Actions Executed Today!</div>
+                <div class="pz-next-desc cnm-u-mt-1">You have completed all controllable execution items. Excellent focus.</div>
             </div>
         `;
     }

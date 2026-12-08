@@ -547,7 +547,7 @@ foreach ($studentRows as $rItem) {
                     <span class="cnm-lab-coord">SIGNAL // LIVE 5R TELEMETRY</span>
                     <span class="cnm-kpi-eyebrow-pill">REAL-TIME DB TRUTH</span>
                 </div>
-                <div class="cnm-lab-signal-list" id="cnm-lab-signal-list">
+                <div class="cnm-lab-signal-list" id="cnm-lab-signal-list" tabindex="0">
                     <?php if (empty($liveLabSignals)): ?>
                         <div class="cnm-lab-signal-row">
                             <div class="cnm-lab-signal-copy">
@@ -1207,7 +1207,7 @@ foreach ($studentRows as $rItem) {
                                 </tbody>
                             </table>
                         </div>
-                        <div class="cnm-adm-ov-alert is-info" id="cnm-sponsor-empty-filtered" <?php echo $initialVisibleSponsors > 0 ? 'hidden' : ''; ?> style="margin-top: 12px;">
+                        <div class="cnm-adm-ov-alert is-info cnm-u-mt-3" id="cnm-sponsor-empty-filtered" <?php echo $initialVisibleSponsors > 0 ? 'hidden' : ''; ?>>
                             <span><?php echo $initialVisibleSponsors > 0 ? 'No sponsor links matched your search.' : '0 verified real parent links yet. Enable Show Fixtures to inspect isolated test links.'; ?></span>
                         </div>
                     <?php endif; ?>
@@ -1239,7 +1239,7 @@ foreach ($studentRows as $rItem) {
                             <h2 id="cnm-360-student-name" class="cnm-os-drawer-title">Scholar 360&deg; Dossier</h2>
                             <span id="cnm-360-student-id" class="cnm-student-id-pill cnm-adm-tabular">#0</span>
                         </div>
-                        <div id="cnm-360-badges" class="cnm-student-name-row" style="margin-top: 5px;"></div>
+                        <div id="cnm-360-badges" class="cnm-student-name-row cnm-u-x49e486"></div>
                         <div id="cnm-360-meta" class="cnm-os-drawer-sub"></div>
                     </div>
                 </div>
@@ -1325,7 +1325,7 @@ foreach ($studentRows as $rItem) {
                                         >
                                         <span>
                                             <strong><?php echo esc_html($pLabel); ?></strong>
-                                            <span class="cnm-student-meta-line" style="display: block; font-weight: 500;"><?php echo esc_html($programDescriptions[$pKey] ?? ''); ?></span>
+                                            <span class="cnm-student-meta-line cnm-u-block cnm-u-xaf5bb0"><?php echo esc_html($programDescriptions[$pKey] ?? ''); ?></span>
                                         </span>
                                     </span>
                                     <span id="cnm-360-term-<?php echo esc_attr($pKey); ?>" class="cnm-ent-pill is-none cnm-adm-tabular">Not granted</span>
@@ -1346,14 +1346,14 @@ foreach ($studentRows as $rItem) {
                                     >
                                     <span>
                                         <strong>FULL CNM (All 5 Programs)</strong>
-                                        <span class="cnm-student-meta-line" style="display: block; font-weight: 500;">Two-way sync across all 5 canonical programs</span>
+                                        <span class="cnm-student-meta-line cnm-u-block cnm-u-xaf5bb0">Two-way sync across all 5 canonical programs</span>
                                     </span>
                                 </span>
                                 <span id="cnm-360-term-full_cnm" class="cnm-ent-pill is-none cnm-adm-tabular">Bundle</span>
                             </label>
                         </div>
 
-                        <div class="cnm-grant-terms-bar" style="margin-top: 14px;">
+                        <div class="cnm-grant-terms-bar cnm-u-xb26aec">
                             <label for="cnm-360-duration-type">Grant Terms (for newly enabled programs):</label>
                             <select
                                 id="cnm-360-duration-type"
@@ -1375,7 +1375,7 @@ foreach ($studentRows as $rItem) {
                                 >
                             </div>
                         </div>
-                        <div class="cnm-inline-error student-term-error" role="alert" hidden style="margin-top: 10px;"></div>
+                        <div class="cnm-inline-error student-term-error cnm-u-x54d32d" role="alert" hidden></div>
                     </div>
 
                     <!-- SUB-TAB B: 360° Cognitive & Lab Telemetry -->
@@ -1392,7 +1392,7 @@ foreach ($studentRows as $rItem) {
                             </div>
                         </div>
 
-                        <span class="cnm-360-section-label" style="margin-top: 14px; display: block;">360&deg; Cognitive &amp; Lab Telemetry (6-Pod Matrix)</span>
+                        <span class="cnm-360-section-label cnm-u-xb26aec cnm-u-block">360&deg; Cognitive &amp; Lab Telemetry (6-Pod Matrix)</span>
                         <div class="cnm-360-pulse-grid" id="cnm-360-telemetry-grid">
                             <div class="cnm-360-stat-card cnm-360-telemetry-pod">
                                 <span class="cnm-adm-ov-kpi-eyebrow">Deep-Work Focus &middot; REFOCUS</span>
@@ -1426,7 +1426,7 @@ foreach ($studentRows as $rItem) {
                             <a href="<?php echo esc_url(home_url('/admin/reviews')); ?>" class="cnm-adm-btn cnm-adm-btn-ghost">Mentorship Loop &#8599;</a>
                         </div>
 
-                        <div style="margin-top: 16px;">
+                        <div class="cnm-u-mt-4">
                             <span class="cnm-360-section-label">Linked Parent Sponsors</span>
                             <div id="cnm-360-pulse-parents" class="cnm-360-parent-list"></div>
                         </div>
@@ -1478,8 +1478,8 @@ foreach ($studentRows as $rItem) {
                             <div class="cnm-inline-error student-pwd-error" role="alert" hidden></div>
                         </div>
 
-                        <div class="cnm-grant-terms-bar" style="margin-top: 14px;">
-                            <span class="cnm-360-section-label" style="margin-bottom: 0;">Account Login Status</span>
+                        <div class="cnm-grant-terms-bar cnm-u-xb26aec">
+                            <span class="cnm-360-section-label cnm-u-mb-0">Account Login Status</span>
                             <label class="cnm-access-check-pill is-danger-soft">
                                 <span class="cnm-access-check-left">
                                     <input
@@ -1491,7 +1491,7 @@ foreach ($studentRows as $rItem) {
                                     >
                                     <span>
                                         <strong>Disable Account</strong>
-                                        <span class="cnm-student-meta-line" style="display: block; font-weight: 500;">Blocks student dashboard login while preserving academic data</span>
+                                        <span class="cnm-student-meta-line cnm-u-block cnm-u-xaf5bb0">Blocks student dashboard login while preserving academic data</span>
                                     </span>
                                 </span>
                             </label>

@@ -82,19 +82,19 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
     <div class="cnm-rewire-card cnm-rw-next-step-card" id="cnmRwNextStepCard">
         <div class="cnm-rw-next-head">
             <span class="cnm-rw-next-badge">🎯 YOUR #1 MINDSET STEP RIGHT NOW</span>
-            <span class="cnm-rw-privacy-tag" style="color: #6EE7B7; font-size: 11.5px; font-weight: 600;">[Private to student]</span>
+            <span class="cnm-rw-privacy-tag cnm-u-xf2aefd cnm-u-x556be5 cnm-u-font-semi">[Private to student]</span>
         </div>
         <h2 class="cnm-rw-next-title" id="cnmRwNextStepTitle"><?php echo esc_html($rwNextTitle); ?></h2>
         <p class="cnm-rw-next-sub" id="cnmRwNextStepSub">
             One small, achievable action protects your learning rhythm and builds steady momentum.
         </p>
 
-        <p class="cnm-next-step-guidance" id="cnmRwNextGuidance" style="font-size: 13.5px; color: #94A3B8; margin-top: 8px;">
+        <p class="cnm-next-step-guidance cnm-u-x309466 cnm-u-x648508 cnm-u-mt-2" id="cnmRwNextGuidance">
             Keeping a daily 15–30 min subject touch protects consistency. Hitting your chosen floor counts as real progress.
         </p>
 
-        <div style="margin-top: 16px;">
-            <button type="button" class="cnm-rewire-btn cnm-rewire-btn-primary" id="cnmRwNextStepCta" style="min-height: 44px; min-width: 44px;">
+        <div class="cnm-u-mt-4">
+            <button type="button" class="cnm-rewire-btn cnm-rewire-btn-primary cnm-u-minh-44 cnm-u-x121dd7" id="cnmRwNextStepCta">
                 <span><?php echo esc_html($rwNextCtaText); ?></span>
             </button>
         </div>
@@ -127,7 +127,7 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
     ];
     ?>
     <!-- Gamified Mode Only: Mental Armor Telemetry Strip -->
-    <section class="cnm-gchart-grid cnm-gamified-only" id="cnmOperatorHqCharts" aria-label="Mental Armor Telemetry Strip" style="margin-bottom: 20px;">
+    <section class="cnm-gchart-grid cnm-gamified-only cnm-u-mb-5" id="cnmOperatorHqCharts" aria-label="Mental Armor Telemetry Strip">
         <div class="cnm-gchart-card">
             <div class="cnm-gchart-head">
                 <span class="cnm-gchart-eyebrow">STREAK SHIELD ENERGY BAR</span>
@@ -188,7 +188,7 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
                         </defs>
                         <path d="M10 60 A50 50 0 0 1 110 60" fill="none" stroke="#1E2C42" stroke-width="10" stroke-linecap="round"/>
                         <path d="M10 60 A50 50 0 0 1 110 60" fill="none" stroke="url(#cnmRwFrictionGrad)" stroke-width="10" stroke-linecap="round" opacity="0.9"/>
-                        <g id="cnmRwFrictionNeedle" class="cnm-rw-friction-needle" style="transform: rotate(-90deg);">
+                        <g id="cnmRwFrictionNeedle" class="cnm-rw-friction-needle cnm-u-x6e5e6d">
                             <line x1="60" y1="60" x2="60" y2="18" stroke="#F4F7FC" stroke-width="3" stroke-linecap="round"/>
                         </g>
                         <circle cx="60" cy="60" r="6" fill="#F2B84B"/>
@@ -234,13 +234,13 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
     </div>
 
     <!-- Inline Conflict Banner -->
-    <div id="cnm-rewire-conflict-banner" class="cnm-rewire-conflict-banner" style="display: none; background: #2B1515; border: 1px solid #EF4444; border-radius: 8px; padding: 14px 18px; margin-bottom: 20px; color: #FCA5A5; font-size: 14px;" role="alert">
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-            <div style="display: flex; align-items: center; gap: 10px;">
+    <div id="cnm-rewire-conflict-banner" class="cnm-rewire-conflict-banner cnm-u-hidden cnm-u-xe3f724 cnm-u-x5aa588 cnm-u-x76ed9a cnm-u-xfb77ce cnm-u-mb-5 cnm-u-x8b328e cnm-u-xdf6710" role="alert">
+        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-xa6798b">
+            <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                 <span id="cnm-rewire-conflict-msg">Workspace was updated in another tab or session. Your local changes are preserved in draft.</span>
             </div>
-            <button type="button" class="cnm-rewire-btn cnm-rewire-btn-secondary" onclick="window.location.reload();" style="border-color: #EF4444; color: #FEE2E2; padding: 6px 14px; font-size: 13px;">
+            <button type="button" class="cnm-rewire-btn cnm-rewire-btn-secondary cnm-u-xb1c69e cnm-u-xbfdf95 cnm-u-xc53472 cnm-u-xeefff2" onclick="window.location.reload();">
                 Reload &amp; Reconcile
             </button>
         </div>
@@ -256,23 +256,23 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
                     <h2 class="cnm-rewire-card-title">Defining Your Minimum Viable Day (MVD)</h2>
                     <p class="cnm-rewire-card-sub">A flexible, self-compassionate baseline: Consistency without pressure. Choose your floor hours on low-energy or recovery days.</p>
                 </div>
-                <div style="display: flex; gap: 10px; align-items: center;">
-                    <label class="cnm-rewire-label" style="margin: 0; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer;">
-                        <input type="checkbox" id="mvd-toggle-active" <?php echo !empty($mvd['is_active_today']) ? 'checked' : ''; ?> style="width: 22px; height: 22px; accent-color: #F2B84B; cursor: pointer;">
+                <div class="cnm-u-flex cnm-u-xa6798b cnm-u-items-center">
+                    <label class="cnm-rewire-label cnm-u-m-0 cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-gap-2 cnm-u-x8410c9">
+                        <input type="checkbox" id="mvd-toggle-active" <?php echo !empty($mvd['is_active_today']) ? 'checked' : ''; ?> class="cnm-u-xd5bf13 cnm-u-x547fc9 cnm-u-xbcba51 cnm-u-x8410c9">
                         <span>Today is an MVD Day</span>
                     </label>
                 </div>
             </div>
 
             <!-- Progressive Disclosure Drawer: Full vs Floor Hours & Identity Shift -->
-            <div class="cnm-progressive-drawer" id="cnmRwMvdConfigDrawer" data-drawer-id="cnmRwMvdConfigDrawer" style="margin-top: 16px; margin-bottom: 20px;">
+            <div class="cnm-progressive-drawer cnm-u-mt-4 cnm-u-mb-5" id="cnmRwMvdConfigDrawer" data-drawer-id="cnmRwMvdConfigDrawer">
                 <button type="button" class="cnm-progressive-drawer__toggle" aria-expanded="false" data-drawer-target="cnmRwMvdConfigDrawer">
                     <span class="cnm-progressive-drawer__toggle-label">⚙️ Customize Full vs. Floor Hours &amp; Identity Shift Preview</span>
                     <span class="cnm-progressive-drawer__toggle-icon" aria-hidden="true">▾</span>
                 </button>
                 <div class="cnm-progressive-drawer__body">
                     <!-- Wave 2: Identity Shift Banner (private to student) -->
-                    <section class="cnm-rw-identity-banner" id="cnmRwIdentityShift" aria-label="Identity shift" style="margin-bottom: 20px;">
+                    <section class="cnm-rw-identity-banner cnm-u-mb-5" id="cnmRwIdentityShift" aria-label="Identity shift">
                         <div class="cnm-rw-identity-col cnm-rw-identity-col--old">
                             <span class="cnm-rw-identity-tag">Old default pattern</span>
                             <p class="cnm-rw-identity-text"><?php echo esc_html($rwOldPattern !== '' ? $rwOldPattern : 'Not written yet. Name the old story in your Self-Definition Statement.'); ?></p>
@@ -285,31 +285,31 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
                         <button type="button" class="cnm-rw-link-btn" id="cnmRwIdentityEditBtn">Edit in Self-Definition &rarr;</button>
                     </section>
 
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
-                        <div style="background: #0D1624; border: 1px solid #203148; border-radius: 10px; padding: 16px;">
-                            <span style="color: #60A5FA; font-size: 12px; font-weight: 700; text-transform: uppercase;">The Full Day (Ideal)</span>
-                            <h3 style="color: #F4F7FC; margin: 6px 0 8px; font-size: 18px;">Full Capacity</h3>
-                            <p style="font-size: 12.5px; color: #8E9CAE; margin: 0 0 12px;">Planned effort across subjects, problem-solving, and concept review.</p>
-                            <div style="display: flex; align-items: center; gap: 8px;">
-                                <input type="number" id="mvd-hero-hours" class="cnm-rewire-input" style="width: 100px; min-height: 44px;" min="4" max="16" step="0.5" value="<?php echo esc_attr((string)($mvd['hero_hours'] ?? 8.0)); ?>">
-                                <span style="font-size: 13px; color: #BBC7D8;">hours</span>
+                    <div class="cnm-u-grid cnm-u-x99bf6e cnm-u-gap-4">
+                        <div class="cnm-u-x876339 cnm-u-xa6c68f cnm-u-x420aab cnm-u-x872b66">
+                            <span class="cnm-u-xc5021f cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4342a5">The Full Day (Ideal)</span>
+                            <h3 class="cnm-u-x1a1048 cnm-u-xe36414 cnm-u-x35868d">Full Capacity</h3>
+                            <p class="cnm-u-xad2a2a cnm-u-x648508 cnm-u-xe40c8f">Planned effort across subjects, problem-solving, and concept review.</p>
+                            <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2">
+                                <input type="number" id="mvd-hero-hours" class="cnm-rewire-input cnm-u-x807e51 cnm-u-minh-44" aria-label="Full Capacity hours" min="4" max="16" step="0.5" value="<?php echo esc_attr((string)($mvd['hero_hours'] ?? 8.0)); ?>">
+                                <span class="cnm-u-xeefff2 cnm-u-x5aa9fd">hours</span>
                             </div>
                         </div>
 
-                        <div style="background: #0D1624; border: 1px solid #F2B84B; border-radius: 10px; padding: 16px;">
-                            <span style="color: #F2B84B; font-size: 12px; font-weight: 700; text-transform: uppercase;">The MVD (The Floor)</span>
-                            <h3 style="color: #F4F7FC; margin: 6px 0 8px; font-size: 18px;">Student-Chosen Floor</h3>
-                            <p style="font-size: 12.5px; color: #8E9CAE; margin: 0 0 12px;">Your student-chosen minimum to keep light touch with your subjects without guilt when tired or recovering.</p>
-                            <div style="display: flex; align-items: center; gap: 8px;">
-                                <input type="number" id="mvd-floor-hours" class="cnm-rewire-input" style="width: 100px; min-height: 44px;" min="1" max="6" step="0.5" value="<?php echo esc_attr((string)($mvd['mvd_hours'] ?? 2.5)); ?>">
-                                <span style="font-size: 13px; color: #BBC7D8;">hours</span>
+                        <div class="cnm-u-x876339 cnm-u-xedf989 cnm-u-x420aab cnm-u-x872b66">
+                            <span class="cnm-u-x4b9ce8 cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4342a5">The MVD (The Floor)</span>
+                            <h3 class="cnm-u-x1a1048 cnm-u-xe36414 cnm-u-x35868d">Student-Chosen Floor</h3>
+                            <p class="cnm-u-xad2a2a cnm-u-x648508 cnm-u-xe40c8f">Your student-chosen minimum to keep light touch with your subjects without guilt when tired or recovering.</p>
+                            <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2">
+                                <input type="number" id="mvd-floor-hours" class="cnm-rewire-input cnm-u-x807e51 cnm-u-minh-44" aria-label="Student-Chosen Floor hours" min="1" max="6" step="0.5" value="<?php echo esc_attr((string)($mvd['mvd_hours'] ?? 2.5)); ?>">
+                                <span class="cnm-u-xeefff2 cnm-u-x5aa9fd">hours</span>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <h3 style="color: #F4F7FC; font-size: 16px; margin: 20px 0 12px;">The 4 MVD Components</h3>
+            <h3 class="cnm-u-x1a1048 cnm-u-xb87efa cnm-u-xb63a4a">The 4 MVD Components</h3>
             <div class="cnm-mvd-grid">
                 <?php
                 $components = $mvd['components'] ?? [];
@@ -324,18 +324,18 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
                         </div>
                         <p class="cnm-mvd-item-desc"><?php echo esc_html($comp['description'] ?? ''); ?></p>
                     </div>
-                    <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; color: #D3DFEE; min-height: 44px; padding: 4px 0;">
-                        <input type="checkbox" class="mvd-comp-checkbox" data-index="<?php echo esc_attr((string)$idx); ?>" <?php echo $isComp ? 'checked' : ''; ?> <?php disabled($rwReadOnly); ?> style="width: 20px; height: 20px; accent-color: #10B981; cursor: pointer;">
+                    <label class="cnm-u-iflex cnm-u-items-center cnm-u-gap-2 cnm-u-xeefff2 cnm-u-x8410c9 cnm-u-x475438 cnm-u-minh-44 cnm-u-xf83935">
+                        <input type="checkbox" class="mvd-comp-checkbox cnm-u-xbe2188 cnm-u-x36f18c cnm-u-xe634e0 cnm-u-x8410c9" data-index="<?php echo esc_attr((string)$idx); ?>" <?php echo $isComp ? 'checked' : ''; ?> <?php disabled($rwReadOnly); ?>>
                         <span>Mark completed today</span>
                     </label>
                 </div>
                 <?php endforeach; ?>
             </div>
 
-            <div class="cnm-rewire-form-group" style="margin-top: 20px;">
+            <div class="cnm-rewire-form-group cnm-u-mt-5">
                 <label for="mvd-notes" class="cnm-rewire-label">MVD Reflections or Daily Notes (Private)</label>
                 <textarea id="mvd-notes" class="cnm-rewire-textarea" <?php disabled($rwReadOnly); ?> placeholder="How did today feel? Remember: hitting your student-chosen MVD is a solid win. No guilt."><?php echo esc_textarea($mvd['notes'] ?? ''); ?></textarea>
-                <span class="cnm-draft-indicator" id="draft-ind-mvd-notes" style="display: none; font-size: 11.5px; color: #F2B84B; margin-top: 4px;">Draft recovered from previous session</span>
+                <span class="cnm-draft-indicator cnm-u-hidden cnm-u-x556be5 cnm-u-x4b9ce8 cnm-u-mt-1" id="draft-ind-mvd-notes">Draft recovered from previous session</span>
             </div>
 
             <button type="button" id="btn-save-mvd" class="cnm-rewire-btn cnm-rewire-btn-primary" <?php disabled($rwReadOnly); ?>>
@@ -347,14 +347,14 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
     <!-- ================================================================= -->
     <!-- SECTION 2: INNER STUDY SCRIPT -->
     <!-- ================================================================= -->
-    <div id="section-script" class="cnm-rewire-section" style="display: none;" role="tabpanel" aria-labelledby="tab-script">
+    <div id="section-script" class="cnm-rewire-section cnm-u-hidden" role="tabpanel" aria-labelledby="tab-script">
         <div class="cnm-rewire-card">
             <div class="cnm-rewire-card-header">
                 <div>
                     <h2 class="cnm-rewire-card-title">Uncovering Your Inner Study Script</h2>
                     <p class="cnm-rewire-card-sub">Reflect honestly on the background beliefs and attitudes that shape your day-to-day study sessions.</p>
                 </div>
-                <div style="display: flex; gap: 8px;">
+                <div class="cnm-u-flex cnm-u-gap-2">
                     <button type="button" class="cnm-rewire-btn <?php echo ($lang === 'en') ? 'cnm-rewire-btn-primary' : 'cnm-rewire-btn-secondary'; ?>" id="btn-script-lang-en">English</button>
                     <button type="button" class="cnm-rewire-btn <?php echo ($lang === 'hinglish') ? 'cnm-rewire-btn-primary' : 'cnm-rewire-btn-secondary'; ?>" id="btn-script-lang-hinglish">Hinglish</button>
                 </div>
@@ -378,7 +378,7 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
             <div class="cnm-rewire-form-group">
                 <label for="script-childhood" class="cnm-rewire-label">My Childhood Reflection:</label>
                 <textarea id="script-childhood" class="cnm-rewire-textarea" placeholder="Reflect on the atmosphere around studying while growing up..."><?php echo esc_textarea($innerScript['childhood_conditioning'] ?? ''); ?></textarea>
-                <span class="cnm-draft-indicator" id="draft-ind-script-childhood" style="display: none; font-size: 11.5px; color: #F2B84B; margin-top: 4px;">Draft recovered from previous session</span>
+                <span class="cnm-draft-indicator cnm-u-hidden cnm-u-x556be5 cnm-u-x4b9ce8 cnm-u-mt-1" id="draft-ind-script-childhood">Draft recovered from previous session</span>
             </div>
 
             <!-- Category 2: Inherited Beliefs -->
@@ -398,7 +398,7 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
             <div class="cnm-rewire-form-group">
                 <label for="script-inherited" class="cnm-rewire-label">My Subconscious Beliefs Reflection:</label>
                 <textarea id="script-inherited" class="cnm-rewire-textarea" placeholder="Do you fear high scores or attach guilt to taking breaks?..."><?php echo esc_textarea($innerScript['inherited_beliefs'] ?? ''); ?></textarea>
-                <span class="cnm-draft-indicator" id="draft-ind-script-inherited" style="display: none; font-size: 11.5px; color: #F2B84B; margin-top: 4px;">Draft recovered from previous session</span>
+                <span class="cnm-draft-indicator cnm-u-hidden cnm-u-x556be5 cnm-u-x4b9ce8 cnm-u-mt-1" id="draft-ind-script-inherited">Draft recovered from previous session</span>
             </div>
 
             <!-- Category 3: Effort & Value Judgments -->
@@ -418,7 +418,7 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
             <div class="cnm-rewire-form-group">
                 <label for="script-effort" class="cnm-rewire-label">My Effort & Value Reflection:</label>
                 <textarea id="script-effort" class="cnm-rewire-textarea" placeholder="Do you lower expectations because a chapter feels too difficult?..."><?php echo esc_textarea($innerScript['effort_value_judgments'] ?? ''); ?></textarea>
-                <span class="cnm-draft-indicator" id="draft-ind-script-effort" style="display: none; font-size: 11.5px; color: #F2B84B; margin-top: 4px;">Draft recovered from previous session</span>
+                <span class="cnm-draft-indicator cnm-u-hidden cnm-u-x556be5 cnm-u-x4b9ce8 cnm-u-mt-1" id="draft-ind-script-effort">Draft recovered from previous session</span>
             </div>
 
             <!-- Category 4: Test/Session Energy -->
@@ -438,7 +438,7 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
             <div class="cnm-rewire-form-group">
                 <label for="script-energy" class="cnm-rewire-label">My Energy & Reaction to Setbacks:</label>
                 <textarea id="script-energy" class="cnm-rewire-textarea" placeholder="How do you feel before and after practice tests? Is a lower score personal or feedback?..."><?php echo esc_textarea($innerScript['test_session_energy'] ?? ''); ?></textarea>
-                <span class="cnm-draft-indicator" id="draft-ind-script-energy" style="display: none; font-size: 11.5px; color: #F2B84B; margin-top: 4px;">Draft recovered from previous session</span>
+                <span class="cnm-draft-indicator cnm-u-hidden cnm-u-x556be5 cnm-u-x4b9ce8 cnm-u-mt-1" id="draft-ind-script-energy">Draft recovered from previous session</span>
             </div>
 
             <!-- Category 5: Patterns & Avoidance Tactics -->
@@ -458,7 +458,7 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
             <div class="cnm-rewire-form-group">
                 <label for="script-patterns" class="cnm-rewire-label">My Patterns & Avoidances Reflection:</label>
                 <textarea id="script-patterns" class="cnm-rewire-textarea" placeholder="What avoidance tactics appear when resistance is high? (e.g. cleaning desk, switching to easy problems)..."><?php echo esc_textarea($innerScript['patterns_avoidances'] ?? ''); ?></textarea>
-                <span class="cnm-draft-indicator" id="draft-ind-script-patterns" style="display: none; font-size: 11.5px; color: #F2B84B; margin-top: 4px;">Draft recovered from previous session</span>
+                <span class="cnm-draft-indicator cnm-u-hidden cnm-u-x556be5 cnm-u-x4b9ce8 cnm-u-mt-1" id="draft-ind-script-patterns">Draft recovered from previous session</span>
             </div>
 
             <button type="button" id="btn-save-script" class="cnm-rewire-btn cnm-rewire-btn-primary">
@@ -470,7 +470,7 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
     <!-- ================================================================= -->
     <!-- SECTION 3: SELF-DEFINITION STATEMENT -->
     <!-- ================================================================= -->
-    <div id="section-identity" class="cnm-rewire-section" style="display: none;" role="tabpanel" aria-labelledby="tab-identity">
+    <div id="section-identity" class="cnm-rewire-section cnm-u-hidden" role="tabpanel" aria-labelledby="tab-identity">
         <div class="cnm-rewire-card">
             <div class="cnm-rewire-card-header">
                 <div>
@@ -480,55 +480,55 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
             </div>
 
             <!-- Phase 1: Old Script -->
-            <div style="background: #0D1624; border: 1px solid #28374D; border-radius: 10px; padding: 18px; margin-bottom: 20px;">
-                <span style="color: #F87171; font-size: 12px; font-weight: 700; text-transform: uppercase;">Phase 1: The Old Script (The Limiting Belief)</span>
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 10px;">
+            <div class="cnm-u-x876339 cnm-u-xe0a50d cnm-u-x420aab cnm-u-x0af041 cnm-u-mb-5">
+                <span class="cnm-u-xdafa35 cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4342a5">Phase 1: The Old Script (The Limiting Belief)</span>
+                <div class="cnm-u-grid cnm-u-x99bf6e cnm-u-gap-4 cnm-u-x54d32d">
                     <div>
                         <label for="selfdef-old-script" class="cnm-rewire-label">What I used to believe about myself:</label>
                         <input type="text" id="selfdef-old-script" class="cnm-rewire-input" value="<?php echo esc_attr($selfDef['old_script'] ?? ''); ?>" placeholder="e.g. I am a slow student who panics under pressure.">
-                        <span class="cnm-draft-indicator" id="draft-ind-selfdef-old-script" style="display: none; font-size: 11.5px; color: #F2B84B; margin-top: 4px;">Draft recovered</span>
+                        <span class="cnm-draft-indicator cnm-u-hidden cnm-u-x556be5 cnm-u-x4b9ce8 cnm-u-mt-1" id="draft-ind-selfdef-old-script">Draft recovered</span>
                     </div>
                     <div>
                         <label for="selfdef-painful-result" class="cnm-rewire-label">The unhelpful result:</label>
                         <input type="text" id="selfdef-painful-result" class="cnm-rewire-input" value="<?php echo esc_attr($selfDef['painful_result'] ?? ''); ?>" placeholder="e.g. Avoiding hard problems, checking clock constantly.">
-                        <span class="cnm-draft-indicator" id="draft-ind-selfdef-painful-result" style="display: none; font-size: 11.5px; color: #F2B84B; margin-top: 4px;">Draft recovered</span>
+                        <span class="cnm-draft-indicator cnm-u-hidden cnm-u-x556be5 cnm-u-x4b9ce8 cnm-u-mt-1" id="draft-ind-selfdef-painful-result">Draft recovered</span>
                     </div>
                 </div>
             </div>
 
             <!-- Phase 2: The Three Core Pillars -->
-            <h3 style="color: #F4F7FC; font-size: 16px; margin: 20px 0 10px;">Phase 2: Defining Your Core Pillars (The New Truth)</h3>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 20px;">
+            <h3 class="cnm-u-x1a1048 cnm-u-xb87efa cnm-u-xd0344a">Phase 2: Defining Your Core Pillars (The New Truth)</h3>
+            <div class="cnm-u-grid cnm-u-x99bf6e cnm-u-gap-4 cnm-u-mb-5">
                 <!-- Pillar 1 -->
-                <div style="background: #0D1624; border: 1px solid #203148; border-radius: 10px; padding: 16px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                        <strong style="color: #F2B84B; font-size: 14px;">Pillar 1: Discipline</strong>
+                <div class="cnm-u-x876339 cnm-u-xa6c68f cnm-u-x420aab cnm-u-x872b66">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-2">
+                        <strong class="cnm-u-x4b9ce8 cnm-u-xdf6710">Pillar 1: Discipline</strong>
                     </div>
-                    <label class="cnm-rewire-label" style="font-size: 12px;">Action-Based Trait:</label>
-                    <input type="text" id="selfdef-p1-trait" class="cnm-rewire-input" style="margin-bottom: 8px;" value="<?php echo esc_attr($selfDef['pillar_1']['trait'] ?? 'I am consistent and show up every day.'); ?>">
-                    <label class="cnm-rewire-label" style="font-size: 12px;">Proof / Supporting Tool:</label>
+                    <label class="cnm-rewire-label cnm-u-x7a4594">Action-Based Trait:</label>
+                    <input type="text" id="selfdef-p1-trait" class="cnm-rewire-input cnm-u-mb-2" value="<?php echo esc_attr($selfDef['pillar_1']['trait'] ?? 'I am consistent and show up every day.'); ?>">
+                    <label class="cnm-rewire-label cnm-u-x7a4594">Proof / Supporting Tool:</label>
                     <input type="text" id="selfdef-p1-proof" class="cnm-rewire-input" value="<?php echo esc_attr($selfDef['pillar_1']['proof'] ?? 'I execute my Minimum Viable Day (MVD) without pressure.'); ?>">
                 </div>
 
                 <!-- Pillar 2 -->
-                <div style="background: #0D1624; border: 1px solid #203148; border-radius: 10px; padding: 16px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                        <strong style="color: #60A5FA; font-size: 14px;">Pillar 2: Focus</strong>
+                <div class="cnm-u-x876339 cnm-u-xa6c68f cnm-u-x420aab cnm-u-x872b66">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-2">
+                        <strong class="cnm-u-xc5021f cnm-u-xdf6710">Pillar 2: Focus</strong>
                     </div>
-                    <label class="cnm-rewire-label" style="font-size: 12px;">Action-Based Trait:</label>
-                    <input type="text" id="selfdef-p2-trait" class="cnm-rewire-input" style="margin-bottom: 8px;" value="<?php echo esc_attr($selfDef['pillar_2']['trait'] ?? 'I am present and steady in my work.'); ?>">
-                    <label class="cnm-rewire-label" style="font-size: 12px;">Proof / Supporting Tool:</label>
+                    <label class="cnm-rewire-label cnm-u-x7a4594">Action-Based Trait:</label>
+                    <input type="text" id="selfdef-p2-trait" class="cnm-rewire-input cnm-u-mb-2" value="<?php echo esc_attr($selfDef['pillar_2']['trait'] ?? 'I am present and steady in my work.'); ?>">
+                    <label class="cnm-rewire-label cnm-u-x7a4594">Proof / Supporting Tool:</label>
                     <input type="text" id="selfdef-p2-proof" class="cnm-rewire-input" value="<?php echo esc_attr($selfDef['pillar_2']['proof'] ?? 'I complete my focused study blocks without distractions.'); ?>">
                 </div>
 
                 <!-- Pillar 3 -->
-                <div style="background: #0D1624; border: 1px solid #203148; border-radius: 10px; padding: 16px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                        <strong style="color: #34D399; font-size: 14px;">Pillar 3: Resilience</strong>
+                <div class="cnm-u-x876339 cnm-u-xa6c68f cnm-u-x420aab cnm-u-x872b66">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-2">
+                        <strong class="cnm-u-x254d0c cnm-u-xdf6710">Pillar 3: Resilience</strong>
                     </div>
-                    <label class="cnm-rewire-label" style="font-size: 12px;">Action-Based Trait:</label>
-                    <input type="text" id="selfdef-p3-trait" class="cnm-rewire-input" style="margin-bottom: 8px;" value="<?php echo esc_attr($selfDef['pillar_3']['trait'] ?? 'I am a learner who adapts calmly to setbacks.'); ?>">
-                    <label class="cnm-rewire-label" style="font-size: 12px;">Proof / Supporting Tool:</label>
+                    <label class="cnm-rewire-label cnm-u-x7a4594">Action-Based Trait:</label>
+                    <input type="text" id="selfdef-p3-trait" class="cnm-rewire-input cnm-u-mb-2" value="<?php echo esc_attr($selfDef['pillar_3']['trait'] ?? 'I am a learner who adapts calmly to setbacks.'); ?>">
+                    <label class="cnm-rewire-label cnm-u-x7a4594">Proof / Supporting Tool:</label>
                     <input type="text" id="selfdef-p3-proof" class="cnm-rewire-input" value="<?php echo esc_attr($selfDef['pillar_3']['proof'] ?? 'I use every mistake to update my Learning Ledger.'); ?>">
                 </div>
             </div>
@@ -536,8 +536,8 @@ $rwMvdIsActive     = !empty($mvd['is_active_today']);
             <!-- Phase 3: The Mantra -->
             <div class="cnm-rewire-form-group">
                 <label for="selfdef-mantra" class="cnm-rewire-label">Phase 3: The Identity Statement (Present Tense)</label>
-                <textarea id="selfdef-mantra" class="cnm-rewire-textarea" style="font-size: 15px; font-weight: 500; color: #F4F7FC; border-color: #F2B84B;"><?php echo esc_textarea($selfDef['winner_mantra'] ?? 'I am a persistent, disciplined student who prioritizes effort over outcome. I learn calmly from every mistake and remain focused when challenged. I am running my own race.'); ?></textarea>
-                <span class="cnm-draft-indicator" id="draft-ind-selfdef-mantra" style="display: none; font-size: 11.5px; color: #F2B84B; margin-top: 4px;">Draft recovered</span>
+                <textarea id="selfdef-mantra" class="cnm-rewire-textarea cnm-u-xf11276 cnm-u-xaf5bb0 cnm-u-x1a1048 cnm-u-x7505e4"><?php echo esc_textarea($selfDef['winner_mantra'] ?? 'I am a persistent, disciplined student who prioritizes effort over outcome. I learn calmly from every mistake and remain focused when challenged. I am running my own race.'); ?></textarea>
+                <span class="cnm-draft-indicator cnm-u-hidden cnm-u-x556be5 cnm-u-x4b9ce8 cnm-u-mt-1" id="draft-ind-selfdef-mantra">Draft recovered</span>
             </div>
 
             <button type="button" id="btn-save-selfdef" class="cnm-rewire-btn cnm-rewire-btn-primary">

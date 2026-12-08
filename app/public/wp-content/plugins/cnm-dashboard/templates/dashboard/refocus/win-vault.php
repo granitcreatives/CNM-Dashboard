@@ -72,7 +72,7 @@ $jsPayload = wp_json_encode([
 <div class="cnm-wv-canonical-wrapper" id="cnmWinVaultCanonicalWrapper">
 
     <!-- Toast Notification Overlay -->
-    <div class="cnm-wv-toast-notification" id="wvToastNotification" style="display:none;"></div>
+    <div class="cnm-wv-toast-notification cnm-u-hidden" id="wvToastNotification"></div>
 
     <!-- ═══════════════════════════════════════════════════════ -->
     <!-- 1. HERO IDENTITY HEADER                                 -->
@@ -94,7 +94,7 @@ $jsPayload = wp_json_encode([
                     <div class="cnm-wv-student-exam"><?php echo esc_html($targetExamRaw); ?></div>
                 </div>
             </div>
-            <a class="cnm-wv-add-personal-btn" href="<?php echo esc_url(site_url('/dashboard/refocus/progress-wins')); ?>" style="display:inline-flex;align-items:center;text-decoration:none;">Open Progress &amp; Wins &rarr;</a>
+            <a class="cnm-wv-add-personal-btn cnm-u-iflex cnm-u-items-center cnm-u-xbc605c" href="<?php echo esc_url(site_url('/dashboard/refocus/progress-wins')); ?>">Open Progress &amp; Wins &rarr;</a>
             <button class="cnm-wv-add-personal-btn" id="wvOpenPersonalModalBtn">+ Add Personal Win</button>
         </div>
     </div>
@@ -179,7 +179,7 @@ $jsPayload = wp_json_encode([
         </div>
 
         <!-- ERROR / RETRY STATE CONTAINER (Hidden by default) -->
-        <div class="cnm-wv-error-container" id="wvErrorContainer" style="display:none;">
+        <div class="cnm-wv-error-container cnm-u-hidden" id="wvErrorContainer">
             <div class="cnm-wv-error-icon">⚠️</div>
             <div class="cnm-wv-error-title">Win Vault couldn't load your data.</div>
             <div class="cnm-wv-error-desc">There was a network or server communication error.</div>
@@ -253,7 +253,7 @@ $jsPayload = wp_json_encode([
 <!-- ═══════════════════════════════════════════════════════════════════ -->
 
 <!-- 1. Add Personal Win Modal Overlay -->
-<div class="cnm-wv-modal-overlay" id="wvAddPersonalWinModal" style="display:none;">
+<div class="cnm-wv-modal-overlay cnm-u-hidden" id="wvAddPersonalWinModal">
     <div class="cnm-wv-modal-card">
         <div class="cnm-wv-modal-header">
             <div class="cnm-wv-modal-title">✍️ Add Personal Achievement Win</div>
@@ -303,7 +303,7 @@ $jsPayload = wp_json_encode([
                 <label class="cnm-wv-form-label" for="wvModalInputDesc">Description & Evidence Details</label>
                 <textarea id="wvModalInputDesc" class="cnm-wv-input cnm-wv-textarea" rows="2" placeholder="Provide background context or proof of achievement…"></textarea>
             </div>
-            <div class="cnm-wv-modal-error" id="wvModalErrorMsg" style="display:none;"></div>
+            <div class="cnm-wv-modal-error cnm-u-hidden" id="wvModalErrorMsg"></div>
         </div>
         <div class="cnm-wv-modal-footer">
             <button type="button" class="cnm-wv-save-btn" id="wvModalSaveBtn">Save Win Entry</button>
@@ -313,7 +313,7 @@ $jsPayload = wp_json_encode([
 </div>
 
 <!-- 2. Simplified Badge Detail Modal Popover -->
-<div class="cnm-wv-modal-overlay" id="wvBadgeDetailModal" style="display:none;">
+<div class="cnm-wv-modal-overlay cnm-u-hidden" id="wvBadgeDetailModal">
     <div class="cnm-wv-modal-card cnm-wv-badge-modal-card">
         <div class="cnm-wv-modal-header">
             <div class="cnm-wv-modal-title" id="wvBadgeModalTitle">🎖 Badge Progress</div>
@@ -925,7 +925,7 @@ $jsPayload = wp_json_encode([
                 <div class="cnm-wv-biggest-icon">${getIconForTool(m.source_tool, m.category)}</div>
                 <div class="cnm-wv-biggest-body">
                     <div class="cnm-wv-biggest-title">${escapeHtml(m.title)}</div>
-                    <div class="cnm-wv-biggest-meta">${m.subject ? escapeHtml(m.subject) + ' · ' : ''}${formatDateLabel(m.date)} ${m.xp > 0 ? `· <span style="color:#f59e0b;font-weight:700;">+${m.xp} XP</span>` : ''}</div>
+                    <div class="cnm-wv-biggest-meta">${m.subject ? escapeHtml(m.subject) + ' · ' : ''}${formatDateLabel(m.date)} ${m.xp > 0 ? `· <span class="cnm-u-xce8662 cnm-u-font-bold">+${m.xp} XP</span>` : ''}</div>
                 </div>
             </div>
         `).join('')}</div>`;
@@ -994,7 +994,7 @@ $jsPayload = wp_json_encode([
                     </div>
                     <div class="cnm-wv-badge-popover-card">
                         <div class="cnm-wv-badge-popover-label">Next level</div>
-                        <div class="cnm-wv-badge-popover-val" style="color:#f59e0b;">${escapeHtml(b.next_requirement || 'Max level achieved!')}</div>
+                        <div class="cnm-wv-badge-popover-val cnm-u-xce8662">${escapeHtml(b.next_requirement || 'Max level achieved!')}</div>
                     </div>
                     <div class="cnm-wv-badge-popover-card">
                         <div class="cnm-wv-badge-popover-label">Based on</div>

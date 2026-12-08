@@ -72,7 +72,7 @@ if (!is_array($invPayload)) {
         <?php if (empty($taxInvoice)): ?>
             <div class="cnm-inv-sheet">
                 <h1>Tax Invoice Pending</h1>
-                <p style="color: var(--cnm-ink-secondary);">
+                <p class="cnm-u-x475438">
                     A GST Tax Invoice will be generated automatically once payment for order <strong><?php echo esc_html((string) ($order['order_number'] ?? '')); ?></strong> is captured and verified.
                 </p>
             </div>
@@ -83,20 +83,20 @@ if (!is_array($invPayload)) {
             <article class="cnm-inv-sheet" aria-label="GST Tax Invoice">
                 <header class="cnm-inv-head">
                     <div>
-                        <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cnm-gold-text);">Tax Invoice &middot; Original for Recipient</div>
-                        <h1 style="margin: 4px 0 6px; font-size: 24px;"><?php echo esc_html((string) $supplier['legal_name']); ?></h1>
-                        <div style="font-size: 13px; color: var(--cnm-ink-secondary);">
+                        <div class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4342a5 cnm-u-x7aa761 cnm-u-x4b9ce8">Tax Invoice &middot; Original for Recipient</div>
+                        <h1 class="cnm-u-x93925b cnm-u-x7f0901"><?php echo esc_html((string) $supplier['legal_name']); ?></h1>
+                        <div class="cnm-u-xeefff2 cnm-u-x475438">
                             <?php echo esc_html((string) $supplier['address']); ?><br>
                             GSTIN: <strong><?php echo esc_html((string) $supplier['gstin']); ?></strong> &middot;
                             PAN: <strong><?php echo esc_html((string) $supplier['pan']); ?></strong> &middot;
                             State: <?php echo esc_html((string) $supplier['state']); ?> (<?php echo esc_html((string) $supplier['state_code']); ?>)
                         </div>
                     </div>
-                    <div style="text-align: right; font-size: 13.5px;">
-                        <div><span style="color: var(--cnm-ink-muted);">Invoice No:</span> <strong class="num"><?php echo esc_html((string) $taxInvoice['invoice_number']); ?></strong></div>
-                        <div><span style="color: var(--cnm-ink-muted);">Order Ref:</span> <strong class="num"><?php echo esc_html((string) $taxInvoice['order_number']); ?></strong></div>
-                        <div><span style="color: var(--cnm-ink-muted);">Issued (UTC):</span> <span><?php echo esc_html((string) $taxInvoice['issued_at']); ?></span></div>
-                        <div><span style="color: var(--cnm-ink-muted);">Payment Ref:</span> <span><?php echo esc_html((string) ($order['gateway_payment_id'] ?: $order['gateway_provider'])); ?></span></div>
+                    <div class="cnm-u-text-right cnm-u-x309466">
+                        <div><span class="cnm-u-x648508">Invoice No:</span> <strong class="num"><?php echo esc_html((string) $taxInvoice['invoice_number']); ?></strong></div>
+                        <div><span class="cnm-u-x648508">Order Ref:</span> <strong class="num"><?php echo esc_html((string) $taxInvoice['order_number']); ?></strong></div>
+                        <div><span class="cnm-u-x648508">Issued (UTC):</span> <span><?php echo esc_html((string) $taxInvoice['issued_at']); ?></span></div>
+                        <div><span class="cnm-u-x648508">Payment Ref:</span> <span><?php echo esc_html((string) ($order['gateway_payment_id'] ?: $order['gateway_provider'])); ?></span></div>
                     </div>
                 </header>
 
@@ -141,7 +141,7 @@ if (!is_array($invPayload)) {
                         <tr>
                             <td>
                                 <strong><?php echo esc_html((string) ($invPayload['offer_title'] ?? 'CNM Online Coaching Pass (365 Days)')); ?></strong><br>
-                                <span style="font-size: 12px; color: var(--cnm-ink-muted);"><?php echo esc_html((string) $supplier['sac_desc']); ?></span>
+                                <span class="cnm-u-x7a4594 cnm-u-x648508"><?php echo esc_html((string) $supplier['sac_desc']); ?></span>
                             </td>
                             <td><?php echo esc_html((string) $taxInvoice['sac_code']); ?></td>
                             <td class="num"><?php echo esc_html($fmtInr((int) $taxInvoice['taxable_paise'])); ?></td>
@@ -193,17 +193,17 @@ if (!is_array($invPayload)) {
                 $cnPayload = !empty($cn['payload_json']) ? json_decode((string) $cn['payload_json'], true) : [];
                 $cnReason = is_array($cnPayload) ? (string) ($cnPayload['refund_reason'] ?? 'Refund / Revocation') : 'Refund / Revocation';
             ?>
-                <article class="cnm-inv-sheet" style="border-color: var(--cnm-status-error);" aria-label="GST Credit Note">
-                    <header class="cnm-inv-head" style="border-bottom-color: var(--cnm-status-error);">
+                <article class="cnm-inv-sheet cnm-u-x97541f" aria-label="GST Credit Note">
+                    <header class="cnm-inv-head cnm-u-x7d0d7f">
                         <div>
-                            <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cnm-status-error);">GST Credit Note (Section 34 CGST Act)</div>
-                            <h2 style="margin: 4px 0 4px; font-size: 20px;"><?php echo esc_html((string) $cn['invoice_number']); ?></h2>
-                            <div style="font-size: 13px; color: var(--cnm-ink-secondary);">
+                            <div class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4342a5 cnm-u-x7aa761 cnm-u-xdafa35">GST Credit Note (Section 34 CGST Act)</div>
+                            <h2 class="cnm-u-x88037b cnm-u-x4ef9d2"><?php echo esc_html((string) $cn['invoice_number']); ?></h2>
+                            <div class="cnm-u-xeefff2 cnm-u-x475438">
                                 Against Original Tax Invoice: <strong><?php echo esc_html((string) ($cn['reference_invoice_number'] ?? $taxInvoice['invoice_number'])); ?></strong><br>
                                 Reason: <?php echo esc_html($cnReason); ?>
                             </div>
                         </div>
-                        <div style="text-align: right; font-size: 13.5px;">
+                        <div class="cnm-u-text-right cnm-u-x309466">
                             <div>Issued (UTC): <?php echo esc_html((string) $cn['issued_at']); ?></div>
                             <div>SAC: <?php echo esc_html((string) $cn['sac_code']); ?></div>
                         </div>
@@ -229,7 +229,7 @@ if (!is_array($invPayload)) {
                                 <span class="num">-<?php echo esc_html($fmtInr((int) $cn['igst_paise'])); ?></span>
                             </div>
                         <?php endif; ?>
-                        <div class="cnm-inv-totals-row is-grand" style="color: var(--cnm-status-error);">
+                        <div class="cnm-inv-totals-row is-grand cnm-u-xdafa35">
                             <span>Total Credited</span>
                             <span class="num">-<?php echo esc_html($fmtInr((int) $cn['total_paise'])); ?></span>
                         </div>

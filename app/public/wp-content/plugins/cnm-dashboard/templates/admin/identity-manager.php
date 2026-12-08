@@ -425,8 +425,8 @@ include __DIR__ . '/nav-header.php';
         <div class="header-left">
             <div class="header-eyebrow">
                 <a href="<?php echo esc_url(home_url('/admin')); ?>">&larr; Admin Portal</a>
-                <span style="color: #475569;">|</span>
-                <span style="color: #F2B84B; font-weight: 700;">CRM &amp; Admissions Pipeline &middot; Schema 8.8.0</span>
+                <span class="cnm-u-xb4bcb9">|</span>
+                <span class="cnm-u-x4b9ce8 cnm-u-font-bold">CRM &amp; Admissions Pipeline &middot; Schema 8.8.0</span>
             </div>
             <h1 class="header-title">Unified CRM Identity &amp; Workbook Import</h1>
             <p class="header-sub">Search unified student/parent records, reconcile workbook imports, and clear staff onboarding queues.</p>
@@ -470,18 +470,18 @@ include __DIR__ . '/nav-header.php';
     </div>
 
     <!-- Notification Bar -->
-    <div id="adminNotification" style="display: none;" class="alert" role="status" aria-live="polite"></div>
+    <div id="adminNotification" class="alert cnm-u-hidden" role="status" aria-live="polite"></div>
 
     <!-- TAB 1: IDENTITY LOOKUP & DIRECTORY -->
     <div id="tab-lookup" class="tab-content active">
         <div class="card">
             <h2 class="card-title">Search Unified Directory</h2>
             <div class="form-row">
-                <div class="form-group" style="flex: 2;">
+                <div class="form-group cnm-u-xc2d2e2">
                     <label class="form-label">Search Query (Unified ID, Name, Email, Phone, Lead ID, WP User ID)</label>
                     <input type="text" id="lookupQuery" class="input-text" placeholder="e.g. CNM-STD-0096, 9811122233, Aarav, student@example.com">
                 </div>
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group cnm-u-xee3d55">
                     <label class="form-label">Identity Type</label>
                     <select id="lookupType" class="select-input">
                         <option value="">All Types</option>
@@ -490,7 +490,7 @@ include __DIR__ . '/nav-header.php';
                         <option value="lead">Lead</option>
                     </select>
                 </div>
-                <div class="form-group" style="flex: 1;">
+                <div class="form-group cnm-u-xee3d55">
                     <label class="form-label">Status</label>
                     <select id="lookupStatus" class="select-input">
                         <option value="">All Statuses</option>
@@ -522,7 +522,7 @@ include __DIR__ . '/nav-header.php';
                         </tr>
                     </thead>
                     <tbody id="identitiesTbody">
-                        <tr><td colspan="10" style="text-align: center; color: var(--text-muted);">No identities found. Run a search above.</td></tr>
+                        <tr><td colspan="10" class="cnm-u-text-center cnm-u-xbf4b67">No identities found. Run a search above.</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -541,7 +541,7 @@ include __DIR__ . '/nav-header.php';
             </div>
 
             <div class="form-row">
-                <div class="form-group" style="flex: 2;">
+                <div class="form-group cnm-u-xc2d2e2">
                     <label class="form-label">Select Workbook File (.xlsx or .csv)</label>
                     <input type="file" id="workbookFile" class="input-text" accept=".xlsx,.csv">
                 </div>
@@ -550,7 +550,7 @@ include __DIR__ . '/nav-header.php';
         </div>
 
         <!-- Preview Results Container -->
-        <div id="previewContainer" style="display: none;">
+        <div id="previewContainer" class="cnm-u-hidden">
             <!-- Stats Grid -->
             <div class="stats-grid">
                 <div class="stat-card">
@@ -559,29 +559,29 @@ include __DIR__ . '/nav-header.php';
                 </div>
                 <div class="stat-card">
                     <div class="stat-label">New Leads</div>
-                    <div class="stat-value" style="color: var(--success);" id="statNewLeads">0</div>
+                    <div class="stat-value cnm-u-x2ab631" id="statNewLeads">0</div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-label">Confirmed Matches</div>
-                    <div class="stat-value" style="color: var(--info);" id="statMatches">0</div>
+                    <div class="stat-value cnm-u-x62e782" id="statMatches">0</div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-label">Duplicates</div>
-                    <div class="stat-value" style="color: var(--text-muted);" id="statDuplicates">0</div>
+                    <div class="stat-value cnm-u-xbf4b67" id="statDuplicates">0</div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-label">Ambiguous Conflicts</div>
-                    <div class="stat-value" style="color: var(--warning);" id="statConflicts">0</div>
+                    <div class="stat-value cnm-u-x7e65b6" id="statConflicts">0</div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-label">Ignored Blank / Sample</div>
-                    <div class="stat-value" style="color: var(--text-muted);" id="statIgnored">0</div>
+                    <div class="stat-value cnm-u-xbf4b67" id="statIgnored">0</div>
                 </div>
             </div>
 
             <!-- Conflict Resolution Section -->
-            <div class="card" id="conflictsSection" style="display: none;">
-                <h2 class="card-title" style="color: var(--warning);">Ambiguous Matches Requiring Explicit Human Resolution</h2>
+            <div class="card cnm-u-hidden" id="conflictsSection">
+                <h2 class="card-title cnm-u-x7e65b6">Ambiguous Matches Requiring Explicit Human Resolution</h2>
                 <div class="alert alert-warning">
                     The following rows have potential matches in the database that cannot be safely resolved automatically.
                     Select an explicit action for each conflicting record before proceeding to import.
@@ -590,9 +590,9 @@ include __DIR__ . '/nav-header.php';
             </div>
 
             <!-- Import Action Bar -->
-            <div class="card" style="display: flex; justify-content: space-between; align-items: center;">
+            <div class="card cnm-u-flex cnm-u-justify-between cnm-u-items-center">
                 <div>
-                    <span id="batchInfo" style="font-size: 13px; color: var(--text-muted);"></span>
+                    <span id="batchInfo" class="cnm-u-xeefff2 cnm-u-xbf4b67"></span>
                 </div>
                 <button class="btn btn-gold" id="btnCommit" onclick="commitImport()">Commit Import (Execute)</button>
             </div>
@@ -626,7 +626,7 @@ include __DIR__ . '/nav-header.php';
     <div id="tab-batches" class="tab-content">
         <div class="card">
             <div class="toolbar-row">
-                <h2 class="card-title" style="margin: 0;">Import Batches History <span id="batchesCountBadge" class="badge badge-muted tabular" style="margin-left: 6px;">0</span></h2>
+                <h2 class="card-title cnm-u-m-0">Import Batches History <span id="batchesCountBadge" class="badge badge-muted tabular cnm-u-x09f9b3">0</span></h2>
                 <div class="toolbar-controls">
                     <label class="toggle-pill" title="Hide automated test batches (browser_crm_test.csv)">
                         <input type="checkbox" id="batchesHideTestToggle" onchange="renderBatchesTable()">
@@ -649,7 +649,7 @@ include __DIR__ . '/nav-header.php';
                         </tr>
                     </thead>
                     <tbody id="batchesTbody">
-                        <tr><td colspan="7" style="text-align: center; color: var(--text-muted);">Loading batches...</td></tr>
+                        <tr><td colspan="7" class="cnm-u-text-center cnm-u-xbf4b67">Loading batches...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -660,7 +660,7 @@ include __DIR__ . '/nav-header.php';
     <div id="tab-queue" class="tab-content">
         <div class="card">
             <div class="toolbar-row">
-                <h2 class="card-title" style="margin: 0;">Consolidated Staff Action Queue <span id="queueTotalBadge" class="badge badge-muted tabular" style="margin-left: 6px;">0</span></h2>
+                <h2 class="card-title cnm-u-m-0">Consolidated Staff Action Queue <span id="queueTotalBadge" class="badge badge-muted tabular cnm-u-x09f9b3">0</span></h2>
                 <div class="toolbar-controls">
                     <select id="queueTaskTypeFilter" class="select-input" onchange="queuePage=1; loadStaffQueue()">
                         <option value="">All Task Types</option>
@@ -681,9 +681,9 @@ include __DIR__ . '/nav-header.php';
 
             <!-- Bulk Assign Selected Bar -->
             <div id="queueBulkBar" class="bulk-bar">
-                <span id="queueBulkCount" style="font-size: 13px; font-weight: 700; color: #F2B84B;">0 tasks selected</span>
-                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                    <select id="queueBulkMentorSelect" class="select-input" style="width: auto; min-width: 200px; padding: 5px 10px; font-size: 12px;">
+                <span id="queueBulkCount" class="cnm-u-xeefff2 cnm-u-font-bold cnm-u-x4b9ce8">0 tasks selected</span>
+                <div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center cnm-u-flex-wrap">
+                    <select id="queueBulkMentorSelect" class="select-input cnm-u-x0a8ca1 cnm-u-x824cd1 cnm-u-x0911a8 cnm-u-x7a4594">
                         <option value="">-- Select Staff / Mentor Owner --</option>
                         <?php foreach ($staffMentors as $sm):
                             $smId = is_array($sm) ? (int) ($sm['ID'] ?? 0) : (int) ($sm->ID ?? 0);
@@ -712,7 +712,7 @@ include __DIR__ . '/nav-header.php';
                 <table class="table">
                     <thead>
                         <tr>
-                            <th style="width: 32px;"><input type="checkbox" id="queueSelectAll" aria-label="Select all visible tasks" onchange="toggleSelectAllQueue(this.checked)"></th>
+                            <th class="cnm-u-x97711f"><input type="checkbox" id="queueSelectAll" aria-label="Select all visible tasks" onchange="toggleSelectAllQueue(this.checked)"></th>
                             <th>Task</th>
                             <th>Student</th>
                             <th>Task Type</th>
@@ -723,15 +723,15 @@ include __DIR__ . '/nav-header.php';
                         </tr>
                     </thead>
                     <tbody id="staffQueueTbody">
-                        <tr><td colspan="8" style="text-align: center; color: var(--text-muted);">Loading staff queue...</td></tr>
+                        <tr><td colspan="8" class="cnm-u-text-center cnm-u-xbf4b67">Loading staff queue...</td></tr>
                     </tbody>
                 </table>
             </div>
-            <div id="queuePaginationBar" class="pagination-bar" style="display: none;">
+            <div id="queuePaginationBar" class="pagination-bar cnm-u-hidden">
                 <span id="queuePaginationSummary" class="tabular"></span>
-                <div style="display: flex; gap: 8px; align-items: center;">
+                <div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center">
                     <button type="button" class="btn btn-sm btn-ghost" id="queuePrevBtn" onclick="changeQueuePage(-1)">&larr; Prev</button>
-                    <span id="queuePageIndicator" class="tabular" style="font-weight: 700; color: #F4F7FC;">Page 1 of 1</span>
+                    <span id="queuePageIndicator" class="tabular cnm-u-font-bold cnm-u-x1a1048">Page 1 of 1</span>
                     <button type="button" class="btn btn-sm btn-ghost" id="queueNextBtn" onclick="changeQueuePage(1)">Next &rarr;</button>
                 </div>
             </div>
@@ -741,9 +741,9 @@ include __DIR__ . '/nav-header.php';
     <!-- Accessible Confirmation Modal -->
     <div id="cnmConfirmCommitModal" class="confirm-backdrop" role="dialog" aria-modal="true" aria-labelledby="cnmConfirmCommitTitle" aria-describedby="cnmConfirmCommitMsg">
         <div class="confirm-card">
-            <h3 id="cnmConfirmCommitTitle" style="margin: 0 0 8px 0; color: #F4F7FC; font-size: 17px; font-weight: 700;">Confirm Action</h3>
-            <p id="cnmConfirmCommitMsg" style="margin: 0 0 18px 0; color: #BBC7D8; font-size: 13.5px; line-height: 1.5;"></p>
-            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+            <h3 id="cnmConfirmCommitTitle" class="cnm-u-xee3d77 cnm-u-x1a1048 cnm-u-x364996 cnm-u-font-bold">Confirm Action</h3>
+            <p id="cnmConfirmCommitMsg" class="cnm-u-x3ce47d cnm-u-x5aa9fd cnm-u-x309466 cnm-u-xc09af2"></p>
+            <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b">
                 <button type="button" id="cnmConfirmCommitCancel" class="btn btn-ghost">Cancel</button>
                 <button type="button" id="cnmConfirmCommitOk" class="btn btn-gold">Confirm</button>
             </div>
@@ -751,53 +751,53 @@ include __DIR__ . '/nav-header.php';
     </div>
 
     <!-- IDENTITY DETAIL MODAL -->
-    <div id="identityDetailModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(4px); z-index: 9999; overflow-y: auto; padding: 30px 15px;">
-        <div style="max-width: 900px; margin: 0 auto; background: var(--bg-card, #1e293b); border: 1px solid var(--border, #334155); border-radius: 12px; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.5);">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--border, #334155); padding-bottom: 16px; margin-bottom: 20px;">
+    <div id="identityDetailModal" class="cnm-u-hidden cnm-u-x8c08ae cnm-u-xc01d9c cnm-u-x43d393 cnm-u-x6d3863 cnm-u-xea0732 cnm-u-xdb6e0e cnm-u-xa36538">
+        <div class="cnm-u-xca5dea cnm-u-xce8ec9 cnm-u-x028965 cnm-u-xab43ab cnm-u-xf9fa07 cnm-u-x0acd09 cnm-u-x246cc9">
+            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start cnm-u-xb6be45 cnm-u-xe6d83c cnm-u-mb-5">
                 <div>
-                    <h2 id="modalStudentName" style="margin: 0 0 6px 0; font-size: 20px; color: var(--gold, #f59e0b);">Student Profile</h2>
-                    <div style="display: flex; gap: 8px; align-items: center;">
-                        <span id="modalUnifiedId" style="font-family: monospace; font-weight: bold; color: #fff;"></span>
+                    <h2 id="modalStudentName" class="cnm-u-x98fa46 cnm-u-x4ef9d2 cnm-u-x257c68">Student Profile</h2>
+                    <div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center">
+                        <span id="modalUnifiedId" class="cnm-u-xa93517 cnm-u-x78d7af cnm-u-xbbd2b8"></span>
                         <span id="modalTypeBadge" class="badge badge-info">Student</span>
                         <span id="modalStatusBadge" class="badge badge-success">Enrolled</span>
                         <span id="modalWpBadge" class="badge badge-muted">WP User #--</span>
                     </div>
                 </div>
-                <button class="btn btn-sm btn-outline" onclick="closeIdentityDetail()" style="font-size: 16px; line-height: 1; padding: 6px 12px;">✕ Close</button>
+                <button class="btn btn-sm btn-outline cnm-u-xb87efa cnm-u-x6b9c27 cnm-u-xd11d5c" onclick="closeIdentityDetail()">✕ Close</button>
             </div>
 
             <!-- Profile Overview Grid -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; background: rgba(255,255,255,0.02); padding: 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
-                <div><span style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Email</span><div id="modalEmail" style="font-weight: 500; font-size: 13px;">-</div></div>
-                <div><span style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Phone</span><div id="modalPhone" style="font-weight: 500; font-size: 13px;">-</div></div>
-                <div><span style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Lead ID</span><div id="modalLeadId" style="font-weight: 500; font-size: 13px;">-</div></div>
-                <div><span style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Source</span><div id="modalSource" style="font-weight: 500; font-size: 13px;">-</div></div>
-                <div><span style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">CRM Status</span><div id="modalCrmStatus" style="font-weight: bold; font-size: 13px; color: var(--success);">-</div></div>
-                <div><span style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Linked Parents</span><div id="modalParents" style="font-size: 12px;">-</div></div>
+            <div class="cnm-u-grid cnm-u-x722e9a cnm-u-gap-3 cnm-u-mb-5 cnm-u-x1f92f6 cnm-u-xbb27b9 cnm-u-x76ed9a cnm-u-xeb850d">
+                <div><span class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-x4342a5">Email</span><div id="modalEmail" class="cnm-u-xaf5bb0 cnm-u-xeefff2">-</div></div>
+                <div><span class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-x4342a5">Phone</span><div id="modalPhone" class="cnm-u-xaf5bb0 cnm-u-xeefff2">-</div></div>
+                <div><span class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-x4342a5">Lead ID</span><div id="modalLeadId" class="cnm-u-xaf5bb0 cnm-u-xeefff2">-</div></div>
+                <div><span class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-x4342a5">Source</span><div id="modalSource" class="cnm-u-xaf5bb0 cnm-u-xeefff2">-</div></div>
+                <div><span class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-x4342a5">CRM Status</span><div id="modalCrmStatus" class="cnm-u-x78d7af cnm-u-xeefff2 cnm-u-x2ab631">-</div></div>
+                <div><span class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-x4342a5">Linked Parents</span><div id="modalParents" class="cnm-u-x7a4594">-</div></div>
             </div>
 
             <!-- Section 1: Outstanding Operational Actions -->
-            <div id="modalOpActionsCard" style="display: none; margin-bottom: 20px; background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.3); border-radius: 8px; padding: 16px;">
-                <h3 style="font-size: 15px; margin: 0 0 10px 0; color: #f87171;">⚠️ Outstanding Operational Actions</h3>
+            <div id="modalOpActionsCard" class="cnm-u-hidden cnm-u-mb-5 cnm-u-x28b25b cnm-u-x52457a cnm-u-x76ed9a cnm-u-x872b66">
+                <h3 class="cnm-u-xf11276 cnm-u-x2d71c3 cnm-u-xdafa35">⚠️ Outstanding Operational Actions</h3>
                 <div id="modalOpActionsContent"></div>
             </div>
 
             <!-- Section 2: Onboarding Progress -->
-            <div style="margin-bottom: 20px;">
-                <h3 style="font-size: 15px; margin-bottom: 10px; color: #cbd5e1;">🚀 Onboarding Progress</h3>
-                <div id="modalOnboardingGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px;">
+            <div class="cnm-u-mb-5">
+                <h3 class="cnm-u-xf11276 cnm-u-x2d98ad cnm-u-x475438">🚀 Onboarding Progress</h3>
+                <div id="modalOnboardingGrid" class="cnm-u-grid cnm-u-x59cd03 cnm-u-xa6798b">
                     <!-- Filled by JS -->
                 </div>
             </div>
 
             <!-- Section 3: Purchases (Commerce Authoritative) -->
-            <div style="margin-bottom: 20px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                    <h3 style="font-size: 15px; margin: 0; color: #cbd5e1;">💳 Purchases</h3>
-                    <span class="badge badge-info" style="font-size: 10px;">Commerce Authoritative</span>
+            <div class="cnm-u-mb-5">
+                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x2d98ad">
+                    <h3 class="cnm-u-xf11276 cnm-u-m-0 cnm-u-x475438">💳 Purchases</h3>
+                    <span class="badge badge-info cnm-u-xcdc34a">Commerce Authoritative</span>
                 </div>
                 <div class="table-responsive">
-                    <table class="table" style="font-size: 12px;">
+                    <table class="table cnm-u-x7a4594">
                         <thead>
                             <tr>
                                 <th>Order #</th>
@@ -814,13 +814,13 @@ include __DIR__ . '/nav-header.php';
             </div>
 
             <!-- Section 4: Program Access (Entitlements Authoritative) -->
-            <div style="margin-bottom: 10px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                    <h3 style="font-size: 15px; margin: 0; color: #cbd5e1;">🎓 Program Access</h3>
-                    <span class="badge badge-gold" style="font-size: 10px;">Entitlements Authoritative</span>
+            <div class="cnm-u-x2d98ad">
+                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x2d98ad">
+                    <h3 class="cnm-u-xf11276 cnm-u-m-0 cnm-u-x475438">🎓 Program Access</h3>
+                    <span class="badge badge-gold cnm-u-xcdc34a">Entitlements Authoritative</span>
                 </div>
                 <div class="table-responsive">
-                    <table class="table" style="font-size: 12px;">
+                    <table class="table cnm-u-x7a4594">
                         <thead>
                             <tr>
                                 <th>Program</th>
@@ -902,7 +902,7 @@ async function searchIdentities() {
         tbody.innerHTML = '';
 
         if (!data.identities || data.identities.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color: var(--text-muted);">No matching identities found.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="10" class="cnm-u-text-center cnm-u-xbf4b67">No matching identities found.</td></tr>';
             document.getElementById('identitiesCount').textContent = '0';
             return;
         }
@@ -920,7 +920,7 @@ async function searchIdentities() {
                 }).join(', ');
             }
 
-            const wpDisplay = id.wp_user_id ? `<span class="badge badge-info tabular">#${escapeHtml(id.wp_user_id)}</span>` : '<span style="color:var(--text-muted);">-</span>';
+            const wpDisplay = id.wp_user_id ? `<span class="badge badge-info tabular">#${escapeHtml(id.wp_user_id)}</span>` : '<span class="cnm-u-xbf4b67">-</span>';
             const typeCls = id.identity_type === 'student' ? 'info' : (id.identity_type === 'parent' ? 'success' : 'muted');
             const statusCls = (id.status === 'active' || id.status === 'enrolled') ? 'success' : 'muted';
 
@@ -931,7 +931,7 @@ async function searchIdentities() {
                 <td class="tabular">${escapeHtml(id.phone || '-')}</td>
                 <td>${escapeHtml(id.email || '-')}</td>
                 <td>${wpDisplay}</td>
-                <td style="font-size: 12px; color: #cbd5e1;">${relSummary}</td>
+                <td class="cnm-u-x7a4594 cnm-u-x475438">${relSummary}</td>
                 <td class="tabular">${escapeHtml(id.lead_id || '-')}</td>
                 <td><span class="badge badge-${statusCls}">${escapeHtml(id.status)}</span></td>
                 <td><button class="btn btn-sm btn-gold-outline btn-identity-profile" onclick="openIdentityDetail(${parseInt(id.id, 10) || 0})">Profile</button></td>
@@ -1013,7 +1013,7 @@ function renderPreview(preview) {
 
             let candidatesHtml = '';
             if (item.candidates && item.candidates.length > 0) {
-                candidatesHtml = '<div style="margin-top: 6px; font-size: 12px; color: var(--text-muted);">' +
+                candidatesHtml = '<div class="cnm-u-x082f6e cnm-u-x7a4594 cnm-u-xbf4b67">' +
                     '<strong>Student Database Match(es):</strong> ' +
                     item.candidates.map(c => `${escapeHtml(c.display_name)} (Unified ID: ${escapeHtml(c.unified_id || '-')}, WP User #${escapeHtml(c.wp_user_id || 'none')}, Phone: ${escapeHtml(c.phone || '-')})`).join('; ') +
                     '</div>';
@@ -1021,7 +1021,7 @@ function renderPreview(preview) {
 
             let parentCandidatesHtml = '';
             if (item.parent_candidates && item.parent_candidates.length > 0) {
-                parentCandidatesHtml = '<div style="margin-top: 6px; font-size: 12px; color: var(--text-muted);">' +
+                parentCandidatesHtml = '<div class="cnm-u-x082f6e cnm-u-x7a4594 cnm-u-xbf4b67">' +
                     '<strong>Parent Database Match(es):</strong> ' +
                     item.parent_candidates.map(c => `${escapeHtml(c.display_name)} (Unified ID: ${escapeHtml(c.unified_id || '-')}, ID: #${escapeHtml(c.id)}, Phone: ${escapeHtml(c.phone || '-')})`).join('; ') +
                     '</div>';
@@ -1031,11 +1031,11 @@ function renderPreview(preview) {
             let parentSectionHtml = '';
             if (item.parent_match_classification === 'conflict') {
                 parentSectionHtml = `
-                    <div style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(255,255,255,0.15);">
-                        <div style="font-weight: 600; color: #fbbf24; font-size: 13px;">Parent Conflict: ${escapeHtml(item.parent_name || 'Unnamed Parent')} (${escapeHtml(item.parent_phone || '-')})</div>
-                        <div style="font-size: 12px; color: #cbd5e1; margin-top: 2px;">${escapeHtml(item.parent_conflict_reason || 'Parent conflict detected')}</div>
+                    <div class="cnm-u-mt-3 cnm-u-x885f72 cnm-u-x810e5d">
+                        <div class="cnm-u-font-semi cnm-u-xb2467b cnm-u-xeefff2">Parent Conflict: ${escapeHtml(item.parent_name || 'Unnamed Parent')} (${escapeHtml(item.parent_phone || '-')})</div>
+                        <div class="cnm-u-x7a4594 cnm-u-x475438 cnm-u-xaeb83f">${escapeHtml(item.parent_conflict_reason || 'Parent conflict detected')}</div>
                         ${parentCandidatesHtml}
-                        <div class="resolution-options" style="margin-top: 8px;">
+                        <div class="resolution-options cnm-u-mt-2">
                             <label class="resolution-option">
                                 <input type="radio" name="parent_res_${itemIdNum}" value="create_new" checked> Create Distinct New Parent
                             </label>
@@ -1045,8 +1045,8 @@ function renderPreview(preview) {
                             <label class="resolution-option">
                                 <input type="radio" name="parent_res_${itemIdNum}" value="no_parent"> Do Not Link Parent
                             </label>
-                            <input type="number" id="target_parent_${itemIdNum}" class="input-text" style="width: 140px; padding: 4px 8px; font-size: 12px;" placeholder="Target Parent ID" value="${escapeHtml(item.parent_candidates[0]?.id || '')}">
-                            <select id="rel_type_${itemIdNum}" class="select-input" style="width: 110px; padding: 4px 8px; font-size: 12px;">
+                            <input type="number" id="target_parent_${itemIdNum}" class="input-text cnm-u-x0ff0f3 cnm-u-xc19378 cnm-u-x7a4594" placeholder="Target Parent ID" value="${escapeHtml(item.parent_candidates[0]?.id || '')}">
+                            <select id="rel_type_${itemIdNum}" class="select-input cnm-u-x9ed99d cnm-u-xc19378 cnm-u-x7a4594">
                                 <option value="parent">Parent</option>
                                 <option value="father">Father</option>
                                 <option value="mother">Mother</option>
@@ -1059,7 +1059,7 @@ function renderPreview(preview) {
 
             div.innerHTML = `
                 <div class="conflict-title">Row #${escapeHtml(item.row_index)}: Student ${escapeHtml(item.student_name || 'Unnamed Lead')} (Phone: ${escapeHtml(item.student_phone || '-')})</div>
-                <div style="font-size: 13px; color: #fff;">Reason: ${escapeHtml(item.conflict_reason || (item.parent_conflict_reason ? 'Parent conflict' : 'Ambiguous match'))}</div>
+                <div class="cnm-u-xeefff2 cnm-u-xbbd2b8">Reason: ${escapeHtml(item.conflict_reason || (item.parent_conflict_reason ? 'Parent conflict' : 'Ambiguous match'))}</div>
                 ${candidatesHtml}
                 <div class="resolution-options">
                     <label class="resolution-option">
@@ -1071,12 +1071,12 @@ function renderPreview(preview) {
                     <label class="resolution-option">
                         <input type="radio" name="res_${itemIdNum}" value="ignore"> Skip / Ignore Row
                     </label>
-                    <input type="number" id="target_user_${itemIdNum}" class="input-text" style="width: 140px; padding: 4px 8px; font-size: 12px;" placeholder="Target WP User ID" value="${escapeHtml(item.candidates[0]?.wp_user_id || '')}">
+                    <input type="number" id="target_user_${itemIdNum}" class="input-text cnm-u-x0ff0f3 cnm-u-xc19378 cnm-u-x7a4594" placeholder="Target WP User ID" value="${escapeHtml(item.candidates[0]?.wp_user_id || '')}">
                 </div>
                 ${parentSectionHtml}
-                <div style="margin-top: 10px;">
+                <div class="cnm-u-x54d32d">
                     <button class="btn btn-sm btn-gold btn-gold-outline" onclick="resolveItem(${itemIdNum})">Save Resolution</button>
-                    <span id="res_status_${itemIdNum}" style="font-size: 12px; color: var(--success); display: none; margin-left: 10px;">Saved</span>
+                    <span id="res_status_${itemIdNum}" class="cnm-u-x7a4594 cnm-u-x2ab631 cnm-u-hidden cnm-u-x22f61d">Saved</span>
                 </div>
             `;
             conflictsList.appendChild(div);
@@ -1109,7 +1109,7 @@ function renderPreview(preview) {
             <td>${escapeHtml(item.parent_name || '-')}</td>
             <td class="tabular">${escapeHtml(item.parent_phone || '-')}</td>
             <td><span class="badge ${pBadgeClass}">${escapeHtml(item.parent_match_classification || 'none')}</span></td>
-            <td style="font-size: 12px; color: var(--text-muted);">${escapeHtml(item.conflict_reason || item.parent_conflict_reason || (item.resolution_status !== 'none' ? item.resolution_status : 'Ready'))}</td>
+            <td class="cnm-u-x7a4594 cnm-u-xbf4b67">${escapeHtml(item.conflict_reason || item.parent_conflict_reason || (item.resolution_status !== 'none' ? item.resolution_status : 'Ready'))}</td>
         `;
         tbody.appendChild(tr);
     });
@@ -1273,7 +1273,7 @@ function renderBatchesTable() {
 
     tbody.innerHTML = '';
     if (visible.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color: var(--text-muted);">No matching import batches found.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="cnm-u-text-center cnm-u-xbf4b67">No matching import batches found.</td></tr>';
         return;
     }
 
@@ -1287,14 +1287,14 @@ function renderBatchesTable() {
         const actionLabel = isCommitted ? 'Inspect' : 'Resume Preview';
         tr.innerHTML = `
             <td>
-                <div style="font-weight: 700; color: #F4F7FC;">${escapeHtml(b.filename || 'Workbook')}</div>
+                <div class="cnm-u-font-bold cnm-u-x1a1048">${escapeHtml(b.filename || 'Workbook')}</div>
                 <span class="uid-pill">${escapeHtml(b.batch_uid)}</span>
             </td>
             <td><span class="badge ${isCommitted ? 'badge-success' : 'badge-warning'}">${escapeHtml(b.status)}</span></td>
             <td class="tabular">${escapeHtml(b.total_rows)}</td>
             <td class="tabular">${escapeHtml(b.imported_count)}</td>
             <td>${conflictBadge}</td>
-            <td class="tabular" style="font-size: 12px; color: var(--text-muted);">${escapeHtml(b.created_at)}</td>
+            <td class="tabular cnm-u-x7a4594 cnm-u-xbf4b67">${escapeHtml(b.created_at)}</td>
             <td><button class="btn btn-sm btn-ghost" onclick="viewBatch(${parseInt(b.id, 10) || 0})">${actionLabel}</button></td>
         `;
         tbody.appendChild(tr);
@@ -1392,19 +1392,19 @@ async function openIdentityDetail(identityId) {
                 div.style.borderRadius = '6px';
                 div.style.marginBottom = '8px';
 
-                let actionHtml = `<div style="font-size: 13px; font-weight: bold; margin-bottom: 4px;">${escapeHtml(act.type)} (Status: <span class="op-status-val">${escapeHtml(act.status)}</span>)</div>`;
-                actionHtml += `<div style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;">${escapeHtml(act.reason || '')}</div>`;
+                let actionHtml = `<div class="cnm-u-xeefff2 cnm-u-x78d7af cnm-u-mb-1">${escapeHtml(act.type)} (Status: <span class="op-status-val">${escapeHtml(act.status)}</span>)</div>`;
+                actionHtml += `<div class="cnm-u-x7a4594 cnm-u-xbf4b67 cnm-u-mb-2">${escapeHtml(act.reason || '')}</div>`;
 
                 const safeIdentityId = parseInt(id.id, 10) || 0;
                 if (act.type === 'ambiguous_lead_match' && act.status === 'pending_resolution') {
-                    actionHtml += '<div style="margin-bottom: 8px; font-size: 12px;"><strong>Candidate Leads:</strong> ';
+                    actionHtml += '<div class="cnm-u-mb-2 cnm-u-x7a4594"><strong>Candidate Leads:</strong> ';
                     if (act.candidates && act.candidates.length > 0) {
                         actionHtml += act.candidates.map(c => `${escapeHtml(c.display_name)} (${escapeHtml(c.unified_id)}, Lead: ${escapeHtml(c.lead_id || '-')})`).join('; ');
                     }
                     actionHtml += '</div>';
 
                     const safeActId = escapeHtml(String(act.id || '')).replace(/'/g, '&#039;');
-                    actionHtml += `<div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    actionHtml += `<div class="cnm-u-flex cnm-u-gap-2 cnm-u-flex-wrap">
                         <button class="btn btn-sm btn-ghost btn-resolve-separate" onclick="resolveAmbiguousAction(${safeIdentityId}, '${safeActId}', 'confirm_separate')">Confirm as Separate Identity</button>`;
                     if (act.candidates && act.candidates.length > 0) {
                         const candId = parseInt(act.candidates[0].id, 10) || 0;
@@ -1413,10 +1413,10 @@ async function openIdentityDetail(identityId) {
                     actionHtml += '</div>';
                 } else if (act.task_id) {
                     const safeTaskId = parseInt(act.task_id, 10) || 0;
-                    actionHtml += `<div style="font-size: 11px; color: var(--gold); margin-bottom: 6px;">Due: ${act.due_date ? escapeHtml(act.due_date) : 'No deadline (Pending prerequisite)'}</div>`;
+                    actionHtml += `<div class="cnm-u-xe9e0e4 cnm-u-x3c372a cnm-u-x4feedf">Due: ${act.due_date ? escapeHtml(act.due_date) : 'No deadline (Pending prerequisite)'}</div>`;
                     if (act.task_type === 'mentor_assignment') {
-                        actionHtml += `<div style="display: flex; gap: 8px; align-items: center; margin-top: 6px;">
-                            <input type="number" id="inputMentorId_${safeTaskId}" list="cnmStaffMentorList" placeholder="Mentor User ID" style="padding: 4px 8px; border-radius: 4px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); color: #fff; width: 150px; font-size: 12px;">
+                        actionHtml += `<div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center cnm-u-x082f6e">
+                            <input type="number" id="inputMentorId_${safeTaskId}" list="cnmStaffMentorList" placeholder="Mentor User ID" class="cnm-u-xc19378 cnm-u-x903ce3 cnm-u-x5ef3be cnm-u-x1ae4ce cnm-u-xbbd2b8 cnm-u-x5cb571 cnm-u-x7a4594">
                             <button class="btn btn-sm btn-gold-outline btn-assign-mentor" onclick="assignMentorAction(${safeIdentityId}, ${safeTaskId})">Assign Mentor</button>
                         </div>`;
                     } else {
@@ -1424,11 +1424,11 @@ async function openIdentityDetail(identityId) {
                     }
                 } else if (act.job_id) {
                     const safeJobId = parseInt(act.job_id, 10) || 0;
-                    actionHtml += `<div style="font-size: 11px; color: #fca5a5; margin-bottom: 6px;">Error: ${escapeHtml(act.last_error || 'Execution failed')} (Attempts: ${escapeHtml(act.attempts)})</div>`;
+                    actionHtml += `<div class="cnm-u-xe9e0e4 cnm-u-x8b328e cnm-u-x4feedf">Error: ${escapeHtml(act.last_error || 'Execution failed')} (Attempts: ${escapeHtml(act.attempts)})</div>`;
                     if (act.status === 'failed' || act.status === 'retryable') {
                         actionHtml += `<button class="btn btn-sm btn-gold-outline btn-retry-crm" onclick="retryCrmSyncAction(${safeJobId})">Retry CRM Sync</button>`;
                     } else if (act.status === 'pending') {
-                        actionHtml += `<span class="badge badge-info op-job-pending" style="font-size: 11px;">Pending Worker Pickup</span>`;
+                        actionHtml += `<span class="badge badge-info op-job-pending cnm-u-xe9e0e4">Pending Worker Pickup</span>`;
                     }
                 }
 
@@ -1462,9 +1462,9 @@ async function openIdentityDetail(identityId) {
                 const note = isDone ? (item.completed_at ? ('Done: ' + item.completed_at.slice(0, 10)) : 'Verified') : (item.missing_note || 'Pending');
                 chkHtml += `
                     <div style="background: rgba(255,255,255,0.03); padding: 10px; border-radius: 6px; text-align: center; border: 1px solid ${isDone ? 'rgba(34,197,94,0.3)' : 'rgba(255,255,255,0.08)'};">
-                        <div style="font-size: 11px; color: var(--text-muted);">${escapeHtml(m.label)}</div>
+                        <div class="cnm-u-xe9e0e4 cnm-u-xbf4b67">${escapeHtml(m.label)}</div>
                         <div style="font-weight: bold; margin: 4px 0; color: ${isDone ? 'var(--success)' : 'var(--gold)'};">${isDone ? '✓ Completed' : '⏳ Pending'}</div>
-                        <div style="font-size: 10px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(note)}">${escapeHtml(note)}</div>
+                        <div title="${escapeHtml(note)}" class="cnm-u-xcdc34a cnm-u-xbf4b67 cnm-u-x9e7cc8 cnm-u-x9f3798 cnm-u-x93c6e1">${escapeHtml(note)}</div>
                     </div>
                 `;
             });
@@ -1472,37 +1472,37 @@ async function openIdentityDetail(identityId) {
             const read = chk.academic_readiness || {};
             const scoreStr = (typeof read.score === 'number') ? read.score.toFixed(2) + '%' : '0.00%';
             chkHtml += `
-                <div style="grid-column: 1 / -1; background: rgba(0,0,0,0.2); padding: 8px 12px; border-radius: 6px; font-size: 11px; display: flex; justify-content: space-between; align-items: center;">
+                <div class="cnm-u-xd5b433 cnm-u-xa321fa cnm-u-x966836 cnm-u-xb08f71 cnm-u-xe9e0e4 cnm-u-flex cnm-u-justify-between cnm-u-items-center">
                     <span><strong>Academic Readiness:</strong> ${escapeHtml(scoreStr)} (${escapeHtml(read.state || 'Collecting Data')}) - <em>${escapeHtml(read.risk_summary || 'Insufficient evidence')}</em></span>
-                    <span class="badge ${read.is_unlocked ? 'badge-success' : 'badge-muted'}" style="font-size: 10px;">${read.is_unlocked ? 'Unlocked' : 'Locked / Baseline'}</span>
+                    <span class="badge ${read.is_unlocked ? 'badge-success' : 'badge-muted'} cnm-u-xcdc34a">${read.is_unlocked ? 'Unlocked' : 'Locked / Baseline'}</span>
                 </div>
             `;
             obGrid.innerHTML = chkHtml;
         } else if (ob) {
             obGrid.innerHTML = `
-                <div style="background: rgba(255,255,255,0.03); padding: 10px; border-radius: 6px; text-align: center;">
-                    <div style="font-size: 11px; color: var(--text-muted);">Wizard</div>
+                <div class="cnm-u-x6930dc cnm-u-x801160 cnm-u-xb08f71 cnm-u-text-center">
+                    <div class="cnm-u-xe9e0e4 cnm-u-xbf4b67">Wizard</div>
                     <div style="font-weight: bold; color: ${ob.completed ? 'var(--success)' : 'var(--gold)'};">${ob.completed ? 'Completed' : 'Incomplete'}</div>
                 </div>
-                <div style="background: rgba(255,255,255,0.03); padding: 10px; border-radius: 6px; text-align: center;">
-                    <div style="font-size: 11px; color: var(--text-muted);">Target Exam</div>
-                    <div style="font-weight: bold;">${escapeHtml(ob.target_exam || 'N/A')}</div>
+                <div class="cnm-u-x6930dc cnm-u-x801160 cnm-u-xb08f71 cnm-u-text-center">
+                    <div class="cnm-u-xe9e0e4 cnm-u-xbf4b67">Target Exam</div>
+                    <div class="cnm-u-x78d7af">${escapeHtml(ob.target_exam || 'N/A')}</div>
                 </div>
-                <div style="background: rgba(255,255,255,0.03); padding: 10px; border-radius: 6px; text-align: center;">
-                    <div style="font-size: 11px; color: var(--text-muted);">Tool States</div>
-                    <div style="font-weight: bold; color: var(--gold);">${escapeHtml(ob.tool_states || 0)}</div>
+                <div class="cnm-u-x6930dc cnm-u-x801160 cnm-u-xb08f71 cnm-u-text-center">
+                    <div class="cnm-u-xe9e0e4 cnm-u-xbf4b67">Tool States</div>
+                    <div class="cnm-u-x78d7af cnm-u-x3c372a">${escapeHtml(ob.tool_states || 0)}</div>
                 </div>
-                <div style="background: rgba(255,255,255,0.03); padding: 10px; border-radius: 6px; text-align: center;">
-                    <div style="font-size: 11px; color: var(--text-muted);">Test Scores</div>
-                    <div style="font-weight: bold;">${escapeHtml(ob.test_scores || 0)}</div>
+                <div class="cnm-u-x6930dc cnm-u-x801160 cnm-u-xb08f71 cnm-u-text-center">
+                    <div class="cnm-u-xe9e0e4 cnm-u-xbf4b67">Test Scores</div>
+                    <div class="cnm-u-x78d7af">${escapeHtml(ob.test_scores || 0)}</div>
                 </div>
-                <div style="background: rgba(255,255,255,0.03); padding: 10px; border-radius: 6px; text-align: center;">
-                    <div style="font-size: 11px; color: var(--text-muted);">Readiness</div>
-                    <div style="font-weight: bold; font-size: 12px;">${escapeHtml(ob.readiness_state || 'Not Started')}</div>
+                <div class="cnm-u-x6930dc cnm-u-x801160 cnm-u-xb08f71 cnm-u-text-center">
+                    <div class="cnm-u-xe9e0e4 cnm-u-xbf4b67">Readiness</div>
+                    <div class="cnm-u-x78d7af cnm-u-x7a4594">${escapeHtml(ob.readiness_state || 'Not Started')}</div>
                 </div>
             `;
         } else {
-            obGrid.innerHTML = '<div style="color: var(--text-muted); font-size: 12px;">No student account linked yet.</div>';
+            obGrid.innerHTML = '<div class="cnm-u-xbf4b67 cnm-u-x7a4594">No student account linked yet.</div>';
         }
 
         // Purchases (Orders)
@@ -1518,12 +1518,12 @@ async function openIdentityDetail(identityId) {
                     <td class="tabular">${escapeHtml(((o.amount || 0) / 100).toFixed(2))} ${escapeHtml(o.currency)}</td>
                     <td><span class="badge badge-${o.payment_status === 'captured' ? 'success' : 'muted'}">${escapeHtml(o.payment_status)}</span></td>
                     <td><span class="badge badge-${o.admission_status === 'admitted' ? 'success' : 'danger'}">${escapeHtml(o.admission_status)}</span></td>
-                    <td class="tabular" style="color: var(--text-muted); font-size: 11px;">${escapeHtml(o.created_at)}</td>
+                    <td class="tabular cnm-u-xbf4b67 cnm-u-xe9e0e4">${escapeHtml(o.created_at)}</td>
                 `;
                 ordersTbody.appendChild(tr);
             });
         } else {
-            ordersTbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">No commerce orders recorded.</td></tr>';
+            ordersTbody.innerHTML = '<tr><td colspan="6" class="cnm-u-text-center cnm-u-xbf4b67">No commerce orders recorded.</td></tr>';
         }
 
         // Entitlements
@@ -1536,15 +1536,15 @@ async function openIdentityDetail(identityId) {
                 tr.innerHTML = `
                     <td><strong>${escapeHtml(e.product_code ? e.product_code.toUpperCase() : '-')}</strong></td>
                     <td>${escapeHtml(e.source || 'order_purchase')}</td>
-                    <td style="font-family: monospace;">${escapeHtml(e.reference_id || '-')}</td>
-                    <td class="tabular" style="font-size: 11px; color: var(--text-muted);">${escapeHtml(e.starts_at || 'Immediate')}</td>
-                    <td class="tabular" style="font-size: 11px; color: var(--text-muted);">${escapeHtml(e.expires_at || (e.is_unlimited ? 'Unlimited' : '-'))}</td>
+                    <td class="cnm-u-xa93517">${escapeHtml(e.reference_id || '-')}</td>
+                    <td class="tabular cnm-u-xe9e0e4 cnm-u-xbf4b67">${escapeHtml(e.starts_at || 'Immediate')}</td>
+                    <td class="tabular cnm-u-xe9e0e4 cnm-u-xbf4b67">${escapeHtml(e.expires_at || (e.is_unlimited ? 'Unlimited' : '-'))}</td>
                     <td><span class="badge badge-${e.status === 'active' ? 'success' : 'muted'}">${escapeHtml(e.status)}</span></td>
                 `;
                 entTbody.appendChild(tr);
             });
         } else {
-            entTbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">No active or historical entitlements.</td></tr>';
+            entTbody.innerHTML = '<tr><td colspan="6" class="cnm-u-text-center cnm-u-xbf4b67">No active or historical entitlements.</td></tr>';
         }
 
         document.getElementById('identityDetailModal').style.display = 'block';
@@ -1761,7 +1761,7 @@ function changeQueuePage(delta) {
 async function loadStaffQueue() {
     const tbody = document.getElementById('staffQueueTbody');
     if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: var(--text-muted);">Loading staff tasks...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" class="cnm-u-text-center cnm-u-xbf4b67">Loading staff tasks...</td></tr>';
 
     const typeFilter = document.getElementById('queueTaskTypeFilter') ? document.getElementById('queueTaskTypeFilter').value : '';
     const statusFilter = document.getElementById('queueStatusFilter') ? document.getElementById('queueStatusFilter').value : '';
@@ -1780,7 +1780,7 @@ async function loadStaffQueue() {
         queueTotalCount = typeof data.total_count === 'number' ? data.total_count : queueTasksCache.length;
         renderStaffQueuePage();
     } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--danger);">Error loading staff queue: ${escapeHtml(e.message)}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="cnm-u-text-center cnm-u-xf75d63">Error loading staff queue: ${escapeHtml(e.message)}</td></tr>`;
     }
 }
 
@@ -1818,7 +1818,7 @@ function renderStaffQueuePage() {
     if (totalBadge) totalBadge.textContent = String(q ? totalVisible : Math.max(queueTotalCount, totalVisible));
 
     if (pageItems.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: var(--text-muted);">No staff tasks found matching criteria.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="cnm-u-text-center cnm-u-xbf4b67">No staff tasks found matching criteria.</td></tr>';
         if (pagBar) pagBar.style.display = 'none';
         return;
     }
@@ -1832,12 +1832,12 @@ function renderStaffQueuePage() {
             : '<span class="badge badge-warning">Pending</span>';
         const dueDateHtml = t.due_date
             ? `<span class="tabular">${escapeHtml(String(t.due_date).replace('T', ' ').slice(0, 16))}</span>`
-            : '<span style="color: var(--text-muted);">No due date</span>';
+            : '<span class="cnm-u-xbf4b67">No due date</span>';
         const ownerDisplay = t.owner_id
-            ? `<span style="font-size: 12px; color: #E2E8F0;">${escapeHtml(t.owner_name ? (t.owner_name + ' (#' + t.owner_id + ')') : ('#' + t.owner_id))}</span>`
-            : '<span style="color: var(--text-muted); font-size: 12px;">Unassigned</span>';
+            ? `<span class="cnm-u-x7a4594 cnm-u-x6a0f6c">${escapeHtml(t.owner_name ? (t.owner_name + ' (#' + t.owner_id + ')') : ('#' + t.owner_id))}</span>`
+            : '<span class="cnm-u-xbf4b67 cnm-u-x7a4594">Unassigned</span>';
         const taskPill = formatTaskTypeLabel(t.task_type);
-        const studentDisplayName = t.student_name ? `<div style="font-weight: 700; color: #F4F7FC;">${escapeHtml(t.student_name)}</div>` : '';
+        const studentDisplayName = t.student_name ? `<div class="cnm-u-font-bold cnm-u-x1a1048">${escapeHtml(t.student_name)}</div>` : '';
         const studentEmail = t.student_email ? ` &middot; ${escapeHtml(t.student_email)}` : '';
         const isChecked = selectedQueueTaskIds.has(String(taskId)) ? 'checked' : '';
 
@@ -1846,31 +1846,31 @@ function renderStaffQueuePage() {
             <td><strong class="tabular">#${taskId}</strong></td>
             <td>
                 ${studentDisplayName}
-                <div style="font-size: 12px; color: var(--text-muted);" class="tabular">Student #${studentId}${studentEmail}</div>
+                <div class="tabular cnm-u-x7a4594 cnm-u-xbf4b67">Student #${studentId}${studentEmail}</div>
             </td>
             <td><span class="badge ${taskPill.cls}">${escapeHtml(taskPill.label)}</span></td>
             <td>${dueDateHtml}</td>
             <td>${statusBadge}</td>
             <td>
-                <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                <div class="cnm-u-flex cnm-u-x63af93 cnm-u-items-center cnm-u-flex-wrap">
                     ${ownerDisplay}
                     ${!isCompleted ? `
-                        <div style="display: inline-flex; gap: 4px; align-items: center;">
-                            <input type="number" id="inputOwner_${taskId}" list="cnmStaffMentorList" placeholder="UID" style="width: 68px; padding: 3px 6px; font-size: 11.5px; background: var(--bg-dark); border: 1px solid var(--border); color: #fff; border-radius: 4px;">
-                            <button class="btn btn-sm btn-ghost" style="padding: 3px 8px; font-size: 11px;" onclick="assignTaskOwnerAction(${taskId})">Set</button>
+                        <div class="cnm-u-iflex cnm-u-gap-1 cnm-u-items-center">
+                            <input type="number" id="inputOwner_${taskId}" list="cnmStaffMentorList" placeholder="UID" class="cnm-u-xa553e4 cnm-u-x972689 cnm-u-x556be5 cnm-u-x0d8d7f cnm-u-x1ae4ce cnm-u-xbbd2b8 cnm-u-x903ce3">
+                            <button class="btn btn-sm btn-ghost cnm-u-x49e19f cnm-u-xe9e0e4" onclick="assignTaskOwnerAction(${taskId})">Set</button>
                         </div>
                     ` : ''}
                 </div>
             </td>
             <td>
-                <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                <div class="cnm-u-flex cnm-u-x63af93 cnm-u-items-center cnm-u-flex-wrap">
                     ${!isCompleted && t.task_type === 'mentor_assignment' ? `
-                        <button class="btn btn-sm btn-gold-outline" style="padding: 4px 9px; font-size: 11.5px;" onclick="openIdentityDetailByStudentId(${studentId})">Assign Mentor</button>
+                        <button class="btn btn-sm btn-gold-outline cnm-u-xe60710 cnm-u-x556be5" onclick="openIdentityDetailByStudentId(${studentId})">Assign Mentor</button>
                     ` : ''}
                     ${!isCompleted && t.task_type !== 'mentor_assignment' ? `
-                        <button class="btn btn-sm btn-ghost" style="padding: 4px 9px; font-size: 11.5px;" onclick="completeTaskDirectAction(${taskId})">Mark Done</button>
+                        <button class="btn btn-sm btn-ghost cnm-u-xe60710 cnm-u-x556be5" onclick="completeTaskDirectAction(${taskId})">Mark Done</button>
                     ` : ''}
-                    <button class="btn btn-sm btn-ghost" style="padding: 4px 9px; font-size: 11.5px;" onclick="openIdentityDetailByStudentId(${studentId})">View Profile</button>
+                    <button class="btn btn-sm btn-ghost cnm-u-xe60710 cnm-u-x556be5" onclick="openIdentityDetailByStudentId(${studentId})">View Profile</button>
                 </div>
             </td>
         </tr>`;

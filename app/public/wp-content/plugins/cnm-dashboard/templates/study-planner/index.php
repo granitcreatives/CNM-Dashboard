@@ -16,75 +16,75 @@ window.cnmAcademicTopics = <?php echo json_encode($topics); ?>;
 <!-- Toast notification container for Study Planner feedback -->
 <div id="cnm-planner-toast-container" aria-live="polite" aria-atomic="true"></div>
 
-<div class="study-planner-container" style="display: flex; flex-direction: column; gap: 24px; width: 100%;">
+<div class="study-planner-container cnm-u-flex cnm-u-flex-col cnm-u-gap-6 cnm-u-w-full">
     
     <!-- 1. DASHBOARD SUMMARY INSIGHTS -->
-    <div class="cnm-cards-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; width: 100%;">
+    <div class="cnm-cards-grid cnm-u-grid cnm-u-xa393f4 cnm-u-gap-5 cnm-u-w-full">
         
         <!-- Execution % Ring Card -->
-        <div class="cnm-card cnm-glass-card" style="padding: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 100px;">
+        <div class="cnm-card cnm-glass-card cnm-u-xf8d354 cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-u-x94c7e2">
             <div>
-                <span class="cnm-label-small" style="display: block;">Execution Rate</span>
-                <span id="metric-execution-rate" class="cnm-stat-number cnm-gold-purple-gradient" style="font-size: 28px; line-height: 1;">0%</span>
+                <span class="cnm-label-small cnm-u-block">Execution Rate</span>
+                <span id="metric-execution-rate" class="cnm-stat-number cnm-gold-purple-gradient cnm-u-x264028 cnm-u-x6b9c27">0%</span>
             </div>
-            <div style="width: 50px; height: 50px; border-radius: 50%; border: 3px solid rgba(212, 175, 55, 0.15); display: flex; align-items: center; justify-content: center;">
-                <span style="font-size: 18px;">🎯</span>
+            <div class="cnm-u-x5f3eb3 cnm-u-xc278c2 cnm-u-x30e897 cnm-u-x94e4d8 cnm-u-flex cnm-u-items-center cnm-u-justify-center">
+                <span class="cnm-u-x35868d">🎯</span>
             </div>
         </div>
 
         <!-- Today's Planned Time -->
-        <div class="cnm-card cnm-glass-card" style="padding: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 100px;">
+        <div class="cnm-card cnm-glass-card cnm-u-xf8d354 cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-u-x94c7e2">
             <div>
-                <span class="cnm-label-small" style="display: block;">Today's Planned</span>
-                <span id="metric-planned-time" class="cnm-stat-number" style="font-size: 28px; line-height: 1; color: #fff;">0 <span style="font-size:12px; color: var(--text-muted);">mins</span></span>
+                <span class="cnm-label-small cnm-u-block">Today's Planned</span>
+                <span id="metric-planned-time" class="cnm-stat-number cnm-u-x264028 cnm-u-x6b9c27 cnm-u-xbbd2b8">0 <span class="cnm-u-x7a4594 cnm-u-xbf4b67">mins</span></span>
             </div>
-            <div style="width: 50px; height: 50px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center;">
-                <span style="font-size: 18px;">📅</span>
+            <div class="cnm-u-x5f3eb3 cnm-u-xc278c2 cnm-u-x30e897 cnm-u-x37f701 cnm-u-flex cnm-u-items-center cnm-u-justify-center">
+                <span class="cnm-u-x35868d">📅</span>
             </div>
         </div>
 
         <!-- Today's Completed Time -->
-        <div class="cnm-card cnm-glass-card" style="padding: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 100px;">
+        <div class="cnm-card cnm-glass-card cnm-u-xf8d354 cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-u-x94c7e2">
             <div>
-                <span class="cnm-label-small" style="display: block;">Today's Focused</span>
-                <span id="metric-completed-time" class="cnm-stat-number" style="font-size: 28px; line-height: 1; color: var(--primary-emerald);">0 <span style="font-size:12px; color: var(--text-muted);">mins</span></span>
+                <span class="cnm-label-small cnm-u-block">Today's Focused</span>
+                <span id="metric-completed-time" class="cnm-stat-number cnm-u-x264028 cnm-u-x6b9c27 cnm-u-x08c79a">0 <span class="cnm-u-x7a4594 cnm-u-xbf4b67">mins</span></span>
             </div>
-            <div style="width: 50px; height: 50px; border-radius: 50%; border: 3px solid rgba(16, 185, 129, 0.15); display: flex; align-items: center; justify-content: center;">
-                <span style="font-size: 18px;">⚡</span>
+            <div class="cnm-u-x5f3eb3 cnm-u-xc278c2 cnm-u-x30e897 cnm-u-x626de1 cnm-u-flex cnm-u-items-center cnm-u-justify-center">
+                <span class="cnm-u-x35868d">⚡</span>
             </div>
         </div>
 
         <!-- Overdue Tasks -->
-        <div class="cnm-card cnm-glass-card" style="padding: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 100px;">
+        <div class="cnm-card cnm-glass-card cnm-u-xf8d354 cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-u-x94c7e2">
             <div>
-                <span class="cnm-label-small" style="display: block;">Overdue Tasks</span>
-                <span id="metric-overdue-tasks" class="cnm-stat-number" style="font-size: 28px; line-height: 1; color: var(--color-danger);">0</span>
+                <span class="cnm-label-small cnm-u-block">Overdue Tasks</span>
+                <span id="metric-overdue-tasks" class="cnm-stat-number cnm-u-x264028 cnm-u-x6b9c27 cnm-u-x1f6293">0</span>
             </div>
-            <div style="width: 50px; height: 50px; border-radius: 50%; border: 3px solid rgba(255, 77, 79, 0.15); display: flex; align-items: center; justify-content: center;">
-                <span style="font-size: 18px;">⚠️</span>
+            <div class="cnm-u-x5f3eb3 cnm-u-xc278c2 cnm-u-x30e897 cnm-u-x06ffe3 cnm-u-flex cnm-u-items-center cnm-u-justify-center">
+                <span class="cnm-u-x35868d">⚠️</span>
             </div>
         </div>
 
         <!-- Pending Tasks -->
-        <div class="cnm-card cnm-glass-card" style="padding: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 100px;">
+        <div class="cnm-card cnm-glass-card cnm-u-xf8d354 cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-3 cnm-u-x94c7e2">
             <div>
-                <span class="cnm-label-small" style="display: block;">Total Pending</span>
-                <span id="metric-pending-tasks" class="cnm-stat-number" style="font-size: 28px; line-height: 1; color: var(--primary-purple);">0</span>
+                <span class="cnm-label-small cnm-u-block">Total Pending</span>
+                <span id="metric-pending-tasks" class="cnm-stat-number cnm-u-x264028 cnm-u-x6b9c27 cnm-u-x2ed718">0</span>
             </div>
-            <div style="width: 50px; height: 50px; border-radius: 50%; border: 3px solid rgba(139, 92, 246, 0.15); display: flex; align-items: center; justify-content: center;">
-                <span style="font-size: 18px;">⏳</span>
+            <div class="cnm-u-x5f3eb3 cnm-u-xc278c2 cnm-u-x30e897 cnm-u-x8dc3f8 cnm-u-flex cnm-u-items-center cnm-u-justify-center">
+                <span class="cnm-u-x35868d">⏳</span>
             </div>
         </div>
     </div>
 
     <!-- 2. SMART DIAGNOSTIC TASK RECOMMENDATIONS -->
-    <div class="cnm-card cnm-glass-card" style="padding: 20px; width: 100%; border-left: 4px solid var(--primary-purple);">
-        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
-            <span style="font-size: 18px;">💡</span>
-            <h4 style="font-size: 13px; font-weight: 800; color: var(--primary-purple); margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">Recommended focus tasks</h4>
+    <div class="cnm-card cnm-glass-card cnm-u-xf8d354 cnm-u-w-full cnm-u-x31a383">
+        <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-mb-3">
+            <span class="cnm-u-x35868d">💡</span>
+            <h4 class="cnm-u-xeefff2 cnm-u-x6b1af0 cnm-u-x2ed718 cnm-u-m-0 cnm-u-x4342a5 cnm-u-x5db9ed">Recommended focus tasks</h4>
         </div>
         
-        <div id="smart-recommendations-list" style="display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; width: 100%; scrollbar-width: thin;">
+        <div id="smart-recommendations-list" class="cnm-u-flex cnm-u-gap-3 cnm-u-x42d445 cnm-u-xa2525a cnm-u-w-full cnm-u-xda6576">
             <?php 
             $hasSuggestions = false;
             if (!empty($dto->weaknesses)): 
@@ -95,10 +95,10 @@ window.cnmAcademicTopics = <?php echo json_encode($topics); ?>;
                     $tag = "Science"; // default fallback for physics/chem/bio
                     $duration = 30;
                     ?>
-                    <div class="suggestion-chip" onclick="populateSuggestion('<?php echo esc_js($title); ?>', '<?php echo esc_js($tag); ?>', <?php echo (int) $duration; ?>)" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px 16px; min-width: 260px; cursor: pointer; flex-shrink: 0; transition: all 0.2s;" onmouseover="this.style.borderColor='var(--primary-purple)'" onmouseout="this.style.borderColor='var(--border-color)'">
-                        <span style="font-size: 10px; color: var(--primary-purple); font-weight: 700; text-transform: uppercase;">⚠️ Weakness repair</span>
-                        <strong style="display: block; font-size: 13px; color: #fff; margin-top: 4px;"><?php echo esc_html($title); ?></strong>
-                        <span style="font-size: 11px; color: var(--text-muted); display: block; margin-top: 6px;">🎯 Budget: <?php echo (int) $duration; ?> mins</span>
+                    <div class="suggestion-chip cnm-u-x1f92f6 cnm-u-x87cb09 cnm-u-x76ed9a cnm-u-xb5edc1 cnm-u-x44b658 cnm-u-x8410c9 cnm-u-xc2bafe cnm-u-x5625f5" onclick="populateSuggestion('<?php echo esc_js($title); ?>', '<?php echo esc_js($tag); ?>', <?php echo (int) $duration; ?>)" onmouseover="this.style.borderColor='var(--primary-purple)'" onmouseout="this.style.borderColor='var(--border-color)'">
+                        <span class="cnm-u-xcdc34a cnm-u-x2ed718 cnm-u-font-bold cnm-u-x4342a5">⚠️ Weakness repair</span>
+                        <strong class="cnm-u-block cnm-u-xeefff2 cnm-u-xbbd2b8 cnm-u-mt-1"><?php echo esc_html($title); ?></strong>
+                        <span class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-block cnm-u-x082f6e">🎯 Budget: <?php echo (int) $duration; ?> mins</span>
                     </div>
                 <?php endforeach; ?>
             <?php endif; ?>
@@ -106,45 +106,45 @@ window.cnmAcademicTopics = <?php echo json_encode($topics); ?>;
             <!-- Test Analysis suggestions -->
             <?php if (isset($dto->testsCount) && $dto->testsCount > 0): 
                 $hasSuggestions = true; ?>
-                <div class="suggestion-chip" onclick="populateSuggestion('Complete Mock Test errors analysis', 'Math', 45)" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px 16px; min-width: 260px; cursor: pointer; flex-shrink: 0; transition: all 0.2s;" onmouseover="this.style.borderColor='var(--primary-purple)'" onmouseout="this.style.borderColor='var(--border-color)'">
-                    <span style="font-size: 10px; color: var(--primary-gold); font-weight: 700; text-transform: uppercase;">📊 Test diagnostic</span>
-                    <strong style="display: block; font-size: 13px; color: #fff; margin-top: 4px;">Log Mock Test Mistakes Review</strong>
-                    <span style="font-size: 11px; color: var(--text-muted); display: block; margin-top: 6px;">🎯 Budget: 45 mins</span>
+                <div class="suggestion-chip cnm-u-x1f92f6 cnm-u-x87cb09 cnm-u-x76ed9a cnm-u-xb5edc1 cnm-u-x44b658 cnm-u-x8410c9 cnm-u-xc2bafe cnm-u-x5625f5" onclick="populateSuggestion('Complete Mock Test errors analysis', 'Math', 45)" onmouseover="this.style.borderColor='var(--primary-purple)'" onmouseout="this.style.borderColor='var(--border-color)'">
+                    <span class="cnm-u-xcdc34a cnm-u-x38ae72 cnm-u-font-bold cnm-u-x4342a5">📊 Test diagnostic</span>
+                    <strong class="cnm-u-block cnm-u-xeefff2 cnm-u-xbbd2b8 cnm-u-mt-1">Log Mock Test Mistakes Review</strong>
+                    <span class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-block cnm-u-x082f6e">🎯 Budget: 45 mins</span>
                 </div>
             <?php endif; ?>
 
             <!-- Daily default suggestion -->
             <?php if (!$hasSuggestions): ?>
-                <div class="suggestion-chip" onclick="populateSuggestion('Review study syllabus chapters', 'General', 20)" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px 16px; min-width: 260px; cursor: pointer; flex-shrink: 0; transition: all 0.2s;" onmouseover="this.style.borderColor='var(--primary-purple)'" onmouseout="this.style.borderColor='var(--border-color)'">
-                    <span style="font-size: 10px; color: var(--primary-blue); font-weight: 700; text-transform: uppercase;">💡 Habit task</span>
-                    <strong style="display: block; font-size: 13px; color: #fff; margin-top: 4px;">Syllabus Planning Check-in</strong>
-                    <span style="font-size: 11px; color: var(--text-muted); display: block; margin-top: 6px;">🎯 Budget: 20 mins</span>
+                <div class="suggestion-chip cnm-u-x1f92f6 cnm-u-x87cb09 cnm-u-x76ed9a cnm-u-xb5edc1 cnm-u-x44b658 cnm-u-x8410c9 cnm-u-xc2bafe cnm-u-x5625f5" onclick="populateSuggestion('Review study syllabus chapters', 'General', 20)" onmouseover="this.style.borderColor='var(--primary-purple)'" onmouseout="this.style.borderColor='var(--border-color)'">
+                    <span class="cnm-u-xcdc34a cnm-u-xe06c9d cnm-u-font-bold cnm-u-x4342a5">💡 Habit task</span>
+                    <strong class="cnm-u-block cnm-u-xeefff2 cnm-u-xbbd2b8 cnm-u-mt-1">Syllabus Planning Check-in</strong>
+                    <span class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-block cnm-u-x082f6e">🎯 Budget: 20 mins</span>
                 </div>
             <?php endif; ?>
         </div>
     </div>
 
     <!-- 3. MAIN WORKSPACE VIEW GRID (Two Columns) -->
-    <div style="display: grid; grid-template-columns: 1fr; gap: 24px; align-items: start; width: 100%;" class="planner-layout-grid">
+    <div class="planner-layout-grid cnm-u-grid cnm-u-x888228 cnm-u-gap-6 cnm-u-xc70a1f cnm-u-w-full">
         
         <!-- COLUMN 1: TASK CREATION FORM (Left) -->
-        <div id="planner-form-card" class="cnm-card cnm-glass-card" style="width: 100%; max-width: 480px; margin: 0 auto;">
+        <div id="planner-form-card" class="cnm-card cnm-glass-card cnm-u-w-full cnm-u-xd34b0d cnm-u-xce8ec9">
             <div class="cnm-card-header">
-                <h3 class="cnm-title-section cnm-text-gradient" style="margin: 0; font-size: 18px; font-weight: 800;">Add Study Task</h3>
+                <h3 class="cnm-title-section cnm-text-gradient cnm-u-m-0 cnm-u-x35868d cnm-u-x6b1af0">Add Study Task</h3>
             </div>
             
-            <form id="planner-task-form" onsubmit="event.preventDefault(); submitPlannerTask();" novalidate style="display: flex; flex-direction: column; gap: 16px;">
+            <form id="planner-task-form" onsubmit="event.preventDefault(); submitPlannerTask();" novalidate class="cnm-u-flex cnm-u-flex-col cnm-u-gap-4">
                 <!-- Task Title -->
                 <div id="task_title-field">
-                    <label for="task_title" class="cnm-label-small" style="margin-bottom: 6px; display: block;">Task Description / Goal *</label>
-                    <input type="text" id="task_title" class="cnm-input" placeholder="e.g. Solve 15 Electrostatics PYQs" style="background: rgba(0,0,0,0.3); border-color: var(--border-color); color: #fff;" autocomplete="off">
+                    <label for="task_title" class="cnm-label-small cnm-u-x4feedf cnm-u-block">Task Description / Goal *</label>
+                    <input type="text" id="task_title" class="cnm-input cnm-u-x5ef3be cnm-u-x8e1494 cnm-u-xbbd2b8" placeholder="e.g. Solve 15 Electrostatics PYQs" autocomplete="off">
                     <span class="cnm-field-error" id="task_title-error" role="alert"></span>
                 </div>
 
                 <!-- Subject Category -->
                 <div id="subject_tag-field">
-                    <label for="subject_tag" class="cnm-label-small" style="margin-bottom: 6px; display: block;">Subject Tag *</label>
-                    <select id="subject_tag" class="cnm-input" style="background: rgba(0,0,0,0.3); border-color: var(--border-color); color: #fff;">
+                    <label for="subject_tag" class="cnm-label-small cnm-u-x4feedf cnm-u-block">Subject Tag *</label>
+                    <select id="subject_tag" class="cnm-input cnm-u-x5ef3be cnm-u-x8e1494 cnm-u-xbbd2b8">
                         <option value="">-- Choose Category --</option>
                         <?php 
                         $allowedSubjects = cnm_get_allowed_subjects($dto->studentId);
@@ -160,11 +160,11 @@ window.cnmAcademicTopics = <?php echo json_encode($topics); ?>;
 
                 <!-- Range Slider for Estimated Duration -->
                 <div>
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x4feedf">
                         <label for="estimated_minutes" class="cnm-label-small">Estimated duration</label>
-                        <span id="duration-display" style="font-size: 12px; font-weight: 700; color: var(--primary-gold);">30 mins</span>
+                        <span id="duration-display" class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x38ae72">30 mins</span>
                     </div>
-                    <input type="range" id="estimated_minutes" min="10" max="240" step="5" value="30" oninput="document.getElementById('duration-display').textContent = this.value + ' mins'" style="width: 100%; accent-color: var(--primary-gold); background: rgba(255,255,255,0.05); height: 6px; border-radius: 3px; cursor: pointer;">
+                    <input type="range" id="estimated_minutes" min="10" max="240" step="5" value="30" oninput="document.getElementById('duration-display').textContent = this.value + ' mins'" class="cnm-u-w-full cnm-u-xc8304a cnm-u-x5660d9 cnm-u-x2cd242 cnm-u-xeeaa02 cnm-u-x8410c9">
                 </div>
 
                 <!-- Due Date & Time — CNMDateTimeField Component -->
@@ -176,8 +176,8 @@ window.cnmAcademicTopics = <?php echo json_encode($topics); ?>;
 
                 <!-- Optional Details (For advanced integrations) -->
                 <div>
-                    <label for="task_description" class="cnm-label-small" style="margin-bottom: 6px; display: block;">Notes / Details</label>
-                    <textarea id="task_description" class="cnm-input" style="width: 100%; height: 60px; resize: none; background: rgba(0,0,0,0.3); border-color: var(--border-color); color: #fff; padding: 8px 12px; font-size:13px;" placeholder="Add details or book references..."></textarea>
+                    <label for="task_description" class="cnm-label-small cnm-u-x4feedf cnm-u-block">Notes / Details</label>
+                    <textarea id="task_description" class="cnm-input cnm-u-w-full cnm-u-x425edc cnm-u-xe83667 cnm-u-x5ef3be cnm-u-x8e1494 cnm-u-xbbd2b8 cnm-u-x966836 cnm-u-xeefff2" placeholder="Add details or book references..."></textarea>
                 </div>
 
                 <!-- Hidden inputs for pre-selections linking -->
@@ -188,23 +188,23 @@ window.cnmAcademicTopics = <?php echo json_encode($topics); ?>;
                 <button
                     type="submit"
                     id="planner-submit-btn"
-                    class="cnm-btn"
-                    style="background: linear-gradient(135deg, var(--primary-gold), var(--primary-purple)); color: #000; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; border: none; width: 100%; border-radius: 8px; height: 46px; margin-top: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: opacity 0.2s;"
+                    class="cnm-btn cnm-u-x875c5b cnm-u-x0d755c cnm-u-x6b1af0 cnm-u-x4342a5 cnm-u-x5db9ed cnm-u-x067d8a cnm-u-w-full cnm-u-x76ed9a cnm-u-x74d961 cnm-u-mt-2 cnm-u-x8410c9 cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-u-gap-2 cnm-u-x655cd6"
+                   
                     aria-label="Add task to Study Planner"
                 >
                     <span id="planner-submit-text">Add to Study Planner</span>
-                    <span id="planner-submit-spinner" style="display:none; width:16px; height:16px; border:2px solid rgba(0,0,0,0.3); border-top-color:#000; border-radius:50%; animation: cnm-spin 0.7s linear infinite;" aria-hidden="true"></span>
+                    <span id="planner-submit-spinner" aria-hidden="true" class="cnm-u-hidden cnm-u-x1bde8b cnm-u-x32aeee cnm-u-xe7dd84 cnm-u-x534bef cnm-u-x30e897 cnm-u-xcececb"></span>
                 </button>
             </form>
         </div>
 
         <!-- COLUMN 2: PLANNER AGENDA CHRONOLOGICAL LISTS (Right) -->
-        <div class="cnm-card cnm-glass-card" style="flex: 1; min-height: 480px; width: 100%;">
-            <div class="cnm-card-header" style="flex-wrap: wrap; gap: 16px;">
-                <h3 class="cnm-title-section cnm-text-gradient" style="margin: 0; font-size: 18px; font-weight: 800;">Study Schedule Agenda</h3>
+        <div class="cnm-card cnm-glass-card cnm-u-xee3d55 cnm-u-x266f65 cnm-u-w-full">
+            <div class="cnm-card-header cnm-u-flex-wrap cnm-u-gap-4">
+                <h3 class="cnm-title-section cnm-text-gradient cnm-u-m-0 cnm-u-x35868d cnm-u-x6b1af0">Study Schedule Agenda</h3>
                 
                 <!-- Subject Filter Buttons -->
-                <div style="display: flex; gap: 6px; overflow-x: auto; max-width: 100%; scrollbar-width: none;" class="tag-filters-row">
+                <div class="tag-filters-row cnm-u-flex cnm-u-x63af93 cnm-u-x42d445 cnm-u-xeef7ea cnm-u-x594cde">
                     <button class="filter-tag-btn active" onclick="setPlannerFilter('All', this)">All</button>
                     <?php 
                     foreach ($allowedSubjects as $sub): 
@@ -217,52 +217,52 @@ window.cnmAcademicTopics = <?php echo json_encode($topics); ?>;
             </div>
 
             <!-- Loader / Empty Agendas -->
-            <div id="planner-agenda-wrapper" style="display: flex; flex-direction: column; gap: 20px; width: 100%; margin-top: 10px;">
+            <div id="planner-agenda-wrapper" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-5 cnm-u-w-full cnm-u-x54d32d">
                 
                 <!-- OVERDUE SECTION -->
-                <div id="agenda-section-overdue" style="display: none;">
-                    <h4 class="cnm-label-small" style="color: var(--color-danger); border-bottom: 1px solid rgba(255, 77, 79, 0.15); padding-bottom: 6px; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+                <div id="agenda-section-overdue" class="cnm-u-hidden">
+                    <h4 class="cnm-label-small cnm-u-x1f6293 cnm-u-x379858 cnm-u-xab6d56 cnm-u-mb-3 cnm-u-flex cnm-u-items-center cnm-u-x63af93">
                         <span>⚠️ OVERDUE STUDY TASKS</span>
                     </h4>
-                    <div class="agenda-items-list" id="overdue-items-container" style="display: flex; flex-direction: column; gap: 12px;"></div>
+                    <div class="agenda-items-list cnm-u-flex cnm-u-flex-col cnm-u-gap-3" id="overdue-items-container"></div>
                 </div>
 
                 <!-- TODAY SECTION -->
-                <div id="agenda-section-today" style="display: none;">
-                    <h4 class="cnm-label-small" style="color: var(--primary-gold); border-bottom: 1px solid rgba(212, 175, 55, 0.15); padding-bottom: 6px; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+                <div id="agenda-section-today" class="cnm-u-hidden">
+                    <h4 class="cnm-label-small cnm-u-x38ae72 cnm-u-xb230db cnm-u-xab6d56 cnm-u-mb-3 cnm-u-flex cnm-u-items-center cnm-u-x63af93">
                         <span>📅 TODAY'S PLAN</span>
                     </h4>
-                    <div class="agenda-items-list" id="today-items-container" style="display: flex; flex-direction: column; gap: 12px;"></div>
+                    <div class="agenda-items-list cnm-u-flex cnm-u-flex-col cnm-u-gap-3" id="today-items-container"></div>
                 </div>
 
                 <!-- UPCOMING SECTION -->
-                <div id="agenda-section-upcoming" style="display: none;">
-                    <h4 class="cnm-label-small" style="color: var(--primary-purple); border-bottom: 1px solid rgba(139, 92, 246, 0.15); padding-bottom: 6px; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+                <div id="agenda-section-upcoming" class="cnm-u-hidden">
+                    <h4 class="cnm-label-small cnm-u-x2ed718 cnm-u-x279e5b cnm-u-xab6d56 cnm-u-mb-3 cnm-u-flex cnm-u-items-center cnm-u-x63af93">
                         <span>⏳ UPCOMING SCHEDULE</span>
                     </h4>
-                    <div class="agenda-items-list" id="upcoming-items-container" style="display: flex; flex-direction: column; gap: 12px;"></div>
+                    <div class="agenda-items-list cnm-u-flex cnm-u-flex-col cnm-u-gap-3" id="upcoming-items-container"></div>
                 </div>
 
                 <!-- COMPLETED SECTION -->
-                <div id="agenda-section-completed" style="display: none;">
-                    <h4 class="cnm-label-small" style="color: var(--primary-emerald); border-bottom: 1px solid rgba(16, 185, 129, 0.15); padding-bottom: 6px; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+                <div id="agenda-section-completed" class="cnm-u-hidden">
+                    <h4 class="cnm-label-small cnm-u-x08c79a cnm-u-xa6ea85 cnm-u-xab6d56 cnm-u-mb-3 cnm-u-flex cnm-u-items-center cnm-u-x63af93">
                         <span>✓ COMPLETED REVISIONS</span>
                     </h4>
-                    <div class="agenda-items-list" id="completed-items-container" style="display: flex; flex-direction: column; gap: 12px;"></div>
+                    <div class="agenda-items-list cnm-u-flex cnm-u-flex-col cnm-u-gap-3" id="completed-items-container"></div>
                 </div>
 
                 <!-- SKELETON LOADER -->
-                <div id="planner-skeleton-loader" style="display: flex; flex-direction: column; gap: 12px;">
-                    <div class="cnm-skeleton" style="height: 60px; border-radius: 8px; width: 100%;"></div>
-                    <div class="cnm-skeleton" style="height: 60px; border-radius: 8px; width: 100%;"></div>
-                    <div class="cnm-skeleton" style="height: 60px; border-radius: 8px; width: 100%;"></div>
+                <div id="planner-skeleton-loader" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3">
+                    <div class="cnm-skeleton cnm-u-x425edc cnm-u-x76ed9a cnm-u-w-full"></div>
+                    <div class="cnm-skeleton cnm-u-x425edc cnm-u-x76ed9a cnm-u-w-full"></div>
+                    <div class="cnm-skeleton cnm-u-x425edc cnm-u-x76ed9a cnm-u-w-full"></div>
                 </div>
 
                 <!-- EMPTY STATE VIEW -->
-                <div id="planner-empty-state" style="display: none; text-align: center; padding: 48px 24px; border: 1px dashed var(--border-color); border-radius: 12px;">
-                    <span style="font-size: 48px; display: block; margin-bottom: 16px;">📋</span>
-                    <h4 style="font-size: 16px; font-weight: 700; color: #fff; margin: 0;">Your study agenda is empty</h4>
-                    <p style="font-size: 13px; color: var(--text-secondary); margin-top: 8px; max-width: 320px; margin-left: auto; margin-right: auto;">Schedule your first revision task to outline your preparation track and improve your rank!</p>
+                <div id="planner-empty-state" class="cnm-u-hidden cnm-u-text-center cnm-u-xa60198 cnm-u-xf07082 cnm-u-xf9fa07">
+                    <span class="cnm-u-xac1941 cnm-u-block cnm-u-mb-4">📋</span>
+                    <h4 class="cnm-u-xb87efa cnm-u-font-bold cnm-u-xbbd2b8 cnm-u-m-0">Your study agenda is empty</h4>
+                    <p class="cnm-u-xeefff2 cnm-u-x0f6b1e cnm-u-mt-2 cnm-u-x751149 cnm-u-ml-auto cnm-u-x1c1322">Schedule your first revision task to outline your preparation track and improve your rank!</p>
                 </div>
 
             </div>
