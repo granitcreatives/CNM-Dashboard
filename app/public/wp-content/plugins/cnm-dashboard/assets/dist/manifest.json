@@ -2,26 +2,26 @@
   "version": 1,
   "builder": "esbuild",
   "esbuild_version": "0.28.2",
-  "built_at": "2026-12-08T16:56:50.738Z",
-  "source_bytes": 5595257,
-  "dist_bytes": 3356482,
-  "saved_bytes": 2238775,
-  "savings_pct": 40.01,
+  "built_at": "2026-12-08T17:00:18.826Z",
+  "source_bytes": 5867787,
+  "dist_bytes": 3516268,
+  "saved_bytes": 2351519,
+  "savings_pct": 40.08,
   "stats": {
-    "files_count": 96,
-    "js_count": 58,
-    "css_count": 38,
-    "source_bytes": 5595257,
-    "dist_bytes": 3356482,
-    "saved_bytes": 2238775,
-    "savings_pct": 40.01,
-    "js_source_bytes": 3881696,
-    "js_dist_bytes": 2111652,
-    "js_savings_pct": 45.6,
-    "css_source_bytes": 1713561,
-    "css_dist_bytes": 1244830,
-    "css_savings_pct": 27.35,
-    "duration_ms": 2215
+    "files_count": 99,
+    "js_count": 60,
+    "css_count": 39,
+    "source_bytes": 5867787,
+    "dist_bytes": 3516268,
+    "saved_bytes": 2351519,
+    "savings_pct": 40.08,
+    "js_source_bytes": 4118517,
+    "js_dist_bytes": 2243914,
+    "js_savings_pct": 45.52,
+    "css_source_bytes": 1749270,
+    "css_dist_bytes": 1272354,
+    "css_savings_pct": 27.26,
+    "duration_ms": 2175
   },
   "assets": {
     "js/admin-audit.js": "dist/js/admin-audit.807b5c9f.min.js",
@@ -31,7 +31,9 @@
     "js/admin-curriculum.js": "dist/js/admin-curriculum.81030caa.min.js",
     "js/admin-dashboard.js": "dist/js/admin-dashboard.c68e810f.min.js",
     "js/admin-doubts.js": "dist/js/admin-doubts.e6e8766d.min.js",
+    "js/admin-modules.js": "dist/js/admin-modules.c5b1854a.min.js",
     "js/admin-orders.js": "dist/js/admin-orders.c0f724ff.min.js",
+    "js/admin-os-boot.js": "dist/js/admin-os-boot.4f9d5ca5.min.js",
     "js/admin-os-shell.js": "dist/js/admin-os-shell.bc45b5db.min.js",
     "js/admin-queues.js": "dist/js/admin-queues.c11af489.min.js",
     "js/admin-reports.js": "dist/js/admin-reports.3df02bd6.min.js",
@@ -85,6 +87,7 @@
     "css/admin-curriculum.css": "dist/css/admin-curriculum.4b002624.min.css",
     "css/admin-governance.css": "dist/css/admin-governance.7176fb25.min.css",
     "css/admin-mentoring.css": "dist/css/admin-mentoring.c8ef1c03.min.css",
+    "css/admin-modules.css": "dist/css/admin-modules.181f7ccf.min.css",
     "css/admin-orders.css": "dist/css/admin-orders.4cd86ad5.min.css",
     "css/admin-os-shell.css": "dist/css/admin-os-shell.5c12fa64.min.css",
     "css/admin-overview.css": "dist/css/admin-overview.6007ce9c.min.css",
@@ -171,12 +174,26 @@
       "dist_bytes": 12796,
       "savings_pct": 40.61
     },
+    "js/admin-modules.js": {
+      "dist": "dist/js/admin-modules.c5b1854a.min.js",
+      "hash": "c5b1854a",
+      "source_bytes": 236079,
+      "dist_bytes": 131840,
+      "savings_pct": 44.15
+    },
     "js/admin-orders.js": {
       "dist": "dist/js/admin-orders.c0f724ff.min.js",
       "hash": "c0f724ff",
       "source_bytes": 23407,
       "dist_bytes": 14224,
       "savings_pct": 39.23
+    },
+    "js/admin-os-boot.js": {
+      "dist": "dist/js/admin-os-boot.4f9d5ca5.min.js",
+      "hash": "4f9d5ca5",
+      "source_bytes": 742,
+      "dist_bytes": 422,
+      "savings_pct": 43.13
     },
     "js/admin-os-shell.js": {
       "dist": "dist/js/admin-os-shell.bc45b5db.min.js",
@@ -548,6 +565,13 @@
       "source_bytes": 21082,
       "dist_bytes": 16088,
       "savings_pct": 23.69
+    },
+    "css/admin-modules.css": {
+      "dist": "dist/css/admin-modules.181f7ccf.min.css",
+      "hash": "181f7ccf",
+      "source_bytes": 35709,
+      "dist_bytes": 27524,
+      "savings_pct": 22.92
     },
     "css/admin-orders.css": {
       "dist": "dist/css/admin-orders.4cd86ad5.min.css",
