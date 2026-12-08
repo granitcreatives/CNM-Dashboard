@@ -13,6 +13,13 @@
     --danger: var(--cnm-error-text);
 }
 
+body {
+    background: var(--cnm-os-canvas, var(--bg-dark));
+    color: var(--cnm-ink-primary);
+    font-family: var(--cnm-font-sans, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+    margin: 0;
+}
+
 .cnm-orders-shell {
     max-width: 1320px;
     margin: 0 auto;

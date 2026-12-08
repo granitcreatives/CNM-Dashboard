@@ -31,7 +31,7 @@ include __DIR__ . '/nav-header.php';
             </p>
         </div>
         <div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center">
-            <a href="<?php echo esc_url(site_url('/admin/batches')); ?>" class="cnm-u-xb575e9 cnm-u-xd5f978 cnm-u-x067d8a cnm-u-x398bc3 cnm-u-xb08f71 cnm-u-font-semi cnm-u-x8410c9 cnm-u-xbc605c">
+            <a href="<?php echo esc_url(site_url('/admin/batches')); ?>" class="cnm-u-xb575e9 cnm-u-color-primary cnm-u-x067d8a cnm-u-x398bc3 cnm-u-xb08f71 cnm-u-font-semi cnm-u-x8410c9 cnm-u-xbc605c">
                 Manage Batches &amp; Timetables
             </a>
             <button type="button" id="btnToggleCreateForm" onclick="toggleCreateForm()" class="cnm-u-xb4ce68 cnm-u-xbbd2b8 cnm-u-x067d8a cnm-u-x3c4a19 cnm-u-xb08f71 cnm-u-font-bold cnm-u-x8410c9 cnm-u-xeefff2">
@@ -214,7 +214,7 @@ include __DIR__ . '/nav-header.php';
         </div>
         <div class="cnm-u-x401e6d">
             <?php if (empty($lsBatches)): ?>
-                <p class="cnm-u-m-0 cnm-u-x7a4594 cnm-u-x648508">No cohort batches configured yet. Use <a href="<?php echo esc_url(site_url('/admin/batches')); ?>">Batches &amp; Timetables</a> to create cohorts, assign faculty, and set weekly timetable slots.</p>
+                <p class="cnm-u-m-0 cnm-u-x7a4594 cnm-u-x648508">No cohort batches configured yet. Use <a href="<?php echo esc_url(site_url('/admin/batches')); ?>" class="cnm-u-color-primary cnm-u-font-semi">Batches &amp; Timetables</a> to create cohorts, assign faculty, and set weekly timetable slots.</p>
             <?php else: ?>
                 <div class="cnm-u-flex cnm-u-flex-wrap cnm-u-gap-2">
                     <?php foreach (array_slice($lsBatches, 0, 8) as $bItem): ?>
