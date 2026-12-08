@@ -3,15 +3,26 @@
  * Template: Study Planner SPA Panel View
  */
 ?>
-<script>
-window.cnmPlannerConfig = {
-    nonce: '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>',
-    restUrl: '/wp-json/cnm-dashboard/v1',
-    studentId: <?php echo (int) $dto->studentId; ?>
-};
-window.cnmAcademicSubjects = <?php echo json_encode($subjects); ?>;
-window.cnmAcademicTopics = <?php echo json_encode($topics); ?>;
-</script>
+<?php
+if (function_exists('cnm_enqueue_print_style')) {
+    cnm_enqueue_print_style('css/study-planner-widgets.css', 'cnm-study-planner-widgets');
+}
+$plannerBootstrap = [
+    'config' => [
+        'nonce'     => wp_create_nonce('wp_rest'),
+        'restUrl'   => '/wp-json/cnm-dashboard/v1',
+        'studentId' => (int) ($dto->studentId ?? 0),
+    ],
+    'subjects' => $subjects ?? [],
+    'topics'   => $topics ?? [],
+];
+?>
+<script id="cnmPlannerBootstrapData" type="application/json"><?php echo wp_json_encode($plannerBootstrap, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
+<?php
+if (function_exists('cnm_enqueue_print_script')) {
+    cnm_enqueue_print_script('js/study-planner-widgets.js', 'cnm-study-planner-widgets', [], false, false);
+}
+?>
 
 <!-- Toast notification container for Study Planner feedback -->
 <div id="cnm-planner-toast-container" aria-live="polite" aria-atomic="true"></div>
@@ -272,204 +283,4 @@ window.cnmAcademicTopics = <?php echo json_encode($topics); ?>;
 
 </div>
 
-<!-- Styles override specifically for Study Planner elements -->
-<style>
-/* ── Spinner keyframes ── */
-@keyframes cnm-spin {
-    to { transform: rotate(360deg); }
-}
 
-/* ── Layout grid ── */
-.planner-layout-grid {
-    grid-template-columns: 1fr !important;
-}
-@media (min-width: 1024px) {
-    .planner-layout-grid {
-        grid-template-columns: 420px 1fr !important;
-    }
-}
-
-/* ── Field-level validation errors ── */
-.cnm-field-error {
-    display: none;
-    font-size: 11px;
-    color: var(--color-danger, #ff4d4f);
-    font-weight: 600;
-    margin-top: 4px;
-    padding-left: 2px;
-}
-.cnm-field-error.visible {
-    display: block;
-}
-.cnm-input.cnm-input-error {
-    border-color: var(--color-danger, #ff4d4f) !important;
-    box-shadow: 0 0 0 3px rgba(255, 77, 79, 0.12) !important;
-}
-
-/* ── Filter tag buttons ── */
-.filter-tag-btn {
-    background: rgba(255,255,255,0.03);
-    border: 1px solid var(--border-color);
-    padding: 6px 14px;
-    border-radius: 20px;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: var(--text-secondary);
-    cursor: pointer;
-    transition: all 0.2s;
-    outline: none;
-    flex-shrink: 0;
-}
-.filter-tag-btn:hover {
-    background: rgba(255,255,255,0.08);
-    color: #fff;
-}
-.filter-tag-btn.active {
-    background: var(--primary-purple);
-    color: #fff;
-    border-color: var(--primary-purple);
-    box-shadow: 0 0 12px rgba(139, 92, 246, 0.35);
-}
-
-/* ── Task items ── */
-.planner-task-item {
-    background: rgba(255,255,255,0.015);
-    border: 1px solid var(--border-color);
-    border-radius: 10px;
-    padding: 16px 20px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    transition: all 0.2s;
-    gap: 16px;
-}
-.planner-task-item:hover {
-    border-color: rgba(255,255,255,0.08);
-    background: rgba(255,255,255,0.025);
-    transform: translateY(-1px);
-}
-.planner-checkbox {
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    border: 2px solid var(--text-muted);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s;
-    flex-shrink: 0;
-    user-select: none;
-}
-.planner-checkbox.checked {
-    border-color: var(--primary-emerald);
-    background: var(--primary-emerald);
-    color: #000;
-}
-.planner-checkbox:hover {
-    border-color: var(--primary-gold);
-}
-.planner-task-badge {
-    font-size: 9px;
-    font-weight: 700;
-    text-transform: uppercase;
-    padding: 3px 8px;
-    border-radius: 4px;
-}
-.planner-task-details {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-}
-.planner-actions {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-.planner-action-btn {
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-size: 14px;
-    padding: 4px;
-    border-radius: 4px;
-    transition: all 0.2s;
-}
-.planner-action-btn:hover {
-    background: rgba(255,255,255,0.08);
-}
-
-/* ── Submit button disabled state ── */
-#planner-submit-btn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-    pointer-events: none;
-}
-
-/* ── Toast notification system ── */
-#cnm-planner-toast-container {
-    position: fixed;
-    bottom: 24px;
-    right: 24px;
-    z-index: 99999;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    pointer-events: none;
-    max-width: 360px;
-    width: calc(100vw - 48px);
-}
-.cnm-toast {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 14px 18px;
-    border-radius: 12px;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.5;
-    pointer-events: auto;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.4), 0 2px 8px rgba(0,0,0,0.2);
-    animation: cnm-toast-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-    cursor: pointer;
-}
-.cnm-toast.leaving {
-    animation: cnm-toast-out 0.25s ease-in both;
-}
-.cnm-toast-success {
-    background: rgba(16, 185, 129, 0.15);
-    border: 1px solid rgba(16, 185, 129, 0.35);
-    color: #6ee7b7;
-}
-.cnm-toast-error {
-    background: rgba(255, 77, 79, 0.15);
-    border: 1px solid rgba(255, 77, 79, 0.35);
-    color: #fca5a5;
-}
-.cnm-toast-info {
-    background: rgba(139, 92, 246, 0.15);
-    border: 1px solid rgba(139, 92, 246, 0.35);
-    color: #c4b5fd;
-}
-.cnm-toast-icon {
-    font-size: 16px;
-    line-height: 1;
-    flex-shrink: 0;
-    margin-top: 1px;
-}
-.cnm-toast-body {
-    flex: 1;
-}
-@keyframes cnm-toast-in {
-    from { opacity: 0; transform: translateX(24px) scale(0.96); }
-    to   { opacity: 1; transform: translateX(0)   scale(1); }
-}
-@keyframes cnm-toast-out {
-    from { opacity: 1; transform: translateX(0)  scale(1); }
-    to   { opacity: 0; transform: translateX(24px) scale(0.96); }
-}
-</style>

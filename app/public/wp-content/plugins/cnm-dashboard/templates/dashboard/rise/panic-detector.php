@@ -13,17 +13,11 @@ $studentName = esc_html($dto->userName ?? 'Student');
 $firstName   = explode(' ', $studentName)[0];
 $studentId   = (int)($dto->studentId ?? get_current_user_id() ?: 1);
 
-global $wpdb;
-$table = $wpdb->prefix . 'cnm_panic_trigger_detector';
-
-// Ensure DB table and column schema exist & auto-migrate missing fields
-$table = $wpdb->prefix . 'cnm_panic_detector'; // Canonical schema managed by versioned migrations.
-
-// Fetch historical snapshots (reverse chronological)
-$history = $wpdb->get_results(
-    $wpdb->prepare("SELECT * FROM {$table} WHERE student_id = %d ORDER BY created_at DESC", $studentId),
-    ARRAY_A
-) ?: [];
+// Fetch historical snapshots (reverse chronological) via read service
+$widgetRead = function_exists('cnm_app')
+    ? cnm_app(\CNM\Dashboard\Services\RewireRiseWidgetReadService::class)
+    : new \CNM\Dashboard\Services\RewireRiseWidgetReadService();
+$history = $widgetRead->getPanicDetectorHistory($studentId);
 
 $requestedId = isset($_GET['panic_id']) ? (int)$_GET['panic_id'] : (isset($_GET['assessment_id']) ? (int)$_GET['assessment_id'] : 0);
 $selectedRow = null;
@@ -666,152 +660,18 @@ $questions20 = [
     </div>
 
 </div>
-
-<script>
-function switchPanicStage(stageNum) {
-    for (let i = 1; i <= 4; i++) {
-        const stageEl = document.getElementById('panicStage' + i);
-        const barEl   = document.getElementById('panicStepBar' + i);
-        if (stageEl) stageEl.style.display = (i === stageNum) ? 'block' : 'none';
-        if (barEl) {
-            if (i === stageNum) barEl.classList.add('active');
-            else barEl.classList.remove('active');
-        }
-    }
+<?php
+$legacyPanicDetectorBoot = [
+    'studentId' => (int) ($studentId ?? 0),
+    'restNonce' => wp_create_nonce('wp_rest'),
+];
+?>
+<script id="cnmLegacyPanicDetectorBoot" type="application/json"><?php echo wp_json_encode($legacyPanicDetectorBoot, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
+<?php
+if (function_exists('cnm_enqueue_print_style')) {
+    cnm_enqueue_print_style('css/rewire-rise-legacy.css', 'cnm-rewire-rise-legacy');
 }
-
-function updatePanicQuestionCounter() {
-    const form = document.getElementById('form20PanicAssessment');
-    if (!form) return;
-    const answered = new Set();
-    const inputs = form.querySelectorAll('input[type="radio"]:checked');
-    inputs.forEach(inp => answered.add(inp.name));
-    const count = answered.size;
-    const counter = document.getElementById('panicQProgressCounter');
-    if (counter) counter.textContent = count + ' / 20 Answered';
+if (function_exists('cnm_enqueue_print_script')) {
+    cnm_enqueue_print_script('js/rewire-rise-legacy.js', 'cnm-rewire-rise-legacy');
 }
-
-function toggleAccordionFixed(accId, chevronId) {
-    const acc = document.getElementById(accId);
-    const chev = document.getElementById(chevronId);
-    if (!acc) return;
-    if (acc.style.display === 'none' || !acc.style.display) {
-        acc.style.display = 'block';
-        if (chev) chev.textContent = '▲';
-    } else {
-        acc.style.display = 'none';
-        if (chev) chev.textContent = '▼';
-    }
-}
-
-function togglePanicStepCompletion(stepNum) {
-    const btn = document.getElementById('btnPanicStep_' + stepNum);
-    const badge = document.getElementById('badgePanicStep_' + stepNum);
-    const card = document.getElementById('cardPanicStep_' + stepNum);
-    if (!btn) return;
-
-    const isDone = btn.textContent.includes('Undo');
-    const newStatus = isDone ? 'Pending' : 'Completed';
-
-    if (isDone) {
-        btn.textContent = 'Mark Complete ✓';
-        btn.className = 'cnm-btn-sm btn-gold';
-        if (badge) { badge.textContent = 'Pending'; badge.className = 'cnm-rise-badge gold'; }
-        if (card) { card.style.background = 'rgba(255,255,255,0.03)'; card.style.borderColor = 'var(--border-color)'; }
-    } else {
-        btn.textContent = 'Undo ↩';
-        btn.className = 'cnm-btn-sm btn-ghost';
-        if (badge) { badge.textContent = 'Completed ✓'; badge.className = 'cnm-rise-badge green'; }
-        if (card) { card.style.background = 'rgba(16,185,129,0.08)'; card.style.borderColor = 'rgba(16,185,129,0.3)'; }
-    }
-
-    // Recalculate progress bar
-    let completedCount = 0;
-    for (let i = 1; i <= 5; i++) {
-        const b = document.getElementById('btnPanicStep_' + i);
-        if (b && b.textContent.includes('Undo')) completedCount++;
-    }
-    const pct = Math.round((completedCount / 5) * 100);
-    const bar = document.getElementById('barResetProgress');
-    const lbl = document.getElementById('lblResetProgressPct');
-    const sub = document.getElementById('lblPanicStep4Sub');
-    if (bar) bar.style.width = pct + '%';
-    if (lbl) lbl.textContent = pct + '% Complete';
-    if (sub) sub.textContent = pct + '% Complete';
-
-    fetch('/wp-json/cnm-dashboard/v1/dashboard/panic-detector/step', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': '<?php echo wp_create_nonce("wp_rest"); ?>' },
-        body: JSON.stringify({ student_id: <?php echo (int) $studentId; ?>, step_num: stepNum, status: newStatus })
-    }).catch(function(err) {
-        console.error('[Panic Detector Step Save Error]', { error: err.message || String(err), step: stepNum, timestamp: new Date().toISOString() });
-    });
-}
-
-function savePanicNoteText() {
-    const txt = document.getElementById('txtCustomPanicNote');
-    const badge = document.getElementById('lblPanicNoteBadge');
-    if (!txt) return;
-
-    if (badge) badge.textContent = 'Saving...';
-    fetch('/wp-json/cnm-dashboard/v1/dashboard/panic-detector/note', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': '<?php echo wp_create_nonce("wp_rest"); ?>' },
-        body: JSON.stringify({ student_id: <?php echo (int) $studentId; ?>, note: txt.value })
-    }).then(res => res.json()).then(data => {
-        if (badge) badge.textContent = 'Saved ✓';
-    }).catch(function(err) {
-        console.error('[Panic Detector Note Save Error]', { error: err.message || String(err), timestamp: new Date().toISOString() });
-        if (badge) {
-            badge.textContent = 'Save Failed';
-            badge.style.background = '#EF4444';
-        }
-    });
-}
-
-document.addEventListener('DOMContentLoaded', function() {
-    updatePanicQuestionCounter();
-    const form = document.getElementById('form20PanicAssessment');
-    if (form) {
-        form.addEventListener('submit', function(e) {
-            e.preventDefault();
-            const formData = new FormData(form);
-            const answers = {};
-            for (let i = 1; i <= 20; i++) {
-                answers[i] = parseInt(formData.get('panic_q' + i) || '3', 10);
-            }
-
-            const btn = document.getElementById('btnSubmitPanicAssessment');
-            if (btn) { btn.disabled = true; btn.textContent = 'Analyzing Panic Triggers...'; }
-
-            fetch('/wp-json/cnm-dashboard/v1/dashboard/panic-detector', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': '<?php echo wp_create_nonce("wp_rest"); ?>' },
-                body: JSON.stringify({ student_id: <?php echo (int) $studentId; ?>, answers: answers })
-            })
-            .then(async res => {
-                const text = await res.text();
-                let data;
-                try {
-                    data = JSON.parse(text);
-                } catch (parseErr) {
-                    if (window.CNMUI) window.CNMUI.toast('We could not save your check-in right now. Please try again.', 'error');
-                    if (btn) { btn.disabled = false; btn.textContent = 'Generate Study Support Summary →'; }
-                    return;
-                }
-
-                if (res.ok && data.success) {
-                    window.location.reload();
-                } else {
-                    if (window.CNMUI) window.CNMUI.toast('Submission Error: ' + (data.error || data.message || 'Unknown server error occurred.'), 'error');
-                    if (btn) { btn.disabled = false; btn.textContent = 'Generate Study Support Summary →'; }
-                }
-            })
-            .catch(err => {
-                if (window.CNMUI) window.CNMUI.toast('Submission Error: ' + (err.message || 'Network communication error.'), 'error');
-                if (btn) { btn.disabled = false; btn.textContent = 'Generate Study Support Summary →'; }
-            });
-        });
-    }
-});
-</script>
+?>

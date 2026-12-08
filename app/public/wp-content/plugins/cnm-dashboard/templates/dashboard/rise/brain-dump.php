@@ -20,22 +20,11 @@ $studentId    = (int)($dto->studentId ?? 0);
 $studentName  = esc_html($dto->userName ?? 'Student');
 $firstName    = explode(' ', $studentName)[0];
 
-// Fetch persisted brain dumps from database
-global $wpdb;
-$tableDumps = $wpdb->prefix . 'cnm_brain_dumps';
-$charset_collate = $wpdb->get_charset_collate();
-
-// Canonical schema managed by versioned migrations.
-
-$rawDumps   = [];
-try {
-    $rawDumps = $wpdb->get_results($wpdb->prepare(
-        "SELECT * FROM {$tableDumps} WHERE student_id = %d ORDER BY logged_at DESC LIMIT 50",
-        $studentId
-    ), ARRAY_A) ?: [];
-} catch (\Exception $e) {
-    $rawDumps = [];
-}
+// Fetch persisted brain dumps via read service
+$widgetRead = function_exists('cnm_app')
+    ? cnm_app(\CNM\Dashboard\Services\RewireRiseWidgetReadService::class)
+    : new \CNM\Dashboard\Services\RewireRiseWidgetReadService();
+$rawDumps = $widgetRead->getBrainDumps($studentId, 50);
 
 $dumpsCount = count($rawDumps);
 
@@ -669,249 +658,19 @@ $chaptersMaster = function_exists('cnm_get_canonical_chapter_taxonomy')
     </div>
 
 </div>
-
-<script>
-const masterChaptersForm = <?php echo json_encode($chaptersMaster); ?>;
-
-const stressCoachMessages = {
-    'Very Low': {
-        icon: '🟢',
-        title: "You're in a great state.",
-        badge: "Very Low Stress",
-        action: "Push your limits today.",
-        color: "#10b981",
-        messages: [
-            "Your mind is calm and ready to absorb information. Use this opportunity to study your hardest topics.",
-            "Peak cognitive capacity detected. Perfect time for complex concept mastering.",
-            "Low stress means high retention. Attack your most challenging problem sets now.",
-            "Your brain is in flow state. Dive deep into high-yield theory blocks.",
-            "Optimal mental clarity! Tackle difficult derivations and complex proofs.",
-            "Uncluttered cognitive state. Great window for speed practice and mocks.",
-            "High focus, zero friction. Capitalize on this productive energy.",
-            "Your working memory is clean. Perfect condition for deep learning."
-        ]
-    },
-    'Low': {
-        icon: '🟢',
-        title: "Good Focus",
-        badge: "Low Stress",
-        action: "Maintain your rhythm.",
-        color: "#10b981",
-        messages: [
-            "You're mentally stable. This is a good time for problem solving and practice questions.",
-            "Balanced cognitive load. Steady progress is building your rank foundation.",
-            "Healthy mental rhythm. Keep solving structured questions smoothly.",
-            "You're in control. Use this steady focus to complete your study planner targets.",
-            "Great consistency. Maintain your pace without rushing.",
-            "Solid focus reserves. Great window for active recall testing.",
-            "Calm and centered. Ideal for formula application and practice blocks.",
-            "Good mental balance. Solidify core concepts with practice."
-        ]
-    },
-    'Medium': {
-        icon: '🟡',
-        title: "Manageable Pressure",
-        badge: "Moderate Stress",
-        action: "One question at a time.",
-        color: "#f59e0b",
-        messages: [
-            "A little pressure is normal. Don't fight it. Channel it into focused work.",
-            "Moderate pressure sharpens focus if managed well. Take one step at a time.",
-            "Acknowledge the stress, then focus strictly on the next immediate sub-topic.",
-            "Focus on execution rather than outcome. Solve one numerical at a time.",
-            "You don't need perfection right now. You just need steady momentum.",
-            "Channel this tension into active offloading. Write down what's cluttering memory.",
-            "Pressure is feedback, not failure. Keep your focus scope small and manageable.",
-            "Break your study block into 15-minute sprints. Focus only on the current task."
-        ]
-    },
-    'High': {
-        icon: '🟠',
-        title: "Slow Down",
-        badge: "High Stress",
-        action: "Progress is more important than perfection.",
-        color: "#f97316",
-        messages: [
-            "Your brain is becoming overloaded. Take a 3–5 minute pause and write everything bothering you.",
-            "You don't need motivation. You need clarity.",
-            "Today's goal isn't perfection. It's momentum.",
-            "Protect your brain before protecting your rank.",
-            "Pause. Offload every lingering thought into this Brain Dump before continuing.",
-            "High cognitive load detected. Reduce task size and focus on one simple step.",
-            "Overload happens when you hold too much in memory. Dump thoughts now.",
-            "Take a short breather. Your brain needs an offload to reset its focus buffer."
-        ]
-    },
-    'Very High': {
-        icon: '🔴',
-        title: "Cognitive Overload Detected",
-        badge: "Very High Stress",
-        action: "You are not behind. You are overloaded.",
-        color: "#ef4444",
-        messages: [
-            "Your brain is overloaded. Do NOT continue solving difficult questions. Pause. Breathe.",
-            "Stop fighting the overload. Write down every single stressor and clear active memory.",
-            "High pressure alert. Step back for 5 minutes. Drink water and offload thoughts.",
-            "You are not failing; your cognitive buffer is full. Empty your thoughts here.",
-            "Do not force difficult numericals right now. Reset your nervous system first.",
-            "Cognitive fatigue detected. A 5-minute brain dump is your highest priority right now.",
-            "Take a complete pause. Offload your backlog onto paper before starting again.",
-            "Protect your mental capacity. Offload everything bothering you immediately."
-        ]
-    }
-};
-
-function updateAIStressCoach() {
-    const stressSelect = document.getElementById('brainDumpStress');
-    const coachCard = document.getElementById('aiStressCoachCard');
-    if (!stressSelect || !coachCard) return;
-
-    const val = stressSelect.value;
-    const config = stressCoachMessages[val] || stressCoachMessages['Medium'];
-    const randomMsg = config.messages[Math.floor(Math.random() * config.messages.length)];
-
-    coachCard.style.opacity = '0';
-    setTimeout(() => {
-        coachCard.style.borderColor = config.color;
-        coachCard.innerHTML = `
-            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-mb-2">
-                <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2">
-                    <span class="cnm-fs-lg">${config.icon}</span>
-                    <span class="cnm-fs-md cnm-fw-extrabold cnm-text-white">🧠 AI Stress Coach</span>
-                </div>
-                <span class="cnm-pill" style="background:rgba(255,255,255,0.06); color:${config.color}; border:1px solid ${config.color}; font-size:10px; font-weight:700;">${config.title}</span>
-            </div>
-            <p class="cnm-fs-sm cnm-text-secondary cnm-u-leading-14 cnm-mt-1 cnm-mb-2">${randomMsg}</p>
-            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-border-t cnm-pt-2">
-                <span style="font-size:10.5px; font-weight:700; color:${config.color};">⚡ ${config.action}</span>
-                <span class="cnm-u-text-10 cnm-text-muted">Real-Time Coach</span>
-            </div>
-        `;
-        coachCard.style.opacity = '1';
-    }, 150);
+<?php
+$legacyBrainDumpBoot = [
+    'studentId'      => (int) ($studentId ?? 0),
+    'restNonce'      => wp_create_nonce('wp_rest'),
+    'chaptersMaster' => $chaptersMaster ?? [],
+];
+?>
+<script id="cnmLegacyBrainDumpBoot" type="application/json"><?php echo wp_json_encode($legacyBrainDumpBoot, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
+<?php
+if (function_exists('cnm_enqueue_print_style')) {
+    cnm_enqueue_print_style('css/rewire-rise-legacy.css', 'cnm-rewire-rise-legacy');
 }
-
-function updateBdFormChapters() {
-    const subj = document.getElementById('brainDumpSubject').value;
-    const chapSelect = document.getElementById('brainDumpChapter');
-    if (!chapSelect) return;
-    chapSelect.innerHTML = '';
-    if (masterChaptersForm[subj]) {
-        Object.keys(masterChaptersForm[subj]).forEach(clsKey => {
-            const group = document.createElement('optgroup');
-            group.label = clsKey;
-            masterChaptersForm[subj][clsKey].forEach(chap => {
-                const opt = document.createElement('option');
-                opt.value = chap;
-                opt.textContent = chap;
-                group.appendChild(opt);
-            });
-            chapSelect.appendChild(group);
-        });
-    }
+if (function_exists('cnm_enqueue_print_script')) {
+    cnm_enqueue_print_script('js/rewire-rise-legacy.js', 'cnm-rewire-rise-legacy');
 }
-
-async function deleteBrainDumpRow(dumpId) {
-    const confirmed = window.CNMUI
-        ? await window.CNMUI.confirm('Are you sure you want to delete this saved brain dump?', {
-            title: 'Delete Brain Dump',
-            confirmText: 'Delete',
-            cancelText: 'Cancel',
-            danger: true
-        })
-        : false;
-    if (!confirmed) return;
-    fetch('/wp-json/cnm-dashboard/v1/dashboard/braindump/delete', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-WP-Nonce': '<?php echo wp_create_nonce("wp_rest"); ?>'
-        },
-        body: JSON.stringify({ dump_id: dumpId })
-    })
-    .then(res => {
-        const contentType = res.headers.get('content-type') || '';
-        if (!res.ok || !contentType.includes('application/json')) {
-            return res.text().then(text => {
-                console.error('REST API non-JSON response:', text);
-                throw new Error('Server returned non-JSON response (HTTP ' + res.status + ')');
-            });
-        }
-        return res.json();
-    })
-    .then(data => {
-        if (data.success) {
-            const row = document.getElementById('dump-row-' + dumpId);
-            if (row) row.remove();
-            location.reload();
-        } else {
-            if (window.CNMUI) window.CNMUI.toast('Error deleting dump: ' + (data.error || data.message || 'Failed'), 'error');
-        }
-    })
-    .catch(err => {
-        console.error('Delete action failed:', err);
-        if (window.CNMUI) window.CNMUI.toast('Error: ' + (err.message || 'Please try again.'), 'error');
-    });
-}
-
-function initBrainDump() {
-    updateBdFormChapters();
-    updateAIStressCoach();
-}
-window.initBrainDump = initBrainDump;
-
-document.addEventListener('DOMContentLoaded', function() {
-    initBrainDump();
-
-    const submitBtn = document.querySelector('#btnSubmitBrainDump');
-    if (submitBtn) {
-        submitBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            const subj  = document.getElementById('brainDumpSubject')?.value || 'Physics';
-            const chap  = document.getElementById('brainDumpChapter')?.value || 'General';
-            const cat   = document.getElementById('brainDumpCategory')?.value || 'Concepts';
-            const text  = document.getElementById('brainDumpText').value;
-            const stress= document.getElementById('brainDumpStress').value;
-
-            if (!text.trim()) {
-                if (window.CNMUI) window.CNMUI.toast('Brain dump reflection text cannot be empty.', 'warning');
-                return;
-            }
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Saving...';
-
-            fetch('/wp-json/cnm-dashboard/v1/dashboard/braindump', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-WP-Nonce': '<?php echo wp_create_nonce("wp_rest"); ?>'
-                },
-                body: JSON.stringify({
-                    subject: subj,
-                    chapter: chap,
-                    dump_category: cat,
-                    content: text,
-                    reflection: text,
-                    stress_level: stress,
-                    student_id: <?php echo (int) $studentId; ?>
-                })
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    location.reload();
-                } else {
-                    if (window.CNMUI) window.CNMUI.toast('Error: ' + (data.error || 'Failed to log dump'), 'error');
-                    submitBtn.disabled = false;
-                    submitBtn.textContent = 'Submit Offload Log';
-                }
-            })
-            .catch(err => {
-                if (window.CNMUI) window.CNMUI.toast('Error: ' + (err.message || 'Please try again.'), 'error');
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Submit Offload Log';
-            });
-        });
-    }
-});
-</script>
+?>

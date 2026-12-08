@@ -384,83 +384,8 @@ foreach ($causeRows as $cr) {
     </div>
 
 </div>
-
-<script>
-(function() {
-    'use strict';
-    const card = document.getElementById('cnmAutopsy72hProtocol');
-    if (!card) return;
-    const studentId = parseInt(card.getAttribute('data-student-id') || '0', 10);
-    const isParent = card.getAttribute('data-is-parent') === '1';
-    const storageKey = 'cnm_rise_autopsy_72h_v1_' + studentId;
-    const checks = Array.from(card.querySelectorAll('.cnm-rise-72h-chk'));
-    const badgeEl = document.getElementById('cnmAutopsy72hBadge');
-    const resetBtn = document.getElementById('cnmAutopsy72hResetBtn');
-
-    function loadState() {
-        try {
-            const raw = localStorage.getItem(storageKey);
-            return raw ? JSON.parse(raw) : {};
-        } catch (e) {
-            return {};
-        }
-    }
-
-    function saveState(st) {
-        try {
-            localStorage.setItem(storageKey, JSON.stringify(st));
-        } catch (e) {}
-    }
-
-    function renderState() {
-        let done = 0;
-        const total = checks.length || 3;
-        checks.forEach(chk => {
-            const wrap = chk.closest('.cnm-rise-72h-step');
-            if (chk.checked) {
-                done++;
-                if (wrap) wrap.classList.add('is-done');
-            } else if (wrap) {
-                wrap.classList.remove('is-done');
-            }
-        });
-        if (badgeEl) {
-            badgeEl.textContent = done === total
-                ? (total + ' / ' + total + ' Protocol Complete')
-                : (done + ' / ' + total + ' Steps Locked');
-            badgeEl.className = 'cnm-rise-traj-pill' + (done === total ? ' is-up' : '');
-        }
-    }
-
-    const initial = loadState();
-    checks.forEach(chk => {
-        const sid = chk.getAttribute('data-step-id');
-        if (sid && initial && initial[sid] === true) {
-            chk.checked = true;
-        }
-        chk.addEventListener('change', function() {
-            if (isParent) {
-                chk.checked = !!(initial && initial[sid]);
-                return;
-            }
-            const next = {};
-            checks.forEach(c => {
-                const cid = c.getAttribute('data-step-id');
-                if (cid) next[cid] = !!c.checked;
-            });
-            saveState(next);
-            renderState();
-        });
-    });
-
-    if (resetBtn && !isParent) {
-        resetBtn.addEventListener('click', function() {
-            checks.forEach(c => { c.checked = false; });
-            saveState({});
-            renderState();
-        });
-    }
-
-    renderState();
-})();
-</script>
+<?php
+if (function_exists('cnm_enqueue_print_script')) {
+    cnm_enqueue_print_script('js/rise-widgets.js', 'cnm-rise-widgets');
+}
+?>
