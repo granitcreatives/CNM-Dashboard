@@ -103,6 +103,13 @@ foreach ($templates as $key => $possiblePaths) {
     }
 }
 
+// overview.php is modularized into dashboard/partials/overview-*.php (S13): scan the whole bundle.
+if (isset($loadedTemplates['overview.php'])) {
+    foreach ((array) glob($pluginTemplatesDir . '/dashboard/partials/overview-*.php') as $ovPartial) {
+        $loadedTemplates['overview.php'] .= "\n" . file_get_contents($ovPartial);
+    }
+}
+
 echo "\n--- Section 1: Demoralizing Copy Scan ---\n";
 $bannedStrings = [
     'Streak broken',
