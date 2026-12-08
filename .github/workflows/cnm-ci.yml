@@ -101,7 +101,7 @@ jobs:
       - name: Enforce zero native alert/confirm/prompt dialogs
         run: npm run guard:native-dialogs
 
-      - name: Run Design Token & Inline Style Lint (S03/A11/P08)
+      - name: Run Design Token, Inline Style & Semantic CSS Lint (S03/A11/P08/S13)
         run: node tests/metrics/token-lint.mjs
 
   phpunit-unit-suite:

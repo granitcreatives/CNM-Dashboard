@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * CNM Design System Token & Inline Style Lint (Metrics S03, A11, P08)
+ * CNM Design System Token, Inline Style & Semantic CSS Lint (Metrics S03, A11, P08, S13)
  *
  * Rules:
  *   1. Scans app/public/wp-content/plugins/cnm-dashboard/assets/css/*.css
@@ -12,12 +12,14 @@
  *   2. Scans app/public/wp-content/plugins/cnm-dashboard/templates/*.php for
  *      inline `style="..."` or `style='...'` attributes (`inlineStyleCount`).
  *      - `inlineStyleCount` MUST be < 300.
- *   3. Scans CSS, templates, and JS (excluding assets/dist, vendor, node_modules)
- *      for hashed utility classes (`.cnm-u-x*` / `cnm-u-x[0-9a-f]{4,}`) (`hashedClassCount`).
- *      - `hashedClassCount` MUST be < 50.
+ *   3. Scans CSS (comments stripped), templates, and JS (excluding assets/dist, vendor,
+ *      node_modules) for BOTH hashed atomic classes (`.cnm-u-x[0-9a-f]+`) AND
+ *      mechanical 1:1 renamed classes (`.cnm-s-[a-z0-9-]+`) (`hashedClassCount`).
+ *      - Combined unique count (`hashedClassCount`) MUST be < 50.
  *
  * Usage:
- *   node tests/metrics/token-lint.mjs [--json] [--report-only] [--max-hex=200] [--max-style=300] [--max-hashed=50]
+ *   node tests/metrics/token-lint.mjs [--root=<repo>] [--json] [--report-only]
+ *       [--max-hex=200] [--max-style=300] [--max-hashed=50]
  */
 
 import fs from 'node:fs';
@@ -26,14 +28,15 @@ import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const REPO_ROOT = path.resolve(__dirname, '..', '..');
-const PLUGIN_DIR = path.join(REPO_ROOT, 'app', 'public', 'wp-content', 'plugins', 'cnm-dashboard');
-const CSS_DIR = path.join(PLUGIN_DIR, 'assets', 'css');
-const TPL_DIR = path.join(PLUGIN_DIR, 'templates');
 
 const args = process.argv.slice(2);
 const asJson = args.includes('--json');
 const reportOnly = args.includes('--report-only');
+const rootArg = args.find((a) => a.startsWith('--root='));
+const REPO_ROOT = rootArg ? path.resolve(rootArg.slice('--root='.length)) : path.resolve(__dirname, '..', '..');
+const PLUGIN_DIR = path.join(REPO_ROOT, 'app', 'public', 'wp-content', 'plugins', 'cnm-dashboard');
+const CSS_DIR = path.join(PLUGIN_DIR, 'assets', 'css');
+const TPL_DIR = path.join(PLUGIN_DIR, 'templates');
 
 function numArg(prefix, fallback) {
   const hit = args.find((a) => a.startsWith(prefix));
@@ -119,19 +122,36 @@ for (const file of tplFiles) {
 styleByFile.sort((a, b) => b.styleCount - a.styleCount);
 
 const JS_DIR = path.join(PLUGIN_DIR, 'assets', 'js');
-const jsFiles = walkFiles(JS_DIR, /\.js$/i);
+const jsFiles = walkFiles(JS_DIR, /\.(?:js|mjs)$/i);
+const hashedUxUnique = new Set();
+const mechanicalSUnique = new Set();
 const hashedUnique = new Set();
 let hashedOccurrenceCount = 0;
 const hashedByFile = [];
 
 for (const file of [...cssFiles, ...tplFiles, ...jsFiles]) {
   const rel = path.relative(PLUGIN_DIR, file).split(path.sep).join('/');
-  const content = fs.readFileSync(file, 'utf8');
-  const matches = content.match(/\bcnm-u-x[0-9a-f]{4,}\b/g);
-  if (!matches || matches.length === 0) continue;
-  hashedOccurrenceCount += matches.length;
-  for (const m of matches) hashedUnique.add(m);
-  hashedByFile.push({ file: rel, hashedCount: matches.length });
+  const raw = fs.readFileSync(file, 'utf8');
+  const content = file.endsWith('.css') ? stripCssComments(raw) : raw;
+  const uxMatches = content.match(/\bcnm-u-x[0-9a-f]+\b/gi) || [];
+  const sMatches = content.match(/\bcnm-s-[a-z0-9-]+\b/gi) || [];
+  const totalInFile = uxMatches.length + sMatches.length;
+  if (totalInFile === 0) continue;
+  hashedOccurrenceCount += totalInFile;
+  const fileUnique = new Set();
+  for (const m of uxMatches) {
+    const cls = m.toLowerCase();
+    hashedUxUnique.add(cls);
+    hashedUnique.add(cls);
+    fileUnique.add(cls);
+  }
+  for (const m of sMatches) {
+    const cls = m.toLowerCase();
+    mechanicalSUnique.add(cls);
+    hashedUnique.add(cls);
+    fileUnique.add(cls);
+  }
+  hashedByFile.push({ file: rel, hashedCount: totalInFile, uniqueCount: fileUnique.size });
 }
 hashedByFile.sort((a, b) => b.hashedCount - a.hashedCount);
 const hashedClassCount = hashedUnique.size;
@@ -156,6 +176,8 @@ const summary = {
     tplFilesScanned: tplFiles.length,
     inlineStyleCount,
     jsFilesScanned: jsFiles.length,
+    hashedUxClassCount: hashedUxUnique.size,
+    mechanicalSClassCount: mechanicalSUnique.size,
     hashedClassCount,
     hashedOccurrenceCount,
   },
@@ -167,13 +189,15 @@ const summary = {
 if (asJson) {
   console.log(JSON.stringify(summary, null, 2));
 } else {
-  console.log('=== CNM Design Token & Inline Style Lint (S03/A11/P08) ===');
+  console.log('=== CNM Design Token, Inline Style & Semantic CSS Lint (S03/A11/P08/S13) ===');
   console.log(`CSS files scanned      : ${cssFiles.length}`);
   console.log(`Token definition hexes : ${tokenDefHex} (cnm-design-tokens.css --* vars, excluded from limit)`);
   console.log(`Non-token CSS hexes    : ${cssHexCount} (limit < ${MAX_CSS_HEX}) -> ${hexPass ? 'PASS' : 'FAIL'}`);
   console.log(`Template files scanned : ${tplFiles.length}`);
   console.log(`Inline style= attrs    : ${inlineStyleCount} (limit < ${MAX_INLINE_STYLE}) -> ${stylePass ? 'PASS' : 'FAIL'}`);
-  console.log(`Hashed .cnm-u-x*       : ${hashedClassCount} unique / ${hashedOccurrenceCount} refs (limit < ${MAX_HASHED_CLASSES}) -> ${hashedPass ? 'PASS' : 'FAIL'}`);
+  console.log(`Hashed .cnm-u-x*       : ${hashedUxUnique.size} unique`);
+  console.log(`Mechanical .cnm-s-*    : ${mechanicalSUnique.size} unique`);
+  console.log(`Combined mechanical    : ${hashedClassCount} unique / ${hashedOccurrenceCount} refs (limit < ${MAX_HASHED_CLASSES}) -> ${hashedPass ? 'PASS' : 'FAIL'}`);
 
   if (cssByFile.length > 0) {
     console.log('\nTop CSS hex offenders:');
@@ -185,6 +209,12 @@ if (asJson) {
     console.log('\nTop template inline style= offenders:');
     for (const item of styleByFile.slice(0, 10)) {
       console.log(`  ${String(item.styleCount).padStart(5)}  ${item.file}`);
+    }
+  }
+  if (hashedByFile.length > 0) {
+    console.log('\nTop hashed/mechanical class offenders:');
+    for (const item of hashedByFile.slice(0, 10)) {
+      console.log(`  ${String(item.hashedCount).padStart(5)} refs (${String(item.uniqueCount).padStart(3)} unique)  ${item.file}`);
     }
   }
   console.log(`\nResult: ${passed ? 'PASS' : 'FAIL'}`);
