@@ -284,8 +284,8 @@ $ovQueueUnassigned = (int) ($overviewStats['queue_unassigned_count'] ?? 0);
             text-align: left;
         }
         .table th {
-            background: rgba(7, 14, 27, 0.65);
-            color: #9FB0C7;
+            background: var(--bg-card-alt);
+            color: var(--text-muted);
             padding: 10px 12px;
             font-weight: 700;
             font-size: 11px;
@@ -296,10 +296,10 @@ $ovQueueUnassigned = (int) ($overviewStats['queue_unassigned_count'] ?? 0);
         }
         .table td {
             padding: 11px 12px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            border-bottom: 1px solid var(--cnm-os-border);
             vertical-align: middle;
         }
-        .table tr:hover { background: rgba(255, 255, 255, 0.025); }
+        .table tr:hover { background: var(--cnm-surface-hover); }
 
         .pagination-bar {
             display: flex;
@@ -309,7 +309,7 @@ $ovQueueUnassigned = (int) ($overviewStats['queue_unassigned_count'] ?? 0);
             flex-wrap: wrap;
             margin-top: 14px;
             padding-top: 12px;
-            border-top: 1px solid rgba(255, 255, 255, 0.07);
+            border-top: 1px solid var(--border);
             font-size: 12.5px;
             color: var(--text-muted);
         }
@@ -326,19 +326,19 @@ $ovQueueUnassigned = (int) ($overviewStats['queue_unassigned_count'] ?? 0);
             letter-spacing: 0.03em;
             white-space: nowrap;
         }
-        .badge-success { background: rgba(52, 211, 153, 0.14); color: #34D399; border: 1px solid rgba(52, 211, 153, 0.30); }
-        .badge-info { background: rgba(56, 189, 248, 0.14); color: #7DD3FC; border: 1px solid rgba(56, 189, 248, 0.30); }
-        .badge-warning { background: rgba(251, 191, 36, 0.14); color: #FBBF24; border: 1px solid rgba(251, 191, 36, 0.32); }
-        .badge-danger { background: rgba(248, 113, 113, 0.14); color: #FCA5A5; border: 1px solid rgba(248, 113, 113, 0.32); }
-        .badge-muted { background: rgba(148, 163, 184, 0.14); color: #9FB0C7; border: 1px solid rgba(148, 163, 184, 0.28); }
-        .badge-gold { background: rgba(242, 184, 75, 0.14); color: #F2B84B; border: 1px solid rgba(242, 184, 75, 0.32); }
+        .badge-success { background: var(--cnm-status-success-bg); color: var(--cnm-emerald-text); border: 1px solid var(--cnm-status-success-border); }
+        .badge-info { background: var(--cnm-status-info-bg); color: var(--cnm-status-info-text); border: 1px solid var(--cnm-status-info-border); }
+        .badge-warning { background: var(--cnm-gold-bg-soft); color: var(--cnm-gold-text); border: 1px solid var(--cnm-gold-border); }
+        .badge-danger { background: var(--cnm-status-error-bg); color: var(--cnm-error-text); border: 1px solid var(--cnm-status-error-border); }
+        .badge-muted { background: var(--bg-card-alt); color: var(--text-muted); border: 1px solid var(--border); }
+        .badge-gold { background: var(--cnm-gold-bg-soft); color: var(--cnm-gold-text); border: 1px solid var(--cnm-gold-border); }
         .uid-pill {
             display: inline-block;
             font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
             font-size: 11px;
-            color: #9FB0C7;
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-muted);
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border);
             border-radius: 4px;
             padding: 1px 6px;
             margin-top: 3px;
@@ -379,10 +379,10 @@ $ovQueueUnassigned = (int) ($overviewStats['queue_unassigned_count'] ?? 0);
         }
         .resolution-option { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
         .alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 13px; line-height: 1.5; }
-        .alert-info { background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); color: #BAE6FD; }
-        .alert-warning { background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.35); color: #FEF08A; }
-        .alert-success { background: rgba(52, 211, 153, 0.12); border: 1px solid rgba(52, 211, 153, 0.35); color: #A7F3D0; }
-        .alert-danger { background: rgba(248, 113, 113, 0.12); border: 1px solid rgba(248, 113, 113, 0.35); color: #FECACA; }
+        .alert-info { background: var(--cnm-status-info-bg); border: 1px solid var(--cnm-status-info-border); color: var(--cnm-status-info-text); }
+        .alert-warning { background: var(--cnm-gold-bg-soft); border: 1px solid var(--cnm-gold-border); color: var(--cnm-gold-text-strong); }
+        .alert-success { background: var(--cnm-status-success-bg); border: 1px solid var(--cnm-status-success-border); color: var(--cnm-emerald-text); }
+        .alert-danger { background: var(--cnm-status-error-bg); border: 1px solid var(--cnm-status-error-border); color: var(--cnm-error-text); }
 
         .confirm-backdrop {
             display: none;
@@ -396,13 +396,13 @@ $ovQueueUnassigned = (int) ($overviewStats['queue_unassigned_count'] ?? 0);
             padding: 16px;
         }
         .confirm-card {
-            background: #111A2B;
-            border: 1px solid rgba(242, 184, 75, 0.42);
+            background: var(--bg-card);
+            border: 1px solid var(--cnm-gold-border);
             border-radius: 12px;
             max-width: 440px;
             width: 100%;
             padding: 22px;
-            box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
+            box-shadow: var(--cnm-shadow-lg);
         }
 
         @media (max-width: 1024px) {

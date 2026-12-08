@@ -589,14 +589,14 @@ $renderCriterionIcon = static function (string $iconKind): string {
             cursor: not-allowed;
         }
         .cnm-bp-btn--gold {
-            background: var(--rh-gold);
-            border-color: var(--rh-gold);
-            color: var(--rh-gold-ink);
+            background: var(--cnm-gold);
+            border-color: var(--cnm-gold);
+            color: var(--cnm-gold-ink);
             font-weight: 700;
         }
         .cnm-bp-btn--gold:hover:not(:disabled) {
-            background: var(--rh-gold-hover);
-            border-color: var(--rh-gold-hover);
+            background: var(--cnm-gold-hover);
+            border-color: var(--cnm-gold-hover);
         }
         .cnm-bp-btn--danger {
             background: var(--cnm-status-error);

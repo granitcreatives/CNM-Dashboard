@@ -237,9 +237,9 @@ $resolveChapterInventoryAndWeightage = static function (array &$sec, array $cour
     $weightageDisplay = '';
     if ($weightageLabel !== '' && $weightageLabel !== 'Weightage unavailable') {
         $prefixedW = str_starts_with($weightageLabel, '~') ? $weightageLabel : ('~' . $weightageLabel);
-        $weightageDisplay = $yieldShort !== '' ? ($prefixedW . ' · ' . $yieldShort) : $prefixedW;
+        $weightageDisplay = $yieldShort !== '' ? ($prefixedW . ' Â· ' . $yieldShort) : $prefixedW;
     } else {
-        $weightageDisplay = '~4.00% · Core';
+        $weightageDisplay = '~4.00% Â· Core';
     }
 
     // 2. Resolve Chapter Content Inventory
@@ -462,7 +462,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
             <div class="cnm-adm-health-sub cnm-adm-tabular" id="cnm-kpi-lessons-sub">
                 <?php
                 $withVideo = max(0, (int) $stats['real_lessons_total'] - (int) $stats['real_video_pending']);
-                echo esc_html((int) $stats['real_lessons_published'] . ' live for students · ' . $withVideo . ' with lecture media');
+                echo esc_html((int) $stats['real_lessons_published'] . ' live for students Â· ' . $withVideo . ' with lecture media');
                 ?>
             </div>
         </div>
@@ -478,7 +478,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                 <?php
                 $unmappedCourseCount = (int) ($subjCounts['Unmapped'] ?? 0);
                 $fixCourseCount = (int) $stats['fixture_courses_count'];
-                echo esc_html($unmappedCourseCount . ' course' . ($unmappedCourseCount === 1 ? '' : 's') . ' unmapped · ' . $fixCourseCount . ' hidden test fixture' . ($fixCourseCount === 1 ? '' : 's'));
+                echo esc_html($unmappedCourseCount . ' course' . ($unmappedCourseCount === 1 ? '' : 's') . ' unmapped Â· ' . $fixCourseCount . ' hidden test fixture' . ($fixCourseCount === 1 ? '' : 's'));
                 ?>
             </div>
         </div>
@@ -492,16 +492,16 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                 $unsecPend = (int) $stats['real_unsectioned_lessons'];
                 ?>
                 <button type="button" id="cnm-attn-chip-live-degraded" class="cnm-adm-attn-chip <?php echo $liveDeg > 0 ? 'is-danger' : 'is-clear'; ?>" data-attn-filter="live_degraded">
-                    <?php echo $liveDeg === 0 ? '✓ ' : ''; ?>Live w/ Gaps: <?php echo (int) $liveDeg; ?>
+                    <?php echo $liveDeg === 0 ? 'âœ“ ' : ''; ?>Live w/ Gaps: <?php echo (int) $liveDeg; ?>
                 </button>
                 <button type="button" id="cnm-attn-chip-video" class="cnm-adm-attn-chip <?php echo $vidPend > 0 ? 'is-danger' : 'is-clear'; ?>" data-attn-filter="video_pending">
-                    <?php echo $vidPend === 0 ? '✓ ' : ''; ?>Video Pending: <?php echo (int) $vidPend; ?>
+                    <?php echo $vidPend === 0 ? 'âœ“ ' : ''; ?>Video Pending: <?php echo (int) $vidPend; ?>
                 </button>
                 <button type="button" id="cnm-attn-chip-mapping" class="cnm-adm-attn-chip <?php echo $mapPend > 0 ? '' : 'is-clear'; ?>" data-attn-filter="mapping_pending">
-                    <?php echo $mapPend === 0 ? '✓ ' : ''; ?>Subtopic Pending: <?php echo (int) $mapPend; ?>
+                    <?php echo $mapPend === 0 ? 'âœ“ ' : ''; ?>Subtopic Pending: <?php echo (int) $mapPend; ?>
                 </button>
                 <button type="button" id="cnm-attn-chip-unsectioned" class="cnm-adm-attn-chip <?php echo $unsecPend > 0 ? '' : 'is-clear'; ?>" data-attn-filter="unsectioned">
-                    <?php echo $unsecPend === 0 ? '✓ ' : ''; ?>Unsectioned: <?php echo (int) $unsecPend; ?>
+                    <?php echo $unsecPend === 0 ? 'âœ“ ' : ''; ?>Unsectioned: <?php echo (int) $unsecPend; ?>
                 </button>
             </div>
             <div class="cnm-adm-health-sub">Click any chip to isolate courses needing action.</div>
@@ -560,12 +560,12 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
             background: rgba(52, 211, 153, 0.12);
             color: #34D399;
         }
-        html[data-cnm-admin-theme="light"] .cnm-media-status-pill.is-fallback {
+        html[data-cnm-admin-theme="light"] .cnm-media-status-pill.is-fallback , html[data-cnm-theme="light"] .cnm-media-status-pill.is-fallback {
             border-color: #D97706;
             background: #FEF3C7;
             color: #78350F;
         }
-        html[data-cnm-admin-theme="light"] .cnm-media-status-pill.is-hls {
+        html[data-cnm-admin-theme="light"] .cnm-media-status-pill.is-hls , html[data-cnm-theme="light"] .cnm-media-status-pill.is-hls {
             border-color: #059669;
             background: #D1FAE5;
             color: #065F46;
@@ -579,7 +579,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
             color: #F1F5F9;
             box-shadow: 0 10px 26px rgba(2, 6, 23, 0.28);
         }
-        html[data-cnm-admin-theme="light"] #cnmPilotReadinessCard {
+        html[data-cnm-admin-theme="light"] #cnmPilotReadinessCard , html[data-cnm-theme="light"] #cnmPilotReadinessCard {
             background: linear-gradient(135deg, #FFFFFF, #F8FAFC);
             border-color: #CBD5E1;
             color: #0F172A;
@@ -600,7 +600,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
             text-transform: uppercase;
             color: #F2B84B;
         }
-        html[data-cnm-admin-theme="light"] #cnmPilotReadinessCard .cnm-pr-eyebrow {
+        html[data-cnm-admin-theme="light"] #cnmPilotReadinessCard .cnm-pr-eyebrow , html[data-cnm-theme="light"] #cnmPilotReadinessCard .cnm-pr-eyebrow {
             color: #92400E;
         }
         #cnmPilotReadinessCard h2.cnm-pr-title {
@@ -610,7 +610,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
             line-height: 1.3;
             color: #F8FAFC;
         }
-        html[data-cnm-admin-theme="light"] #cnmPilotReadinessCard h2.cnm-pr-title {
+        html[data-cnm-admin-theme="light"] #cnmPilotReadinessCard h2.cnm-pr-title , html[data-cnm-theme="light"] #cnmPilotReadinessCard h2.cnm-pr-title {
             color: #0F172A;
         }
         .cnm-pr-sub {
@@ -618,7 +618,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
             font-size: 12.5px;
             color: #94A3B8;
         }
-        html[data-cnm-admin-theme="light"] #cnmPilotReadinessCard .cnm-pr-sub {
+        html[data-cnm-admin-theme="light"] #cnmPilotReadinessCard .cnm-pr-sub , html[data-cnm-theme="light"] #cnmPilotReadinessCard .cnm-pr-sub {
             color: #334155;
         }
         .cnm-pr-actions {
@@ -639,7 +639,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
             background: rgba(30, 41, 59, 0.56);
             border: 1px solid rgba(148, 163, 184, 0.16);
         }
-        html[data-cnm-admin-theme="light"] #cnmPilotReadinessCard .cnm-pr-metric {
+        html[data-cnm-admin-theme="light"] #cnmPilotReadinessCard .cnm-pr-metric , html[data-cnm-theme="light"] #cnmPilotReadinessCard .cnm-pr-metric {
             background: #F1F5F9;
             border-color: #CBD5E1;
         }
@@ -661,8 +661,8 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
             font-variant-numeric: tabular-nums;
             color: #F8FAFC;
         }
-        html[data-cnm-admin-theme="light"] #cnmPilotReadinessCard .cnm-pr-metric-label,
-        html[data-cnm-admin-theme="light"] #cnmPilotReadinessCard .cnm-pr-metric-val {
+        html[data-cnm-admin-theme="light"] #cnmPilotReadinessCard .cnm-pr-metric-label, html[data-cnm-theme="light"] #cnmPilotReadinessCard .cnm-pr-metric-label,
+        html[data-cnm-admin-theme="light"] #cnmPilotReadinessCard .cnm-pr-metric-val , html[data-cnm-theme="light"] #cnmPilotReadinessCard .cnm-pr-metric-val {
             color: #0F172A;
         }
         .cnm-pr-track {
@@ -673,7 +673,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
             overflow: hidden;
             margin-bottom: 6px;
         }
-        html[data-cnm-admin-theme="light"] .cnm-pr-track {
+        html[data-cnm-admin-theme="light"] .cnm-pr-track , html[data-cnm-theme="light"] .cnm-pr-track {
             background: #E2E8F0;
         }
         .cnm-pr-fill {
@@ -690,7 +690,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
             color: #94A3B8;
             line-height: 1.35;
         }
-        html[data-cnm-admin-theme="light"] .cnm-pr-metric-note {
+        html[data-cnm-admin-theme="light"] .cnm-pr-metric-note , html[data-cnm-theme="light"] .cnm-pr-metric-note {
             color: #475569;
         }
         .cnm-pr-footer {
@@ -702,7 +702,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
             padding-top: 12px;
             border-top: 1px solid rgba(148, 163, 184, 0.16);
         }
-        html[data-cnm-admin-theme="light"] .cnm-pr-footer {
+        html[data-cnm-admin-theme="light"] .cnm-pr-footer , html[data-cnm-theme="light"] .cnm-pr-footer {
             border-top-color: #E2E8F0;
         }
         .cnm-pr-subj-strip {
@@ -720,7 +720,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
             border: 1px solid rgba(148, 163, 184, 0.2);
             font-variant-numeric: tabular-nums;
         }
-        html[data-cnm-admin-theme="light"] .cnm-pr-subj-pill {
+        html[data-cnm-admin-theme="light"] .cnm-pr-subj-pill , html[data-cnm-theme="light"] .cnm-pr-subj-pill {
             background: #FFFFFF;
             border-color: #CBD5E1;
             color: #1E293B;
@@ -742,7 +742,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
             color: #E2E8F0;
             word-break: break-word;
         }
-        html[data-cnm-admin-theme="light"] #cnm-pilot-hls-status-box {
+        html[data-cnm-admin-theme="light"] #cnm-pilot-hls-status-box , html[data-cnm-theme="light"] #cnm-pilot-hls-status-box {
             background: #EFF6FF;
             border-color: #93C5FD;
             color: #1E3A8A;
@@ -756,7 +756,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                 <div class="cnm-pr-eyebrow">Pilot Content Readiness &middot; Honest Production Audit (M13 / M20 / M30)</div>
                 <h2 class="cnm-pr-title">35 High-Yield Pilot Chapters Across Canonical RECONNECT (#1907&ndash;#1910)</h2>
                 <p class="cnm-pr-sub" id="cnm-pr-subtitle">
-                    <?php echo esc_html($prPilotTotal . ' High-Yield pilot chapters audited out of ' . $prCanonTotal . ' canonical chapters · Cloud HLS Driver: ' . $prCloudLabel . ($prCloudReady ? ' (Live)' : ' (Awaiting Cloud Keys)')); ?>
+                    <?php echo esc_html($prPilotTotal . ' High-Yield pilot chapters audited out of ' . $prCanonTotal . ' canonical chapters Â· Cloud HLS Driver: ' . $prCloudLabel . ($prCloudReady ? ' (Live)' : ' (Awaiting Cloud Keys)')); ?>
                 </p>
             </div>
             <div class="cnm-pr-actions">
@@ -792,7 +792,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                     <div class="cnm-pr-fill is-emerald" id="cnm-pr-bar-pdfs" style="width: <?php echo (int) $prPctPdfs; ?>%;"></div>
                 </div>
                 <div class="cnm-pr-metric-note" id="cnm-pr-note-pdfs">
-                    <?php echo esc_html(sprintf('Verified %%PDF-1.4 on disk (>1 KB) · %.1f KB total across pilot chapters.', $prPdfKb)); ?>
+                    <?php echo esc_html(sprintf('Verified %%PDF-1.4 on disk (>1 KB) Â· %.1f KB total across pilot chapters.', $prPdfKb)); ?>
                 </div>
             </div>
 
@@ -805,7 +805,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                     <div class="cnm-pr-fill is-sky" id="cnm-pr-bar-formulas" style="width: <?php echo (int) $prPctFormHb; ?>%;"></div>
                 </div>
                 <div class="cnm-pr-metric-note" id="cnm-pr-note-formulas">
-                    <?php echo esc_html($prFormulas . ' formula sheets · ' . $prHandbooks . ' structured handbooks ready for students.'); ?>
+                    <?php echo esc_html($prFormulas . ' formula sheets Â· ' . $prHandbooks . ' structured handbooks ready for students.'); ?>
                 </div>
             </div>
 
@@ -818,7 +818,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                     <div class="cnm-pr-fill is-violet" id="cnm-pr-bar-checkpoints" style="width: <?php echo (int) $prPctCheck; ?>%;"></div>
                 </div>
                 <div class="cnm-pr-metric-note" id="cnm-pr-note-checkpoints">
-                    <?php echo esc_html($prMcqTotal . ' published chapter checkpoint MCQs · ' . $prCbtTotal . ' CBT bank questions live.'); ?>
+                    <?php echo esc_html($prMcqTotal . ' published chapter checkpoint MCQs Â· ' . $prCbtTotal . ' CBT bank questions live.'); ?>
                 </div>
             </div>
         </div>
@@ -827,7 +827,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
             <div class="cnm-pr-subj-strip" id="cnm-pr-subject-strip">
                 <?php foreach ($prBySubject as $subRow): ?>
                     <span class="cnm-pr-subj-pill">
-                        <?php echo esc_html((string) ($subRow['subject'] ?? '') . ': PDF ' . (int) ($subRow['study_pdfs_on_disk'] ?? 0) . '/' . (int) ($subRow['pilot_chapters'] ?? 0) . ' · HD ' . (int) ($subRow['real_hd_videos'] ?? 0) . '/' . (int) ($subRow['pilot_chapters'] ?? 0)); ?>
+                        <?php echo esc_html((string) ($subRow['subject'] ?? '') . ': PDF ' . (int) ($subRow['study_pdfs_on_disk'] ?? 0) . '/' . (int) ($subRow['pilot_chapters'] ?? 0) . ' Â· HD ' . (int) ($subRow['real_hd_videos'] ?? 0) . '/' . (int) ($subRow['pilot_chapters'] ?? 0)); ?>
                     </span>
                 <?php endforeach; ?>
             </div>
@@ -838,7 +838,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                     <?php if (!empty($prLessons)): ?>
                         <?php foreach ($prLessons as $pl): ?>
                             <option value="<?php echo (int) ($pl['lesson_id'] ?? 0); ?>">
-                                <?php echo esc_html((string) ($pl['subject'] ?? '') . ' — ' . (string) ($pl['chapter'] ?? '')); ?>
+                                <?php echo esc_html((string) ($pl['subject'] ?? '') . ' â€” ' . (string) ($pl['chapter'] ?? '')); ?>
                             </option>
                         <?php endforeach; ?>
                     <?php else: ?>
@@ -1258,7 +1258,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                         <div id="cnm-formula-visual-builder" class="cnm-vbuilder-list"></div>
                         <div id="cnm-formula-json-wrap" class="cnm-u-hidden">
                             <label class="cnm-cur-label" for="cnm-formula-chart-entries">Formula Entries (JSON array of <code>{"name","expression","units","conditions","symbols":[{"symbol","meaning","unit"}]}</code>)</label>
-                            <textarea id="cnm-formula-chart-entries" class="cnm-cur-textarea cnm-u-x556be5 cnm-u-xa93517" rows="3" placeholder='[{"name":"Moment of Inertia (Discrete)","expression":"I = Σ m_i r_i²","units":"kg·m²","conditions":"r_i is perpendicular distance from rotation axis","symbols":[{"symbol":"I","meaning":"Moment of inertia","unit":"kg·m²"}]}]'></textarea>
+                            <textarea id="cnm-formula-chart-entries" class="cnm-cur-textarea cnm-u-x556be5 cnm-u-xa93517" rows="3" placeholder='[{"name":"Moment of Inertia (Discrete)","expression":"I = Î£ m_i r_iÂ²","units":"kgÂ·mÂ²","conditions":"r_i is perpendicular distance from rotation axis","symbols":[{"symbol":"I","meaning":"Moment of inertia","unit":"kgÂ·mÂ²"}]}]'></textarea>
                         </div>
                     </div>
 
@@ -1285,7 +1285,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                         <div id="cnm-handbook-visual-builder" class="cnm-vbuilder-list"></div>
                         <div id="cnm-handbook-json-wrap" class="cnm-u-hidden cnm-u-x2d98ad">
                             <label class="cnm-cur-label" for="cnm-handbook-sections">Handbook Sections (JSON array of <code>{"id","title","content","key_takeaway","formula_note"}</code>)</label>
-                            <textarea id="cnm-handbook-sections" class="cnm-cur-textarea cnm-u-x556be5 cnm-u-xa93517" rows="3" placeholder='[{"id":"sec-1","title":"1. Physical Meaning of Moment of Inertia","content":"Moment of inertia measures rotational inertia about a chosen axis.","key_takeaway":"Same mass further from the axis increases I quadratically (r²).","formula_note":"I = Σ m_i r_i²"}]'></textarea>
+                            <textarea id="cnm-handbook-sections" class="cnm-cur-textarea cnm-u-x556be5 cnm-u-xa93517" rows="3" placeholder='[{"id":"sec-1","title":"1. Physical Meaning of Moment of Inertia","content":"Moment of inertia measures rotational inertia about a chosen axis.","key_takeaway":"Same mass further from the axis increases I quadratically (rÂ²).","formula_note":"I = Î£ m_i r_iÂ²"}]'></textarea>
                         </div>
 
                         <!-- Existing Attached PDF Card -->
@@ -1381,10 +1381,10 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                 <div class="cnm-cur-modal-foot">
                     <div class="cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap">
                         <button type="button" id="cnm-btn-publish-checkpoint-submit" class="cnm-status-toggle-btn is-published cnm-u-minh-44 cnm-u-x3565df">
-                            ● Publish Checkpoint
+                            â— Publish Checkpoint
                         </button>
                         <button type="button" id="cnm-btn-unpublish-checkpoint-submit" class="cnm-status-toggle-btn is-draft cnm-u-hidden cnm-u-minh-44 cnm-u-x3565df">
-                            ○ Revert to Draft
+                            â—‹ Revert to Draft
                         </button>
                     </div>
                     <div class="cnm-u-flex cnm-u-xa6798b">
@@ -1555,7 +1555,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                         <div class="cnm-cur-grid-2 cnm-u-mb-0">
                             <div>
                                 <label class="cnm-cur-label" for="cnm-uc-formula-expression">Formula Expression</label>
-                                <input type="text" id="cnm-uc-formula-expression" name="formula_expression" class="cnm-cur-input" placeholder="e.g. τ_net = I α  |  L = I ω  |  ΔG = ΔH - TΔS">
+                                <input type="text" id="cnm-uc-formula-expression" name="formula_expression" class="cnm-cur-input" placeholder="e.g. Ï„_net = I Î±  |  L = I Ï‰  |  Î”G = Î”H - TÎ”S">
                             </div>
                             <div>
                                 <label class="cnm-cur-label" for="cnm-uc-formula-conditions">Validity Conditions &amp; When NOT to Use</label>
@@ -1840,7 +1840,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
         $isReconnectCourse = ($pCodeLower === 'reconnect');
         $lesTitleSplit = $splitDemoTag((string) ($les['title'] ?? ''));
         $sortOrderVal = (int) ($les['sort_order'] ?? 0);
-        $orderPillText = $sortOrderVal === 0 ? ('Lec ' . ($lesIdx + 1) . ' · #0') : ('#' . $sortOrderVal);
+        $orderPillText = $sortOrderVal === 0 ? ('Lec ' . ($lesIdx + 1) . ' Â· #0') : ('#' . $sortOrderVal);
         $gatesPassed = isset($les['gates_passed']) ? (int) $les['gates_passed'] : null;
         $gatesTotal = isset($les['gates_total']) ? (int) $les['gates_total'] : 6;
         $missingGates = is_array($les['missing_gates'] ?? null) ? $les['missing_gates'] : [];
@@ -1935,7 +1935,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                     </a>
                 <?php endif; ?>
                 <button type="button" class="cnm-toggle-lesson-status-btn cnm-status-toggle-btn <?php echo esc_attr($lesStatusClass); ?>" data-lesson-id="<?php echo esc_attr($les['id']); ?>" data-current-status="<?php echo esc_attr($les['status'] ?? 'draft'); ?>" title="<?php echo esc_attr($lesStatusTitle); ?>">
-                    <?php echo $isLesPublished ? '● Published' : '○ Draft'; ?>
+                    <?php echo $isLesPublished ? 'â— Published' : 'â—‹ Draft'; ?>
                 </button>
                 <a href="<?php echo esc_url(site_url('/dashboard/courses/lesson/' . $les['id'] . '?preview=1')); ?>" target="_blank" class="cnm-adm-btn-ghost">
                     Preview
@@ -2060,7 +2060,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                 $has11 = str_contains($rawClassLevel, '11');
                 $has12 = str_contains($rawClassLevel, '12');
                 $classAttr = ($has11 && $has12) ? 'both' : ($has11 ? '11' : ($has12 ? '12' : 'unset'));
-                $streamBadgeText = $classLevelDisplay !== '' ? ($examStream . ' · ' . $classLevelDisplay) : $examStream;
+                $streamBadgeText = $classLevelDisplay !== '' ? ($examStream . ' Â· ' . $classLevelDisplay) : $examStream;
 
                 $courseSubjectName = trim((string) ($c['subject_name'] ?? ''));
                 if ($courseSubjectName === '' && !empty($sections)) {
@@ -2079,7 +2079,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                     ? ($isPublished ? 'is-empty-published' : 'is-empty')
                     : ($readyLessons >= $totalLessons ? '' : 'is-partial');
                 $readinessLabel = $totalLessons === 0
-                    ? ($isPublished ? 'Empty · 0 Lessons' : '0 Lessons')
+                    ? ($isPublished ? 'Empty Â· 0 Lessons' : '0 Lessons')
                     : ((int) $readyLessons . '/' . (int) $totalLessons . ' Ready');
                 $searchHaystack = strtolower(implode(' ', $searchTokens));
                 $courseTitleSplit = $splitDemoTag((string) ($c['title'] ?? ''));
@@ -2148,7 +2148,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                         </div>
                         <div class="cnm-course-actions-row">
                             <button type="button" class="cnm-toggle-course-status-btn cnm-status-toggle-btn <?php echo esc_attr($courseStatusClass); ?>" data-course-id="<?php echo esc_attr($c['id']); ?>" data-current-status="<?php echo esc_attr($c['status'] ?? 'draft'); ?>" title="<?php echo esc_attr($courseStatusTitle); ?>">
-                                <?php echo $isPublished ? '● Published' : '○ Draft'; ?>
+                                <?php echo $isPublished ? 'â— Published' : 'â—‹ Draft'; ?>
                             </button>
                             <button type="button" class="cnm-btn-add-section cnm-adm-btn-gold-outline" data-course-id="<?php echo esc_attr($c['id']); ?>" data-course-title="<?php echo esc_attr($c['title']); ?>">
                                 + Add Chapter
@@ -2378,7 +2378,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                             <option value="">Auto-resolve from payload</option>
                             <?php foreach (($courses ?? []) as $cItem): ?>
                                 <option value="<?php echo (int) ($cItem['id'] ?? 0); ?>">
-                                    <?php echo esc_html('#' . (int) ($cItem['id'] ?? 0) . ' · ' . (string) ($cItem['title'] ?? 'Course')); ?>
+                                    <?php echo esc_html('#' . (int) ($cItem['id'] ?? 0) . ' Â· ' . (string) ($cItem['title'] ?? 'Course')); ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -2966,19 +2966,19 @@ document.addEventListener('DOMContentLoaded', function() {
         });
 
         var kpiCoursesSub = document.getElementById('cnm-kpi-courses-sub');
-        if (kpiCoursesSub) kpiCoursesSub.textContent = pubCourses + ' published · ' + draftCourses + ' draft · ' + chapters + ' chapters';
+        if (kpiCoursesSub) kpiCoursesSub.textContent = pubCourses + ' published Â· ' + draftCourses + ' draft Â· ' + chapters + ' chapters';
 
         var kpiLessonsVal = document.getElementById('cnm-kpi-lessons-val');
         if (kpiLessonsVal) kpiLessonsVal.innerHTML = lessonsPub + ' <span class="cnm-adm-health-val-unit">/ ' + lessonsTotal + '</span>';
 
         var kpiLessonsSub = document.getElementById('cnm-kpi-lessons-sub');
         var withVideo = Math.max(0, lessonsTotal - vidPend);
-        if (kpiLessonsSub) kpiLessonsSub.textContent = lessonsPub + ' live for students · ' + withVideo + ' with lecture media';
+        if (kpiLessonsSub) kpiLessonsSub.textContent = lessonsPub + ' live for students Â· ' + withVideo + ' with lecture media';
 
         function syncAttnChip(id, label, count, dangerWhenPositive) {
             var el = document.getElementById(id);
             if (!el) return;
-            el.textContent = (count === 0 ? '✓ ' : '') + label + ': ' + count;
+            el.textContent = (count === 0 ? 'âœ“ ' : '') + label + ': ' + count;
             el.classList.remove('is-danger', 'is-clear');
             if (count === 0) el.classList.add('is-clear');
             else if (dangerWhenPositive) el.classList.add('is-danger');
@@ -3010,7 +3010,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (d.success) {
                     var isPub = (newStatus === 'published');
                     btn.setAttribute('data-current-status', newStatus);
-                    btn.textContent = isPub ? '● Published' : '○ Draft';
+                    btn.textContent = isPub ? 'â— Published' : 'â—‹ Draft';
                     var row = btn.closest('.cnm-course-admin-row');
                     if (row) row.setAttribute('data-status', newStatus);
                     var cObj = findCourseById(courseId);
@@ -3054,7 +3054,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (d.success) {
                     var isPub = (newStatus === 'published');
                     btn.setAttribute('data-current-status', newStatus);
-                    btn.textContent = isPub ? '● Published' : '○ Draft';
+                    btn.textContent = isPub ? 'â— Published' : 'â—‹ Draft';
                     var lRow = btn.closest('.cnm-lesson-row');
                     if (lRow) lRow.setAttribute('data-lesson-status', newStatus);
                     var lObj = findLessonById(null, lessonId);
@@ -3244,7 +3244,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    // 1-Click Chapter / Lesson Sibling Reorder (↑ / ↓)
+    // 1-Click Chapter / Lesson Sibling Reorder (â†‘ / â†“)
     document.addEventListener('click', function(e) {
         var btn = e.target.closest('.cnm-adm-reorder-btn');
         if (!btn || btn.disabled) return;
@@ -3446,7 +3446,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (parseInt(s.topic_id, 10) === parseInt(topicId, 10)) {
                 var opt = document.createElement('option');
                 opt.value = s.sub_topic_id;
-                opt.textContent = s.sub_topic_name + (s.weightage_label ? ' (~' + s.weightage_label + (s.yield_short ? ' · ' + s.yield_short : '') + ')' : '');
+                opt.textContent = s.sub_topic_name + (s.weightage_label ? ' (~' + s.weightage_label + (s.yield_short ? ' Â· ' + s.yield_short : '') + ')' : '');
                 if (selectedSubTopicId && parseInt(selectedSubTopicId, 10) === parseInt(s.sub_topic_id, 10)) {
                     opt.selected = true;
                 }
@@ -3643,8 +3643,8 @@ document.addEventListener('DOMContentLoaded', function() {
         row.className = 'cnm-vbuilder-row';
         var fields = [
             { k: 'name', ph: 'Formula Name (e.g. Moment of Inertia)' },
-            { k: 'expression', ph: 'Expression (e.g. I = Σ m_i r_i²)' },
-            { k: 'units', ph: 'Units (e.g. kg·m²)' },
+            { k: 'expression', ph: 'Expression (e.g. I = Î£ m_i r_iÂ²)' },
+            { k: 'units', ph: 'Units (e.g. kgÂ·mÂ²)' },
             { k: 'conditions', ph: 'Axis / Conditions' }
         ];
         fields.forEach(function(f) {
@@ -3659,7 +3659,7 @@ document.addEventListener('DOMContentLoaded', function() {
         var del = document.createElement('button');
         del.type = 'button';
         del.className = 'cnm-vbuilder-del-btn';
-        del.textContent = '×';
+        del.textContent = 'Ã—';
         del.title = 'Remove row';
         del.addEventListener('click', function() { row.remove(); syncFormulaBuilderToJson(); });
         row.appendChild(del);
@@ -3727,7 +3727,7 @@ document.addEventListener('DOMContentLoaded', function() {
         var del = document.createElement('button');
         del.type = 'button';
         del.className = 'cnm-vbuilder-del-btn';
-        del.textContent = '×';
+        del.textContent = 'Ã—';
         del.title = 'Remove section';
         del.addEventListener('click', function() { row.remove(); syncHandbookBuilderToJson(); });
         row.appendChild(del);
@@ -3881,7 +3881,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (les.resource_filename) {
                 resBox.style.display = 'flex';
                 document.getElementById('cnm-attached-resource-title').textContent = les.resource_title || les.resource_filename;
-                document.getElementById('cnm-attached-resource-meta').textContent = Math.round((les.resource_filesize || 0) / 1024) + ' KB • Stored in Protected Storage';
+                document.getElementById('cnm-attached-resource-meta').textContent = Math.round((les.resource_filesize || 0) / 1024) + ' KB â€¢ Stored in Protected Storage';
                 document.getElementById('cnm-attached-resource-view').href = '/dashboard/courses/lesson/' + les.id + '/resource';
             } else {
                 resBox.style.display = 'none';
@@ -4466,7 +4466,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function setCheckpointBadgeStatus(isPublished) {
         if (!chkStatusBadge) return;
-        chkStatusBadge.textContent = isPublished ? '● Published' : '○ Draft';
+        chkStatusBadge.textContent = isPublished ? 'â— Published' : 'â—‹ Draft';
         chkStatusBadge.classList.remove('is-published', 'is-draft');
         chkStatusBadge.classList.add(isPublished ? 'is-published' : 'is-draft');
     }
@@ -4711,7 +4711,7 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(function(r) { return r.json(); })
             .then(function(d) {
                 btnPublishCheckpoint.disabled = false;
-                btnPublishCheckpoint.textContent = '● Publish Checkpoint';
+                btnPublishCheckpoint.textContent = 'â— Publish Checkpoint';
                 if (!d.success) {
                     throw new Error(d.message || d.error || 'Failed to publish checkpoint.');
                 }
@@ -4723,7 +4723,7 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .catch(function(err) {
                 btnPublishCheckpoint.disabled = false;
-                btnPublishCheckpoint.textContent = '● Publish Checkpoint';
+                btnPublishCheckpoint.textContent = 'â— Publish Checkpoint';
                 chkAlertError.textContent = err.message;
                 chkAlertError.style.display = 'block';
             });
@@ -4746,7 +4746,7 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(function(r) { return r.json(); })
             .then(function(d) {
                 btnUnpublishCheckpoint.disabled = false;
-                btnUnpublishCheckpoint.textContent = '○ Revert to Draft';
+                btnUnpublishCheckpoint.textContent = 'â—‹ Revert to Draft';
                 if (!d.success) {
                     throw new Error(d.message || d.error || 'Failed to unpublish checkpoint.');
                 }
@@ -4758,7 +4758,7 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .catch(function(err) {
                 btnUnpublishCheckpoint.disabled = false;
-                btnUnpublishCheckpoint.textContent = '○ Revert to Draft';
+                btnUnpublishCheckpoint.textContent = 'â—‹ Revert to Draft';
                 chkAlertError.textContent = err.message;
                 chkAlertError.style.display = 'block';
             });
@@ -4778,7 +4778,7 @@ document.addEventListener('DOMContentLoaded', function() {
     var ucTabPanes = document.querySelectorAll('.cnm-uc-tab-pane');
 
     function resolveJsChapterWeightage(sec, course) {
-        if (!sec) return { display: '~4.00% · Core', yieldClass: 'is-core-yield' };
+        if (!sec) return { display: '~4.00% Â· Core', yieldClass: 'is-core-yield' };
         var inv = sec.chapter_inventory || {};
         if (inv.weightage_display) {
             return { display: inv.weightage_display, yieldClass: inv.yield_class || 'is-core-yield' };
@@ -4805,10 +4805,10 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         var yClass = yTier === 'HIGH_YIELD' ? 'is-high-yield' : (yTier === 'FOUNDATIONAL_YIELD' ? 'is-foundational-yield' : 'is-core-yield');
         if (!wLbl || wLbl === 'Weightage unavailable') {
-            return { display: '~4.00% · Core', yieldClass: 'is-core-yield' };
+            return { display: '~4.00% Â· Core', yieldClass: 'is-core-yield' };
         }
         var pref = wLbl.indexOf('~') === 0 ? wLbl : ('~' + wLbl);
-        return { display: yShort ? (pref + ' · ' + yShort) : pref, yieldClass: yClass };
+        return { display: yShort ? (pref + ' Â· ' + yShort) : pref, yieldClass: yClass };
     }
 
     function activateUcTab(tabKey) {
@@ -4943,8 +4943,8 @@ document.addEventListener('DOMContentLoaded', function() {
         var seqNum = parseInt((sec && sec.sort_order) || inv.seq_num || 1, 10) || 1;
         var seqPrefix = 'Ch ' + String(seqNum).padStart(2, '0');
 
-        document.getElementById('cnm-uc-modal-title').textContent = 'Upload Content: ' + seqPrefix + ' — ' + secTitle;
-        document.getElementById('cnm-uc-chapter-context').textContent = courseTitle + ' › ' + seqPrefix + ': ' + secTitle + ' (Direct Chapter Upload Studio — no manual lesson creation needed)';
+        document.getElementById('cnm-uc-modal-title').textContent = 'Upload Content: ' + seqPrefix + ' â€” ' + secTitle;
+        document.getElementById('cnm-uc-chapter-context').textContent = courseTitle + ' â€º ' + seqPrefix + ': ' + secTitle + ' (Direct Chapter Upload Studio â€” no manual lesson creation needed)';
 
         var wInfo = resolveJsChapterWeightage(sec, course);
         var wPill = document.getElementById('cnm-uc-weightage-pill');
@@ -5297,32 +5297,32 @@ document.addEventListener('DOMContentLoaded', function() {
             var vBadge = secBlock.querySelector('[data-inv-badge="video"]');
             if (vBadge) {
                 vBadge.className = 'cnm-inv-badge ' + (hasVideo ? 'is-emerald' : 'is-amber');
-                vBadge.textContent = '🎬 ' + (hasVideo ? ('Video' + (videoRef ? ' · ' + videoRef : '')) : 'Video pending');
+                vBadge.textContent = 'ðŸŽ¬ ' + (hasVideo ? ('Video' + (videoRef ? ' Â· ' + videoRef : '')) : 'Video pending');
             }
             var pBadge = secBlock.querySelector('[data-inv-badge="pdf"]');
             if (pBadge) {
                 pBadge.className = 'cnm-inv-badge ' + (pdfCount > 0 ? 'is-emerald' : 'is-neutral');
-                pBadge.textContent = '📄 PDF / Notes (' + pdfCount + ')';
+                pBadge.textContent = 'ðŸ“„ PDF / Notes (' + pdfCount + ')';
             }
             var mBadge = secBlock.querySelector('[data-inv-badge="mcq"]');
             if (mBadge) {
                 mBadge.className = 'cnm-inv-badge ' + (mcqCount > 0 ? 'is-emerald' : 'is-neutral');
-                mBadge.textContent = '🧪 Test / MCQ (' + mcqCount + ')';
+                mBadge.textContent = 'ðŸ§ª Test / MCQ (' + mcqCount + ')';
             }
             var eBadge = secBlock.querySelector('[data-inv-badge="exercise"]');
             if (eBadge) {
                 eBadge.className = 'cnm-inv-badge ' + (exCount > 0 ? 'is-emerald' : 'is-neutral');
-                eBadge.textContent = '🏋️ Exercise (' + exCount + ')';
+                eBadge.textContent = 'ðŸ‹ï¸ Exercise (' + exCount + ')';
             }
             var bBadge = secBlock.querySelector('[data-inv-badge="bookmarks"]');
             if (bBadge) {
                 bBadge.className = 'cnm-inv-badge ' + (allowBm ? 'is-sky' : 'is-neutral');
-                bBadge.textContent = '🔖 ' + (allowBm ? 'Bookmarks On' : 'Bookmarks Off');
+                bBadge.textContent = 'ðŸ”– ' + (allowBm ? 'Bookmarks On' : 'Bookmarks Off');
             }
             var dBadge = secBlock.querySelector('[data-inv-badge="doubts"]');
             if (dBadge) {
                 dBadge.className = 'cnm-inv-badge ' + (allowDb ? 'is-purple' : 'is-neutral');
-                dBadge.textContent = '💬 ' + (allowDb ? 'Doubts Q&A On' : 'Doubts Q&A Off');
+                dBadge.textContent = 'ðŸ’¬ ' + (allowDb ? 'Doubts Q&A On' : 'Doubts Q&A Off');
             }
         }
         recalculateCurriculumKpis();
@@ -5607,7 +5607,7 @@ document.addEventListener('DOMContentLoaded', function() {
     function renderBulkPreviewRows(report) {
         if (!bulkPanelEl || !bulkTbodyEl || !bulkSummaryEl) return;
         bulkPanelEl.style.display = 'block';
-        bulkSummaryEl.textContent = (report.valid_rows || 0) + ' valid · ' + (report.invalid_rows || 0) + ' invalid · ' + (report.total_rows || 0) + ' total';
+        bulkSummaryEl.textContent = (report.valid_rows || 0) + ' valid Â· ' + (report.invalid_rows || 0) + ' invalid Â· ' + (report.total_rows || 0) + ' total';
         bulkSummaryEl.style.color = (report.invalid_rows || 0) > 0 ? '#F2B84B' : '#34D399';
         while (bulkTbodyEl.firstChild) bulkTbodyEl.removeChild(bulkTbodyEl.firstChild);
 
@@ -5776,24 +5776,24 @@ document.addEventListener('DOMContentLoaded', function() {
         setBar(
             'cnm-pr-val-pdfs', 'cnm-pr-bar-pdfs', 'cnm-pr-note-pdfs',
             pdfs, pcts.study_pdfs_on_disk || 0,
-            'Verified %PDF-1.4 on disk (>1 KB) · ' + Number(rep.total_pdf_kb_on_disk || 0).toFixed(1) + ' KB total across pilot chapters.'
+            'Verified %PDF-1.4 on disk (>1 KB) Â· ' + Number(rep.total_pdf_kb_on_disk || 0).toFixed(1) + ' KB total across pilot chapters.'
         );
         setBar(
             'cnm-pr-val-formulas', 'cnm-pr-bar-formulas', 'cnm-pr-note-formulas',
             fhb, pcts.formula_and_handbook || 0,
-            forms + ' formula sheets · ' + hbs + ' structured handbooks ready for students.'
+            forms + ' formula sheets Â· ' + hbs + ' structured handbooks ready for students.'
         );
         setBar(
             'cnm-pr-val-checkpoints', 'cnm-pr-bar-checkpoints', 'cnm-pr-note-checkpoints',
             chks, pcts.checkpoint_mcqs || 0,
-            (rep.checkpoint_mcqs_total || 0) + ' published chapter checkpoint MCQs · ' + (rep.cbt_questions_ready || 0) + ' CBT bank questions live.'
+            (rep.checkpoint_mcqs_total || 0) + ' published chapter checkpoint MCQs Â· ' + (rep.cbt_questions_ready || 0) + ' CBT bank questions live.'
         );
 
         var subEl = document.getElementById('cnm-pr-subtitle');
         if (subEl) {
             var cs = rep.cloud_hls_provider_status || {};
             subEl.textContent = total + ' High-Yield pilot chapters audited out of ' + (rep.total_canonical_chapters || 116)
-                + ' canonical chapters · Cloud HLS Driver: ' + (cs.label || 'Local Fixture Fallback')
+                + ' canonical chapters Â· Cloud HLS Driver: ' + (cs.label || 'Local Fixture Fallback')
                 + (cs.cloud_ready ? ' (Live)' : ' (Awaiting Cloud Keys)');
         }
 
@@ -5804,7 +5804,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 var pill = document.createElement('span');
                 pill.className = 'cnm-pr-subj-pill';
                 pill.textContent = (row.subject || '') + ': PDF ' + (row.study_pdfs_on_disk || 0) + '/' + (row.pilot_chapters || 0)
-                    + ' · HD ' + (row.real_hd_videos || 0) + '/' + (row.pilot_chapters || 0);
+                    + ' Â· HD ' + (row.real_hd_videos || 0) + '/' + (row.pilot_chapters || 0);
                 stripEl.appendChild(pill);
             });
         }
@@ -5911,10 +5911,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (d && d.success && d.target) {
                     var target = d.target;
                     var driverLabel = (d.status && d.status.label) || target.provider || 'Cloud HLS';
-                    var summary = 'Lesson #' + lessonId + ' · Driver: ' + driverLabel
-                        + ' · Mode: ' + (target.mode || (target.direct_upload_url ? 'direct_upload' : 'fallback'))
-                        + (target.upload_url ? (' · Endpoint: ' + target.upload_url) : '')
-                        + (target.note ? (' — ' + target.note) : '');
+                    var summary = 'Lesson #' + lessonId + ' Â· Driver: ' + driverLabel
+                        + ' Â· Mode: ' + (target.mode || (target.direct_upload_url ? 'direct_upload' : 'fallback'))
+                        + (target.upload_url ? (' Â· Endpoint: ' + target.upload_url) : '')
+                        + (target.note ? (' â€” ' + target.note) : '');
                     if (prHlsStatusBox) {
                         prHlsStatusBox.textContent = summary;
                         prHlsStatusBox.style.display = 'block';

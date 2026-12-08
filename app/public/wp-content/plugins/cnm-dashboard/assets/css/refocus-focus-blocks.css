@@ -442,7 +442,7 @@
 .cnm-fb-btn-primary {
     background: var(--cnm-gold);
     border-color: var(--cnm-gold);
-    color: var(--cnm-surface-canvas);
+    color: var(--cnm-gold-ink);
 }
 
 .cnm-fb-btn-primary:hover:not(:disabled) {

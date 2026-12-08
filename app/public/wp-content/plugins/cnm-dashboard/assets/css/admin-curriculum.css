@@ -418,7 +418,8 @@ html[data-cnm-admin-theme="light"] .cnm-adm-subj-chip.is-math , html[data-cnm-th
 }
 
 .cnm-filter-pill.is-zero {
-    opacity: 0.6;
+    opacity: 1;
+    color: var(--cnm-ink-muted);
 }
 
 .cnm-adm-search-wrap {

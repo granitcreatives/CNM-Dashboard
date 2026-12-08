@@ -440,14 +440,14 @@ body.cnm-refocus-theme {
 }
 
 .cnm-pw-btn-primary {
-    background: var(--cnm-rh-gold);
-    color: var(--cnm-navy-950);
-    border: 1px solid var(--cnm-rh-gold);
+    background: var(--cnm-gold);
+    color: var(--cnm-gold-ink);
+    border: 1px solid var(--cnm-gold);
 }
 
 .cnm-pw-btn-primary:hover:not(:disabled) {
-    background: var(--cnm-rh-gold-hover);
-    border-color: var(--cnm-rh-gold-hover);
+    background: var(--cnm-gold-hover);
+    border-color: var(--cnm-gold-hover);
 }
 
 .cnm-pw-btn-secondary {
@@ -509,9 +509,9 @@ body.cnm-refocus-theme {
 /* Student-reported badge */
 .cnm-pw-badge-student-reported,
 .cnm-pw-badge[data-badge-variant="student_reported"] {
-    background: rgba(242, 184, 75, 0.14);
-    color: var(--cnm-gold-hover);
-    border: 1px solid rgba(242, 184, 75, 0.38);
+    background: var(--cnm-gold-bg-soft);
+    color: var(--cnm-gold-text);
+    border: 1px solid var(--cnm-gold-border);
 }
 
 /* Neutral assessment badge (never green success tick) */
@@ -883,9 +883,9 @@ body.cnm-refocus-theme {
 }
 
 .cnm-pw-cal-cell.is-future {
-    background: rgba(11, 18, 32, 0.35);
-    border-color: rgba(30, 41, 59, 0.5);
-    opacity: 0.6;
+    background: var(--cnm-surface-inset);
+    border-color: var(--cnm-surface-border-subtle);
+    color: var(--cnm-ink-muted);
 }
 
 .cnm-pw-cal-date {

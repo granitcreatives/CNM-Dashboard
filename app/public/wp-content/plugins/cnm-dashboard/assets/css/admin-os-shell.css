@@ -1490,7 +1490,42 @@ html[data-cnm-admin-theme="light"] .cnm-orders-shell .order-toast.is-error , htm
 }
 
 html[data-cnm-admin-theme="dark"] .cnm-live-admin-wrap,
-html[data-cnm-admin-theme="dark"] .cnm-live-admin-wrap .wrap {
+html[data-cnm-theme="dark"] .cnm-live-admin-wrap,
+html[data-cnm-admin-theme="dark"] .cnm-live-admin-wrap .wrap,
+html[data-cnm-theme="dark"] .cnm-live-admin-wrap .wrap {
     background: var(--cnm-os-canvas);
     color: var(--cnm-os-text);
+}
+
+.cnm-live-badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+}
+.cnm-live-badge.is-scheduled {
+    background: var(--cnm-status-info-bg);
+    color: var(--cnm-status-info-text);
+    border: 1px solid var(--cnm-status-info-border);
+}
+.cnm-live-badge.is-active {
+    background: var(--cnm-status-success-bg);
+    color: var(--cnm-emerald-text);
+    border: 1px solid var(--cnm-status-success-border);
+}
+.cnm-live-badge.is-cancelled {
+    background: var(--cnm-status-error-bg);
+    color: var(--cnm-error-text);
+    border: 1px solid var(--cnm-status-error-border);
+}
+.cnm-live-admin-wrap .button-small {
+    background: var(--cnm-os-surface-elevated);
+    color: var(--cnm-ink-primary);
+    border: 1px solid var(--cnm-os-border-strong);
+}
+.cnm-live-admin-wrap .button-link-delete {
+    background: var(--cnm-status-error-bg);
+    color: var(--cnm-error-text);
+    border: 1px solid var(--cnm-status-error-border);
 }

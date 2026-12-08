@@ -2,26 +2,26 @@
   "version": 1,
   "builder": "esbuild",
   "esbuild_version": "0.28.2",
-  "built_at": "2026-12-08T07:09:52.158Z",
-  "source_bytes": 3848040,
-  "dist_bytes": 2353114,
-  "saved_bytes": 1494926,
-  "savings_pct": 38.85,
+  "built_at": "2026-12-08T07:17:04.259Z",
+  "source_bytes": 3849720,
+  "dist_bytes": 2354632,
+  "saved_bytes": 1495088,
+  "savings_pct": 38.84,
   "stats": {
     "files_count": 57,
     "js_count": 31,
     "css_count": 26,
-    "source_bytes": 3848040,
-    "dist_bytes": 2353114,
-    "saved_bytes": 1494926,
-    "savings_pct": 38.85,
-    "js_source_bytes": 2458483,
-    "js_dist_bytes": 1347241,
-    "js_savings_pct": 45.2,
-    "css_source_bytes": 1389557,
-    "css_dist_bytes": 1005873,
-    "css_savings_pct": 27.61,
-    "duration_ms": 977
+    "source_bytes": 3849720,
+    "dist_bytes": 2354632,
+    "saved_bytes": 1495088,
+    "savings_pct": 38.84,
+    "js_source_bytes": 2458983,
+    "js_dist_bytes": 1347726,
+    "js_savings_pct": 45.19,
+    "css_source_bytes": 1390737,
+    "css_dist_bytes": 1006906,
+    "css_savings_pct": 27.6,
+    "duration_ms": 511
   },
   "assets": {
     "js/admin-os-shell.js": "dist/js/admin-os-shell.bc45b5db.min.js",
@@ -40,7 +40,7 @@
     "js/cnm-student-trial.js": "dist/js/cnm-student-trial.acbc94a2.min.js",
     "js/cnm-ui-primitives.js": "dist/js/cnm-ui-primitives.c176caa1.min.js",
     "js/command-palette.js": "dist/js/command-palette.be4f2fea.min.js",
-    "js/dopamine-hud.js": "dist/js/dopamine-hud.44c4d81b.min.js",
+    "js/dopamine-hud.js": "dist/js/dopamine-hud.029292f0.min.js",
     "js/lesson-player-checkpoint.js": "dist/js/lesson-player-checkpoint.36c45a3c.min.js",
     "js/lesson-player-core.js": "dist/js/lesson-player-core.e4848e27.min.js",
     "js/lesson-player-tabs.js": "dist/js/lesson-player-tabs.4495d5b7.min.js",
@@ -48,28 +48,28 @@
     "js/refocus-daily-missions.js": "dist/js/refocus-daily-missions.a47aab4d.min.js",
     "js/refocus-focus-blocks.js": "dist/js/refocus-focus-blocks.17cf8675.min.js",
     "js/refocus-mock-autopsy.js": "dist/js/refocus-mock-autopsy.f4adce40.min.js",
-    "js/refocus-progress-wins.js": "dist/js/refocus-progress-wins.ddb59798.min.js",
+    "js/refocus-progress-wins.js": "dist/js/refocus-progress-wins.8202f47c.min.js",
     "js/refocus-rank-snapshot.js": "dist/js/refocus-rank-snapshot.bf220f19.min.js",
     "js/refocus-strategy-sessions.js": "dist/js/refocus-strategy-sessions.4b75698e.min.js",
     "js/refocus-weekly-planner.js": "dist/js/refocus-weekly-planner.7388e3f6.min.js",
     "js/refocus-weekly-review.js": "dist/js/refocus-weekly-review.e5c29595.min.js",
     "js/study-planner.js": "dist/js/study-planner.8a0673b6.min.js",
     "js/universal-tool-framework.js": "dist/js/universal-tool-framework.e66dd92b.min.js",
-    "css/admin-curriculum.css": "dist/css/admin-curriculum.0d7498f8.min.css",
+    "css/admin-curriculum.css": "dist/css/admin-curriculum.f35639d6.min.css",
     "css/admin-mentoring.css": "dist/css/admin-mentoring.c8ef1c03.min.css",
-    "css/admin-os-shell.css": "dist/css/admin-os-shell.e71d9727.min.css",
+    "css/admin-os-shell.css": "dist/css/admin-os-shell.bb9e6be8.min.css",
     "css/admin-overview.css": "dist/css/admin-overview.eeb860eb.min.css",
     "css/app.css": "dist/css/app.bf5587b0.min.css",
-    "css/cnm-design-tokens.css": "dist/css/cnm-design-tokens.78b93da2.min.css",
+    "css/cnm-design-tokens.css": "dist/css/cnm-design-tokens.768e0739.min.css",
     "css/cnm-gamified-charts.css": "dist/css/cnm-gamified-charts.87aa3af5.min.css",
     "css/cnm-mode-gamified.css": "dist/css/cnm-mode-gamified.708ccbfd.min.css",
     "css/cnm-mode-simple.css": "dist/css/cnm-mode-simple.004c818d.min.css",
     "css/lesson-player.css": "dist/css/lesson-player.7ecc23bf.min.css",
     "css/reconnect-authoring.css": "dist/css/reconnect-authoring.50af74b6.min.css",
     "css/refocus-daily-missions.css": "dist/css/refocus-daily-missions.ebb847f7.min.css",
-    "css/refocus-focus-blocks.css": "dist/css/refocus-focus-blocks.cfe43e37.min.css",
+    "css/refocus-focus-blocks.css": "dist/css/refocus-focus-blocks.dc365233.min.css",
     "css/refocus-mock-autopsy.css": "dist/css/refocus-mock-autopsy.16a70b8f.min.css",
-    "css/refocus-progress-wins.css": "dist/css/refocus-progress-wins.118ee8c1.min.css",
+    "css/refocus-progress-wins.css": "dist/css/refocus-progress-wins.82707631.min.css",
     "css/refocus-strategy-sessions.css": "dist/css/refocus-strategy-sessions.20228518.min.css",
     "css/refocus-theme.css": "dist/css/refocus-theme.b0e1d4b1.min.css",
     "css/refocus-weekly-planner.css": "dist/css/refocus-weekly-planner.9b668984.min.css",
@@ -196,11 +196,11 @@
       "savings_pct": 61.19
     },
     "js/dopamine-hud.js": {
-      "dist": "dist/js/dopamine-hud.44c4d81b.min.js",
-      "hash": "44c4d81b",
-      "source_bytes": 66549,
-      "dist_bytes": 32631,
-      "savings_pct": 50.97
+      "dist": "dist/js/dopamine-hud.029292f0.min.js",
+      "hash": "029292f0",
+      "source_bytes": 66582,
+      "dist_bytes": 32654,
+      "savings_pct": 50.96
     },
     "js/lesson-player-checkpoint.js": {
       "dist": "dist/js/lesson-player-checkpoint.36c45a3c.min.js",
@@ -252,11 +252,11 @@
       "savings_pct": 44.82
     },
     "js/refocus-progress-wins.js": {
-      "dist": "dist/js/refocus-progress-wins.ddb59798.min.js",
-      "hash": "ddb59798",
-      "source_bytes": 150974,
-      "dist_bytes": 103928,
-      "savings_pct": 31.16
+      "dist": "dist/js/refocus-progress-wins.8202f47c.min.js",
+      "hash": "8202f47c",
+      "source_bytes": 151441,
+      "dist_bytes": 104390,
+      "savings_pct": 31.07
     },
     "js/refocus-rank-snapshot.js": {
       "dist": "dist/js/refocus-rank-snapshot.bf220f19.min.js",
@@ -301,10 +301,10 @@
       "savings_pct": 46.44
     },
     "css/admin-curriculum.css": {
-      "dist": "dist/css/admin-curriculum.0d7498f8.min.css",
-      "hash": "0d7498f8",
-      "source_bytes": 49066,
-      "dist_bytes": 35906,
+      "dist": "dist/css/admin-curriculum.f35639d6.min.css",
+      "hash": "f35639d6",
+      "source_bytes": 49098,
+      "dist_bytes": 35932,
       "savings_pct": 26.82
     },
     "css/admin-mentoring.css": {
@@ -315,11 +315,11 @@
       "savings_pct": 23.69
     },
     "css/admin-os-shell.css": {
-      "dist": "dist/css/admin-os-shell.e71d9727.min.css",
-      "hash": "e71d9727",
-      "source_bytes": 46820,
-      "dist_bytes": 34959,
-      "savings_pct": 25.33
+      "dist": "dist/css/admin-os-shell.bb9e6be8.min.css",
+      "hash": "bb9e6be8",
+      "source_bytes": 47950,
+      "dist_bytes": 35903,
+      "savings_pct": 25.12
     },
     "css/admin-overview.css": {
       "dist": "dist/css/admin-overview.eeb860eb.min.css",
@@ -336,10 +336,10 @@
       "savings_pct": 33
     },
     "css/cnm-design-tokens.css": {
-      "dist": "dist/css/cnm-design-tokens.78b93da2.min.css",
-      "hash": "78b93da2",
-      "source_bytes": 124029,
-      "dist_bytes": 99212,
+      "dist": "dist/css/cnm-design-tokens.768e0739.min.css",
+      "hash": "768e0739",
+      "source_bytes": 124041,
+      "dist_bytes": 99224,
       "savings_pct": 20.01
     },
     "css/cnm-gamified-charts.css": {
@@ -385,10 +385,10 @@
       "savings_pct": 29.01
     },
     "css/refocus-focus-blocks.css": {
-      "dist": "dist/css/refocus-focus-blocks.cfe43e37.min.css",
-      "hash": "cfe43e37",
-      "source_bytes": 32487,
-      "dist_bytes": 23537,
+      "dist": "dist/css/refocus-focus-blocks.dc365233.min.css",
+      "hash": "dc365233",
+      "source_bytes": 32481,
+      "dist_bytes": 23531,
       "savings_pct": 27.55
     },
     "css/refocus-mock-autopsy.css": {
@@ -399,11 +399,11 @@
       "savings_pct": 28.65
     },
     "css/refocus-progress-wins.css": {
-      "dist": "dist/css/refocus-progress-wins.118ee8c1.min.css",
-      "hash": "118ee8c1",
-      "source_bytes": 34473,
-      "dist_bytes": 23840,
-      "savings_pct": 30.84
+      "dist": "dist/css/refocus-progress-wins.82707631.min.css",
+      "hash": "82707631",
+      "source_bytes": 34485,
+      "dist_bytes": 23897,
+      "savings_pct": 30.7
     },
     "css/refocus-strategy-sessions.css": {
       "dist": "dist/css/refocus-strategy-sessions.20228518.min.css",

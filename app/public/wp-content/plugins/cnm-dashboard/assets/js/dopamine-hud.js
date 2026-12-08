@@ -810,7 +810,7 @@
             var launch = document.createElement('a');
             launch.className = 'cnm-tb-launch';
             launch.href = safeHref(m.url);
-            launch.setAttribute('aria-label', 'Start move ' + (idx + 1) + ': ' + String(m.title));
+            launch.setAttribute('aria-label', (idx === 0 ? 'Start #1' : 'Go') + ' — move ' + (idx + 1) + ': ' + String(m.title));
             launch.textContent = idx === 0 ? 'Start #1 →' : 'Go →';
 
             li.appendChild(rank);
