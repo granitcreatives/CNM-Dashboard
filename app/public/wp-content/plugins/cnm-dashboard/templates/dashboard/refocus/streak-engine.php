@@ -115,7 +115,7 @@ $milestoneStreak = max($streak, $bestStreak);
         <div class="cnm-streak-header-telemetry">
             <div class="cnm-streak-chip">
                 <span class="cnm-streak-chip-label">Current Streak</span>
-                <span class="cnm-streak-chip-val" style="color: var(--primary-gold);">🔥 <?php echo $streak; ?> Days</span>
+                <span class="cnm-streak-chip-val" style="color: var(--primary-gold);">🔥 <?php echo (int) $streak; ?> Days</span>
             </div>
             <div class="cnm-streak-chip">
                 <span class="cnm-streak-chip-label">Rank Score Tier</span>
@@ -136,7 +136,7 @@ $milestoneStreak = max($streak, $bestStreak);
         <div class="cnm-streak-stat-card">
             <span class="cnm-streak-stat-label">Current Active Streak</span>
             <div class="cnm-streak-stat-val" style="color: var(--primary-gold);">
-                🔥 <?php echo $streak; ?> Days
+                🔥 <?php echo (int) $streak; ?> Days
             </div>
             <span class="cnm-streak-stat-sub"><?php echo $streak > 0 ? 'Consistency engine active' : 'Start a focus session today'; ?></span>
         </div>
@@ -201,9 +201,9 @@ $milestoneStreak = max($streak, $bestStreak);
                         $icon = $d;
                     }
                 ?>
-                <div class="cnm-calendar-day <?php echo $stateClass; ?>" title="Day <?php echo $d; ?>">
-                    <span class="day-num">Day <?php echo $d; ?></span>
-                    <span class="day-status"><?php echo $icon; ?></span>
+                <div class="cnm-calendar-day <?php echo esc_attr($stateClass); ?>" title="Day <?php echo (int) $d; ?>">
+                    <span class="day-num">Day <?php echo (int) $d; ?></span>
+                    <span class="day-status"><?php echo esc_html((string) $icon); ?></span>
                 </div>
                 <?php endfor; ?>
             </div>
@@ -260,7 +260,7 @@ $milestoneStreak = max($streak, $bestStreak);
                         $barColor = $val > 0 ? 'linear-gradient(180deg, var(--primary-gold) 0%, rgba(245,158,11,0.3) 100%)' : 'rgba(255,255,255,0.04)';
                     ?>
                     <div style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
-                        <div style="height: <?php echo $height; ?>px; width: 14px; background: <?php echo $barColor; ?>; border-radius: 4px; transition: height 0.3s;" title="Day <?php echo (int) $tp['dayNum']; ?>: <?php echo esc_attr((string) $val); ?> hrs"></div>
+                        <div style="height: <?php echo (int) $height; ?>px; width: 14px; background: <?php echo esc_attr($barColor); ?>; border-radius: 4px; transition: height 0.3s;" title="Day <?php echo (int) $tp['dayNum']; ?>: <?php echo esc_attr((string) $val); ?> hrs"></div>
                         <span style="font-size: 9px; color: var(--text-muted);"><?php echo esc_html($tp['dayLbl']); ?></span>
                     </div>
                     <?php endforeach; ?>
@@ -326,7 +326,7 @@ $milestoneStreak = max($streak, $bestStreak);
                                         $lvl = 0; $txt = '—';
                                     }
                                 ?>
-                                <td class="heat-lvl-<?php echo $lvl; ?>"><?php echo esc_html($txt); ?></td>
+                                <td class="heat-lvl-<?php echo (int) $lvl; ?>"><?php echo esc_html($txt); ?></td>
                                 <?php endforeach; ?>
                             </tr>
                             <?php endforeach; ?>
@@ -351,12 +351,12 @@ $milestoneStreak = max($streak, $bestStreak);
 
                     <div style="padding: 12px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 8px;">
                         <span class="cnm-label-small">Shield Status</span>
-                        <div style="font-size: 16px; font-weight: 800; color: var(--primary-emerald); margin-top: 2px;"><?php echo $freezeTokens; ?> Freeze<?php echo $freezeTokens === 1 ? '' : 's'; ?> Left</div>
+                        <div style="font-size: 16px; font-weight: 800; color: var(--primary-emerald); margin-top: 2px;"><?php echo (int) $freezeTokens; ?> Freeze<?php echo $freezeTokens === 1 ? '' : 's'; ?> Left</div>
                     </div>
 
                     <div style="padding: 12px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 8px;">
                         <span class="cnm-label-small">Streak Breaks</span>
-                        <div style="font-size: 16px; font-weight: 800; color: var(--text-primary); margin-top: 2px;"><?php echo $streakBreaks; ?> Recorded</div>
+                        <div style="font-size: 16px; font-weight: 800; color: var(--text-primary); margin-top: 2px;"><?php echo (int) $streakBreaks; ?> Recorded</div>
                     </div>
                 </div>
             </div>
@@ -425,7 +425,7 @@ $milestoneStreak = max($streak, $bestStreak);
                 <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 12px; font-size: 13px;">
                     <div style="display: flex; justify-content: space-between;">
                         <span style="color: var(--text-secondary);">Active Streak:</span>
-                        <strong style="color: var(--primary-gold);">🔥 <?php echo $streak; ?> Days</strong>
+                        <strong style="color: var(--primary-gold);">🔥 <?php echo (int) $streak; ?> Days</strong>
                     </div>
                     <div style="display: flex; justify-content: space-between;">
                         <span style="color: var(--text-secondary);">Best Streak Record:</span>
@@ -433,11 +433,11 @@ $milestoneStreak = max($streak, $bestStreak);
                     </div>
                     <div style="display: flex; justify-content: space-between;">
                         <span style="color: var(--text-secondary);">Streak Breaks:</span>
-                        <strong style="color: var(--text-primary);"><?php echo $streakBreaks; ?> Breaks</strong>
+                        <strong style="color: var(--text-primary);"><?php echo (int) $streakBreaks; ?> Breaks</strong>
                     </div>
                     <div style="display: flex; justify-content: space-between;">
                         <span style="color: var(--text-secondary);">Consistency Ratio:</span>
-                        <strong style="color: var(--primary-purple);"><?php echo $consistency; ?>%</strong>
+                        <strong style="color: var(--primary-purple);"><?php echo (int) $consistency; ?>%</strong>
                     </div>
                 </div>
             </div>
@@ -518,7 +518,7 @@ $milestoneStreak = max($streak, $bestStreak);
                 <h4 style="margin: 0 0 4px 0; font-size: 16px; font-weight: 800; color: var(--primary-gold);">AI Consistency Insight & Today's Recommendation</h4>
                 <p style="margin: 0 0 10px 0; font-size: 13px; color: var(--text-primary); line-height: 1.5;">
                     <?php if ($streak > 0): ?>
-                        Your active study streak is currently at <strong><?php echo $streak; ?> Days</strong>. Maintaining evening focus session consistency is your strongest predictor for upgrading to the Gold Tier rank band.
+                        Your active study streak is currently at <strong><?php echo (int) $streak; ?> Days</strong>. Maintaining evening focus session consistency is your strongest predictor for upgrading to the Gold Tier rank band.
                     <?php else: ?>
                         Start a 25-minute focus block today to initiate your study streak engine and begin building your consistency rating.
                     <?php endif; ?>

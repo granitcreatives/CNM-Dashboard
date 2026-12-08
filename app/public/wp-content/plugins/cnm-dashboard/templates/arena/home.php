@@ -401,7 +401,7 @@ html[data-cnm-theme="light"] .cnm-quest-btn:disabled { background: #E2E8F0; colo
                 <div id="cnmArenaLeaderboardList">
                     <?php if (!$arenaCohortUnlocked): ?>
                         <div class="cnm-arena-threshold-notice" style="padding: 20px; border: 1px dashed rgba(148,163,184,0.3); border-radius: 10px; text-align: center; color: #CBD5E1; font-size: 13.5px; line-height: 1.5;">
-                            <div style="font-weight: 700; color: #F4F7FC; margin-bottom: 4px;">Cohort Leaderboard Locked (&lt; <?php echo $arenaCohortMin; ?> Active Students)</div>
+                            <div style="font-weight: 700; color: #F4F7FC; margin-bottom: 4px;">Cohort Leaderboard Locked (&lt; <?php echo (int) $arenaCohortMin; ?> Active Students)</div>
                             <div><?php echo esc_html($arenaThresholdNotice); ?></div>
                         </div>
                     <?php elseif (empty($lb['entries'])): ?>

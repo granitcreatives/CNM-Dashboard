@@ -136,11 +136,11 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
         <div class="cnm-xp-header-telemetry">
             <div class="cnm-xp-chip">
                 <span class="cnm-xp-chip-label">Study Streak</span>
-                <span class="cnm-xp-chip-val" style="color: var(--primary-gold);">🔥 <?php echo $streak; ?> Days</span>
+                <span class="cnm-xp-chip-val" style="color: var(--primary-gold);">🔥 <?php echo (int) $streak; ?> Days</span>
             </div>
             <div class="cnm-xp-chip">
                 <span class="cnm-xp-chip-label">Rank Score Tier</span>
-                <span class="cnm-xp-chip-val" style="color: var(--primary-emerald);"><?php echo $tier; ?></span>
+                <span class="cnm-xp-chip-val" style="color: var(--primary-emerald);"><?php echo esc_html((string) $tier); ?></span>
             </div>
             <div class="cnm-xp-chip">
                 <span class="cnm-xp-chip-label">Student Profile</span>
@@ -159,7 +159,7 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
                     <div class="cnm-rank-emblem">👑</div>
                     <div>
                         <span class="cnm-label-small cnm-badge-gold">Current Tier</span>
-                        <h3 style="font-size: 24px; font-weight: 800; color: var(--text-primary); margin: 2px 0 0 0;"><?php echo $tier; ?></h3>
+                        <h3 style="font-size: 24px; font-weight: 800; color: var(--text-primary); margin: 2px 0 0 0;"><?php echo esc_html((string) $tier); ?></h3>
                     </div>
                 </div>
 
@@ -173,10 +173,10 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
             <div style="margin-top: 20px; width: 100%;">
                 <div style="display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700; margin-bottom: 6px;">
                     <span>Progress to Next Rank</span>
-                    <span style="color: var(--primary-emerald);"><?php echo number_format($totalXp); ?> / <?php echo number_format($nextRankTarget); ?> XP (<?php echo $xpPercent; ?>%)</span>
+                    <span style="color: var(--primary-emerald);"><?php echo number_format($totalXp); ?> / <?php echo number_format($nextRankTarget); ?> XP (<?php echo (int) $xpPercent; ?>%)</span>
                 </div>
                 <div style="height: 12px; background: rgba(255,255,255,0.06); border-radius: 6px; overflow: hidden; position: relative;">
-                    <div style="width: <?php echo $xpPercent; ?>%; height: 100%; background: linear-gradient(90deg, var(--primary-gold) 0%, var(--primary-emerald) 100%); border-radius: 6px; transition: width 0.4s ease;"></div>
+                    <div style="width: <?php echo (int) $xpPercent; ?>%; height: 100%; background: linear-gradient(90deg, var(--primary-gold) 0%, var(--primary-emerald) 100%); border-radius: 6px; transition: width 0.4s ease;"></div>
                 </div>
             </div>
 
@@ -209,7 +209,7 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
 
                 <div style="margin-top: 6px;">
                     <div style="height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;">
-                        <div style="width: <?php echo $xpPercent; ?>%; height: 100%; background: #A78BFA;"></div>
+                        <div style="width: <?php echo (int) $xpPercent; ?>%; height: 100%; background: #A78BFA;"></div>
                     </div>
                 </div>
             </div>
@@ -252,7 +252,7 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
                         <td><?php echo number_format($cat['max']); ?> XP</td>
                         <td style="width: 200px;">
                             <div style="height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;">
-                                <div style="width: <?php echo $catPct; ?>%; height: 100%; background: <?php echo esc_attr($cat['color']); ?>;"></div>
+                                <div style="width: <?php echo (int) $catPct; ?>%; height: 100%; background: <?php echo esc_attr($cat['color']); ?>;"></div>
                             </div>
                         </td>
                     </tr>
@@ -325,7 +325,7 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
                         $barColor = $val > 0 ? 'linear-gradient(180deg, var(--primary-gold) 0%, rgba(245,158,11,0.3) 100%)' : 'rgba(255,255,255,0.04)';
                     ?>
                     <div style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
-                        <div style="height: <?php echo $height; ?>px; width: 22px; background: <?php echo $barColor; ?>; border-radius: 4px;" title="<?php echo esc_attr($d . ': ' . $val . ' XP'); ?>"></div>
+                        <div style="height: <?php echo (int) $height; ?>px; width: 22px; background: <?php echo esc_attr($barColor); ?>; border-radius: 4px;" title="<?php echo esc_attr($d . ': ' . $val . ' XP'); ?>"></div>
                         <span style="font-size: 10px; color: var(--text-muted);"><?php echo esc_html($d); ?></span>
                     </div>
                     <?php endforeach; ?>
@@ -385,9 +385,9 @@ if (class_exists(\CNM\Dashboard\Services\Gamification\LeaderboardService::class)
             ?>
             <?php if (!$cohortUnlocked || empty($lbPayload['entries'])): ?>
             <div style="padding: 28px 18px; text-align: center; color: var(--text-muted); font-size: 13px;">
-                <p style="margin: 0; font-weight: 700; color: var(--text-secondary);">Cohort Leaderboard Unlocks at <?php echo $cohortMinRequired; ?> Active Students</p>
+                <p style="margin: 0; font-weight: 700; color: var(--text-secondary);">Cohort Leaderboard Unlocks at <?php echo (int) $cohortMinRequired; ?> Active Students</p>
                 <p style="margin: 6px 0 0 0; font-size: 12px;">
-                    Currently <?php echo $cohortActiveCount; ?> of <?php echo $cohortMinRequired; ?> active students in this cohort track.
+                    Currently <?php echo (int) $cohortActiveCount; ?> of <?php echo (int) $cohortMinRequired; ?> active students in this cohort track.
                     Your XP (<?php echo number_format($totalXp); ?> XP) is tracked privately until the cohort threshold is met.
                 </p>
             </div>

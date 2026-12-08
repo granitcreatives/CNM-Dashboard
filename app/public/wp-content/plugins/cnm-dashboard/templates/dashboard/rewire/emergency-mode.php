@@ -29,8 +29,8 @@ $calcStreak = is_array($streakData) ? (int) ($streakData['current'] ?? 0) : (int
 $streak     = (int) ($emData['streak'] ?? $calcStreak);
 
 $consistency     = (int) ($emData['consistency'] ?? 0);
-$energyLevel     = esc_html($emData['energy_level'] ?? 'Low');
-$motivationLevel = esc_html($emData['motivation_level'] ?? 'Low');
+$energyLevel     = (string) ($emData['energy_level'] ?? 'Low');
+$motivationLevel = (string) ($emData['motivation_level'] ?? 'Low');
 
 // Read-only history load from persisted records only (zero fabricated baseline entries)
 $history = (!empty($emData['history']) && is_array($emData['history'])) ? $emData['history'] : [];
@@ -306,16 +306,16 @@ if (empty($rawName)) {
     $user = wp_get_current_user();
     $rawName = ($user && $user->exists()) ? ($user->display_name ?: $user->user_login) : 'Student';
 }
-$studentName = esc_html($rawName);
+$studentName = (string) $rawName;
 ?>
 
-<div class="cnm-desktop-layout" id="rewireEmergencyWrapper" data-student-id="<?php echo $studentId; ?>">
+<div class="cnm-desktop-layout" id="rewireEmergencyWrapper" data-student-id="<?php echo (int) $studentId; ?>">
     <div id="em-proof" style="display:none;" data-proof="emergency-mode-production-active"></div>
 
     <!-- 1. HEADER BAR WITH GREETING -->
     <div class="cnm-em-header">
         <div class="cnm-em-header-left">
-            <h1 class="cnm-em-title">Good Evening, <?php echo $studentName; ?>. 👏</h1>
+            <h1 class="cnm-em-title">Good Evening, <?php echo esc_html($studentName); ?>. 👏</h1>
             <p class="cnm-em-subtitle">Today doesn't need to be perfect. <strong class="font-gold">Let's protect momentum.</strong></p>
         </div>
     </div>
@@ -338,11 +338,11 @@ $studentName = esc_html($rawName);
                 </div>
                 <div class="cnm-em-active-hero-right">
                     <div class="cnm-em-chips">
-                        <span class="cnm-em-chip" id="emEnergyChip">Energy <?php echo $energyLevel; ?></span>
-                        <span class="cnm-em-chip" id="emMotivationChip">Motivation <?php echo $motivationLevel; ?></span>
+                        <span class="cnm-em-chip" id="emEnergyChip">Energy <?php echo esc_html($energyLevel); ?></span>
+                        <span class="cnm-em-chip" id="emMotivationChip">Motivation <?php echo esc_html($motivationLevel); ?></span>
                     </div>
                     <div class="cnm-em-status-badge-hero" id="emHeroProtectedBadge">
-                        🛡️ Momentum <?php echo $momentumProtectedStr; ?>
+                        🛡️ Momentum <?php echo esc_html($momentumProtectedStr); ?>
                     </div>
                 </div>
             </div>
@@ -389,10 +389,10 @@ $studentName = esc_html($rawName);
                 <div class="cnm-em-progress-wrap">
                     <div class="cnm-em-progress-lbl">
                         TODAY'S TASK PROGRESS 
-                        <span class="font-green" style="float:right;" id="emProgressPctText"><?php echo (int)($checklistData['completedCount'] ?? 0); ?> of <?php echo (int)($checklistData['totalCount'] ?? 0); ?> Tasks Done (<?php echo $progressPct; ?>%)</span>
+                        <span class="font-green" style="float:right;" id="emProgressPctText"><?php echo (int)($checklistData['completedCount'] ?? 0); ?> of <?php echo (int)($checklistData['totalCount'] ?? 0); ?> Tasks Done (<?php echo (int) $progressPct; ?>%)</span>
                     </div>
                     <div class="cnm-em-progress-bar">
-                        <div class="cnm-em-progress-fill" id="emProgressFill" style="width: <?php echo $progressPct; ?>%;"></div>
+                        <div class="cnm-em-progress-fill" id="emProgressFill" style="width: <?php echo (int) $progressPct; ?>%;"></div>
                     </div>
                 </div>
             </div>
@@ -429,9 +429,9 @@ $studentName = esc_html($rawName);
                         <circle cx="45" cy="45" r="36" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="7"/>
                         <circle id="emDonutCircle" cx="45" cy="45" r="36" fill="none" stroke="#10B981" stroke-width="7" stroke-dasharray="226" stroke-dashoffset="<?php echo 226 - (int) round((226 * max(0, min(100, $recoveryScore))) / 100); ?>" transform="rotate(-90 45 45)"/>
                     </svg>
-                    <div class="cnm-em-donut-digits" id="emRecoveryScoreVal"><?php echo $recoveryScore; ?>%</div>
+                    <div class="cnm-em-donut-digits" id="emRecoveryScoreVal"><?php echo (int) $recoveryScore; ?>%</div>
                 </div>
-                <div class="cnm-em-donut-sub" id="emRecoveryScoreSub"><?php echo $subBreakdownHtml; ?></div>
+                <div class="cnm-em-donut-sub" id="emRecoveryScoreSub"><?php echo $subBreakdownHtml; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static HTML with integer printf args ?></div>
             </div>
 
             <!-- Recovery Tools & Quick Actions -->
