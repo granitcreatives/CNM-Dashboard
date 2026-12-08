@@ -50,7 +50,7 @@ include __DIR__ . '/nav-header.php';
     <div id="adminLiveAlert" class="cnm-u-hidden cnm-u-xb5edc1 cnm-u-xb08f71 cnm-u-mb-5 cnm-u-xeefff2 cnm-u-font-semi"></div>
 
     <!-- Create Session Form (Collapsible) -->
-    <div id="createSessionCard" class="cnm-u-hidden cnm-u-x3e542b cnm-u-x6d6765 cnm-u-x76ed9a cnm-u-x0acd09 cnm-u-mb-6 cnm-u-xe5ebf0">
+    <div id="createSessionCard" class="cnm-u-hidden cnm-u-x3e542b cnm-u-x6d6765 cnm-u-x76ed9a cnm-u-x0acd09 cnm-u-mb-6 cnm-u-xe5ebf0" style="display: none;">
         <h3 class="cnm-u-xc31228 cnm-u-mb-4 cnm-u-xb87efa cnm-u-font-bold cnm-u-xfbd013">
             Schedule a Live Session or Masterclass
         </h3>
