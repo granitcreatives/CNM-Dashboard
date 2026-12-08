@@ -402,7 +402,7 @@ class Router {
             return 'staff_doubts';
         }
 
-        // CRM staff endpoints (admin OR CRM staff)
+        // CRM staff endpoints (admin OR CRM staff OR Counsellor)
         if (preg_match('#^/' . $nsRegex . '/courses/admin/identities(?:/|$)#', $reqRoute)
             || preg_match('#^/' . $nsRegex . '/courses/admin/staff-tasks(?:/|$)#', $reqRoute)
         ) {
@@ -414,14 +414,38 @@ class Router {
             return 'mentor_workspace';
         }
 
-        // Admin-only endpoints (manage_options)
-        if (preg_match('#^/' . $nsRegex . '/ops/#', $reqRoute)
-            || preg_match('#^/' . $nsRegex . '/commerce/admin/#', $reqRoute)
-            || preg_match('#^/' . $nsRegex . '/admin/#', $reqRoute)
-            || preg_match('#^/' . $nsRegex . '/live-sessions/admin(?:/|$)#', $reqRoute)
-            || preg_match('#^/' . $nsRegex . '/courses/admin/#', $reqRoute)
+        // Granular Staff Ops Route Groups
+        if (preg_match('#^/' . $nsRegex . '/commerce/admin/#', $reqRoute)) {
+            return 'staff_commerce';
+        }
+        if (preg_match('#^/' . $nsRegex . '/live-sessions/admin(?:/|$)#', $reqRoute)
+            || preg_match('#^/' . $nsRegex . '/(?:batches/admin|admin/batches)(?:/|$)#', $reqRoute)
+        ) {
+            return 'staff_batches';
+        }
+        if (preg_match('#^/' . $nsRegex . '/(?:comms/admin|admin/comms)(?:/|$)#', $reqRoute)) {
+            return 'staff_comms';
+        }
+        if (preg_match('#^/' . $nsRegex . '/(?:reports/admin|admin/reports)(?:/|$)#', $reqRoute)) {
+            return 'staff_reports';
+        }
+        if (preg_match('#^/' . $nsRegex . '/ops/audit(?:/|$)#', $reqRoute)) {
+            return 'staff_audit';
+        }
+        if (preg_match('#^/' . $nsRegex . '/ops/queues(?:/|$)#', $reqRoute)) {
+            return 'staff_queues';
+        }
+        if (preg_match('#^/' . $nsRegex . '/courses/admin/#', $reqRoute)
+            || preg_match('#^/' . $nsRegex . '/admin/reconnect-authoring(?:/|$)#', $reqRoute)
             || ($method !== 'GET' && preg_match('#^/' . $nsRegex . '/courses(?:/\d+(?:/sections|/lessons)?|/sections/\d+|/lessons/\d+(?:/(?:resource|media-upload|captions|visuals(?:/[a-zA-Z0-9_-]+)?|formula-chart|handbook|outline|checkpoint|publish|unpublish))?|/checkpoints/\d+/(?:publish|unpublish))?$#', $reqRoute))
             || ($method === 'GET' && preg_match('#^/' . $nsRegex . '/courses/lessons/\d+/checkpoint$#', $reqRoute))
+        ) {
+            return 'staff_curriculum';
+        }
+
+        // Admin-only endpoints (manage_options)
+        if (preg_match('#^/' . $nsRegex . '/ops/#', $reqRoute)
+            || preg_match('#^/' . $nsRegex . '/admin/#', $reqRoute)
         ) {
             return 'admin_only';
         }
@@ -475,14 +499,39 @@ class Router {
         }
 
         if ($group === 'staff_doubts') {
-            return $isAdmin
-                || user_can($currentUserId, 'manage_cnm_doubts')
-                || in_array('tutor', $roles, true)
-                || in_array('cnm_tutor', $roles, true);
+            return \CNM\Dashboard\Services\Auth\AuthorizationService::canManageDoubts($user);
         }
 
         if ($group === 'staff_crm') {
-            return $isAdmin || user_can($currentUserId, 'manage_cnm_crm');
+            return \CNM\Dashboard\Services\Auth\AuthorizationService::canManageCrm($user);
+        }
+
+        if ($group === 'staff_curriculum') {
+            return \CNM\Dashboard\Services\Auth\AuthorizationService::canManageCurriculum($user);
+        }
+
+        if ($group === 'staff_commerce') {
+            return \CNM\Dashboard\Services\Auth\AuthorizationService::canManageCommerce($user);
+        }
+
+        if ($group === 'staff_batches') {
+            return \CNM\Dashboard\Services\Auth\AuthorizationService::canManageBatches($user);
+        }
+
+        if ($group === 'staff_comms') {
+            return \CNM\Dashboard\Services\Auth\AuthorizationService::canManageComms($user);
+        }
+
+        if ($group === 'staff_reports') {
+            return \CNM\Dashboard\Services\Auth\AuthorizationService::canManageReports($user);
+        }
+
+        if ($group === 'staff_audit') {
+            return \CNM\Dashboard\Services\Auth\AuthorizationService::canViewAuditLog($user);
+        }
+
+        if ($group === 'staff_queues') {
+            return \CNM\Dashboard\Services\Auth\AuthorizationService::canManageQueues($user);
         }
 
         if ($group === 'mentor_workspace') {
@@ -497,7 +546,7 @@ class Router {
         $isStudent = \CNM\Dashboard\Services\Auth\AuthorizationService::isStudentUser($user)
             || in_array('subscriber', $roles, true);
         $isMentor  = \CNM\Dashboard\Services\Auth\AuthorizationService::isMentorUser($user);
-        $isStaff   = user_can($currentUserId, 'manage_cnm_doubts') || user_can($currentUserId, 'manage_cnm_crm');
+        $isStaff   = \CNM\Dashboard\Services\Auth\AuthorizationService::isAnyStaffUser($user);
 
         if (!$isAdmin && !$isParent && !$isStudent && !$isMentor && !$isStaff) {
             return false;

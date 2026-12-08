@@ -22,8 +22,8 @@ class LiveSessionAdminController {
         if ($userId <= 0) {
             return new WP_REST_Response(['error' => 'Authentication required.'], 401);
         }
-        if (!current_user_can('manage_options') && !current_user_can('administrator')) {
-            return new WP_REST_Response(['error' => 'Administrator capability required.'], 403);
+        if (!\CNM\Dashboard\Services\Auth\AuthorizationService::canManageBatches()) {
+            return new WP_REST_Response(['error' => 'Batch management capability (manage_cnm_batches) required.'], 403);
         }
         return null;
     }
@@ -173,7 +173,7 @@ class LiveSessionAdminController {
     }
 
     public function showAdminLiveSessionsWeb(): void {
-        if (!current_user_can('manage_options') && !current_user_can('administrator')) {
+        if (!\CNM\Dashboard\Services\Auth\AuthorizationService::canManageBatches()) {
             wp_die('Access Denied. You do not have permissions to view this Administration page.', 'Forbidden', ['response' => 403]);
         }
 

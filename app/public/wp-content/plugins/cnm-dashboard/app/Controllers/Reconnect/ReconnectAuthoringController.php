@@ -57,10 +57,10 @@ class ReconnectAuthoringController {
             );
         }
 
-        if (!current_user_can('manage_options') && !current_user_can('cnm_manage_settings')) {
+        if (!AuthorizationService::canManageCurriculum() && !current_user_can('cnm_manage_settings')) {
             return new WP_Error(
                 'rest_forbidden',
-                'Administrative privileges required for RECONNECT Authoring.',
+                'Curriculum management privileges required for RECONNECT Authoring.',
                 ['status' => 403]
             );
         }
@@ -86,11 +86,11 @@ class ReconnectAuthoringController {
             ], 401);
         }
 
-        if (!current_user_can('manage_options') && !current_user_can('cnm_manage_settings')) {
+        if (!AuthorizationService::canManageCurriculum() && !current_user_can('cnm_manage_settings')) {
             return new WP_REST_Response([
                 'success' => false,
                 'error'   => 'forbidden',
-                'message' => 'Administrative privileges required for RECONNECT Authoring.',
+                'message' => 'Curriculum management privileges required for RECONNECT Authoring.',
             ], 403);
         }
 
@@ -239,8 +239,8 @@ class ReconnectAuthoringController {
             exit;
         }
 
-        if (!current_user_can('manage_options') && !current_user_can('cnm_manage_settings')) {
-            wp_die('Access denied: Administrator privileges required for RECONNECT Authoring.', 'Forbidden', ['response' => 403]);
+        if (!AuthorizationService::canManageCurriculum() && !current_user_can('cnm_manage_settings')) {
+            wp_die('Access denied: Curriculum management privileges required for RECONNECT Authoring.', 'Forbidden', ['response' => 403]);
         }
 
         $tree = $this->authoringService->getAuthoringTree();
@@ -263,8 +263,8 @@ class ReconnectAuthoringController {
             exit;
         }
 
-        if (!current_user_can('manage_options') && !current_user_can('cnm_manage_settings')) {
-            wp_die('Access denied: Administrator privileges required for preview.', 'Forbidden', ['response' => 403]);
+        if (!AuthorizationService::canManageCurriculum() && !current_user_can('cnm_manage_settings')) {
+            wp_die('Access denied: Curriculum management privileges required for preview.', 'Forbidden', ['response' => 403]);
         }
 
         $lessonId = isset($_GET['lesson_id']) ? (int) $_GET['lesson_id'] : 0;

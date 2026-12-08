@@ -9,8 +9,11 @@ use CNM\Dashboard\Routing\Middleware\StudentRoleMiddleware;
 use CNM\Dashboard\Routing\Middleware\ParentRoleMiddleware;
 use CNM\Dashboard\Routing\Middleware\OnboardingMiddleware;
 use CNM\Dashboard\Routing\Middleware\AdminRoleMiddleware;
+use CNM\Dashboard\Routing\Middleware\BatchManagerRoleMiddleware;
+use CNM\Dashboard\Routing\Middleware\ContentEditorRoleMiddleware;
 use CNM\Dashboard\Routing\Middleware\DoubtStaffRoleMiddleware;
 use CNM\Dashboard\Routing\Middleware\CrmStaffRoleMiddleware;
+use CNM\Dashboard\Routing\Middleware\FinanceRoleMiddleware;
 use CNM\Dashboard\Routing\Middleware\MentorRoleMiddleware;
 use CNM\Dashboard\Routing\Middleware\ProductAccessMiddleware;
 
@@ -81,7 +84,7 @@ $router->web('/admin/beta', 'CNM\\Dashboard\\App\\Controllers\\BetaAdminControll
 ]);
 $router->web('/admin/courses', 'CNM\\Dashboard\\App\\Controllers\\CourseAdminController@showCurriculumAdminWeb', [
     LoginMiddleware::class,
-    AdminRoleMiddleware::class
+    ContentEditorRoleMiddleware::class
 ]);
 $router->get('/admin/omnibar', \CNM\Dashboard\App\Controllers\AdminController::class . '@omnibarSearch');
 
@@ -320,7 +323,7 @@ $router->web('/checkout/result/{order_number}', 'CNM\\Dashboard\\App\\Controller
 ]);
 $router->web('/admin/orders', 'CNM\\Dashboard\\App\\Controllers\\CommerceController@showAdminOrdersWeb', [
     LoginMiddleware::class,
-    AdminRoleMiddleware::class,
+    FinanceRoleMiddleware::class,
 ]);
 
 
@@ -395,7 +398,7 @@ $router->get('/live-sessions/{id}/recording', \CNM\Dashboard\App\Controllers\Liv
 
 $router->web('/admin/live-sessions', 'CNM\\Dashboard\\App\\Controllers\\LiveSessionAdminController@showAdminLiveSessionsWeb', [
     LoginMiddleware::class,
-    AdminRoleMiddleware::class
+    BatchManagerRoleMiddleware::class
 ]);
 $router->web('/dashboard/live-sessions', 'CNM\\Dashboard\\App\\Controllers\\LiveSessionStudentController@showStudentLiveSessionsWeb', [
     LoginMiddleware::class,

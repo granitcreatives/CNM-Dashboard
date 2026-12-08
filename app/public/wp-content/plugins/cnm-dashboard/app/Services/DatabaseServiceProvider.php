@@ -733,6 +733,14 @@ class DatabaseServiceProvider extends ServiceProvider {
             error_log('[CNM DatabaseServiceProvider] Outbox worker boot failed: ' . $e->getMessage());
         }
 
+        // Register Wave-2 Admin Governance Error Monitor & Immutable Audit Trail hooks
+        try {
+            \CNM\Dashboard\Services\Ops\ErrorReportingService::registerHooks();
+            \CNM\Dashboard\Services\Ops\AdminAuditService::registerHooks();
+        } catch (\Throwable $e) {
+            error_log('[CNM DatabaseServiceProvider] Admin governance hook boot failed: ' . $e->getMessage());
+        }
+
         // 3. Register Journey v2 REST API routes.
         add_action('rest_api_init', function() {
             try {

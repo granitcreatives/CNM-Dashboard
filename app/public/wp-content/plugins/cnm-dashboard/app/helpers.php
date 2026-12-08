@@ -247,6 +247,81 @@ if (!function_exists('cnm_ensure_parent_roles_registered')) {
     }
 }
 
+if (!function_exists('cnm_ensure_staff_roles_registered')) {
+    /**
+     * Ensure granular CNM operational staff roles and capabilities are registered idempotently.
+     * Writes to wp_user_roles only when a role or required capability is missing.
+     */
+    function cnm_ensure_staff_roles_registered(): void {
+        if (!function_exists('get_role') || !function_exists('add_role')) {
+            return;
+        }
+
+        $staffRoles = [
+            'cnm_content_editor' => [
+                'label' => 'CNM Content Editor',
+                'caps'  => [
+                    'read'                  => true,
+                    'manage_cnm_curriculum' => true,
+                ],
+            ],
+            'cnm_finance' => [
+                'label' => 'CNM Finance',
+                'caps'  => [
+                    'read'                => true,
+                    'manage_cnm_commerce' => true,
+                    'manage_cnm_reports'  => true,
+                ],
+            ],
+            'cnm_counsellor' => [
+                'label' => 'CNM Counsellor',
+                'caps'  => [
+                    'read'                   => true,
+                    'manage_cnm_counselling' => true,
+                    'manage_cnm_crm'         => true,
+                    'manage_cnm_comms'       => true,
+                ],
+            ],
+            'cnm_batch_manager' => [
+                'label' => 'CNM Batch Manager',
+                'caps'  => [
+                    'read'               => true,
+                    'manage_cnm_batches' => true,
+                ],
+            ],
+            'cnm_tutor' => [
+                'label' => 'CNM Doubt Tutor',
+                'caps'  => [
+                    'read'               => true,
+                    'manage_cnm_doubts'  => true,
+                    'cnm_respond_doubts' => true,
+                ],
+            ],
+            'mentor' => [
+                'label' => 'CNM Mentor',
+                'caps'  => [
+                    'read'                 => true,
+                    'cnm_mentor'           => true,
+                    'manage_cnm_mentoring' => true,
+                ],
+            ],
+        ];
+
+        foreach ($staffRoles as $slug => $meta) {
+            $role = get_role($slug);
+            if (!$role) {
+                add_role($slug, $meta['label'], $meta['caps']);
+                continue;
+            }
+            foreach ($meta['caps'] as $cap => $grant) {
+                if ($grant && empty($role->capabilities[$cap])) {
+                    $role->add_cap($cap, true);
+                }
+            }
+        }
+    }
+}
+
 if (!function_exists('cnm_user_has_parent_role')) {
     /**
      * Unified check for whether a user holds a parent role ('parent' or 'cnm_parent',
@@ -294,6 +369,9 @@ if (!function_exists('cnm_log_server_exception')) {
             $e->getFile(),
             $e->getLine()
         ));
+        if (function_exists('do_action')) {
+            do_action('cnm_server_exception', $e, $context);
+        }
     }
 }
 

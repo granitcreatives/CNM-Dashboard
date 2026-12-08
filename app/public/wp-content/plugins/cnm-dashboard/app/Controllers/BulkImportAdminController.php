@@ -46,7 +46,7 @@ class BulkImportAdminController
     }
 
     /**
-     * Enforce strict administrator-only access (`manage_options`).
+     * Enforce curriculum authoring access (`manage_options` or `manage_cnm_curriculum`).
      */
     protected function authorizeAdmin(): bool
     {
@@ -54,7 +54,7 @@ class BulkImportAdminController
         if ($userId <= 0) {
             return false;
         }
-        return user_can($userId, 'manage_options') || current_user_can('manage_options');
+        return \CNM\Dashboard\Services\Auth\AuthorizationService::canManageCurriculum();
     }
 
     /**
