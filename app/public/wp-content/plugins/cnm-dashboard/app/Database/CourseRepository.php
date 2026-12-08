@@ -1512,6 +1512,42 @@ class CourseRepository {
 
         $sections = $this->getSectionsForCourse($courseId);
         $lessons = $this->getLessonsForCourse($courseId, !$allowAdminPreview); // Published only unless admin preview!
+        $lessonMetaMapInitial = $this->getLessonMetaMany(array_map(static fn($l) => (int) $l->id, $lessons));
+
+        $totalCanonicalLessons = count($lessons);
+        $hiddenPlaceholderCount = 0;
+        $realHdVideosCount = 0;
+        $isPlaceholderFn = static function ($lessonObj) use ($lessonMetaMapInitial): bool {
+            $lMeta = $lessonMetaMapInitial[(int) ($lessonObj->id ?? 0)] ?? [];
+            $resPath = trim((string) ($lMeta['resource_path'] ?? ($lessonObj->resource_path ?? '')));
+            $mediaRef = trim((string) ($lessonObj->media_reference ?? ''));
+            $isPlaceholderMedia = ($mediaRef === '')
+                || stripos($mediaRef, 'sample_lecture.mp4') !== false
+                || stripos($mediaRef, 'local_fixture') !== false;
+            return ($resPath === '' && $isPlaceholderMedia);
+        };
+        $readyCount = 0;
+        foreach ($lessons as $lCheck) {
+            if (!$isPlaceholderFn($lCheck)) {
+                $readyCount++;
+            }
+            $mRef = trim((string) ($lCheck->media_reference ?? ''));
+            if ($mRef !== '' && stripos($mRef, 'sample_lecture.mp4') === false && stripos($mRef, 'local_fixture') === false) {
+                $realHdVideosCount++;
+            }
+        }
+        $isCanonicalPilotCourse = in_array($courseId, [1907, 1908, 1909, 1910], true);
+        if (!$allowAdminPreview && ($isCanonicalPilotCourse || $readyCount > 0)) {
+            $filteredLessons = [];
+            foreach ($lessons as $lCand) {
+                if ($isPlaceholderFn($lCand)) {
+                    $hiddenPlaceholderCount++;
+                    continue;
+                }
+                $filteredLessons[] = $lCand;
+            }
+            $lessons = $filteredLessons;
+        }
 
         // Fetch student's progress on these lessons with immediate query error detection
         $this->wpdb->last_error = '';
@@ -1672,6 +1708,13 @@ class CourseRepository {
         }
         unset($secData);
 
+        $filteredSections = array_values($sectionsMap);
+        if ($hiddenPlaceholderCount > 0) {
+            $filteredSections = array_values(array_filter($filteredSections, static function ($sec) {
+                return !empty($sec['lessons']);
+            }));
+        }
+
         $res = (array) $course;
         $res['is_admin_preview'] = $allowAdminPreview;
         $res['exam_stream'] = $courseMeta['exam_stream'] ?? null;
@@ -1679,13 +1722,17 @@ class CourseRepository {
         $res['subject_id'] = $courseTax['subject_id'] ?? ($courseMeta['subject_id'] ?? null);
         $res['subject_name'] = $courseTax['subject_name'] ?? null;
         $res['taxonomy_status'] = !empty($courseTax['subject_name']) ? 'mapped' : 'mapping_pending';
-        $res['sections'] = array_values($sectionsMap);
+        $res['sections'] = $filteredSections;
         $res['unsectioned_lessons'] = $unsectionedLessons;
         $res['total_lessons'] = $totalPublished;
         $res['completed_lessons'] = $completedLessons;
         $res['viewed_lessons'] = $viewedLessons;
         $res['progress_status'] = $progressStatus;
         $res['overall_progress_percent'] = ($totalPublished > 0) ? round(($completedLessons / $totalPublished) * 100, 1) : 0.0;
+        $res['hidden_placeholder_count'] = $hiddenPlaceholderCount;
+        $res['ready_lessons_count'] = $totalPublished;
+        $res['total_canonical_lessons'] = $totalCanonicalLessons;
+        $res['real_hd_videos_count'] = $realHdVideosCount;
 
         return $res;
     }

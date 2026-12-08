@@ -222,6 +222,7 @@ class PracticeLoopController extends CourseStudentController {
             }
 
             $requestedAttemptNumber = isset($p['attempt_number']) ? (int) $p['attempt_number'] : null;
+            $timeSpentSeconds = max(0, min(3600, (int) ($p['time_spent_seconds'] ?? 0)));
             $res = $this->getPracticeRepo()->recordFirstAnswer(
                 $ctx['student_id'],
                 (int) $ctx['lesson']->id,
@@ -229,7 +230,8 @@ class PracticeLoopController extends CourseStudentController {
                 $requestedAttemptNumber,
                 $questionId,
                 $choiceId,
-                $actionId
+                $actionId,
+                $timeSpentSeconds
             );
 
             return new WP_REST_Response([

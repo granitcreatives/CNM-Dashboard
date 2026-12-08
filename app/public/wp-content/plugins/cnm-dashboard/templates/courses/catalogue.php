@@ -455,6 +455,27 @@ $renderMomentumStrip = static function () use (
     $totalChaptersCount = count($constellationChapters);
     $watchedFormatted = $formatConceptHours($watchedConceptSeconds);
     ?>
+    <?php
+    if (function_exists('cnm_enqueue_print_style')) {
+        cnm_enqueue_print_style('css/student-learning.css', 'cnm-student-learning');
+    }
+    $prReport = is_array($pilotReadiness ?? null) ? $pilotReadiness : [];
+    $prPilotTarget = max(1, (int) ($prReport['pilot_chapters'] ?? 35));
+    $prHdVideos = (int) ($prReport['real_hd_videos'] ?? 0);
+    $prStudyPacks = (int) ($prReport['study_pdfs_on_disk'] ?? 0);
+    ?>
+    <?php if (!empty($prReport)) : ?>
+    <aside class="cnm-coverage-banner" id="cnmChapterCoverageBanner" aria-label="Chapter Content Coverage">
+        <div>
+            <strong>Pilot Chapter Coverage:</strong>
+            <?php echo esc_html((string) $prHdVideos . '/' . (string) $prPilotTarget); ?> HD videos ready &middot;
+            <?php echo esc_html((string) $prStudyPacks . '/' . (string) $prPilotTarget); ?> Study Packs &amp; formula sheets verified on disk.
+            Unfinished placeholder chapters stay hidden from active launch lists until provisioned.
+        </div>
+        <a href="<?php echo esc_url(home_url('/dashboard/revision')); ?>" class="cnm-learning-btn">Open Revision &amp; Flashcards</a>
+    </aside>
+    <?php endif; ?>
+
     <section id="cnmCatalogueMomentumStrip" class="cnm-rcx-momentum-strip" aria-label="Concept Library Time and Viewing Progress Summary">
         <div class="cnm-rcx-momentum-head">
 <?php if (!empty($is_trial_expired_readonly) || !empty($viewModel['is_trial_expired_readonly']) || !empty($payload['is_trial_expired_readonly'])) { if (function_exists('cnm_render_pro_upgrade_gate_html')) { echo cnm_render_pro_upgrade_gate_html(['program' => 'reconnect', 'is_readonly_banner' => true]); } } ?>

@@ -102,6 +102,7 @@ class PwaController
 'use strict';
 
 var CNM_STATIC_CACHE = {$cacheNameJson};
+var CNM_OFFLINE_PACKS_CACHE = 'cnm-offline-packs-v1';
 var CNM_NEVER_CACHE_PREFIXES = [
     '/wp-json/',
     '/wp-admin/',
@@ -211,6 +212,31 @@ self.addEventListener('fetch', function(event) {
         return;
     }
 
+    // Serve explicitly saved Offline Study Packs (network-first with cache fallback)
+    if (urlObj.origin === self.location.origin && (
+        urlObj.pathname.indexOf('/dashboard/courses/lesson/') === 0 ||
+        urlObj.pathname.indexOf('/dashboard/learning/offline-pack/') === 0
+    )) {
+        event.respondWith(
+            caches.open(CNM_OFFLINE_PACKS_CACHE).then(function(packCache) {
+                return packCache.match(request).then(function(cachedPack) {
+                    if (!cachedPack) {
+                        return fetch(request);
+                    }
+                    return fetch(request).then(function(networkResp) {
+                        if (networkResp && networkResp.status === 200 && networkResp.type === 'basic') {
+                            packCache.put(request, networkResp.clone());
+                        }
+                        return networkResp;
+                    }).catch(function() {
+                        return cachedPack;
+                    });
+                });
+            })
+        );
+        return;
+    }
+
     // Navigation requests: Network-first with graceful offline fallback page (never cached in CacheStorage)
     if (request.mode === 'navigate') {
         event.respondWith(
@@ -242,6 +268,76 @@ self.addEventListener('fetch', function(event) {
                         return cachedResponse;
                     });
                     return cachedResponse || networkFetch;
+                });
+            })
+        );
+    }
+});
+
+self.addEventListener('message', function(event) {
+    var data = event.data || {};
+    if (!data || !data.type) {
+        return;
+    }
+    var replyPort = event.source;
+    function notifyClient(msg) {
+        if (replyPort && typeof replyPort.postMessage === 'function') {
+            replyPort.postMessage(msg);
+        }
+    }
+
+    if (data.type === 'CNM_CACHE_PACK' && data.packId) {
+        var urls = Array.isArray(data.urls) ? data.urls : [];
+        event.waitUntil(
+            caches.open(CNM_OFFLINE_PACKS_CACHE).then(function(packCache) {
+                return Promise.all(urls.map(function(u) {
+                    try {
+                        var parsed = new URL(u, self.location.origin);
+                        if (parsed.origin !== self.location.origin || cnmIsNeverCacheUrl(parsed)) {
+                            return Promise.resolve(false);
+                        }
+                        return fetch(parsed.href, { credentials: 'same-origin' }).then(function(resp) {
+                            if (resp && resp.status === 200) {
+                                return packCache.put(parsed.href, resp.clone()).then(function() { return true; });
+                            }
+                            return false;
+                        }).catch(function() { return false; });
+                    } catch (_e) {
+                        return Promise.resolve(false);
+                    }
+                })).then(function(results) {
+                    var metaReq = new Request(self.location.origin + '/__cnm_pack_meta/' + encodeURIComponent(String(data.packId)));
+                    var metaPayload = JSON.stringify({
+                        packId: String(data.packId),
+                        urls: urls,
+                        snapshot: data.snapshot || null,
+                        savedAt: new Date().toISOString()
+                    });
+                    return packCache.put(metaReq, new Response(metaPayload, {
+                        status: 200,
+                        headers: { 'Content-Type': 'application/json' }
+                    })).then(function() {
+                        notifyClient({ type: 'CNM_PACK_CACHED', packId: data.packId, ok: results.indexOf(true) !== -1 || !!data.snapshot });
+                    });
+                });
+            })
+        );
+    } else if (data.type === 'CNM_DELETE_PACK' && data.packId) {
+        var delUrls = Array.isArray(data.urls) ? data.urls : [];
+        event.waitUntil(
+            caches.open(CNM_OFFLINE_PACKS_CACHE).then(function(packCache) {
+                var metaUrl = self.location.origin + '/__cnm_pack_meta/' + encodeURIComponent(String(data.packId));
+                return packCache.delete(new Request(metaUrl)).then(function() {
+                    return Promise.all(delUrls.map(function(u) {
+                        try {
+                            var parsed = new URL(u, self.location.origin);
+                            return packCache.delete(parsed.href);
+                        } catch (_e) {
+                            return Promise.resolve(false);
+                        }
+                    }));
+                }).then(function() {
+                    notifyClient({ type: 'CNM_PACK_DELETED', packId: data.packId, ok: true });
                 });
             })
         );

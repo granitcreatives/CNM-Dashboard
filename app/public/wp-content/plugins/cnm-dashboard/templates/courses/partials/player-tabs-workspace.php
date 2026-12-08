@@ -91,6 +91,32 @@
                                 </a>
                             </div>
                         </div>
+                        <?php
+                        if (function_exists('cnm_enqueue_print_style')) {
+                            cnm_enqueue_print_style('css/student-learning.css', 'cnm-student-learning');
+                        }
+                        if (function_exists('cnm_enqueue_print_script')) {
+                            cnm_enqueue_print_script('js/cnm-offline-pwa.js', 'cnm-offline-pwa', [], true);
+                        }
+                        $packLessonId = (int) ($lesson['id'] ?? 0);
+                        $packUrls = [
+                            $lesson['resource_url'] . $previewSuffix,
+                            home_url('/dashboard/learning/offline-pack/' . $packLessonId),
+                        ];
+                        ?>
+                        <div class="cnm-offline-pack-bar cnm-u-mb-5"
+                             data-cnm-offline-pack="<?php echo esc_attr('lesson_' . $packLessonId); ?>"
+                             data-cnm-pack-urls="<?php echo esc_attr(wp_json_encode($packUrls) ?: '[]'); ?>">
+                            <div>
+                                <strong>Offline Study Pack</strong>
+                                <div class="cnm-learning-kpi__meta">Cache chapter PDF, formula sheet &amp; DPP summary on this device</div>
+                            </div>
+                            <div class="cnm-learning-actions">
+                                <span class="cnm-offline-badge" data-cnm-pack-badge>Online only</span>
+                                <button type="button" class="cnm-learning-btn" data-cnm-pack-save>Save Offline</button>
+                                <button type="button" class="cnm-learning-btn cnm-learning-btn--danger is-hidden" data-cnm-pack-delete>Remove Offline</button>
+                            </div>
+                        </div>
                     <?php elseif ($pdfStatus === 'unavailable'): ?>
                         <div id="cnm-key-idea-pdf-unavailable" data-resource-state="unavailable" class="cnm-u-x19ab41 cnm-u-xe4a847 cnm-u-x76ed9a cnm-u-xb5edc1 cnm-u-mb-5 cnm-u-x614935">
                             <strong class="cnm-u-xce94de">Supplementary PDF unavailable:</strong> The printable PDF file for this lesson is currently unavailable.

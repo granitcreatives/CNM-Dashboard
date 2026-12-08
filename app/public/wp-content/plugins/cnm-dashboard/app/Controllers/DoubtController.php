@@ -1233,4 +1233,228 @@ class DoubtController {
             'current_user' => wp_get_current_user(),
         ]);
     }
+
+    /**
+     * GET /courses/mentor-chat/threads
+     * Return student's direct mentor chat threads (strictly blocks guests, parents, observers).
+     */
+    public function mentorChatThreads(WP_REST_Request $request): WP_REST_Response {
+        $currentUserId = get_current_user_id();
+        if ($currentUserId <= 0) {
+            return new WP_REST_Response(['error' => 'Unauthorized: Login required.'], 401);
+        }
+
+        $currentUser = function_exists('wp_get_current_user') ? wp_get_current_user() : null;
+        if (
+            \CNM\Dashboard\Services\Auth\AuthorizationService::isParentUser($currentUser)
+            || (function_exists('cnm_is_lang_observer_mode') && cnm_is_lang_observer_mode($currentUserId))
+        ) {
+            return new WP_REST_Response(['error' => 'Forbidden: Mentor chat messages are confidential to the student and mentor.'], 403);
+        }
+
+        try {
+            $threads = $this->doubtRepo->getMentorChatThreadsForStudent($currentUserId, 30);
+            return new WP_REST_Response([
+                'success' => true,
+                'threads' => $threads,
+            ], 200);
+        } catch (Throwable $e) {
+            return $this->internalErrorResponse('Unable to load mentor chat threads right now.', $e, 'mentorChatThreads');
+        }
+    }
+
+    /**
+     * POST /courses/mentor-chat/threads
+     * Start a new Student <-> Mentor chat thread (reusing wp_cnm_doubts with reference_type = mentor_chat).
+     */
+    public function createMentorChatThread(WP_REST_Request $request): WP_REST_Response {
+        $currentUserId = get_current_user_id();
+        if ($currentUserId <= 0) {
+            return new WP_REST_Response(['error' => 'Unauthorized: Login required.'], 401);
+        }
+
+        $nonce = $request->get_header('x_wp_nonce') ?: $request->get_param('_wpnonce');
+        if (empty($nonce) || !wp_verify_nonce((string) $nonce, 'wp_rest')) {
+            return new WP_REST_Response(['error' => 'Invalid or expired security token.'], 403);
+        }
+
+        $currentUser = function_exists('wp_get_current_user') ? wp_get_current_user() : null;
+        if (
+            \CNM\Dashboard\Services\Auth\AuthorizationService::isParentUser($currentUser)
+            || (function_exists('cnm_is_lang_observer_mode') && cnm_is_lang_observer_mode($currentUserId))
+        ) {
+            return new WP_REST_Response(['error' => 'Forbidden: Observer accounts cannot initiate mentor chats.'], 403);
+        }
+
+        $params = $this->extractParams($request);
+        $title = trim(sanitize_text_field((string) ($params['title'] ?? '')));
+        $message = trim(wp_kses_post((string) ($params['message'] ?? ($params['content'] ?? ''))));
+        $subjectName = trim(sanitize_text_field((string) ($params['subject_name'] ?? 'Mentorship')));
+        $actionId = !empty($params['action_id']) ? sanitize_text_field((string) $params['action_id']) : ('mchat_' . wp_generate_uuid4());
+        $courseId = max(0, (int) ($params['course_id'] ?? 0));
+        $lessonId = max(0, (int) ($params['lesson_id'] ?? 0));
+
+        if ($title === '' || $message === '') {
+            return new WP_REST_Response(['error' => 'Thread topic and opening message are required.'], 400);
+        }
+
+        $this->entitlementRepo->beginTransaction();
+        try {
+            $created = $this->doubtRepo->createDoubt([
+                'student_id'     => $currentUserId,
+                'course_id'      => $courseId,
+                'lesson_id'      => $lessonId,
+                'subject_name'   => $subjectName !== '' ? $subjectName : 'Mentorship',
+                'topic_name'     => 'Mentor Chat',
+                'reference_type' => 'mentor_chat',
+                'title'          => $title,
+                'content'        => $message,
+                'action_id'      => $actionId,
+            ]);
+
+            if (empty($created['is_replay'])) {
+                $this->outboxService->enqueue(
+                    $currentUserId,
+                    'course_doubt',
+                    'doubt_' . ($created['doubt_uid'] ?? $created['id']),
+                    $actionId,
+                    'mentor_chat_started',
+                    [
+                        'doubt_id'     => (int) $created['id'],
+                        'doubt_uid'    => (string) ($created['doubt_uid'] ?? ''),
+                        'student_id'   => $currentUserId,
+                        'subject_name' => $subjectName,
+                        'title'        => $title,
+                        'timestamp'    => current_time('mysql'),
+                    ]
+                );
+            }
+
+            $this->entitlementRepo->commitTransaction();
+            $threads = $this->doubtRepo->getMentorChatThreadsForStudent($currentUserId, 30);
+            $matched = null;
+            foreach ($threads as $t) {
+                if ((int) ($t['id'] ?? 0) === (int) ($created['id'] ?? 0)) {
+                    $matched = $t;
+                    break;
+                }
+            }
+
+            return new WP_REST_Response([
+                'success' => true,
+                'thread'  => $matched ?? $created,
+            ], empty($created['is_replay']) ? 201 : 200);
+        } catch (ActionConflictException $e) {
+            $this->entitlementRepo->rollbackTransaction();
+            return new WP_REST_Response(['error' => $e->getMessage(), 'conflict' => $e->getConflictDetails()], 409);
+        } catch (InvalidArgumentException $e) {
+            $this->entitlementRepo->rollbackTransaction();
+            return new WP_REST_Response(['error' => $e->getMessage()], 400);
+        } catch (Throwable $e) {
+            $this->entitlementRepo->rollbackTransaction();
+            return $this->internalErrorResponse('Unable to start mentor chat right now.', $e, 'createMentorChatThread');
+        }
+    }
+
+    /**
+     * POST /courses/mentor-chat/threads/{id}/messages
+     * Post a reply in a Student <-> Mentor chat thread (student owner or staff only).
+     */
+    public function postMentorChatMessage(WP_REST_Request $request): WP_REST_Response {
+        $currentUserId = get_current_user_id();
+        if ($currentUserId <= 0) {
+            return new WP_REST_Response(['error' => 'Unauthorized: Login required.'], 401);
+        }
+
+        $nonce = $request->get_header('x_wp_nonce') ?: $request->get_param('_wpnonce');
+        if (empty($nonce) || !wp_verify_nonce((string) $nonce, 'wp_rest')) {
+            return new WP_REST_Response(['error' => 'Invalid or expired security token.'], 403);
+        }
+
+        $currentUser = function_exists('wp_get_current_user') ? wp_get_current_user() : null;
+        if (
+            \CNM\Dashboard\Services\Auth\AuthorizationService::isParentUser($currentUser)
+            || (function_exists('cnm_is_lang_observer_mode') && cnm_is_lang_observer_mode($currentUserId))
+        ) {
+            return new WP_REST_Response(['error' => 'Forbidden: Observer accounts cannot post to mentor chat.'], 403);
+        }
+
+        $threadId = (int) $request->get_param('id');
+        $doubt = $threadId > 0 ? $this->doubtRepo->getDoubtById($threadId) : null;
+        if (!$doubt) {
+            return new WP_REST_Response(['error' => 'Mentor chat thread not found.'], 404);
+        }
+
+        $isStaff = $this->isStaff($currentUserId);
+        $isOwner = ($currentUserId === (int) ($doubt['student_id'] ?? 0));
+        if (!$isOwner && !$isStaff) {
+            return new WP_REST_Response(['error' => 'Forbidden: Cannot access another student\'s mentor chat thread.'], 403);
+        }
+
+        $params = $this->extractParams($request);
+        $message = trim(wp_kses_post((string) ($params['message'] ?? ($params['content'] ?? ''))));
+        $actionId = !empty($params['action_id']) ? sanitize_text_field((string) $params['action_id']) : ('mmsg_' . wp_generate_uuid4());
+        if ($message === '') {
+            return new WP_REST_Response(['error' => 'Message content is required.'], 400);
+        }
+
+        $authorRole = $isStaff ? 'tutor' : 'student';
+        $this->entitlementRepo->beginTransaction();
+        try {
+            $res = $this->doubtRepo->addReply($threadId, $currentUserId, $authorRole, $message, $actionId);
+            if (empty($res['is_replay'])) {
+                $this->outboxService->enqueue(
+                    (int) $doubt['student_id'],
+                    'course_doubt',
+                    'doubt_' . ($doubt['doubt_uid'] ?? $threadId),
+                    $actionId,
+                    'mentor_chat_message',
+                    [
+                        'doubt_id'    => $threadId,
+                        'reply_id'    => (int) ($res['id'] ?? ($res['reply']['id'] ?? 0)),
+                        'author_id'   => $currentUserId,
+                        'author_role' => $authorRole,
+                        'timestamp'   => current_time('mysql'),
+                    ]
+                );
+            }
+            $this->entitlementRepo->commitTransaction();
+
+            $replies = $this->doubtRepo->getRepliesForDoubt($threadId);
+            $messages = [
+                [
+                    'id'          => 0,
+                    'author_id'   => (int) ($doubt['student_id'] ?? 0),
+                    'author_role' => 'student',
+                    'content'     => (string) ($doubt['content'] ?? ''),
+                    'created_at'  => (string) ($doubt['created_at'] ?? ''),
+                ],
+            ];
+            foreach ($replies as $rep) {
+                $messages[] = [
+                    'id'          => (int) ($rep['id'] ?? 0),
+                    'author_id'   => (int) ($rep['author_id'] ?? 0),
+                    'author_role' => (string) ($rep['author_role'] ?? 'tutor'),
+                    'content'     => (string) ($rep['content'] ?? ''),
+                    'created_at'  => (string) ($rep['created_at'] ?? ''),
+                ];
+            }
+
+            return new WP_REST_Response([
+                'success'   => true,
+                'is_replay' => !empty($res['is_replay']),
+                'reply'     => $res['reply'] ?? $res,
+                'messages'  => $messages,
+            ], empty($res['is_replay']) ? 201 : 200);
+        } catch (ActionConflictException $e) {
+            $this->entitlementRepo->rollbackTransaction();
+            return new WP_REST_Response(['error' => $e->getMessage(), 'conflict' => $e->getConflictDetails()], 409);
+        } catch (InvalidArgumentException $e) {
+            $this->entitlementRepo->rollbackTransaction();
+            return new WP_REST_Response(['error' => $e->getMessage()], 400);
+        } catch (Throwable $e) {
+            $this->entitlementRepo->rollbackTransaction();
+            return $this->internalErrorResponse('Unable to send message right now.', $e, 'postMentorChatMessage');
+        }
+    }
 }

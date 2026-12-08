@@ -2,26 +2,26 @@
   "version": 1,
   "builder": "esbuild",
   "esbuild_version": "0.28.2",
-  "built_at": "2026-12-08T08:45:53.269Z",
-  "source_bytes": 4098711,
-  "dist_bytes": 2515159,
-  "saved_bytes": 1583552,
-  "savings_pct": 38.64,
+  "built_at": "2026-12-08T08:50:46.402Z",
+  "source_bytes": 4149273,
+  "dist_bytes": 2544152,
+  "saved_bytes": 1605121,
+  "savings_pct": 38.68,
   "stats": {
-    "files_count": 70,
-    "js_count": 40,
-    "css_count": 30,
-    "source_bytes": 4098711,
-    "dist_bytes": 2515159,
-    "saved_bytes": 1583552,
-    "savings_pct": 38.64,
-    "js_source_bytes": 2648583,
-    "js_dist_bytes": 1464959,
-    "js_savings_pct": 44.69,
-    "css_source_bytes": 1450128,
-    "css_dist_bytes": 1050200,
-    "css_savings_pct": 27.58,
-    "duration_ms": 547
+    "files_count": 73,
+    "js_count": 42,
+    "css_count": 31,
+    "source_bytes": 4149273,
+    "dist_bytes": 2544152,
+    "saved_bytes": 1605121,
+    "savings_pct": 38.68,
+    "js_source_bytes": 2682311,
+    "js_dist_bytes": 1481115,
+    "js_savings_pct": 44.78,
+    "css_source_bytes": 1466962,
+    "css_dist_bytes": 1063037,
+    "css_savings_pct": 27.53,
+    "duration_ms": 654
   },
   "assets": {
     "js/admin-audit.js": "dist/js/admin-audit.807b5c9f.min.js",
@@ -37,7 +37,7 @@
     "js/cnm-math-render.js": "dist/js/cnm-math-render.533d3741.min.js",
     "js/cnm-micro-rewards.js": "dist/js/cnm-micro-rewards.146cf577.min.js",
     "js/cnm-mode-lexicon.js": "dist/js/cnm-mode-lexicon.237c4c28.min.js",
-    "js/cnm-offline-pwa.js": "dist/js/cnm-offline-pwa.026c1ece.min.js",
+    "js/cnm-offline-pwa.js": "dist/js/cnm-offline-pwa.36862688.min.js",
     "js/cnm-overview.js": "dist/js/cnm-overview.bf4f5575.min.js",
     "js/cnm-refocus-drawer.js": "dist/js/cnm-refocus-drawer.7590ea66.min.js",
     "js/cnm-student-account.js": "dist/js/cnm-student-account.071c559c.min.js",
@@ -46,9 +46,11 @@
     "js/cnm-ui-primitives.js": "dist/js/cnm-ui-primitives.c176caa1.min.js",
     "js/command-palette.js": "dist/js/command-palette.be4f2fea.min.js",
     "js/dopamine-hud.js": "dist/js/dopamine-hud.029292f0.min.js",
+    "js/learning-ledger.js": "dist/js/learning-ledger.b713db38.min.js",
     "js/lesson-player-checkpoint.js": "dist/js/lesson-player-checkpoint.36c45a3c.min.js",
     "js/lesson-player-core.js": "dist/js/lesson-player-core.e4848e27.min.js",
     "js/lesson-player-tabs.js": "dist/js/lesson-player-tabs.4495d5b7.min.js",
+    "js/mentor-chat.js": "dist/js/mentor-chat.06936371.min.js",
     "js/parent-otp-signup.js": "dist/js/parent-otp-signup.f092988d.min.js",
     "js/parent-portal.js": "dist/js/parent-portal.4d7fd94b.min.js",
     "js/power-planner.js": "dist/js/power-planner.7243ce7a.min.js",
@@ -92,6 +94,7 @@
     "css/rewire.css": "dist/css/rewire.51350bb6.min.css",
     "css/rise.css": "dist/css/rise.b1a2388d.min.css",
     "css/student-account.css": "dist/css/student-account.5b8d6637.min.css",
+    "css/student-learning.css": "dist/css/student-learning.eba5d6f2.min.css",
     "css/student-settings.css": "dist/css/student-settings.2b770476.min.css",
     "css/student-upgrade.css": "dist/css/student-upgrade.013dde8a.min.css"
   },
@@ -188,11 +191,11 @@
       "savings_pct": 58
     },
     "js/cnm-offline-pwa.js": {
-      "dist": "dist/js/cnm-offline-pwa.026c1ece.min.js",
-      "hash": "026c1ece",
-      "source_bytes": 8782,
-      "dist_bytes": 4431,
-      "savings_pct": 49.54
+      "dist": "dist/js/cnm-offline-pwa.36862688.min.js",
+      "hash": "36862688",
+      "source_bytes": 16703,
+      "dist_bytes": 7870,
+      "savings_pct": 52.88
     },
     "js/cnm-overview.js": {
       "dist": "dist/js/cnm-overview.bf4f5575.min.js",
@@ -250,6 +253,13 @@
       "dist_bytes": 32654,
       "savings_pct": 50.96
     },
+    "js/learning-ledger.js": {
+      "dist": "dist/js/learning-ledger.b713db38.min.js",
+      "hash": "b713db38",
+      "source_bytes": 17811,
+      "dist_bytes": 8702,
+      "savings_pct": 51.14
+    },
     "js/lesson-player-checkpoint.js": {
       "dist": "dist/js/lesson-player-checkpoint.36c45a3c.min.js",
       "hash": "36c45a3c",
@@ -270,6 +280,13 @@
       "source_bytes": 262738,
       "dist_bytes": 123001,
       "savings_pct": 53.18
+    },
+    "js/mentor-chat.js": {
+      "dist": "dist/js/mentor-chat.06936371.min.js",
+      "hash": "06936371",
+      "source_bytes": 7996,
+      "dist_bytes": 4015,
+      "savings_pct": 49.79
     },
     "js/parent-otp-signup.js": {
       "dist": "dist/js/parent-otp-signup.f092988d.min.js",
@@ -571,6 +588,13 @@
       "source_bytes": 9765,
       "dist_bytes": 7283,
       "savings_pct": 25.42
+    },
+    "css/student-learning.css": {
+      "dist": "dist/css/student-learning.eba5d6f2.min.css",
+      "hash": "eba5d6f2",
+      "source_bytes": 16834,
+      "dist_bytes": 12837,
+      "savings_pct": 23.74
     },
     "css/student-settings.css": {
       "dist": "dist/css/student-settings.2b770476.min.css",

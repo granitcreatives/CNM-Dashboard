@@ -235,6 +235,8 @@ class RiseExamPlanController
             // Non-fatal
         }
 
+        $cbtTimeAnalytics = (new \CNM\Dashboard\Services\Rise\CbtExamEngineService())->getStudentCbtTimeAnalytics($targetStudentId);
+
         $innerContent = $this->view->render('rise/analytics', [
             'payload'             => $payload,
             'studentId'           => $targetStudentId,
@@ -243,6 +245,7 @@ class RiseExamPlanController
             'slip_count'          => $slipCount,
             'slip_loss'           => $slipLoss,
             'subject_mistakes'    => $subjectMistakes,
+            'cbt_time_analytics'  => $cbtTimeAnalytics,
         ]);
 
         $html = $this->view->render('layouts/student-shell', [

@@ -169,6 +169,18 @@ class PracticeLoopRepository {
      *
      * @return array{replayed:bool,choice_id:string,event:array}
      */
+    /** @var bool|null */
+    private ?bool $hasTimeSpentCol = null;
+
+    protected function hasTimeSpentColumn(): bool {
+        if ($this->hasTimeSpentCol !== null) {
+            return $this->hasTimeSpentCol;
+        }
+        $col = $this->wpdb->get_var("SHOW COLUMNS FROM `{$this->tableEvents}` LIKE 'time_spent_seconds'");
+        $this->hasTimeSpentCol = !empty($col);
+        return $this->hasTimeSpentCol;
+    }
+
     public function recordFirstAnswer(
         int $studentId,
         int $lessonId,
@@ -176,7 +188,8 @@ class PracticeLoopRepository {
         ?int $requestedAttemptNumber,
         int $questionId,
         string $choiceId,
-        string $actionId
+        string $actionId,
+        int $timeSpentSeconds = 0
     ): array {
         $actionId = trim($actionId);
         $choiceId = trim($choiceId);
@@ -188,7 +201,7 @@ class PracticeLoopRepository {
         }
 
         return $this->withLock("cnm_chk_lock_{$studentId}_{$checkpointId}", function () use (
-            $studentId, $lessonId, $checkpointId, $requestedAttemptNumber, $questionId, $choiceId, $actionId
+            $studentId, $lessonId, $checkpointId, $requestedAttemptNumber, $questionId, $choiceId, $actionId, $timeSpentSeconds
         ) {
             RuntimeEngine::beginTransaction();
             try {
@@ -271,7 +284,7 @@ class PracticeLoopRepository {
 
                 // 3. Insert authoritative first_answer event
                 $now = current_time('mysql');
-                $ok = $this->wpdb->insert($this->tableEvents, [
+                $eventInsert = [
                     'student_id'       => $studentId,
                     'lesson_id'        => $lessonId,
                     'checkpoint_id'    => $checkpointId,
@@ -282,7 +295,11 @@ class PracticeLoopRepository {
                     'bypassed_attempt' => 0,
                     'action_id'        => $actionId,
                     'created_at'       => $now,
-                ]);
+                ];
+                if ($this->hasTimeSpentColumn()) {
+                    $eventInsert['time_spent_seconds'] = max(0, min(3600, $timeSpentSeconds));
+                }
+                $ok = $this->wpdb->insert($this->tableEvents, $eventInsert);
                 if ($ok === false || (int) $this->wpdb->insert_id <= 0 || !empty($this->wpdb->last_error)) {
                     throw new RuntimeException('Failed to record practice event.', 500);
                 }

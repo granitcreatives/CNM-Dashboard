@@ -377,10 +377,13 @@ class RiseRehearsalController
             return $html;
         }
 
+        $cbtTimeAnalytics = (new \CNM\Dashboard\Services\Rise\CbtExamEngineService())->getStudentCbtTimeAnalytics($targetStudentId);
+
         $innerContent = $this->view->render('rise/results', [
-            'rehearsal'      => $rehearsal,
-            'studentId'      => $targetStudentId,
-            'is_parent_view' => $isParent,
+            'rehearsal'          => $rehearsal,
+            'studentId'          => $targetStudentId,
+            'is_parent_view'     => $isParent,
+            'cbt_time_analytics' => $cbtTimeAnalytics,
         ]);
 
         $html = $this->view->render('layouts/student-shell', [

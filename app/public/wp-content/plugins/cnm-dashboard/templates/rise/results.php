@@ -138,6 +138,14 @@ $debriefCardPayload = [
         </div>
     <?php endif; ?>
 
+    <?php
+    $speedAccuracy = is_array($cbt_time_analytics ?? null) ? $cbt_time_analytics : [];
+    $speedPanelFile = __DIR__ . '/partials/speed-accuracy-panel.php';
+    if (file_exists($speedPanelFile)) {
+        include $speedPanelFile;
+    }
+    ?>
+
     <!-- ===================================================================== -->
     <!-- SECTION 1: OBJECTIVE SCORED OUTCOMES (Server Graded)                  -->
     <!-- ===================================================================== -->

@@ -992,8 +992,167 @@ class CbtExamEngineService
             'marking_scheme'       => (array) ($test['marking_scheme'] ?? []),
             'subject_breakdown'    => $attempt['subject_breakdown'],
             'palette_counts'       => $paletteCounts,
+            'speed_accuracy'       => $isSubmitted
+                ? self::computeSpeedAccuracyAnalytics(
+                    $presentedQuestions,
+                    self::deriveTargetSecondsPerQuestion((int) ($test['duration_minutes'] ?? 0), count($questions))
+                )
+                : self::emptySpeedAccuracyAnalytics(),
             'questions'            => $presentedQuestions,
             'is_parent_view'       => $isParentView,
         ];
+    }
+
+    /**
+     * Derive a reasonable target pace in seconds per question from test duration (clamped 45-180s).
+     */
+    public static function deriveTargetSecondsPerQuestion(int $durationMinutes, int $questionCount): int
+    {
+        if ($durationMinutes <= 0 || $questionCount <= 0) {
+            return 90;
+        }
+        $avg = (int) round(($durationMinutes * 60) / $questionCount);
+        return max(45, min(180, $avg));
+    }
+
+    /**
+     * Return an honest empty Speed-vs-Accuracy structure when 0 timed attempts exist.
+     */
+    public static function emptySpeedAccuracyAnalytics(int $targetSecPerQuestion = 90): array
+    {
+        return [
+            'has_timing_data'            => false,
+            'timed_questions_count'      => 0,
+            'target_seconds_per_question'=> $targetSecPerQuestion,
+            'avg_seconds_per_question'   => 0.0,
+            'total_time_seconds'         => 0,
+            'quadrants'                  => [
+                'fast_accurate'      => ['label' => 'Fast + Accurate', 'count' => 0, 'pct' => 0.0],
+                'fast_silly_mistake' => ['label' => 'Fast + Silly Mistake', 'count' => 0, 'pct' => 0.0],
+                'slow_accurate'      => ['label' => 'Slow + Accurate', 'count' => 0, 'pct' => 0.0],
+                'slow_wrong'         => ['label' => 'Slow + Wrong', 'count' => 0, 'pct' => 0.0],
+            ],
+            'questions'                  => [],
+        ];
+    }
+
+    /**
+     * Compute per-question timing & 4-quadrant Speed vs Accuracy breakdown from real response timings.
+     */
+    public static function computeSpeedAccuracyAnalytics(array $questions, int $targetSecPerQuestion = 90): array
+    {
+        $threshold = max(30, min(300, $targetSecPerQuestion));
+        $quadrants = [
+            'fast_accurate'      => ['label' => 'Fast + Accurate', 'count' => 0, 'pct' => 0.0],
+            'fast_silly_mistake' => ['label' => 'Fast + Silly Mistake', 'count' => 0, 'pct' => 0.0],
+            'slow_accurate'      => ['label' => 'Slow + Accurate', 'count' => 0, 'pct' => 0.0],
+            'slow_wrong'         => ['label' => 'Slow + Wrong', 'count' => 0, 'pct' => 0.0],
+        ];
+
+        $timedRows = [];
+        $totalSec = 0;
+
+        foreach ($questions as $q) {
+            $sec = (int) ($q['time_spent_seconds'] ?? 0);
+            $ntaState = (string) ($q['nta_state'] ?? '');
+            $isAttempted = in_array($ntaState, [CbtExamRepository::STATE_ANSWERED, CbtExamRepository::STATE_ANSWERED_AND_MARKED], true)
+                || ($q['is_correct'] ?? null) !== null;
+
+            if ($sec <= 0 || !$isAttempted) {
+                continue;
+            }
+
+            $isCorrect = !empty($q['is_correct']) && ((int) $q['is_correct'] === 1 || $q['is_correct'] === true);
+            $isFast = ($sec <= $threshold);
+
+            if ($isFast && $isCorrect) {
+                $quadKey = 'fast_accurate';
+            } elseif ($isFast && !$isCorrect) {
+                $quadKey = 'fast_silly_mistake';
+            } elseif (!$isFast && $isCorrect) {
+                $quadKey = 'slow_accurate';
+            } else {
+                $quadKey = 'slow_wrong';
+            }
+
+            $quadrants[$quadKey]['count']++;
+            $totalSec += $sec;
+
+            $timedRows[] = [
+                'question_id'        => (int) ($q['question_id'] ?? ($q['id'] ?? 0)),
+                'question_no'        => (int) ($q['question_no'] ?? 0),
+                'subject'            => (string) ($q['subject'] ?? 'General'),
+                'chapter_key'        => (string) ($q['chapter_key'] ?? ''),
+                'time_spent_seconds' => $sec,
+                'is_correct'         => $isCorrect,
+                'marks_awarded'      => isset($q['marks_awarded']) ? (float) $q['marks_awarded'] : 0.0,
+                'quadrant'           => $quadKey,
+                'quadrant_label'     => $quadrants[$quadKey]['label'],
+            ];
+        }
+
+        $timedCount = count($timedRows);
+        if ($timedCount === 0) {
+            return self::emptySpeedAccuracyAnalytics($threshold);
+        }
+
+        foreach ($quadrants as $k => $quad) {
+            $quadrants[$k]['pct'] = round(($quad['count'] / $timedCount) * 100, 1);
+        }
+
+        return [
+            'has_timing_data'             => true,
+            'timed_questions_count'       => $timedCount,
+            'target_seconds_per_question' => $threshold,
+            'avg_seconds_per_question'    => round($totalSec / $timedCount, 1),
+            'total_time_seconds'          => $totalSec,
+            'quadrants'                   => $quadrants,
+            'questions'                   => $timedRows,
+        ];
+    }
+
+    /**
+     * Load real per-question CBT timing analytics across a student's submitted CBT attempts.
+     */
+    public function getStudentCbtTimeAnalytics(int $studentId, int $limitAttempts = 10): array
+    {
+        if ($studentId <= 0 || !$this->repo->isSchemaInstalled()) {
+            return self::emptySpeedAccuracyAnalytics();
+        }
+
+        global $wpdb;
+        $attemptsTable  = $wpdb->prefix . 'cnm_cbt_attempts';
+        $responsesTable = $wpdb->prefix . 'cnm_cbt_responses';
+        $questionsTable = $wpdb->prefix . 'cnm_cbt_questions';
+
+        $limit = max(1, min(30, $limitAttempts));
+        $attemptIds = $wpdb->get_col($wpdb->prepare(
+            "SELECT id FROM `{$attemptsTable}` WHERE student_id = %d AND status = %s ORDER BY id DESC LIMIT %d",
+            $studentId,
+            CbtExamRepository::STATUS_SUBMITTED,
+            $limit
+        ));
+
+        if (!is_array($attemptIds) || empty($attemptIds)) {
+            return self::emptySpeedAccuracyAnalytics();
+        }
+
+        $placeholders = implode(',', array_fill(0, count($attemptIds), '%d'));
+        $params = array_map('intval', $attemptIds);
+        $sql = "SELECT r.question_id, r.nta_state, r.time_spent_seconds, r.is_correct, r.marks_awarded,
+                       q.subject, q.chapter_key
+                FROM `{$responsesTable}` r
+                INNER JOIN `{$questionsTable}` q ON q.id = r.question_id
+                WHERE r.attempt_id IN ({$placeholders})
+                  AND r.time_spent_seconds > 0
+                ORDER BY r.id DESC
+                LIMIT 250";
+        $rows = $wpdb->get_results($wpdb->prepare($sql, ...$params), ARRAY_A);
+
+        if (!is_array($rows) || empty($rows)) {
+            return self::emptySpeedAccuracyAnalytics();
+        }
+
+        return self::computeSpeedAccuracyAnalytics($rows, 90);
     }
 }

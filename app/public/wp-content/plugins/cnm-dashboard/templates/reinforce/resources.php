@@ -291,6 +291,30 @@ wp_enqueue_style(
                                 </button>
                             <?php endif; ?>
                         </div>
+                        <?php
+                        if (function_exists('cnm_enqueue_print_style')) {
+                            cnm_enqueue_print_style('css/student-learning.css', 'cnm-student-learning');
+                        }
+                        if (function_exists('cnm_enqueue_print_script')) {
+                            cnm_enqueue_print_script('js/cnm-offline-pwa.js', 'cnm-offline-pwa', [], true);
+                        }
+                        $resSnap = wp_json_encode([
+                            'uid'     => (string) ($res['resource_uid'] ?? ''),
+                            'title'   => (string) ($res['title'] ?? ''),
+                            'chapter' => (string) ($res['chapter_title'] ?? ''),
+                            'summary' => (string) ($res['summary'] ?? ''),
+                        ]);
+                        ?>
+                        <div class="cnm-offline-pack-bar"
+                             data-cnm-offline-pack="<?php echo esc_attr('resource_' . ($res['resource_uid'] ?? '')); ?>"
+                             data-cnm-pack-urls="[]"
+                             data-cnm-pack-snapshot="<?php echo esc_attr($resSnap ?: '{}'); ?>">
+                            <span class="cnm-offline-badge" data-cnm-pack-badge>Online only</span>
+                            <div class="cnm-learning-actions">
+                                <button type="button" class="cnm-learning-btn" data-cnm-pack-save>Save Offline</button>
+                                <button type="button" class="cnm-learning-btn cnm-learning-btn--danger is-hidden" data-cnm-pack-delete>Remove</button>
+                            </div>
+                        </div>
                     </article>
                 <?php endforeach; ?>
             <?php endif; ?>

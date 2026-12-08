@@ -120,6 +120,8 @@ class TableInstaller {
             $migrator->registerMigration($commsMigration);
             $entityMetaMigration = new \CNM\Dashboard\Database\Migrations\AddEntityMetaTableMigration();
             $migrator->registerMigration($entityMetaMigration);
+            $learningMigration = new \CNM\Dashboard\Database\Migrations\AddStudentLearningEnhancementsMigration();
+            $migrator->registerMigration($learningMigration);
             $adminCoreMigration = new \CNM\Dashboard\Database\Migrations\AddAdminCoreScaleAndCrmTablesMigration();
             $migrator->registerMigration($adminCoreMigration);
             $adminAuditMigration = new \CNM\Dashboard\Database\Migrations\AddAdminGovernanceAuditLogMigration();
@@ -152,6 +154,9 @@ class TableInstaller {
             }
             if (!$entityMetaMigration->isInstalled()) {
                 $entityMetaMigration->up();
+            }
+            if (!$learningMigration->isInstalled()) {
+                $learningMigration->up();
             }
             if (!$adminCoreMigration->isInstalled()) {
                 $adminCoreMigration->up();

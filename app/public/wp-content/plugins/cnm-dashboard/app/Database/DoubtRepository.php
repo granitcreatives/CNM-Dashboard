@@ -440,7 +440,22 @@ class DoubtRepository extends BaseRepository {
         $content = trim(wp_kses_post((string) ($data['content'] ?? '')));
         $actionId = !empty($data['action_id']) ? sanitize_text_field((string) $data['action_id']) : null;
 
-        if ($studentId <= 0 || $courseId <= 0 || $lessonId <= 0) {
+        $allowedRefTypes = [
+            'general',
+            'video_timestamp',
+            'checkpoint_question',
+            'video_moment',
+            'concept_visual',
+            'formula_resource',
+            'handbook_section',
+            'mentor_chat',
+        ];
+        $referenceType = in_array($data['reference_type'] ?? '', $allowedRefTypes, true)
+            ? (string) $data['reference_type']
+            : 'general';
+        $isMentorChat = ($referenceType === 'mentor_chat');
+
+        if ($studentId <= 0 || (!$isMentorChat && ($courseId <= 0 || $lessonId <= 0))) {
             throw new InvalidArgumentException("Missing student, course, or lesson identity.");
         }
         if (empty($title)) {
@@ -452,19 +467,6 @@ class DoubtRepository extends BaseRepository {
         if (empty($actionId)) {
             throw new InvalidArgumentException("Action ID is required for idempotent doubt creation.");
         }
-
-        $allowedRefTypes = [
-            'general',
-            'video_timestamp',
-            'checkpoint_question',
-            'video_moment',
-            'concept_visual',
-            'formula_resource',
-            'handbook_section',
-        ];
-        $referenceType = in_array($data['reference_type'] ?? '', $allowedRefTypes, true)
-            ? (string) $data['reference_type']
-            : 'general';
         $videoTimestamp = isset($data['video_timestamp_seconds']) && $data['video_timestamp_seconds'] !== null
             ? max(0, (int) $data['video_timestamp_seconds'])
             : null;
@@ -689,6 +691,10 @@ class DoubtRepository extends BaseRepository {
             $where[] = "status = %s";
             $params[] = $filters['status'];
         }
+        if (!empty($filters['reference_type'])) {
+            $where[] = "reference_type = %s";
+            $params[] = sanitize_key((string) $filters['reference_type']);
+        }
 
         $whereClause = implode(" AND ", $where);
         $fetchLimit = !empty($filters['doubt_type']) ? max(200, $limit * 4) : $limit;
@@ -746,6 +752,10 @@ class DoubtRepository extends BaseRepository {
         if (!empty($filters['status']) && in_array($filters['status'], ['open', 'answered', 'resolved', 'reopened'], true)) {
             $where[] = "status = %s";
             $params[] = $filters['status'];
+        }
+        if (!empty($filters['reference_type'])) {
+            $where[] = "reference_type = %s";
+            $params[] = sanitize_key((string) $filters['reference_type']);
         }
         if (!empty($filters['assigned_tutor_id'])) {
             $where[] = "assigned_tutor_id = %d";
@@ -2035,5 +2045,40 @@ class DoubtRepository extends BaseRepository {
             'answered_count'        => $answered,
             'resolved_count'        => $resolved,
         ];
+    }
+
+    /**
+     * Fetch student <-> mentor direct chat threads (`reference_type = 'mentor_chat'`) with hydrated messages.
+     */
+    public function getMentorChatThreadsForStudent(int $studentId, int $limit = 30): array {
+        if ($studentId <= 0) {
+            return [];
+        }
+        $threads = $this->getDoubtsForStudent($studentId, ['reference_type' => 'mentor_chat'], $limit, 0);
+        foreach ($threads as &$thread) {
+            $tid = (int) ($thread['id'] ?? 0);
+            $replies = $tid > 0 ? $this->getRepliesForDoubt($tid) : [];
+            $messages = [
+                [
+                    'id'          => 0,
+                    'author_id'   => (int) ($thread['student_id'] ?? 0),
+                    'author_role' => 'student',
+                    'content'     => (string) ($thread['content'] ?? ''),
+                    'created_at'  => (string) ($thread['created_at'] ?? ''),
+                ],
+            ];
+            foreach ($replies as $rep) {
+                $messages[] = [
+                    'id'          => (int) ($rep['id'] ?? 0),
+                    'author_id'   => (int) ($rep['author_id'] ?? 0),
+                    'author_role' => (string) ($rep['author_role'] ?? 'tutor'),
+                    'content'     => (string) ($rep['content'] ?? ''),
+                    'created_at'  => (string) ($rep['created_at'] ?? ''),
+                ];
+            }
+            $thread['messages'] = $messages;
+        }
+        unset($thread);
+        return $threads;
     }
 }

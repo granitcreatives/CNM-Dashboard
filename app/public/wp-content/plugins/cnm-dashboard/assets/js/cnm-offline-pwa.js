@@ -229,9 +229,192 @@
         }
     }
 
+    var PACK_CACHE_NAME = 'cnm-offline-packs-v1';
+
+    function packMetaUrl(packId) {
+        return window.location.origin + '/__cnm_pack_meta/' + encodeURIComponent(String(packId));
+    }
+
+    function hasPackInCache(packId) {
+        if (!('caches' in window)) {
+            return Promise.resolve(false);
+        }
+        return caches.open(PACK_CACHE_NAME).then(function (cache) {
+            return cache.match(packMetaUrl(packId)).then(function (resp) {
+                return !!resp;
+            });
+        }).catch(function () { return false; });
+    }
+
+    function cachePack(packId, urls, snapshot) {
+        if (!('caches' in window)) {
+            return Promise.reject(new Error('Offline Cache Storage is unavailable in this browser.'));
+        }
+        var cleanUrls = Array.isArray(urls) ? urls : [];
+        return caches.open(PACK_CACHE_NAME).then(function (cache) {
+            return Promise.all(cleanUrls.map(function (rawUrl) {
+                try {
+                    var parsed = new URL(rawUrl, window.location.origin);
+                    if (parsed.origin !== window.location.origin || parsed.pathname.indexOf('/wp-json/') === 0) {
+                        return Promise.resolve(false);
+                    }
+                    return fetch(parsed.href, { credentials: 'same-origin' }).then(function (resp) {
+                        if (resp && resp.status === 200) {
+                            return cache.put(parsed.href, resp.clone()).then(function () { return true; });
+                        }
+                        return false;
+                    }).catch(function () { return false; });
+                } catch (_err) {
+                    return Promise.resolve(false);
+                }
+            })).then(function () {
+                var metaBody = JSON.stringify({
+                    packId: String(packId),
+                    urls: cleanUrls,
+                    snapshot: snapshot || null,
+                    savedAt: new Date().toISOString()
+                });
+                return cache.put(packMetaUrl(packId), new Response(metaBody, {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' }
+                }));
+            }).then(function () {
+                if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+                    navigator.serviceWorker.controller.postMessage({
+                        type: 'CNM_CACHE_PACK',
+                        packId: String(packId),
+                        urls: cleanUrls,
+                        snapshot: snapshot || null
+                    });
+                }
+                return true;
+            });
+        });
+    }
+
+    function deletePack(packId, urls) {
+        if (!('caches' in window)) {
+            return Promise.resolve(false);
+        }
+        var cleanUrls = Array.isArray(urls) ? urls : [];
+        return caches.open(PACK_CACHE_NAME).then(function (cache) {
+            return cache.delete(packMetaUrl(packId)).then(function () {
+                return Promise.all(cleanUrls.map(function (rawUrl) {
+                    try {
+                        var parsed = new URL(rawUrl, window.location.origin);
+                        return cache.delete(parsed.href);
+                    } catch (_err) {
+                        return Promise.resolve(false);
+                    }
+                }));
+            }).then(function () {
+                if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+                    navigator.serviceWorker.controller.postMessage({
+                        type: 'CNM_DELETE_PACK',
+                        packId: String(packId),
+                        urls: cleanUrls
+                    });
+                }
+                return true;
+            });
+        });
+    }
+
+    function updatePackBarState(bar, isCached) {
+        var badge = bar.querySelector('[data-cnm-pack-badge]');
+        var saveBtn = bar.querySelector('[data-cnm-pack-save]');
+        var delBtn = bar.querySelector('[data-cnm-pack-delete]');
+        if (badge) {
+            badge.textContent = isCached ? 'Available Offline' : 'Online only';
+            badge.classList.toggle('is-cached', !!isCached);
+        }
+        if (saveBtn) {
+            saveBtn.textContent = isCached ? 'Refresh Offline' : 'Save Offline';
+        }
+        if (delBtn) {
+            delBtn.classList.toggle('is-hidden', !isCached);
+        }
+    }
+
+    function bindOfflinePackControls() {
+        var bars = document.querySelectorAll('[data-cnm-offline-pack]');
+        if (!bars || bars.length === 0) {
+            return;
+        }
+        bars.forEach(function (bar) {
+            var packId = bar.getAttribute('data-cnm-offline-pack') || '';
+            if (!packId) return;
+            var urls = [];
+            try {
+                urls = JSON.parse(bar.getAttribute('data-cnm-pack-urls') || '[]');
+            } catch (_e) {
+                urls = [];
+            }
+            var snapshot = null;
+            try {
+                var snapRaw = bar.getAttribute('data-cnm-pack-snapshot');
+                if (snapRaw) snapshot = JSON.parse(snapRaw);
+            } catch (_e2) {
+                snapshot = null;
+            }
+
+            hasPackInCache(packId).then(function (cached) {
+                updatePackBarState(bar, cached);
+            });
+
+            var saveBtn = bar.querySelector('[data-cnm-pack-save]');
+            var delBtn = bar.querySelector('[data-cnm-pack-delete]');
+
+            if (saveBtn && !saveBtn.dataset.cnmBound) {
+                saveBtn.dataset.cnmBound = '1';
+                saveBtn.addEventListener('click', function () {
+                    saveBtn.disabled = true;
+                    cachePack(packId, urls, snapshot).then(function () {
+                        updatePackBarState(bar, true);
+                        if (window.CNMUI && typeof window.CNMUI.toast === 'function') {
+                            window.CNMUI.toast('Study pack saved for offline access.', 'success');
+                        }
+                    }).catch(function () {
+                        if (window.CNMUI && typeof window.CNMUI.toast === 'function') {
+                            window.CNMUI.toast('Could not save offline pack in this browser.', 'error');
+                        }
+                    }).finally(function () {
+                        saveBtn.disabled = false;
+                    });
+                });
+            }
+
+            if (delBtn && !delBtn.dataset.cnmBound) {
+                delBtn.dataset.cnmBound = '1';
+                delBtn.addEventListener('click', function () {
+                    delBtn.disabled = true;
+                    deletePack(packId, urls).then(function () {
+                        updatePackBarState(bar, false);
+                        if (window.CNMUI && typeof window.CNMUI.toast === 'function') {
+                            window.CNMUI.toast('Removed study pack from offline storage.', 'info');
+                        }
+                    }).finally(function () {
+                        delBtn.disabled = false;
+                    });
+                });
+            }
+        });
+    }
+
+    window.CNMOfflinePacks = {
+        cachePack: cachePack,
+        deletePack: deletePack,
+        hasPackInCache: hasPackInCache,
+        refreshDomBadges: bindOfflinePackControls
+    };
+
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', boot);
+        document.addEventListener('DOMContentLoaded', function () {
+            boot();
+            bindOfflinePackControls();
+        });
     } else {
         boot();
+        bindOfflinePackControls();
     }
 })();
