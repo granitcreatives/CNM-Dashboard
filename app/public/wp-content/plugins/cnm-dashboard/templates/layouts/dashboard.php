@@ -10,53 +10,18 @@
 if (empty($version)) {
     $version = cnm_config('app.version', '1.0.0');
 }
-$pluginMainFile = defined('CNM_DASHBOARD_DIR')
-    ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
-    : (dirname(__DIR__, 2) . '/cnm-dashboard.php');
-$cnmAssetUrl = static function (string $relPath, string $fallbackVer) use ($pluginMainFile): string {
-    if (class_exists(\CNM\Dashboard\Services\Assets\AssetManifest::class)) {
-        return \CNM\Dashboard\Services\Assets\AssetManifest::url($relPath, $fallbackVer);
-    }
-    $disk = dirname(__DIR__, 2) . '/assets/' . ltrim($relPath, '/');
-    $ver = is_file($disk) ? (string) filemtime($disk) : $fallbackVer;
-    return plugins_url('assets/' . ltrim($relPath, '/'), $pluginMainFile) . '?ver=' . rawurlencode($ver);
-};
-$useDefaultAppCss = empty($app_css_url) || str_ends_with((string) $app_css_url, '/assets/css/app.css');
-$app_css_href = $useDefaultAppCss
-    ? $cnmAssetUrl('css/app.css', (string) $version)
-    : ((string) $app_css_url . '?ver=' . rawurlencode((string) $version));
-$useDefaultAppJs = empty($app_js_url) || str_ends_with((string) $app_js_url, '/assets/js/app.js');
-$app_js_href = $useDefaultAppJs
-    ? $cnmAssetUrl('js/app.js', (string) $version)
-    : ((string) $app_js_url . '?ver=' . rawurlencode((string) $version));
 $cnmCurrentPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) ?: '');
 $isAuthPage = !empty($isAuthPage) || (bool) preg_match('#^/(?:login|signup|register|forgot-password|reset-password)(?:/|$)#i', $cnmCurrentPath);
-$interFontUrl = plugins_url('assets/fonts/inter/Inter-VariableFont_slnt,wght.woff2', $pluginMainFile);
-$cnmTokensCssHref = $cnmAssetUrl('css/cnm-design-tokens.css', (string) $version);
-$cnmUiPrimJsHref = $cnmAssetUrl('js/cnm-ui-primitives.js', (string) $version);
-$themeCssHref = $cnmAssetUrl('css/refocus-theme.css', (string) $version);
 $cnmLangStudentId = !empty($dto->studentId) ? (int) $dto->studentId : 0;
 $cnmUiLang = function_exists('cnm_get_student_ui_lang') ? cnm_get_student_ui_lang($cnmLangStudentId) : 'en';
 $cnmLangCfg = function_exists('cnm_get_lang_client_config') ? cnm_get_lang_client_config($cnmLangStudentId) : ['lang' => $cnmUiLang, 'restUrl' => '', 'nonce' => '', 'isReadOnly' => false];
 $cnmLangCfg['isLoggedIn'] = function_exists('is_user_logged_in') ? is_user_logged_in() : false;
-$cnmI18nDictHref = $cnmAssetUrl('js/cnm-i18n-dict.js', (string) $version);
-$cnmI18nHref = $cnmAssetUrl('js/cnm-i18n.js', (string) $version);
 $cnmHtmlAttrs = function_exists('cnm_get_student_html_attrs')
     ? cnm_get_student_html_attrs($cnmLangStudentId)
     : ('lang="' . esc_attr($cnmUiLang) . '" data-cnm-lang="' . esc_attr($cnmUiLang) . '"');
 $cnmPrefsPayload = function_exists('cnm_get_student_prefs_client_payload')
     ? cnm_get_student_prefs_client_payload($cnmLangStudentId)
     : ['prefs' => [], 'restBase' => esc_url_raw(rest_url('cnm-dashboard/v1/student/settings')), 'nonce' => wp_create_nonce('wp_rest'), 'isReadOnly' => false, 'studentId' => $cnmLangStudentId];
-$cnmSettingsCssHref = $cnmAssetUrl('css/student-settings.css', (string) $version);
-$cnmAccountCssHref = $cnmAssetUrl('css/student-account.css', (string) $version);
-$cnmUpgradeCssHref = $cnmAssetUrl('css/student-upgrade.css', (string) $version);
-$cnmPrefsJsHref = $cnmAssetUrl('js/cnm-student-prefs.js', (string) $version);
-$cnmTrialJsHref = $cnmAssetUrl('js/cnm-student-trial.js', (string) $version);
-$cnmMicroRewardsJsHref = $cnmAssetUrl('js/cnm-micro-rewards.js', (string) $version);
-$cnmUniversalToolJsHref = $cnmAssetUrl('js/universal-tool-framework.js', (string) $version);
-$cnmDatetimeJsHref = $cnmAssetUrl('js/cnm-datetime-field.js', (string) $version);
-$cnmStudyPlannerJsHref = $cnmAssetUrl('js/study-planner.js', (string) $version);
-$cnmOfflinePwaJsHref = $cnmAssetUrl('js/cnm-offline-pwa.js', (string) $version);
 ?>
 <!DOCTYPE html>
 <html <?php echo $cnmHtmlAttrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
@@ -64,18 +29,22 @@ $cnmOfflinePwaJsHref = $cnmAssetUrl('js/cnm-offline-pwa.js', (string) $version);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#070E1B">
-    <link rel="manifest" href="/manifest.webmanifest">
+    <?php cnm_print_manifest_link('/manifest.webmanifest'); ?>
     <title><?php echo esc_html(isset($title) ? $title : 'CNM Exam Prep'); ?></title>
     <!-- Preload Local Variable Font -->
-    <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
-    <!-- Standalone SaaS Asset Isolation -->
-    <link rel="stylesheet" href="<?php echo esc_url($cnmTokensCssHref); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($themeCssHref); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($app_css_href); ?>">
+    <?php cnm_print_font_preload('fonts/inter/Inter-VariableFont_slnt,wght.woff2'); ?>
+    <!-- Standalone SaaS Asset Isolation (AssetManifest + WordPress Enqueue) -->
+    <?php
+    cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens');
+    cnm_enqueue_print_style('css/refocus-theme.css', 'cnm-refocus-theme');
+    cnm_enqueue_print_style(!empty($app_css_url) ? (string) $app_css_url : 'css/app.css', 'cnm-app-css');
+    ?>
     <?php if (!$isAuthPage): ?>
-    <link rel="stylesheet" href="<?php echo esc_url($cnmSettingsCssHref); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($cnmAccountCssHref); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($cnmUpgradeCssHref); ?>">
+    <?php
+    cnm_enqueue_print_style('css/student-settings.css', 'cnm-student-settings-css');
+    cnm_enqueue_print_style('css/student-account.css', 'cnm-student-account-css');
+    cnm_enqueue_print_style('css/student-upgrade.css', 'cnm-student-upgrade-css');
+    ?>
     <?php if (function_exists('cnm_render_dual_mode_head_assets')) { echo cnm_render_dual_mode_head_assets($cnmLangStudentId, (string) $version); } ?>
     <?php endif; ?>
     <script>
@@ -91,28 +60,25 @@ $cnmOfflinePwaJsHref = $cnmAssetUrl('js/cnm-offline-pwa.js', (string) $version);
         window.CNM_STUDENT_PREFS = <?php echo wp_json_encode($cnmPrefsPayload); ?>;
         <?php endif; ?>
     </script>
-    <?php if (!defined('CNM_UI_PRIMITIVES_RENDERED')) { define('CNM_UI_PRIMITIVES_RENDERED', true); ?>
-    <script src="<?php echo esc_url($cnmUiPrimJsHref); ?>"></script>
-    <?php } ?>
+    <?php if (!defined('CNM_UI_PRIMITIVES_RENDERED')) { define('CNM_UI_PRIMITIVES_RENDERED', true); cnm_enqueue_print_script('js/cnm-ui-primitives.js', 'cnm-ui-primitives', [], false, false); } ?>
 </head>
 <body class="cnm-dashboard-theme cnm-refocus-theme">
     <div id="cnm-dashboard-root">
         <?php echo $content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
     </div>
-    <script src="<?php echo esc_url($cnmI18nDictHref); ?>" defer></script>
-    <script src="<?php echo esc_url($cnmI18nHref); ?>" defer></script>
+    <?php cnm_enqueue_print_script('js/cnm-i18n.js', 'cnm-i18n', [], true); ?>
     <?php if (!$isAuthPage): ?>
     <?php if (function_exists('cnm_render_dual_mode_footer_assets')) { echo cnm_render_dual_mode_footer_assets($cnmLangStudentId, (string) $version); } ?>
-    <script src="<?php echo esc_url($cnmPrefsJsHref); ?>" defer></script>
-    <script src="<?php echo esc_url($cnmTrialJsHref); ?>" defer></script>
-    <script src="<?php echo esc_url($cnmMicroRewardsJsHref); ?>" defer></script>
-    <script src="<?php echo esc_url($cnmUniversalToolJsHref); ?>"></script>
-    <script src="<?php echo esc_url($cnmDatetimeJsHref); ?>"></script>
-    <script src="<?php echo esc_url($cnmStudyPlannerJsHref); ?>"></script>
-    <script src="<?php echo esc_url($app_js_href); ?>"></script>
+    <?php
+    cnm_enqueue_print_script('js/cnm-student-prefs.js', 'cnm-student-prefs', [], true);
+    cnm_enqueue_print_script('js/cnm-student-trial.js', 'cnm-student-trial', [], true);
+    cnm_enqueue_print_script('js/cnm-micro-rewards.js', 'cnm-micro-rewards', [], true);
+    cnm_enqueue_print_script('js/universal-tool-framework.js', 'cnm-universal-tool-framework');
+    cnm_enqueue_print_script('js/cnm-datetime-field.js', 'cnm-datetime-field');
+    cnm_enqueue_print_script('js/study-planner.js', 'cnm-study-planner');
+    cnm_enqueue_print_script(!empty($app_js_url) ? (string) $app_js_url : 'js/app.js', 'cnm-app-js');
+    ?>
     <?php endif; ?>
-    <?php if (!defined('CNM_OFFLINE_PWA_RENDERED')) { define('CNM_OFFLINE_PWA_RENDERED', true); ?>
-    <script src="<?php echo esc_url($cnmOfflinePwaJsHref); ?>" defer></script>
-    <?php } ?>
+    <?php if (!defined('CNM_OFFLINE_PWA_RENDERED')) { define('CNM_OFFLINE_PWA_RENDERED', true); cnm_enqueue_print_script('js/cnm-offline-pwa.js', 'cnm-offline-pwa', [], true); } ?>
 </body>
 </html>

@@ -526,11 +526,8 @@ class DashboardController {
             if (isset($_GET['student_id'])) {
                 $studentId = (int) $_GET['student_id'];
             } else {
-                global $wpdb;
-                $studentId = (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT student_id FROM {$wpdb->prefix}cnm_parent_student_mappings WHERE parent_id = %d LIMIT 1",
-                    $userId
-                ));
+                $linkedIds = $this->authz->getLinkedStudentIdsForParent($userId);
+                $studentId = (int) ($linkedIds[0] ?? 0);
             }
         }
 
@@ -618,23 +615,10 @@ class DashboardController {
     }
 
     /**
-     * Static parent-student mapping verification against cnm_parent_student_mappings.
+     * Static parent-student mapping verification via AuthorizationService.
      */
     protected static function isStaticParentOf(int $parentId, int $studentId): bool {
-        if ($parentId <= 0 || $studentId <= 0 || $parentId === $studentId) {
-            return false;
-        }
-        global $wpdb;
-        if (!$wpdb) {
-            return false;
-        }
-        $table = $wpdb->prefix . 'cnm_parent_student_mappings';
-        $mapping = $wpdb->get_row($wpdb->prepare(
-            "SELECT mapping_id FROM {$table} WHERE parent_id = %d AND student_id = %d LIMIT 1",
-            $parentId,
-            $studentId
-        ));
-        return !empty($mapping);
+        return \CNM\Dashboard\Services\Auth\AuthorizationService::checkParentMapping($parentId, $studentId);
     }
 
     /**

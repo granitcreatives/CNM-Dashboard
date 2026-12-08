@@ -51,21 +51,93 @@ class AuthorizationService {
         }
 
         // Administrators bypass all role restrictions to enable testing and management
-        if (in_array('administrator', $user->roles, true) || current_user_can('manage_options')) {
+        if (self::isAdminUser($user)) {
             return true;
         }
 
         // Students check: standard role check or view student dashboard check
         if ($role === 'student') {
-            return in_array('student', $user->roles, true) || current_user_can('cnm_view_student_dashboard');
+            return self::isStudentUser($user);
         }
 
-        // Parents check: standard role check or view parent dashboard check
-        if ($role === 'parent') {
-            return in_array('parent', $user->roles, true) || current_user_can('cnm_view_parent_dashboard');
+        // Parents check: unified parent / cnm_parent / cnm_view_parent_dashboard check
+        if ($role === 'parent' || $role === 'cnm_parent') {
+            return self::isParentUser($user);
         }
 
-        return in_array($role, $user->roles, true);
+        return in_array($role, (array) $user->roles, true);
+    }
+
+    /**
+     * Check whether a WordPress user holds administrator privileges.
+     */
+    public static function isAdminUser(?\WP_User $user = null): bool {
+        if ($user === null && function_exists('wp_get_current_user')) {
+            $user = wp_get_current_user();
+        }
+        if (!$user || !$user->exists()) {
+            return function_exists('current_user_can') && current_user_can('manage_options');
+        }
+        $roles = (array) $user->roles;
+        if (in_array('administrator', $roles, true)) {
+            return true;
+        }
+        return function_exists('user_can') && user_can((int) $user->ID, 'manage_options');
+    }
+
+    /**
+     * Check whether a WordPress user holds a parent role or capability
+     * (unifies legacy `parent`, canonical `cnm_parent`, and `cnm_view_parent_dashboard`).
+     */
+    public static function isParentUser(?\WP_User $user = null): bool {
+        if ($user === null && function_exists('wp_get_current_user')) {
+            $user = wp_get_current_user();
+        }
+        if (!$user || !$user->exists()) {
+            return false;
+        }
+        if (function_exists('cnm_user_has_parent_role')) {
+            return cnm_user_has_parent_role($user);
+        }
+        $roles = (array) $user->roles;
+        if (in_array('parent', $roles, true) || in_array('cnm_parent', $roles, true)) {
+            return true;
+        }
+        return function_exists('user_can') && user_can((int) $user->ID, 'cnm_view_parent_dashboard');
+    }
+
+    /**
+     * Check whether a WordPress user holds a student role or capability.
+     */
+    public static function isStudentUser(?\WP_User $user = null): bool {
+        if ($user === null && function_exists('wp_get_current_user')) {
+            $user = wp_get_current_user();
+        }
+        if (!$user || !$user->exists()) {
+            return false;
+        }
+        $roles = (array) $user->roles;
+        if (in_array('student', $roles, true)) {
+            return true;
+        }
+        return function_exists('user_can') && user_can((int) $user->ID, 'cnm_view_student_dashboard');
+    }
+
+    /**
+     * Check whether a WordPress user holds an eligible mentor/tutor/staff role.
+     */
+    public static function isMentorUser(?\WP_User $user = null): bool {
+        if ($user === null && function_exists('wp_get_current_user')) {
+            $user = wp_get_current_user();
+        }
+        if (!$user || !$user->exists()) {
+            return false;
+        }
+        if (class_exists(\CNM\Dashboard\Services\Onboarding\OnboardingJourneyService::class)) {
+            return \CNM\Dashboard\Services\Onboarding\OnboardingJourneyService::isEligibleMentor($user);
+        }
+        $roles = (array) $user->roles;
+        return !empty(array_intersect($roles, ['mentor', 'tutor', 'cnm_tutor', 'instructor', 'administrator']));
     }
 
     /**
@@ -151,7 +223,7 @@ class AuthorizationService {
         }
 
         $user = $this->auth->user();
-        $isParentRole = $user && in_array('parent', (array)$user->roles, true);
+        $isParentRole = self::isParentUser($user);
 
         // Handle parent role access delegation securely
         if ($isParentRole) {
@@ -168,15 +240,7 @@ class AuthorizationService {
                 }
             } else {
                 // Fallback to parent's default student if exactly one mapping exists
-                global $wpdb;
-                $table = $wpdb->prefix . 'cnm_parent_student_mappings';
-                $mappings = $wpdb->get_col($wpdb->prepare(
-                    "SELECT student_id FROM {$table} WHERE parent_id = %d",
-                    $userId
-                ));
-                if (count($mappings) === 1) {
-                    $studentId = (int) $mappings[0];
-                }
+                $studentId = $this->resolveSingleLinkedStudentId($userId);
             }
 
             if ($studentId > 0) {
@@ -189,6 +253,26 @@ class AuthorizationService {
     }
 
     /**
+     * Static parent-student mapping check against `wp_cnm_parent_student_mappings`.
+     */
+    public static function checkParentMapping(int $parentId, int $studentId): bool {
+        if ($parentId <= 0 || $studentId <= 0 || $parentId === $studentId) {
+            return false;
+        }
+        global $wpdb;
+        if (!$wpdb) {
+            return false;
+        }
+        $table = $wpdb->prefix . 'cnm_parent_student_mappings';
+        $mapping = $wpdb->get_var($wpdb->prepare(
+            "SELECT mapping_id FROM {$table} WHERE parent_id = %d AND student_id = %d LIMIT 1",
+            $parentId,
+            $studentId
+        ));
+        return !empty($mapping);
+    }
+
+    /**
      * Verify parent mapping linkage to student.
      *
      * @param int $parentId
@@ -196,14 +280,142 @@ class AuthorizationService {
      * @return bool
      */
     public function isParentOf(int $parentId, int $studentId): bool {
+        return self::checkParentMapping($parentId, $studentId);
+    }
+
+    /**
+     * Fetch all deduplicated linked student IDs for a parent account in mapping order.
+     *
+     * @param int $parentId
+     * @return int[]
+     */
+    public static function fetchLinkedStudentIdsForParent(int $parentId): array {
+        if ($parentId <= 0) {
+            return [];
+        }
         global $wpdb;
+        if (!$wpdb) {
+            return [];
+        }
         $table = $wpdb->prefix . 'cnm_parent_student_mappings';
-        $mapping = $wpdb->get_row($wpdb->prepare(
-            "SELECT mapping_id FROM {$table} WHERE parent_id = %d AND student_id = %d LIMIT 1",
-            $parentId,
+        $cols = $wpdb->get_col($wpdb->prepare(
+            "SELECT student_id FROM {$table} WHERE parent_id = %d ORDER BY mapping_id ASC",
+            $parentId
+        )) ?: [];
+
+        $ids = [];
+        foreach ($cols as $sid) {
+            $id = (int) $sid;
+            if ($id > 0 && !in_array($id, $ids, true)) {
+                $ids[] = $id;
+            }
+        }
+        return $ids;
+    }
+
+    /**
+     * Instance wrapper for fetchLinkedStudentIdsForParent.
+     *
+     * @return int[]
+     */
+    public function getLinkedStudentIdsForParent(int $parentId): array {
+        return self::fetchLinkedStudentIdsForParent($parentId);
+    }
+
+    /**
+     * Return the sole linked student ID for a parent when exactly one mapping exists, else 0.
+     */
+    public function resolveSingleLinkedStudentId(int $parentId): int {
+        $ids = $this->getLinkedStudentIdsForParent($parentId);
+        return count($ids) === 1 ? (int) $ids[0] : 0;
+    }
+
+    /**
+     * Fetch full mapping rows for a parent account (`mapping_id`, `student_id`, `relationship_type`, `share_token`).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getLinkedChildrenRowsForParent(int $parentId): array {
+        if ($parentId <= 0) {
+            return [];
+        }
+        global $wpdb;
+        if (!$wpdb) {
+            return [];
+        }
+        $table = $wpdb->prefix . 'cnm_parent_student_mappings';
+        return $wpdb->get_results($wpdb->prepare(
+            "SELECT mapping_id, student_id, relationship_type, share_token
+             FROM {$table}
+             WHERE parent_id = %d
+             ORDER BY mapping_id ASC",
+            $parentId
+        ), ARRAY_A) ?: [];
+    }
+
+    /**
+     * Look up a parent-student mapping row by opaque `share_token`.
+     *
+     * @return array{parent_id: int, student_id: int}|null
+     */
+    public function findMappingByShareToken(string $shareToken): ?array {
+        $shareToken = sanitize_text_field($shareToken);
+        if ($shareToken === '') {
+            return null;
+        }
+        global $wpdb;
+        if (!$wpdb) {
+            return null;
+        }
+        $table = $wpdb->prefix . 'cnm_parent_student_mappings';
+        $row = $wpdb->get_row($wpdb->prepare(
+            "SELECT parent_id, student_id FROM {$table} WHERE share_token = %s LIMIT 1",
+            $shareToken
+        ), ARRAY_A);
+        if (!$row) {
+            return null;
+        }
+        return [
+            'parent_id'  => (int) ($row['parent_id'] ?? 0),
+            'student_id' => (int) ($row['student_id'] ?? 0),
+        ];
+    }
+
+    /**
+     * Fetch linked parent summaries for a given student account.
+     *
+     * @return array<int, array{parent_id: int, display_name: string, linked_at: string}>
+     */
+    public static function fetchLinkedParentsForStudent(int $studentId): array {
+        if ($studentId <= 0) {
+            return [];
+        }
+        global $wpdb;
+        if (!$wpdb) {
+            return [];
+        }
+        $mapTable = $wpdb->prefix . 'cnm_parent_student_mappings';
+        $exists = $wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $mapTable));
+        if (!$exists) {
+            return [];
+        }
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT m.parent_id, m.created_at, u.display_name
+             FROM {$mapTable} m
+             LEFT JOIN {$wpdb->users} u ON u.ID = m.parent_id
+             WHERE m.student_id = %d",
             $studentId
-        ));
-        return !empty($mapping);
+        ), ARRAY_A) ?: [];
+
+        $parents = [];
+        foreach ($rows as $r) {
+            $parents[] = [
+                'parent_id'    => (int) ($r['parent_id'] ?? 0),
+                'display_name' => (string) ($r['display_name'] ?? 'Parent Observer'),
+                'linked_at'    => (string) ($r['created_at'] ?? ''),
+            ];
+        }
+        return $parents;
     }
 
     /**

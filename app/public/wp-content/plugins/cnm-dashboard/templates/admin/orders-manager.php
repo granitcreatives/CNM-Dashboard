@@ -116,7 +116,7 @@ $defaultHideTest = ($realOrdersCount > 0 && $testOrdersCount > 0);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CNM Admin — Order &amp; Admission Management</title>
-    <link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/cnm-design-tokens.css', $cnmAdminPluginFile) . '?ver=' . rawurlencode($cnmAdminTokensVer)); ?>">
+    <?php cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens'); ?>
     <style>
         :root {
             --bg-dark: #070E1B;
@@ -817,7 +817,7 @@ include __DIR__ . '/nav-header.php';
     <!-- Non-Blocking Status Toast -->
     <div id="cnmOrderToast" class="order-toast" role="status" aria-live="polite"></div>
 
-    <script src="<?php echo esc_url(plugins_url('assets/js/cnm-ui-primitives.js', $cnmAdminPluginFile) . '?ver=' . rawurlencode($cnmAdminUiVer)); ?>"></script>
+    <?php cnm_enqueue_print_script('js/cnm-ui-primitives.js', 'cnm-ui-primitives', [], false, false); ?>
     <script>
         const adminOrderUrl = <?php echo wp_json_encode($adminOrderUrl, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
         const restNonce = <?php echo wp_json_encode($restNonce, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;

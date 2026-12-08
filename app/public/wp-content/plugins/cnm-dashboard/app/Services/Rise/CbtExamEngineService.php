@@ -155,10 +155,8 @@ class CbtExamEngineService
 
         $user     = get_userdata($currentUserId);
         $roles    = $user ? (array) $user->roles : [];
-        $isAdmin  = user_can($currentUserId, 'manage_options') || in_array('administrator', $roles, true);
-        $isParent = function_exists('cnm_user_has_parent_role')
-            ? cnm_user_has_parent_role($user)
-            : (in_array('parent', $roles, true) || in_array('cnm_parent', $roles, true));
+        $isAdmin  = \CNM\Dashboard\Services\Auth\AuthorizationService::isAdminUser($user);
+        $isParent = \CNM\Dashboard\Services\Auth\AuthorizationService::isParentUser($user);
 
         if ($action === 'write' && $isParent && !$isAdmin) {
             throw new RuntimeException('Parent accounts have read-only access.', 403);
@@ -166,14 +164,7 @@ class CbtExamEngineService
 
         if (!$isAdmin) {
             if ($isParent) {
-                global $wpdb;
-                $mapTable = $wpdb->prefix . 'cnm_parent_student_mappings';
-                $isLinked = (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT COUNT(*) FROM {$mapTable} WHERE parent_id = %d AND student_id = %d",
-                    $currentUserId,
-                    $targetStudentId
-                ));
-                if ($isLinked <= 0) {
+                if (!\CNM\Dashboard\Services\Auth\AuthorizationService::checkParentMapping($currentUserId, $targetStudentId)) {
                     throw new RuntimeException('Access denied: You are not authorized to view this student.', 403);
                 }
             } elseif ($currentUserId !== $targetStudentId) {

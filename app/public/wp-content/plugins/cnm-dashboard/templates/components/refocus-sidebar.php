@@ -90,19 +90,8 @@ if (!function_exists('cnm_render_rh_nav_svg')) {
 }
 if (!defined('CNM_UI_PRIMITIVES_RENDERED')) {
     define('CNM_UI_PRIMITIVES_RENDERED', true);
-    $cnmRfHeadPluginFile = defined('CNM_DASHBOARD_DIR')
-        ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
-        : (dirname(__DIR__, 2) . '/cnm-dashboard.php');
-    $cnmRfTokensHref = class_exists(\CNM\Dashboard\Services\Assets\AssetManifest::class)
-        ? \CNM\Dashboard\Services\Assets\AssetManifest::url('css/cnm-design-tokens.css', '1.0.0')
-        : (plugins_url('assets/css/cnm-design-tokens.css', $cnmRfHeadPluginFile) . '?ver=' . rawurlencode(is_file(dirname(__DIR__, 2) . '/assets/css/cnm-design-tokens.css') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/css/cnm-design-tokens.css') : '1.0.0'));
-    $cnmRfUiPrimHref = class_exists(\CNM\Dashboard\Services\Assets\AssetManifest::class)
-        ? \CNM\Dashboard\Services\Assets\AssetManifest::url('js/cnm-ui-primitives.js', '1.0.0')
-        : (plugins_url('assets/js/cnm-ui-primitives.js', $cnmRfHeadPluginFile) . '?ver=' . rawurlencode(is_file(dirname(__DIR__, 2) . '/assets/js/cnm-ui-primitives.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-ui-primitives.js') : '1.0.0'));
-    ?>
-    <link rel="stylesheet" href="<?php echo esc_url($cnmRfTokensHref); ?>">
-    <script src="<?php echo esc_url($cnmRfUiPrimHref); ?>"></script>
-    <?php
+    cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens');
+    cnm_enqueue_print_script('js/cnm-ui-primitives.js', 'cnm-ui-primitives', [], false, false);
 }
 ?>
 <!-- Program Navigation Rail (Canonical REFOCUS Sidebar) -->
@@ -545,32 +534,14 @@ if (!defined('CNM_COMMAND_PALETTE_RENDERED')) {
 }
 if (!defined('CNM_I18N_ASSETS_RENDERED')) {
     define('CNM_I18N_ASSETS_RENDERED', true);
-    $cnmRfPluginFile = defined('CNM_DASHBOARD_DIR')
-        ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
-        : (dirname(__DIR__, 2) . '/cnm-dashboard.php');
-    $cnmRfAssetUrl = static function (string $relPath) use ($cnmRfPluginFile): string {
-        if (class_exists(\CNM\Dashboard\Services\Assets\AssetManifest::class)) {
-            return \CNM\Dashboard\Services\Assets\AssetManifest::url($relPath, '1.0.0');
-        }
-        $disk = dirname(__DIR__, 2) . '/assets/' . ltrim($relPath, '/');
-        $ver = is_file($disk) ? (string) filemtime($disk) : '1.0.0';
-        return plugins_url('assets/' . ltrim($relPath, '/'), $cnmRfPluginFile) . '?ver=' . rawurlencode($ver);
-    };
     $cnmRfLangCfg = function_exists('cnm_get_lang_client_config')
         ? cnm_get_lang_client_config((int) ($targetStudentId ?? 0))
         : ['lang' => 'en', 'restUrl' => '', 'nonce' => '', 'isReadOnly' => false];
     $cnmRfLangCfg['isLoggedIn'] = function_exists('is_user_logged_in') ? is_user_logged_in() : false;
-    $cnmRfDictHref = $cnmRfAssetUrl('js/cnm-i18n-dict.js');
-    $cnmRfI18nHref = $cnmRfAssetUrl('js/cnm-i18n.js');
     $cnmRfPrefsPayload = function_exists('cnm_get_student_prefs_client_payload')
         ? cnm_get_student_prefs_client_payload((int) ($targetStudentId ?? 0))
         : ['prefs' => [], 'restBase' => esc_url_raw(rest_url('cnm-dashboard/v1/student/settings')), 'nonce' => wp_create_nonce('wp_rest'), 'isReadOnly' => false, 'studentId' => (int) ($targetStudentId ?? 0)];
-    $cnmRfPrefsJsHref = $cnmRfAssetUrl('js/cnm-student-prefs.js');
-    $cnmRfUpgCssHref  = $cnmRfAssetUrl('css/student-upgrade.css');
-    $cnmRfTrialJsHref = $cnmRfAssetUrl('js/cnm-student-trial.js');
-    ?>
-    <link rel="stylesheet" href="<?php echo esc_url($cnmRfUpgCssHref); ?>">
-    <?php
+    cnm_enqueue_print_style('css/student-upgrade.css', 'cnm-student-upgrade-css');
     if (function_exists('cnm_render_dual_mode_head_assets')) {
         echo cnm_render_dual_mode_head_assets((int) ($targetStudentId ?? 0), '1.0.0');
     }
@@ -586,29 +557,20 @@ if (!defined('CNM_I18N_ASSETS_RENDERED')) {
         window.CNM_I18N_CONFIG = window.CNM_I18N_CONFIG || window.CNM_LANG_CONFIG;
         window.CNM_STUDENT_PREFS = window.CNM_STUDENT_PREFS || <?php echo wp_json_encode($cnmRfPrefsPayload); ?>;
     </script>
-    <script src="<?php echo esc_url($cnmRfDictHref); ?>" defer></script>
-    <script src="<?php echo esc_url($cnmRfI18nHref); ?>" defer></script>
     <?php
+    cnm_enqueue_print_script('js/cnm-i18n.js', 'cnm-i18n', [], true);
     if (function_exists('cnm_render_dual_mode_footer_assets')) {
         echo cnm_render_dual_mode_footer_assets((int) ($targetStudentId ?? 0), '1.0.0');
     }
-    ?>
-    <script src="<?php echo esc_url($cnmRfPrefsJsHref); ?>" defer></script>
-    <script src="<?php echo esc_url($cnmRfTrialJsHref); ?>" defer></script>
-    <?php
+    cnm_enqueue_print_script('js/cnm-student-prefs.js', 'cnm-student-prefs', [], true);
+    cnm_enqueue_print_script('js/cnm-student-trial.js', 'cnm-student-trial', [], true);
 }
 if (!defined('CNM_OFFLINE_PWA_RENDERED')) {
     define('CNM_OFFLINE_PWA_RENDERED', true);
-    $cnmRfPwaPluginFile = defined('CNM_DASHBOARD_DIR')
-        ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
-        : (dirname(__DIR__, 2) . '/cnm-dashboard.php');
-    $cnmRfPwaJsHref = class_exists(\CNM\Dashboard\Services\Assets\AssetManifest::class)
-        ? \CNM\Dashboard\Services\Assets\AssetManifest::url('js/cnm-offline-pwa.js', '1.0.0')
-        : (plugins_url('assets/js/cnm-offline-pwa.js', $cnmRfPwaPluginFile) . '?ver=' . rawurlencode(is_file(dirname(__DIR__, 2) . '/assets/js/cnm-offline-pwa.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-offline-pwa.js') : '1.0.0'));
+    cnm_print_manifest_link('/manifest.webmanifest');
     ?>
-    <link rel="manifest" href="/manifest.webmanifest">
     <meta name="theme-color" content="#070E1B">
-    <script src="<?php echo esc_url($cnmRfPwaJsHref); ?>" defer></script>
     <?php
+    cnm_enqueue_print_script('js/cnm-offline-pwa.js', 'cnm-offline-pwa', [], true);
 }
 ?>

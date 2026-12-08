@@ -136,12 +136,9 @@ class RefocusProgressWinsController
         }
 
         if ($requestedStudentId <= 0 && $isParentRole && !$isAdmin) {
-            global $wpdb;
-            $mapTable  = $wpdb->prefix . 'cnm_parent_student_mappings';
-            $mappedIds = $wpdb->get_col($wpdb->prepare(
-                "SELECT student_id FROM {$mapTable} WHERE parent_id = %d",
-                $currentUserId
-            )) ?: [];
+            $mappedIds = $this->auth !== null
+                ? $this->auth->getLinkedStudentIdsForParent($currentUserId)
+                : \CNM\Dashboard\Services\Auth\AuthorizationService::fetchLinkedStudentIdsForParent($currentUserId);
             if (count($mappedIds) === 1) {
                 $requestedStudentId = (int) $mappedIds[0];
             } else {
@@ -180,21 +177,11 @@ class RefocusProgressWinsController
                 ];
             }
 
-            $isVerifiedParent = false;
-            if ($isParentRole && AccessPolicy::isParentVisible('progress_wins')) {
-                if ($this->auth !== null && method_exists($this->auth, 'isParentOf')) {
-                    $isVerifiedParent = $this->auth->isParentOf($currentUserId, $targetStudentId);
-                } else {
-                    global $wpdb;
-                    $mapTable = $wpdb->prefix . 'cnm_parent_student_mappings';
-                    $mapped = (int) $wpdb->get_var($wpdb->prepare(
-                        "SELECT COUNT(*) FROM {$mapTable} WHERE parent_id = %d AND student_id = %d",
-                        $currentUserId,
-                        $targetStudentId
-                    ));
-                    $isVerifiedParent = ($mapped > 0);
-                }
-            }
+            $isVerifiedParent = $isParentRole && AccessPolicy::isParentVisible('progress_wins') && (
+                $this->auth !== null
+                    ? $this->auth->isParentOf($currentUserId, $targetStudentId)
+                    : \CNM\Dashboard\Services\Auth\AuthorizationService::checkParentMapping($currentUserId, $targetStudentId)
+            );
 
             if (!$isVerifiedParent) {
                 return [
@@ -226,7 +213,7 @@ class RefocusProgressWinsController
             }
             if (!$hasRefocus) {
                 $subtoolAccess = function_exists('cnm_evaluate_subtool_access')
-                    ? cnm_evaluate_subtool_access($targetStudentId, 'refocus', 'progress_wins', $isWrite)
+                    ? cnm_evaluate_subtool_access($targetStudentId, 'refocus', 'progress_wins', $requireWrite)
                     : ['allowed' => false];
                 if (!empty($subtoolAccess['allowed'])) {
                     $hasRefocus = true;

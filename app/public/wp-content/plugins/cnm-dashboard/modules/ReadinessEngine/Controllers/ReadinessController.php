@@ -98,13 +98,6 @@ class ReadinessController {
      * @return bool
      */
     protected function isParentOf(int $parentId, int $studentId): bool {
-        global $wpdb;
-        $table = $wpdb->prefix . 'cnm_parent_student_mappings';
-        $mapping = $wpdb->get_row($wpdb->prepare(
-            "SELECT mapping_id FROM {$table} WHERE parent_id = %d AND student_id = %d LIMIT 1",
-            $parentId,
-            $studentId
-        ));
-        return !empty($mapping);
+        return $this->authz->isParentOf($parentId, $studentId);
     }
 }

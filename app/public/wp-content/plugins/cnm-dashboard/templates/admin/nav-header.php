@@ -292,25 +292,7 @@ $cnmConsolesJson = wp_json_encode(
     JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
 ) ?: '[]';
 
-// Resolve Admin OS v2 CSS & JS URLs via AssetManifest (with automatic filemtime fallback)
-$cnmOsPluginMainFile = defined('CNM_DASHBOARD_DIR')
-    ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
-    : (dirname(__DIR__, 2) . '/cnm-dashboard.php');
-$cnmOsBaseVer = !empty($version)
-    ? (string) $version
-    : (function_exists('cnm_config') ? (string) cnm_config('app.version', '2.0.0') : '2.0.0');
-$cnmOsAssetUrl = static function (string $relPath) use ($cnmOsPluginMainFile, $cnmOsBaseVer): string {
-    if (class_exists(\CNM\Dashboard\Services\Assets\AssetManifest::class)) {
-        return \CNM\Dashboard\Services\Assets\AssetManifest::url($relPath, $cnmOsBaseVer);
-    }
-    $disk = dirname(__DIR__, 2) . '/assets/' . ltrim($relPath, '/');
-    $ver = is_file($disk) ? ($cnmOsBaseVer . '.' . (string) filemtime($disk)) : $cnmOsBaseVer;
-    return plugins_url('assets/' . ltrim($relPath, '/'), $cnmOsPluginMainFile) . '?ver=' . rawurlencode($ver);
-};
-$cnmOsCssHref    = $cnmOsAssetUrl('css/admin-os-shell.css');
-$cnmOsJsHref     = $cnmOsAssetUrl('js/admin-os-shell.js');
-$cnmOsTokensHref = $cnmOsAssetUrl('css/cnm-design-tokens.css');
-$cnmOsUiPrimHref = $cnmOsAssetUrl('js/cnm-ui-primitives.js');
+// Resolve Admin OS v2 CSS & JS handles via WordPress enqueue + AssetManifest
 
 $cnmOsRestRoot    = rest_url();
 $cnmOsRestNonce   = wp_create_nonce('wp_rest');
@@ -333,11 +315,14 @@ $cnmOsSwitchNonce = $isAdmin ? wp_create_nonce('cnm_admin_switch_action') : '';
     }
 })();
 </script>
-<link rel="stylesheet" id="cnm-design-tokens-css" href="<?php echo esc_url($cnmOsTokensHref); ?>">
-<link rel="stylesheet" id="cnm-admin-os-shell-css" href="<?php echo esc_url($cnmOsCssHref); ?>">
-<?php if (!defined('CNM_UI_PRIMITIVES_RENDERED')) { define('CNM_UI_PRIMITIVES_RENDERED', true); ?>
-<script src="<?php echo esc_url($cnmOsUiPrimHref); ?>"></script>
-<?php } ?>
+<?php
+cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens');
+cnm_enqueue_print_style('css/admin-os-shell.css', 'cnm-admin-os-shell');
+if (!defined('CNM_UI_PRIMITIVES_RENDERED')) {
+    define('CNM_UI_PRIMITIVES_RENDERED', true);
+    cnm_enqueue_print_script('js/cnm-ui-primitives.js', 'cnm-ui-primitives', [], false, false);
+}
+?>
 
 <header class="cnm-admin-shell-header" role="banner">
     <div class="cnm-os-rail-head">
@@ -528,4 +513,4 @@ $cnmOsSwitchNonce = $isAdmin ? wp_create_nonce('cnm_admin_switch_action') : '';
     </div>
 </div>
 
-<script src="<?php echo esc_url($cnmOsJsHref); ?>"></script>
+<?php cnm_enqueue_print_script('js/admin-os-shell.js', 'cnm-admin-os-shell'); ?>

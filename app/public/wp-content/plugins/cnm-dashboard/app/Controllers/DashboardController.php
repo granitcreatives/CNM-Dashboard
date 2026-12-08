@@ -80,15 +80,7 @@ class DashboardController
             return [];
         }
 
-        global $wpdb;
-        $table = $wpdb->prefix . 'cnm_parent_student_mappings';
-        $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT mapping_id, student_id, relationship_type, share_token
-             FROM {$table}
-             WHERE parent_id = %d
-             ORDER BY mapping_id ASC",
-            $parentId
-        ), ARRAY_A) ?: [];
+        $rows = $this->authz->getLinkedChildrenRowsForParent($parentId);
 
         $children = [];
         $seenStudentIds = [];
@@ -125,7 +117,6 @@ class DashboardController
     public function resolveActiveChildForParent(int $parentId, array $linkedChildren, array $query = [], bool $isAdmin = false): array
     {
         global $wpdb;
-        $table = $wpdb->prefix . 'cnm_parent_student_mappings';
         $linkedIds = array_map(static fn(array $c): int => (int) $c['student_id'], $linkedChildren);
 
         // 1. Explicit child switcher param: ?child_id={id} (or ?student_id={id})
@@ -146,13 +137,10 @@ class DashboardController
         // 2. Opaque share_token lookup
         $shareToken = isset($query['share_token']) ? sanitize_text_field((string) $query['share_token']) : '';
         if ($shareToken !== '') {
-            $row = $wpdb->get_row($wpdb->prepare(
-                "SELECT parent_id, student_id FROM {$table} WHERE share_token = %s LIMIT 1",
-                $shareToken
-            ));
+            $row = $this->authz->findMappingByShareToken($shareToken);
             if ($row) {
-                $sid = (int) $row->student_id;
-                $mappedParent = (int) $row->parent_id;
+                $sid = (int) $row['student_id'];
+                $mappedParent = (int) $row['parent_id'];
                 if ($mappedParent === $parentId || in_array($sid, $linkedIds, true) || $isAdmin) {
                     return ['student_id' => $sid, 'unauthorized' => false];
                 }

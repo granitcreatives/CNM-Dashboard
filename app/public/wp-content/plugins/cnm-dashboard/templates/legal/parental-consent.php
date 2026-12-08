@@ -21,7 +21,7 @@ $status = is_array($record ?? null) ? (string) ($record['status'] ?? '') : 'inva
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Verifiable Parental Consent (DPDP Act 2023) — CNM Student Dashboard</title>
-    <link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/cnm-design-tokens.css', $pluginFile) . '?ver=' . rawurlencode($tokensVer)); ?>">
+    <?php cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens'); ?>
     <style>
         body { margin: 0; font-family: var(--cnm-font-sans); background: var(--cnm-surface-page); color: var(--cnm-ink-primary); min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 16px; line-height: 1.6; }
         .cnm-pc-card { max-width: 620px; width: 100%; background: var(--cnm-surface-card); border: 1px solid var(--cnm-surface-border); border-radius: 16px; padding: 32px; box-shadow: var(--cnm-shadow-md); }

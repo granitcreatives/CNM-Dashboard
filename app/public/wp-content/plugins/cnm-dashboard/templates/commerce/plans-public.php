@@ -33,7 +33,6 @@ $tokensCssHref   = $cnmPubAssetUrl('css/cnm-design-tokens.css');
 $themeCssHref    = $cnmPubAssetUrl('css/refocus-theme.css');
 $upgCssHref      = $cnmPubAssetUrl('css/student-upgrade.css');
 $uiPrimJsHref    = $cnmPubAssetUrl('js/cnm-ui-primitives.js');
-$dictJsHref      = $cnmPubAssetUrl('js/cnm-i18n-dict.js');
 $i18nJsHref      = $cnmPubAssetUrl('js/cnm-i18n.js');
 $trialJsHref     = $cnmPubAssetUrl('js/cnm-student-trial.js');
 
@@ -90,15 +89,15 @@ $programCards = [
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CNM 5R Study System — 7-Day Free Trial &amp; Pro Plans</title>
-    <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="<?php echo esc_url($tokensCssHref); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($themeCssHref); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($upgCssHref); ?>">
+    <?php cnm_print_font_preload('fonts/inter/Inter-VariableFont_slnt,wght.woff2'); ?>
+    <?php cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens'); ?>
+    <?php cnm_enqueue_print_style('css/refocus-theme.css', 'cnm-refocus-theme'); ?>
+    <?php cnm_enqueue_print_style('css/student-upgrade.css', 'cnm-student-upgrade'); ?>
     <script>
         window.CNM_LANG_CONFIG = <?php echo wp_json_encode($cnmPubLangCfg); ?>;
         window.CNM_I18N_CONFIG = window.CNM_LANG_CONFIG;
     </script>
-    <script src="<?php echo esc_url($uiPrimJsHref); ?>"></script>
+    <?php cnm_enqueue_print_script('js/cnm-ui-primitives.js', 'cnm-ui-primitives', [], false, false); ?>
     <style>
         .cnm-skip-link {
             position: absolute;
@@ -583,8 +582,7 @@ $programCards = [
         </div>
     </footer>
 
-    <script src="<?php echo esc_url($dictJsHref); ?>" defer></script>
-    <script src="<?php echo esc_url($i18nJsHref); ?>" defer></script>
-    <script src="<?php echo esc_url($trialJsHref); ?>" defer></script>
+        <?php cnm_enqueue_print_script('js/cnm-i18n.js', 'cnm-i18n', [], true); ?>
+    <?php cnm_enqueue_print_script('js/cnm-student-trial.js', 'cnm-student-trial', [], true); ?>
 </body>
 </html>

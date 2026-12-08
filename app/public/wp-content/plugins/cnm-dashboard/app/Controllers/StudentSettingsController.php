@@ -308,20 +308,10 @@ class StudentSettingsController
                 // GET request: verify authorized observer (linked parent or admin/switched)
                 if (!$isAdmin && !$isSwitched) {
                     $currentUser = function_exists('wp_get_current_user') ? wp_get_current_user() : null;
-                    $isParentRole = function_exists('cnm_user_has_parent_role')
-                        ? cnm_user_has_parent_role($currentUser)
-                        : ($currentUser && (in_array('cnm_parent', (array) $currentUser->roles, true) || in_array('parent', (array) $currentUser->roles, true)));
+                    $isParentRole = \CNM\Dashboard\Services\Auth\AuthorizationService::isParentUser($currentUser);
 
-                    $isAuthorizedParent = false;
-                    if ($isParentRole) {
-                        global $wpdb;
-                        $mapTable = $wpdb->prefix . 'cnm_parent_student_mappings';
-                        $isAuthorizedParent = ((int) $wpdb->get_var($wpdb->prepare(
-                            "SELECT COUNT(*) FROM {$mapTable} WHERE parent_id = %d AND student_id = %d",
-                            $currentUserId,
-                            $studentId
-                        ))) > 0;
-                    }
+                    $isAuthorizedParent = $isParentRole
+                        && \CNM\Dashboard\Services\Auth\AuthorizationService::checkParentMapping($currentUserId, $studentId);
 
                     if (!$isAuthorizedParent) {
                         return new WP_Error(

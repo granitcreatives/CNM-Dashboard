@@ -23,12 +23,7 @@ $pluginMainFile = defined('CNM_DASHBOARD_DIR')
     ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
     : (dirname(__DIR__, 2) . '/cnm-dashboard.php');
 
-$resolvedOverviewCssUrl = !empty($admin_overview_css_url)
-    ? $admin_overview_css_url
-    : plugins_url('assets/css/admin-overview.css', $pluginMainFile);
-$overviewCssDisk = dirname(__DIR__, 2) . '/assets/css/admin-overview.css';
 $baseVer = !empty($version) ? (string) $version : '1.0.0';
-$resolvedVersion = is_file($overviewCssDisk) ? ($baseVer . '.' . (string) filemtime($overviewCssDisk)) : $baseVer;
 
 // Safe fallbacks for all template variables so direct/legacy render paths never emit PHP notices/fatals
 $students = is_array($students ?? null) ? $students : [];
@@ -349,7 +344,7 @@ foreach ($studentRows as $rItem) {
     ];
 }
 ?>
-<link rel="stylesheet" href="<?php echo esc_url($resolvedOverviewCssUrl); ?>?ver=<?php echo esc_attr($resolvedVersion); ?>">
+<?php cnm_enqueue_print_style('css/admin-overview.css', 'cnm-admin-overview'); ?>
 
 <div class="cnm-adm-ov-shell">
     <div class="cnm-adm-ov-container">

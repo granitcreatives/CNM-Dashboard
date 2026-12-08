@@ -12,12 +12,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-$pluginMainFile = defined('CNM_DASHBOARD_DIR')
-    ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
-    : (dirname(__DIR__, 2) . '/cnm-dashboard.php');
-$paletteJsDisk = dirname(__DIR__, 2) . '/assets/js/command-palette.js';
-$paletteJsVer = is_file($paletteJsDisk) ? ('2.6.0.' . (string) filemtime($paletteJsDisk)) : '2.6.0';
-$paletteJsUrl = add_query_arg('ver', $paletteJsVer, plugins_url('assets/js/command-palette.js', $pluginMainFile));
+$paletteJsHandle = 'cnm-command-palette';
 
 // Observer / read-only detection (parents and admin previews never write student state from the palette)
 $cpCurrentUserId = (int) get_current_user_id();
@@ -1446,4 +1441,4 @@ button.cnm-palette-item {
 }
 </style>
 
-<script src="<?php echo esc_url($paletteJsUrl); ?>" defer></script>
+<?php cnm_enqueue_print_script('js/command-palette.js', $paletteJsHandle, [], true); ?>

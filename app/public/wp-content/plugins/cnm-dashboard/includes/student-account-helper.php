@@ -324,24 +324,8 @@ if (!function_exists('cnm_get_student_account_view_data')) {
         // Linked parents
         $linkedParents = [];
         try {
-            $mapTable = $wpdb->prefix . 'cnm_parent_student_mappings';
-            $mapTableExists = $wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $mapTable));
-            if ($mapTableExists) {
-                $rows = $wpdb->get_results($wpdb->prepare(
-                    "SELECT m.*, u.display_name, u.user_email 
-                     FROM {$mapTable} m 
-                     LEFT JOIN {$wpdb->users} u ON u.ID = m.parent_id 
-                     WHERE m.student_id = %d",
-                    $studentId
-                ), ARRAY_A) ?: [];
-
-                foreach ($rows as $r) {
-                    $linkedParents[] = [
-                        'parent_id'    => (int) ($r['parent_id'] ?? 0),
-                        'display_name' => (string) ($r['display_name'] ?? 'Parent Observer'),
-                        'linked_at'    => (string) ($r['created_at'] ?? ''),
-                    ];
-                }
+            if (class_exists(\CNM\Dashboard\Services\Auth\AuthorizationService::class)) {
+                $linkedParents = \CNM\Dashboard\Services\Auth\AuthorizationService::fetchLinkedParentsForStudent($studentId);
             }
         } catch (\Throwable $e) {
             $linkedParents = [];

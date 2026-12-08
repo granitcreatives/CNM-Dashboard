@@ -105,10 +105,11 @@ $renderNavIcon = static function (string $key): string {
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>REFOCUS · Focus Blocks — CNM Student Workspace</title>
-    <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($fbCssUrl); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($zenCssUrl); ?>">
+    <?php cnm_print_font_preload('fonts/inter/Inter-VariableFont_slnt,wght.woff2'); ?>
+    <?php cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens'); ?>
+<?php cnm_enqueue_print_style('css/refocus-theme.css', 'cnm-refocus-theme'); ?>
+    <?php cnm_enqueue_print_style('css/refocus-focus-blocks.css', 'cnm-refocus-focus-blocks'); ?>
+    <?php cnm_enqueue_print_style('css/refocus-zen.css', 'cnm-refocus-zen'); ?>
 </head>
 <body class="cnm-refocus-theme">
 <a class="cnm-rh-skip-link" href="#cnmFbMainContent">Skip to Focus Blocks</a>
@@ -933,7 +934,7 @@ $renderNavIcon = static function (string $key): string {
 
 <script type="application/json" id="cnmFbInitialData"><?php echo wp_json_encode($vm); ?></script>
 <?php if ($status === 'ok' && !empty($vm)): ?>
-    <script src="<?php echo esc_url($fbJsUrl); ?>" defer></script>
+    <?php cnm_enqueue_print_script('js/refocus-focus-blocks.js', 'cnm-refocus-focus-blocks', [], true); ?>
     <script>
     (function () {
         'use strict';
@@ -1377,6 +1378,6 @@ $fbMicroRewardsVer  = is_file($fbMicroRewardsDisk) ? (string) filemtime($fbMicro
 $fbPluginMainFile   = dirname(__DIR__, 3) . '/cnm-dashboard.php';
 $fbMicroRewardsUrl  = add_query_arg('ver', $fbMicroRewardsVer, plugins_url('assets/js/cnm-micro-rewards.js', $fbPluginMainFile));
 ?>
-<script src="<?php echo esc_url($fbMicroRewardsUrl); ?>" defer></script>
+<?php cnm_enqueue_print_script('js/cnm-micro-rewards.js', 'cnm-micro-rewards', [], true); ?>
 </body>
 </html>

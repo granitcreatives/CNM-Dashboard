@@ -406,22 +406,13 @@ foreach ($courses as $cItem) {
 
 $stats = is_array($curriculumStats ?? null) ? array_merge($fallbackStats, $curriculumStats) : $fallbackStats;
 $subjCounts = is_array($stats['subject_counts'] ?? null) ? $stats['subject_counts'] : $fallbackStats['subject_counts'];
-$pluginMainFile = defined('CNM_DASHBOARD_DIR')
-    ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
-    : (dirname(__DIR__, 2) . '/cnm-dashboard.php');
-$adminCurriculumCssUrl = plugins_url('assets/css/admin-curriculum.css', $pluginMainFile);
-$adminCurriculumCssDisk = dirname(__DIR__, 2) . '/assets/css/admin-curriculum.css';
-$adminCurriculumCssVer = is_file($adminCurriculumCssDisk)
-    ? ((string) ($version ?? '1.1.0') . '.' . (string) filemtime($adminCurriculumCssDisk))
-    : (string) ($version ?? '1.1.0');
-
 $activeTab = 'curriculum';
 include __DIR__ . '/nav-header.php';
 $cnmMediaStatus = class_exists('\CNM\Dashboard\Services\Media\MediaProviderFactory')
     ? \CNM\Dashboard\Services\Media\MediaProviderFactory::getProviderStatus()
     : ['driver' => 'local_fixture', 'label' => 'Local Fixture MP4', 'cloud_ready' => false, 'fallback_active' => true, 'hls_enabled' => false];
+cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
 ?>
-<link rel="stylesheet" href="<?php echo esc_url(add_query_arg('ver', $adminCurriculumCssVer, $adminCurriculumCssUrl)); ?>">
 
 <div class="cnm-curriculum-admin-container">
     <!-- Header -->

@@ -56,15 +56,8 @@ class StudyPlannerController {
 
         if (!$isSelf) {
             $isGet = isset($_SERVER['REQUEST_METHOD']) && strtoupper($_SERVER['REQUEST_METHOD']) === 'GET';
-            if ($isGet && ($this->auth->hasRole('parent') || current_user_can('cnm_view_parent_dashboard') || user_can($currentUserId, 'parent'))) {
-                global $wpdb;
-                $table = $wpdb->prefix . 'cnm_parent_student_mappings';
-                $mapping = $wpdb->get_row($wpdb->prepare(
-                    "SELECT mapping_id FROM {$table} WHERE parent_id = %d AND student_id = %d LIMIT 1",
-                    $currentUserId,
-                    $targetUserId
-                ));
-                if (!empty($mapping)) {
+            if ($isGet && ($this->auth->hasRole('parent') || \CNM\Dashboard\Services\Auth\AuthorizationService::isParentUser())) {
+                if ($this->auth->isParentOf($currentUserId, $targetUserId)) {
                     $isParent = true;
                 }
             }

@@ -328,3 +328,68 @@ if (!function_exists('cnm_server_wp_error')) {
     }
 }
 
+if (!function_exists('cnm_asset_manager')) {
+    /**
+     * Resolve the singleton AssetManager instance cleanly.
+     */
+    function cnm_asset_manager(): \CNM\Dashboard\App\AssetManager {
+        static $fallback = null;
+        if (function_exists('cnm_app')) {
+            try {
+                $mgr = cnm_app(\CNM\Dashboard\App\AssetManager::class);
+                if ($mgr instanceof \CNM\Dashboard\App\AssetManager) {
+                    return $mgr;
+                }
+            } catch (\Throwable $e) {
+                // Fallback below
+            }
+        }
+        if (!$fallback instanceof \CNM\Dashboard\App\AssetManager) {
+            $pluginMainFile = defined('CNM_DASHBOARD_DIR')
+                ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
+                : (dirname(__DIR__) . '/cnm-dashboard.php');
+            $assetsUrl = function_exists('plugins_url')
+                ? plugins_url('assets', $pluginMainFile)
+                : '/wp-content/plugins/cnm-dashboard/assets';
+            $fallback = new \CNM\Dashboard\App\AssetManager((string) $assetsUrl, '1.0.0');
+        }
+        return $fallback;
+    }
+}
+
+if (!function_exists('cnm_enqueue_print_style')) {
+    /**
+     * Enqueue and print an isolated stylesheet routed through AssetManifest::url().
+     */
+    function cnm_enqueue_print_style(string $path, ?string $handle = null, array $deps = [], string $media = 'all'): void {
+        cnm_asset_manager()->printStyle($path, $handle, $deps, $media);
+    }
+}
+
+if (!function_exists('cnm_enqueue_print_script')) {
+    /**
+     * Enqueue and print an isolated script routed through AssetManifest::url().
+     */
+    function cnm_enqueue_print_script(string $path, ?string $handle = null, array $deps = [], bool $defer = false, bool $inFooter = true): void {
+        cnm_asset_manager()->printScript($path, $handle, $deps, $defer, $inFooter);
+    }
+}
+
+if (!function_exists('cnm_print_font_preload')) {
+    /**
+     * Print a font preload link once per request.
+     */
+    function cnm_print_font_preload(string $relPath): void {
+        cnm_asset_manager()->printPreloadFont($relPath);
+    }
+}
+
+if (!function_exists('cnm_print_manifest_link')) {
+    /**
+     * Print the PWA manifest link once per request.
+     */
+    function cnm_print_manifest_link(string $href = '/manifest.webmanifest'): void {
+        cnm_asset_manager()->printManifestLink($href);
+    }
+}
+

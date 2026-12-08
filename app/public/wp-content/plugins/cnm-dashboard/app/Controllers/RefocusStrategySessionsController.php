@@ -75,7 +75,7 @@ class RefocusStrategySessionsController
         $isAdmin = user_can($currentUserId, 'manage_options')
             || current_user_can('manage_options')
             || ($this->auth !== null && $this->auth->hasRole('administrator'));
-        $isParentRole = in_array('parent', $roles, true);
+        $isParentRole = \CNM\Dashboard\Services\Auth\AuthorizationService::isParentUser($user);
         $isMentorRole = in_array('mentor', $roles, true)
             || in_array('cnm_mentor', $roles, true)
             || in_array('faculty', $roles, true);
@@ -132,12 +132,9 @@ class RefocusStrategySessionsController
         }
 
         if ($requestedStudentId <= 0 && $isParentRole && !$isAdmin) {
-            global $wpdb;
-            $mapTable = $wpdb->prefix . 'cnm_parent_student_mappings';
-            $mappedIds = $wpdb->get_col($wpdb->prepare(
-                "SELECT student_id FROM {$mapTable} WHERE parent_id = %d",
-                $currentUserId
-            )) ?: [];
+            $mappedIds = $this->auth !== null
+                ? $this->auth->getLinkedStudentIdsForParent($currentUserId)
+                : \CNM\Dashboard\Services\Auth\AuthorizationService::fetchLinkedStudentIdsForParent($currentUserId);
             if (count($mappedIds) === 1) {
                 $requestedStudentId = (int) $mappedIds[0];
             } else {
@@ -172,21 +169,11 @@ class RefocusStrategySessionsController
                 ];
             }
 
-            $isVerifiedParent = false;
-            if ($isParentRole && AccessPolicy::isParentVisible('strategy_sessions')) {
-                if ($this->auth !== null && method_exists($this->auth, 'isParentOf')) {
-                    $isVerifiedParent = $this->auth->isParentOf($currentUserId, $targetStudentId);
-                } else {
-                    global $wpdb;
-                    $mapTable = $wpdb->prefix . 'cnm_parent_student_mappings';
-                    $row = $wpdb->get_var($wpdb->prepare(
-                        "SELECT mapping_id FROM {$mapTable} WHERE parent_id = %d AND student_id = %d LIMIT 1",
-                        $currentUserId,
-                        $targetStudentId
-                    ));
-                    $isVerifiedParent = !empty($row);
-                }
-            }
+            $isVerifiedParent = $isParentRole && AccessPolicy::isParentVisible('strategy_sessions') && (
+                $this->auth !== null
+                    ? $this->auth->isParentOf($currentUserId, $targetStudentId)
+                    : \CNM\Dashboard\Services\Auth\AuthorizationService::checkParentMapping($currentUserId, $targetStudentId)
+            );
 
             if (!$isVerifiedParent) {
                 return [

@@ -52,17 +52,13 @@ $progressWinsUrl  = home_url('/dashboard/refocus/progress-wins?student_id=' . $a
 $mockAutopsyUrl   = home_url('/dashboard/refocus/mock-autopsy?student_id=' . $activeChildId);
 $parentRestNonce  = (string) ($rest_nonce ?? wp_create_nonce('wp_rest'));
 $activeLang       = function_exists('cnm_get_student_ui_lang') ? cnm_get_student_ui_lang($activeChildId) : 'en';
+cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens');
+cnm_enqueue_print_style('css/refocus-zen.css', 'cnm-refocus-zen');
+if (!defined('CNM_UI_PRIMITIVES_RENDERED')) {
+    define('CNM_UI_PRIMITIVES_RENDERED', true);
+    cnm_enqueue_print_script('js/cnm-ui-primitives.js', 'cnm-ui-primitives', [], false, false);
+}
 ?>
-<link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/cnm-design-tokens.css', $cnmPluginMainFile) . '?ver=' . rawurlencode($cnmTokensCssVer)); ?>">
-<link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/refocus-zen.css', $cnmPluginMainFile) . '?ver=' . rawurlencode($cnmZenCssVer)); ?>">
-<script>
-(function() {
-    if (window.CNMUI || document.querySelector('script[src*="cnm-ui-primitives.js"]')) return;
-    var s = document.createElement('script');
-    s.src = <?php echo wp_json_encode(plugins_url('assets/js/cnm-ui-primitives.js', $cnmPluginMainFile) . '?ver=' . rawurlencode($cnmUiJsVer), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
-    document.head.appendChild(s);
-})();
-</script>
 <style>
 .cnm-parent-exec-shell .cnm-sidebar .cnm-sidebar-brand-collapsed { display: none !important; }
 @media (min-width: 640px) and (max-width: 1023px) {
@@ -176,48 +172,48 @@ html[data-cnm-theme="light"] .cnm-parent-modal-error { color: #B91C1C; }
 }
 </style>
 
-<a href="#main-content" class="cnm-skip-link">Skip to main content</a>
+<a href="#main-content" class="cnm-skip-link"><?php echo cnm_esc_t('Skip to main content', $activeLang); ?></a>
 <div class="cnm-app-wrapper cnm-parent-exec-shell">
     <!-- Sidebar -->
     <aside class="cnm-sidebar" id="cnmSidebar">
         <div class="cnm-sidebar-brand">
             <span class="cnm-brand-logo">CNM SYSTEM LABS</span>
-            <span class="cnm-brand-sub">PARENT PORTAL</span>
+            <span class="cnm-brand-sub"><?php echo cnm_esc_t('PARENT PORTAL', $activeLang); ?></span>
         </div>
         <div class="cnm-sidebar-brand-collapsed">CNM</div>
 
         <nav class="cnm-sidebar-nav" aria-label="Parent Portal Navigation">
             <a href="#page-dashboard" class="cnm-nav-link active" data-target="dashboard">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
-                <span class="cnm-nav-label">Weekly Overview</span>
+                <span class="cnm-nav-label"><?php echo cnm_esc_t('Weekly Overview', $activeLang); ?></span>
             </a>
             <a href="#page-rise-score" class="cnm-nav-link" data-target="rise-score">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>
-                <span class="cnm-nav-label">RISE Score Logs</span>
+                <span class="cnm-nav-label"><?php echo cnm_esc_t('RISE Score Logs', $activeLang); ?></span>
             </a>
             <a href="<?php echo esc_url($weeklyPlannerUrl); ?>" class="cnm-nav-link">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                <span class="cnm-nav-label">Weekly Planner</span>
+                <span class="cnm-nav-label"><?php echo cnm_esc_t('Weekly Planner', $activeLang); ?></span>
             </a>
             <a href="<?php echo esc_url($progressWinsUrl); ?>" class="cnm-nav-link">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
-                <span class="cnm-nav-label">Progress &amp; Wins</span>
+                <span class="cnm-nav-label"><?php echo cnm_esc_t('Progress & Wins', $activeLang); ?></span>
             </a>
             <a href="<?php echo esc_url($mockAutopsyUrl); ?>" class="cnm-nav-link">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-                <span class="cnm-nav-label">Mock Autopsy</span>
+                <span class="cnm-nav-label"><?php echo cnm_esc_t('Mock Autopsy', $activeLang); ?></span>
             </a>
             <a href="<?php echo esc_url(wp_logout_url(home_url('/login'))); ?>" class="cnm-nav-link cnm-logout-link">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
-                <span class="cnm-nav-label">Logout</span>
+                <span class="cnm-nav-label"><?php echo cnm_esc_t('Logout', $activeLang); ?></span>
             </a>
         </nav>
 
         <div class="cnm-sidebar-bottom-card">
-            <span class="cnm-rank-engine-title">Student Readiness</span>
-            <span class="cnm-rank-engine-sub">Read-Only Parent Scope</span>
+            <span class="cnm-rank-engine-title"><?php echo cnm_esc_t('Student Readiness', $activeLang); ?></span>
+            <span class="cnm-rank-engine-sub"><?php echo cnm_esc_t('Read-Only Parent Scope', $activeLang); ?></span>
             <div class="cnm-rank-engine-stats">
-                <span>Readiness</span>
+                <span><?php echo cnm_esc_t('Readiness', $activeLang); ?></span>
                 <span><?php echo $dto->readinessUnlocked ? esc_html($dto->readinessScore) . '%' : 'Calibrating'; ?></span>
             </div>
             <div class="cnm-progress-bar">
@@ -249,7 +245,7 @@ html[data-cnm-theme="light"] .cnm-parent-modal-error { color: #B91C1C; }
                         <?php endforeach; ?>
                     </select>
                     <button type="button" id="cnmBtnOpenLinkChildModal" class="cnm-parent-action-btn">
-                        + Link Another Child
+                        <?php echo cnm_esc_t('+ Link Another Child', $activeLang); ?>
                     </button>
                 </div>
             </div>
@@ -261,13 +257,13 @@ html[data-cnm-theme="light"] .cnm-parent-modal-error { color: #B91C1C; }
                 } ?>
 
                 <!-- Daylight Light Mode Toggle -->
-                <button type="button" id="cnmParentThemeToggle" class="cnm-parent-action-btn" aria-pressed="false" aria-label="Toggle Daylight Light Mode">
-                    <span id="cnmParentThemeLabel">Daylight Mode</span>
+                <button type="button" id="cnmParentThemeToggle" class="cnm-parent-action-btn" aria-pressed="false" aria-label="<?php echo cnm_esc_t('Toggle Daylight Light Mode', $activeLang); ?>">
+                    <span id="cnmParentThemeLabel"><?php echo cnm_esc_t('Daylight Mode', $activeLang); ?></span>
                 </button>
 
                 <!-- Printable Weekly Parent Digest -->
                 <button type="button" id="cnmBtnPrintParentDigest" class="cnm-parent-action-btn">
-                    Print Weekly Digest
+                    <?php echo cnm_esc_t('Print Weekly Digest', $activeLang); ?>
                 </button>
 
                 <!-- Active Child Profile Pill -->
@@ -281,8 +277,8 @@ html[data-cnm-theme="light"] .cnm-parent-modal-error { color: #B91C1C; }
                     </div>
                 </div>
 
-                <a href="<?php echo esc_url(wp_logout_url(home_url('/login'))); ?>" class="cnm-parent-action-btn" aria-label="Sign Out">
-                    Sign Out
+                <a href="<?php echo esc_url(wp_logout_url(home_url('/login'))); ?>" class="cnm-parent-action-btn" aria-label="<?php echo cnm_esc_t('Sign Out', $activeLang); ?>">
+                    <?php echo cnm_esc_t('Sign Out', $activeLang); ?>
                 </a>
             </div>
         </header>

@@ -35,16 +35,7 @@ $cohortStudents   = ($isAdminUser && $cohortOverview && is_array($cohortOverview
 $defaultScope     = ($isAdminUser && empty($assignedStudents) && !empty($cohortStudents)) ? 'cohort' : 'assigned';
 $initialStudents  = ($defaultScope === 'cohort') ? $cohortStudents : $assignedStudents;
 $todayStr         = wp_date('Y-m-d');
-
-$pluginMainFile = defined('CNM_DASHBOARD_DIR')
-    ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
-    : (dirname(__DIR__, 2) . '/cnm-dashboard.php');
-$resolvedMentoringCssUrl = !empty($admin_mentoring_css_url)
-    ? (string) $admin_mentoring_css_url
-    : plugins_url('assets/css/admin-mentoring.css', $pluginMainFile);
-$mentoringCssDisk = dirname(__DIR__, 2) . '/assets/css/admin-mentoring.css';
 $baseVer          = !empty($version) ? (string) $version : '2.0.0';
-$resolvedCssVer   = is_file($mentoringCssDisk) ? ($baseVer . '.' . (string) filemtime($mentoringCssDisk)) : $baseVer;
 
 // Compute 4-pod KPI telemetry
 if ($isAdminUser && $cohortOverview !== null) {
@@ -99,7 +90,7 @@ if ($isAdminUser && $cohortOverview !== null) {
 $activeTab = 'mentoring';
 include __DIR__ . '/nav-header.php';
 ?>
-<link rel="stylesheet" href="<?php echo esc_url($resolvedMentoringCssUrl); ?>?ver=<?php echo esc_attr($resolvedCssVer); ?>">
+<?php cnm_enqueue_print_style('css/admin-mentoring.css', 'cnm-admin-mentoring'); ?>
 
 <div class="cnm-adm-ov-shell cnm-mentor-shell">
 <main class="mentor-container" id="cnm-mentoring-workspace" data-mentor-id="<?php echo (int) ($mentorUser->ID ?? 0); ?>">

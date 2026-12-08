@@ -594,18 +594,6 @@ if (!function_exists('cnm_render_dual_mode_head_assets')) {
         }
 
         $pluginDir = defined('CNM_DASHBOARD_DIR') ? CNM_DASHBOARD_DIR : (dirname(__DIR__) . '/');
-        $pluginMainFile = $pluginDir . 'cnm-dashboard.php';
-
-        $simpleCssDisk = $pluginDir . 'assets/css/cnm-mode-simple.css';
-        $gamifiedCssDisk = $pluginDir . 'assets/css/cnm-mode-gamified.css';
-        $chartsCssDisk = $pluginDir . 'assets/css/cnm-gamified-charts.css';
-        $simpleVer = is_file($simpleCssDisk) ? (string) filemtime($simpleCssDisk) : $version;
-        $gamifiedVer = is_file($gamifiedCssDisk) ? (string) filemtime($gamifiedCssDisk) : $version;
-        $chartsCssVer = is_file($chartsCssDisk) ? (string) filemtime($chartsCssDisk) : $version;
-
-        $simpleCssUrl = plugins_url('assets/css/cnm-mode-simple.css', $pluginMainFile);
-        $gamifiedCssUrl = plugins_url('assets/css/cnm-mode-gamified.css', $pluginMainFile);
-        $chartsCssUrl = plugins_url('assets/css/cnm-gamified-charts.css', $pluginMainFile);
 
         $mode = cnm_get_student_dashboard_mode($targetStudentId);
         $canGamified = cnm_can_use_gamified_mode($targetStudentId);
@@ -615,17 +603,13 @@ if (!function_exists('cnm_render_dual_mode_head_assets')) {
             ? \CNM\Dashboard\Services\Experience\DashboardExperienceRegistry::buildClientConfig($targetStudentId, $mode, $canGamified, $isReadOnly)
             : ['mode' => $mode, 'canUseGamified' => $canGamified, 'isReadOnly' => $isReadOnly, 'studentId' => $targetStudentId, 'lexicon' => []];
 
-        $out = sprintf(
-            '<link rel="stylesheet" href="%s?ver=%s">' . "\n"
-            . '<link rel="stylesheet" href="%s?ver=%s">' . "\n",
-            esc_url($simpleCssUrl),
-            esc_attr($simpleVer),
-            esc_url($gamifiedCssUrl),
-            esc_attr($gamifiedVer)
-        );
-        if (is_file($chartsCssDisk)) {
-            $out .= sprintf('<link rel="stylesheet" href="%s?ver=%s">' . "\n", esc_url($chartsCssUrl), esc_attr($chartsCssVer));
+        ob_start();
+        cnm_enqueue_print_style('css/cnm-mode-simple.css', 'cnm-mode-simple');
+        cnm_enqueue_print_style('css/cnm-mode-gamified.css', 'cnm-mode-gamified');
+        if (is_file($pluginDir . 'assets/css/cnm-gamified-charts.css')) {
+            cnm_enqueue_print_style('css/cnm-gamified-charts.css', 'cnm-gamified-charts-css');
         }
+        $out = (string) ob_get_clean();
         $out .= sprintf('<script>window.CNM_EXPERIENCE_CONFIG = %s;</script>' . "\n", wp_json_encode($expConfig));
 
         return $out;
@@ -651,18 +635,6 @@ if (!function_exists('cnm_render_dual_mode_footer_assets')) {
         }
 
         $pluginDir = defined('CNM_DASHBOARD_DIR') ? CNM_DASHBOARD_DIR : (dirname(__DIR__) . '/');
-        $pluginMainFile = $pluginDir . 'cnm-dashboard.php';
-
-        $lexJsDisk = $pluginDir . 'assets/js/cnm-mode-lexicon.js';
-        $audioJsDisk = $pluginDir . 'assets/js/cnm-audio-engine.js';
-        $chartsJsDisk = $pluginDir . 'assets/js/cnm-gamified-charts.js';
-        $lexVer = is_file($lexJsDisk) ? (string) filemtime($lexJsDisk) : $version;
-        $audioVer = is_file($audioJsDisk) ? (string) filemtime($audioJsDisk) : $version;
-        $chartsJsVer = is_file($chartsJsDisk) ? (string) filemtime($chartsJsDisk) : $version;
-
-        $lexJsUrl = plugins_url('assets/js/cnm-mode-lexicon.js', $pluginMainFile);
-        $audioJsUrl = plugins_url('assets/js/cnm-audio-engine.js', $pluginMainFile);
-        $chartsJsUrl = plugins_url('assets/js/cnm-gamified-charts.js', $pluginMainFile);
 
         $out = '';
         $deckPartial = $pluginDir . 'templates/components/audio-mini-deck.php';
@@ -673,13 +645,15 @@ if (!function_exists('cnm_render_dual_mode_footer_assets')) {
             $out .= (string) ob_get_clean();
         }
 
-        $out .= sprintf('<script src="%s?ver=%s" defer></script>' . "\n", esc_url($lexJsUrl), esc_attr($lexVer));
-        if (is_file($audioJsDisk)) {
-            $out .= sprintf('<script src="%s?ver=%s" defer></script>' . "\n", esc_url($audioJsUrl), esc_attr($audioVer));
+        ob_start();
+        cnm_enqueue_print_script('js/cnm-mode-lexicon.js', 'cnm-mode-lexicon', [], true);
+        if (is_file($pluginDir . 'assets/js/cnm-audio-engine.js')) {
+            cnm_enqueue_print_script('js/cnm-audio-engine.js', 'cnm-audio-engine', [], true);
         }
-        if (is_file($chartsJsDisk)) {
-            $out .= sprintf('<script src="%s?ver=%s" defer></script>' . "\n", esc_url($chartsJsUrl), esc_attr($chartsJsVer));
+        if (is_file($pluginDir . 'assets/js/cnm-gamified-charts.js')) {
+            cnm_enqueue_print_script('js/cnm-gamified-charts.js', 'cnm-gamified-charts-js', [], true);
         }
+        $out .= (string) ob_get_clean();
 
         return $out;
     }

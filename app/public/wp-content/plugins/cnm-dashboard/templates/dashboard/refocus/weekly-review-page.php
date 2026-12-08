@@ -116,10 +116,11 @@ $bootPayload = [
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>REFOCUS &middot; Weekly Review &amp; Mentorship &mdash; CNM Student Workspace</title>
-    <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($wrCssUrl); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($zenCssUrl); ?>">
+    <?php cnm_print_font_preload('fonts/inter/Inter-VariableFont_slnt,wght.woff2'); ?>
+    <?php cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens'); ?>
+<?php cnm_enqueue_print_style('css/refocus-theme.css', 'cnm-refocus-theme'); ?>
+    <?php cnm_enqueue_print_style('css/refocus-weekly-review.css', 'cnm-refocus-weekly-review'); ?>
+    <?php cnm_enqueue_print_style('css/refocus-zen.css', 'cnm-refocus-zen'); ?>
 </head>
 <body class="cnm-refocus-theme">
 <a class="cnm-rh-skip-link" href="#cnmWrMainContent">Skip to Weekly Review</a>
@@ -271,6 +272,6 @@ $bootPayload = [
 <script id="cnmWrBootScript">
     window.CNM_WEEKLY_REVIEW_BOOT = <?php echo wp_json_encode($bootPayload); ?>;
 </script>
-<script src="<?php echo esc_url($wrJsUrl); ?>" defer></script>
+<?php cnm_enqueue_print_script('js/refocus-weekly-review.js', 'cnm-refocus-weekly-review', [], true); ?>
 </body>
 </html>

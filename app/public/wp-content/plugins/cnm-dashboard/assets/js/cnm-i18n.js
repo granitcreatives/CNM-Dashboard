@@ -717,23 +717,81 @@
         }
     }
 
+    var dictLoading = false;
+    var dictCallbacks = [];
+
+    function resolveDictUrl(lang) {
+        var cfg = getConfig();
+        if (cfg.dictUrls && typeof cfg.dictUrls[lang] === 'string' && cfg.dictUrls[lang]) {
+            return cfg.dictUrls[lang];
+        }
+        if (typeof cfg.dictUrl === 'string' && cfg.dictUrl) {
+            return cfg.dictUrl;
+        }
+        return '/wp-content/plugins/cnm-dashboard/assets/js/cnm-i18n-dict.js';
+    }
+
+    function ensureDictLoaded(lang, cb) {
+        if (lang !== 'hi') {
+            if (typeof cb === 'function') cb();
+            return;
+        }
+        if (root.CNM_HINGLISH_DICT) {
+            if (typeof cb === 'function') cb();
+            return;
+        }
+        if (typeof cb === 'function') {
+            dictCallbacks.push(cb);
+        }
+        if (dictLoading) {
+            return;
+        }
+        dictLoading = true;
+        var s = doc.createElement('script');
+        s.src = resolveDictUrl(lang);
+        s.async = true;
+        var flush = function () {
+            dictLoading = false;
+            exactLowerMap = null;
+            wordLowerMap = null;
+            sortedPhrases = null;
+            var q = dictCallbacks.splice(0, dictCallbacks.length);
+            for (var i = 0; i < q.length; i++) {
+                try { q[i](); } catch (e) { /* ignore */ }
+            }
+        };
+        s.onload = flush;
+        s.onerror = flush;
+        (doc.head || doc.body || doc.documentElement).appendChild(s);
+    }
+
     function applyLanguage(lang) {
         var target = normalizeLang(lang);
         currentLang = target;
 
+        var htmlEl = doc.documentElement;
+        if (htmlEl) {
+            if (htmlEl.getAttribute('lang') !== target) {
+                htmlEl.setAttribute('lang', target);
+            }
+            if (htmlEl.getAttribute('data-cnm-lang') !== target) {
+                htmlEl.setAttribute('data-cnm-lang', target);
+            }
+        }
+        syncToggleButtons(target);
+
+        if (target === 'hi' && !root.CNM_HINGLISH_DICT) {
+            ensureDictLoaded('hi', function () {
+                if (currentLang === 'hi') {
+                    applyLanguage('hi');
+                }
+            });
+            return;
+        }
+
         isApplying = true;
         try {
-            var htmlEl = doc.documentElement;
-            if (htmlEl) {
-                if (htmlEl.getAttribute('lang') !== target) {
-                    htmlEl.setAttribute('lang', target);
-                }
-                if (htmlEl.getAttribute('data-cnm-lang') !== target) {
-                    htmlEl.setAttribute('data-cnm-lang', target);
-                }
-            }
             syncDocumentTitle(target);
-            syncToggleButtons(target);
             if (doc.body) {
                 applyToSubtree(doc.body, target);
             }
