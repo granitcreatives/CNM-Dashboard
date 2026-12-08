@@ -226,7 +226,7 @@ html[data-cnm-theme="light"] .cnm-parent-modal-error { color: #B91C1C; }
     <div class="cnm-workspace">
         <header class="cnm-navbar">
             <div class="cnm-navbar-left cnm-parent-toolbar-group">
-                <button type="button" class="cnm-mobile-toggle" id="mobileToggle" aria-label="Toggle navigation" style="min-width: 44px; min-height: 44px;">
+                <button type="button" class="cnm-mobile-toggle cnm-u-x121dd7 cnm-u-minh-44" id="mobileToggle" aria-label="Toggle navigation">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <line x1="4" y1="12" x2="20" y2="12"></line>
                         <line x1="4" y1="6" x2="20" y2="6"></line>
@@ -236,7 +236,7 @@ html[data-cnm-theme="light"] .cnm-parent-modal-error { color: #B91C1C; }
 
                 <!-- Multi-Child Switcher -->
                 <div class="cnm-parent-child-controls">
-                    <label for="cnmParentChildSwitcher" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Select Child</label>
+                    <label for="cnmParentChildSwitcher" class="sr-only cnm-u-x9eb582 cnm-u-x293027 cnm-u-x47e00e cnm-u-x9e7cc8 cnm-u-xaa651e">Select Child</label>
                     <select id="cnmParentChildSwitcher" class="cnm-parent-child-select" aria-label="Switch active child">
                         <?php foreach ($linkedChildren as $child): ?>
                             <option value="<?php echo (int) $child['student_id']; ?>" <?php selected((int) $child['student_id'], $activeChildId); ?>>
@@ -257,7 +257,7 @@ html[data-cnm-theme="light"] .cnm-parent-modal-error { color: #B91C1C; }
                 } ?>
 
                 <!-- Daylight Light Mode Toggle -->
-                <button type="button" id="cnmParentThemeToggle" class="cnm-parent-action-btn" aria-pressed="false" aria-label="<?php echo cnm_esc_t('Toggle Daylight Light Mode', $activeLang); ?>">
+                <button type="button" id="cnmParentThemeToggle" class="cnm-parent-action-btn" aria-pressed="false">
                     <span id="cnmParentThemeLabel"><?php echo cnm_esc_t('Daylight Mode', $activeLang); ?></span>
                 </button>
 
@@ -284,12 +284,12 @@ html[data-cnm-theme="light"] .cnm-parent-modal-error { color: #B91C1C; }
         </header>
 
         <main id="main-content" class="cnm-main-content" tabindex="-1">
-            <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
+            <div class="cnm-u-flex cnm-u-justify-between cnm-u-xd6573b cnm-u-flex-wrap cnm-u-gap-3 cnm-u-xeb7e85">
                 <div>
                     <p class="cnm-parent-digest-eyebrow">
                         Weekly Parent Digest &middot; Week of <?php echo esc_html(date('d M Y', strtotime($weekStartDate))); ?>
                     </p>
-                    <h1 class="cnm-title-dashboard" id="pageTitle" style="margin: 0;">
+                    <h1 class="cnm-title-dashboard cnm-u-m-0" id="pageTitle">
                         <?php echo esc_html($dto->userName); ?> &mdash; Parent Overview
                     </h1>
                 </div>
@@ -336,7 +336,7 @@ html[data-cnm-theme="light"] .cnm-parent-modal-error { color: #B91C1C; }
 
                     <div class="cnm-parent-kpi-card" id="cnmParentCardPlan">
                         <span class="cnm-parent-kpi-eyebrow">Active Plan / Trial Status</span>
-                        <div class="cnm-parent-kpi-val" style="font-size: 19px;"><?php echo esc_html((string) ($planStatus['tier_label'] ?? 'Starter')); ?></div>
+                        <div class="cnm-parent-kpi-val cnm-u-xcbe998"><?php echo esc_html((string) ($planStatus['tier_label'] ?? 'Starter')); ?></div>
                         <span class="cnm-parent-kpi-sub"><?php echo esc_html((string) ($planStatus['expiry_display'] ?? '')); ?></span>
                         <a href="<?php echo esc_url($checkoutChildUrl); ?>" class="cnm-parent-no-print cnm-parent-gold-link">
                             Manage / Upgrade Plan &rarr;
@@ -348,17 +348,17 @@ html[data-cnm-theme="light"] .cnm-parent-modal-error { color: #B91C1C; }
                 <section class="cnm-parent-jump-grid cnm-parent-no-print" aria-label="Direct Read-Only Academic Views">
                     <a href="<?php echo esc_url($weeklyPlannerUrl); ?>" class="cnm-parent-jump-card" id="cnmParentJumpPlanner">
                         <span class="cnm-parent-kpi-eyebrow">REFOCUS · Read-Only</span>
-                        <strong style="font-size: 15px;">Weekly Study Planner &rarr;</strong>
+                        <strong class="cnm-u-xf11276">Weekly Study Planner &rarr;</strong>
                         <span class="cnm-parent-kpi-sub">View scheduled blocks, subject balance, and planned weekly capacity.</span>
                     </a>
                     <a href="<?php echo esc_url($progressWinsUrl); ?>" class="cnm-parent-jump-card" id="cnmParentJumpProgress">
                         <span class="cnm-parent-kpi-eyebrow">REFOCUS · Read-Only</span>
-                        <strong style="font-size: 15px;">Progress &amp; Wins &rarr;</strong>
+                        <strong class="cnm-u-xf11276">Progress &amp; Wins &rarr;</strong>
                         <span class="cnm-parent-kpi-sub">Inspect verified academic milestones, streaks, and activity history.</span>
                     </a>
                     <a href="<?php echo esc_url($mockAutopsyUrl); ?>" class="cnm-parent-jump-card" id="cnmParentJumpAutopsy">
                         <span class="cnm-parent-kpi-eyebrow">REFOCUS · Read-Only</span>
-                        <strong style="font-size: 15px;">Mock Autopsy &rarr;</strong>
+                        <strong class="cnm-u-xf11276">Mock Autopsy &rarr;</strong>
                         <span class="cnm-parent-kpi-sub">Review test error categories and scheduled follow-through corrections.</span>
                     </a>
                 </section>
@@ -424,11 +424,11 @@ html[data-cnm-theme="light"] .cnm-parent-modal-error { color: #B91C1C; }
                 </div>
 
                 <!-- 3. Academic Progress & Learning Ledger Card -->
-                <div class="cnm-card" style="margin-top: 24px; padding: 0; overflow: hidden; width: 100%;">
+                <div class="cnm-card cnm-u-mt-6 cnm-u-xbcb0a0 cnm-u-x9e7cc8 cnm-u-w-full">
                     <div class="cnm-parent-card-head">
                         <div>
                             <span class="cnm-title-section">ACADEMIC PROGRESS &amp; LEARNING LEDGER</span>
-                            <p class="cnm-text-body cnm-parent-muted" style="margin-top: 4px; font-size: 12px;">Verified concept lessons, learning checkpoints, and problem-solving completions.</p>
+                            <p class="cnm-text-body cnm-parent-muted cnm-u-mt-1 cnm-u-x7a4594">Verified concept lessons, learning checkpoints, and problem-solving completions.</p>
                         </div>
                         <span class="cnm-parent-scope-badge">
                             Academic Scope (Confidential reflections redacted)
@@ -436,11 +436,11 @@ html[data-cnm-theme="light"] .cnm-parent-modal-error { color: #B91C1C; }
                     </div>
 
                     <?php if (empty($academic_journey)) : ?>
-                        <div class="cnm-parent-muted" style="padding: 40px; text-align: center;">
+                        <div class="cnm-parent-muted cnm-u-x73fc9c cnm-u-text-center">
                             No academic activity or checkpoint submissions logged for this student yet.
                         </div>
                     <?php else : ?>
-                        <div style="overflow-x: auto; width: 100%;">
+                        <div class="cnm-u-x42d445 cnm-u-w-full">
                             <table class="cnm-parent-table">
                                 <thead>
                                     <tr>
@@ -448,20 +448,20 @@ html[data-cnm-theme="light"] .cnm-parent-modal-error { color: #B91C1C; }
                                         <th>Activity</th>
                                         <th>Subject / Topic</th>
                                         <th>Score / Status</th>
-                                        <th style="text-align: right;">Category</th>
+                                        <th class="cnm-u-text-right">Category</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <?php foreach ($academic_journey as $ev) : ?>
                                         <tr>
-                                            <td style="font-weight: 600;">
+                                            <td class="cnm-u-font-semi">
                                                 <?php echo esc_html($ev['formatted_date'] ?? ($ev['occurred_at'] ?? '')); ?>
                                             </td>
                                             <td>
-                                                <span style="font-weight: 700; display: block; font-size: 14px;" data-no-i18n="1">
+                                                <span data-no-i18n="1" class="cnm-u-font-bold cnm-u-block cnm-u-xdf6710">
                                                     <?php echo esc_html($ev['title'] ?? ($ev['event_type'] ?? '')); ?>
                                                 </span>
-                                                <span class="cnm-parent-muted" style="font-size: 11.5px; display: block; margin-top: 2px;">
+                                                <span class="cnm-parent-muted cnm-u-x556be5 cnm-u-block cnm-u-xaeb83f">
                                                     <?php echo esc_html($ev['subtitle'] ?? ''); ?>
                                                 </span>
                                             </td>
@@ -471,21 +471,21 @@ html[data-cnm-theme="light"] .cnm-parent-modal-error { color: #B91C1C; }
                                                 $taxParts = array_filter([$p['subject_name'] ?? null, $p['topic_name'] ?? null, $p['sub_topic_name'] ?? null]);
                                                 if (!empty($taxParts)) :
                                                 ?>
-                                                    <span style="font-size: 12px;"><?php echo esc_html(implode(' • ', $taxParts)); ?></span>
+                                                    <span class="cnm-u-x7a4594"><?php echo esc_html(implode(' • ', $taxParts)); ?></span>
                                                 <?php else : ?>
-                                                    <span class="cnm-parent-muted" style="font-size: 12px;">Curriculum Core</span>
+                                                    <span class="cnm-parent-muted cnm-u-x7a4594">Curriculum Core</span>
                                                 <?php endif; ?>
                                             </td>
                                             <td>
                                                 <?php if (isset($ev['formatted_score']) && $ev['formatted_score'] !== '') : ?>
-                                                    <span style="font-weight: 700; display: block; font-size: 14px;"><?php echo esc_html($ev['formatted_score']); ?></span>
+                                                    <span class="cnm-u-font-bold cnm-u-block cnm-u-xdf6710"><?php echo esc_html($ev['formatted_score']); ?></span>
                                                 <?php elseif (isset($ev['score']) && (float) $ev['score'] > 0) : ?>
-                                                    <span style="font-weight: 700; display: block; font-size: 14px;"><?php echo esc_html(round((float) $ev['score'], 1)); ?>%</span>
+                                                    <span class="cnm-u-font-bold cnm-u-block cnm-u-xdf6710"><?php echo esc_html(round((float) $ev['score'], 1)); ?>%</span>
                                                 <?php else : ?>
                                                     <span class="cnm-parent-status-done">Completed</span>
                                                 <?php endif; ?>
                                             </td>
-                                            <td style="text-align: right;">
+                                            <td class="cnm-u-text-right">
                                                 <span class="cnm-parent-scope-badge">
                                                     <?php echo esc_html(ucfirst((string) ($ev['category'] ?? 'Academic'))); ?>
                                                 </span>
@@ -500,21 +500,21 @@ html[data-cnm-theme="light"] .cnm-parent-modal-error { color: #B91C1C; }
             </div>
 
             <!-- RISE Score Audit Logs View -->
-            <div class="cnm-content-page" id="page-rise-score" style="display:none;">
-                <div class="cnm-card" style="width: 100%; padding: 0; overflow: hidden;">
+            <div class="cnm-content-page cnm-u-hidden" id="page-rise-score">
+                <div class="cnm-card cnm-u-w-full cnm-u-xbcb0a0 cnm-u-x9e7cc8">
                     <div class="cnm-parent-card-head">
                         <div>
                             <span class="cnm-title-section">RISE SCORE AUDIT LOGS</span>
-                            <p class="cnm-text-body cnm-parent-muted" style="margin-top: 4px; font-size: 12px;">Historical student test scores with clear separation of verified vs manual logs.</p>
+                            <p class="cnm-text-body cnm-parent-muted cnm-u-mt-1 cnm-u-x7a4594">Historical student test scores with clear separation of verified vs manual logs.</p>
                         </div>
                     </div>
 
                     <?php if (empty($test_history)) : ?>
-                        <div class="cnm-parent-muted" style="padding: 40px; text-align: center;">
+                        <div class="cnm-parent-muted cnm-u-x73fc9c cnm-u-text-center">
                             No test results logged for this student yet.
                         </div>
                     <?php else : ?>
-                        <div style="overflow-x: auto; width: 100%;">
+                        <div class="cnm-u-x42d445 cnm-u-w-full">
                             <table class="cnm-parent-table">
                                 <thead>
                                     <tr>
@@ -522,33 +522,33 @@ html[data-cnm-theme="light"] .cnm-parent-modal-error { color: #B91C1C; }
                                         <th>Test Name</th>
                                         <th>Syllabus Scope</th>
                                         <th>Score</th>
-                                        <th style="text-align: right;">Data Source</th>
+                                        <th class="cnm-u-text-right">Data Source</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <?php foreach ($test_history as $row) : ?>
                                         <tr>
-                                            <td style="font-weight: 600;"><?php echo esc_html((string) $row->attemptDate); ?></td>
+                                            <td class="cnm-u-font-semi"><?php echo esc_html((string) $row->attemptDate); ?></td>
                                             <td>
-                                                <span style="font-weight: 700; display: block; font-size: 14px;" data-no-i18n="1"><?php echo esc_html((string) $row->testName); ?></span>
-                                                <span class="cnm-parent-muted" style="font-size: 11px; display: block; margin-top: 2px;">Source: <?php echo esc_html((string) $row->testSource); ?></span>
+                                                <span data-no-i18n="1" class="cnm-u-font-bold cnm-u-block cnm-u-xdf6710"><?php echo esc_html((string) $row->testName); ?></span>
+                                                <span class="cnm-parent-muted cnm-u-xe9e0e4 cnm-u-block cnm-u-xaeb83f">Source: <?php echo esc_html((string) $row->testSource); ?></span>
                                             </td>
                                             <td>
                                                 <?php if (!empty($row->subTopicName)) : ?>
-                                                    <span style="font-size: 12px;">Sub-topic: <strong><?php echo esc_html((string) $row->subTopicName); ?></strong></span>
+                                                    <span class="cnm-u-x7a4594">Sub-topic: <strong><?php echo esc_html((string) $row->subTopicName); ?></strong></span>
                                                 <?php elseif ($row->isManual && $row->testScope === 'full_syllabus') : ?>
-                                                    <span style="font-size: 12px;">Scope: <strong>Full Syllabus (<?php echo esc_html((string) $row->subjectStream); ?>)</strong></span>
+                                                    <span class="cnm-u-x7a4594">Scope: <strong>Full Syllabus (<?php echo esc_html((string) $row->subjectStream); ?>)</strong></span>
                                                 <?php elseif ($row->isManual && $row->testScope === 'subject_test') : ?>
-                                                    <span style="font-size: 12px;">Subject: <strong><?php echo esc_html((string) $row->subjectName); ?></strong></span>
+                                                    <span class="cnm-u-x7a4594">Subject: <strong><?php echo esc_html((string) $row->subjectName); ?></strong></span>
                                                 <?php else : ?>
-                                                    <span class="cnm-parent-muted" style="font-size: 12px;">General Assessment</span>
+                                                    <span class="cnm-parent-muted cnm-u-x7a4594">General Assessment</span>
                                                 <?php endif; ?>
                                             </td>
                                             <td>
-                                                <span style="font-weight: 700; display: block; font-size: 14px;"><?php echo esc_html((string) $row->scoreObtained); ?> / <?php echo esc_html((string) $row->maxScoreDisplay); ?></span>
+                                                <span class="cnm-u-font-bold cnm-u-block cnm-u-xdf6710"><?php echo esc_html((string) $row->scoreObtained); ?> / <?php echo esc_html((string) $row->maxScoreDisplay); ?></span>
                                                 <span class="cnm-parent-score-pct"><?php echo esc_html((string) round((float) $row->scorePercentage, 1)); ?>%</span>
                                             </td>
-                                            <td style="text-align: right;">
+                                            <td class="cnm-u-text-right">
                                                 <?php if ($row->isManual) : ?>
                                                     <span class="cnm-parent-badge-warning">
                                                         Manual Performance Log
@@ -574,20 +574,20 @@ html[data-cnm-theme="light"] .cnm-parent-modal-error { color: #B91C1C; }
 <!-- Accessible Link Another Child Modal -->
 <div id="cnmLinkChildModal" class="cnm-parent-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cnmLinkChildModalTitle">
     <div class="cnm-parent-modal-card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-            <h2 id="cnmLinkChildModalTitle" style="margin: 0; font-size: 18px;">Link Another Child</h2>
-            <button type="button" id="cnmBtnCloseLinkChildModal" class="cnm-parent-action-btn" aria-label="Close Link Child Dialog" style="min-width: 44px; justify-content: center;">&times;</button>
+        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-3">
+            <h2 id="cnmLinkChildModalTitle" class="cnm-u-m-0 cnm-u-x35868d">Link Another Child</h2>
+            <button type="button" id="cnmBtnCloseLinkChildModal" class="cnm-parent-action-btn cnm-u-x121dd7 cnm-u-justify-center" aria-label="Close Link Child Dialog">&times;</button>
         </div>
-        <p class="cnm-parent-muted" style="margin: 0 0 16px; font-size: 13px; line-height: 1.5;">
+        <p class="cnm-parent-muted cnm-u-xbadf2b cnm-u-xeefff2 cnm-u-xc09af2">
             Enter your child&rsquo;s verified Parent Share Code from their Profile &amp; Account Hub (e.g., <code>CNM-X8K4M2</code>) to add them to your Parent Portal.
         </p>
-        <form id="cnmLinkChildForm" style="display: flex; flex-direction: column; gap: 12px;">
+        <form id="cnmLinkChildForm" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3">
             <div>
-                <label for="cnmParentShareCodeInput" style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px;">Student Parent Share Code</label>
+                <label for="cnmParentShareCodeInput" class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf">Student Parent Share Code</label>
                 <input type="text" id="cnmParentShareCodeInput" class="cnm-parent-modal-input" name="parent_share_code" required autocomplete="off" placeholder="CNM-XXXXXX" maxlength="64">
             </div>
             <div id="cnmLinkChildError" class="cnm-parent-modal-error" role="alert"></div>
-            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px;">
+            <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b cnm-u-x082f6e">
                 <button type="button" id="cnmBtnCancelLinkChild" class="cnm-parent-action-btn">Cancel</button>
                 <button type="submit" id="cnmBtnSubmitLinkChild" class="cnm-parent-action-btn is-gold">Verify &amp; Link Child</button>
             </div>

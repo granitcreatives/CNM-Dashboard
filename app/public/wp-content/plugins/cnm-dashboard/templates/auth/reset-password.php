@@ -57,72 +57,72 @@ cnm_enqueue_print_style('css/refocus-zen.css', 'cnm-refocus-zen');
 <a href="#main-content" class="cnm-skip-link">Skip to main content</a>
 <main id="main-content" class="cnm-auth-stage" tabindex="-1">
     <div class="cnm-auth-shell">
-        <div class="cnm-card cnm-glass-card cnm-auth-card" style="width: 100%; max-width: 440px; padding: 40px; border-radius: 16px;">
+        <div class="cnm-card cnm-glass-card cnm-auth-card cnm-u-w-full cnm-u-xef634e cnm-u-x73fc9c cnm-u-x96e646">
             <?php if (function_exists('cnm_render_lang_toggle_html')): ?>
                 <div class="cnm-auth-lang-bar cnm-auth-card-topbar">
                     <?php echo cnm_render_lang_toggle_html($cnmAuthLang, 'auth'); ?>
                 </div>
             <?php endif; ?>
-            <div style="text-align: center; margin-bottom: 24px;">
-                <h1 class="cnm-title-page cnm-text-gradient" style="font-size: 30px; margin-bottom: 8px;">Choose a New Password</h1>
-                <p class="cnm-text-body" style="color: var(--text-secondary);">Use at least 8 characters to protect your student account</p>
+            <div class="cnm-u-text-center cnm-u-mb-6">
+                <h1 class="cnm-title-page cnm-text-gradient cnm-u-x630fae cnm-u-mb-2">Choose a New Password</h1>
+                <p class="cnm-text-body cnm-u-x0f6b1e">Use at least 8 characters to protect your student account</p>
             </div>
 
             <?php if (!empty($error)): ?>
-                <div style="background: rgba(220, 53, 69, 0.12); border: 1px solid #F87171; color: #F87171; padding: 12px 14px; border-radius: 8px; font-size: 14px; margin-bottom: 20px;" role="alert" aria-live="assertive">
+                <div role="alert" aria-live="assertive" class="cnm-u-x3ef8a4 cnm-u-x197734 cnm-u-xdafa35 cnm-u-x3ba727 cnm-u-x76ed9a cnm-u-xdf6710 cnm-u-mb-5">
                     <?php echo esc_html((string) $error); ?>
                 </div>
             <?php endif; ?>
 
             <?php if (!empty($success)): ?>
-                <div style="background: rgba(74, 222, 128, 0.12); border: 1px solid #4ADE80; color: #4ADE80; padding: 12px 14px; border-radius: 8px; font-size: 14px; margin-bottom: 20px;" role="status" aria-live="polite">
+                <div role="status" aria-live="polite" class="cnm-u-x3b798a cnm-u-x7445f3 cnm-u-xb4f99a cnm-u-x3ba727 cnm-u-x76ed9a cnm-u-xdf6710 cnm-u-mb-5">
                     <?php echo esc_html((string) $success); ?>
                 </div>
             <?php endif; ?>
 
             <?php if ($isKeyValid): ?>
-                <form id="reset-password-form" method="POST" action="<?php echo esc_url(home_url('/reset-password')); ?>" style="display: flex; flex-direction: column; gap: 18px;" onsubmit="return validateResetPwdForm(this);" novalidate>
+                <form id="reset-password-form" method="POST" action="<?php echo esc_url(home_url('/reset-password')); ?>" onsubmit="return validateResetPwdForm(this);" novalidate class="cnm-u-flex cnm-u-flex-col cnm-u-x37e68c">
                     <?php wp_nonce_field('cnm_reset_password_action', 'cnm_reset_password_nonce'); ?>
                     <input type="hidden" name="key" value="<?php echo esc_attr((string) ($key ?? '')); ?>">
                     <input type="hidden" name="login" value="<?php echo esc_attr((string) ($login ?? '')); ?>">
 
                     <div>
-                        <label class="cnm-label-small" for="reset-pwd" style="display: block; margin-bottom: 8px;">New Password</label>
+                        <label class="cnm-label-small cnm-u-block cnm-u-mb-2" for="reset-pwd">New Password</label>
                         <div class="cnm-auth-pwd-wrap">
-                            <input type="password" name="password" id="reset-pwd" autocomplete="new-password" class="cnm-input cnm-auth-pwd-input" placeholder="Minimum 8 characters" minlength="8" required style="width: 100%;">
+                            <input type="password" name="password" id="reset-pwd" autocomplete="new-password" class="cnm-input cnm-auth-pwd-input cnm-u-w-full" placeholder="Minimum 8 characters" minlength="8" required>
                             <button type="button" class="cnm-auth-pwd-toggle" onclick="toggleResetPasswordVisibility('reset-pwd', this)" aria-pressed="false" aria-label="Show new password" title="Show or hide password">
-                                <svg class="eye-icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: block;" aria-hidden="true">
+                                <svg class="eye-icon-open cnm-u-block" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                                     <circle cx="12" cy="12" r="3"></circle>
                                 </svg>
-                                <svg class="eye-icon-closed" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;" aria-hidden="true">
+                                <svg class="eye-icon-closed cnm-u-hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
                                     <line x1="1" y1="1" x2="23" y2="23"></line>
                                 </svg>
                             </button>
                         </div>
-                        <div class="cnm-inline-error" id="error-reset-pwd" role="alert" aria-live="assertive" style="color: #F87171; font-size: 12px; margin-top: 4px; display: none;"></div>
+                        <div class="cnm-inline-error cnm-u-xdafa35 cnm-u-x7a4594 cnm-u-mt-1 cnm-u-hidden" id="error-reset-pwd" role="alert" aria-live="assertive"></div>
                     </div>
 
                     <div>
-                        <label class="cnm-label-small" for="reset-pwd-confirm" style="display: block; margin-bottom: 8px;">Confirm New Password</label>
+                        <label class="cnm-label-small cnm-u-block cnm-u-mb-2" for="reset-pwd-confirm">Confirm New Password</label>
                         <div class="cnm-auth-pwd-wrap">
-                            <input type="password" name="password_confirm" id="reset-pwd-confirm" autocomplete="new-password" class="cnm-input cnm-auth-pwd-input" placeholder="Re-enter new password" minlength="8" required style="width: 100%;">
+                            <input type="password" name="password_confirm" id="reset-pwd-confirm" autocomplete="new-password" class="cnm-input cnm-auth-pwd-input cnm-u-w-full" placeholder="Re-enter new password" minlength="8" required>
                             <button type="button" class="cnm-auth-pwd-toggle" onclick="toggleResetPasswordVisibility('reset-pwd-confirm', this)" aria-pressed="false" aria-label="Show confirm password" title="Show or hide password">
-                                <svg class="eye-icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: block;" aria-hidden="true">
+                                <svg class="eye-icon-open cnm-u-block" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                                     <circle cx="12" cy="12" r="3"></circle>
                                 </svg>
-                                <svg class="eye-icon-closed" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;" aria-hidden="true">
+                                <svg class="eye-icon-closed cnm-u-hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
                                     <line x1="1" y1="1" x2="23" y2="23"></line>
                                 </svg>
                             </button>
                         </div>
-                        <div class="cnm-inline-error" id="error-reset-confirm" role="alert" aria-live="assertive" style="color: #F87171; font-size: 12px; margin-top: 4px; display: none;"></div>
+                        <div class="cnm-inline-error cnm-u-xdafa35 cnm-u-x7a4594 cnm-u-mt-1 cnm-u-hidden" id="error-reset-confirm" role="alert" aria-live="assertive"></div>
                     </div>
 
-                    <button type="submit" class="cnm-btn cnm-btn-primary" style="width: 100%; min-height: 46px; font-size: 15px; margin-top: 6px;">Update Password</button>
+                    <button type="submit" class="cnm-btn cnm-btn-primary cnm-u-w-full cnm-u-x745708 cnm-u-xf11276 cnm-u-x082f6e">Update Password</button>
                 </form>
                 <script>
                 function toggleResetPasswordVisibility(fieldId, button) {
@@ -184,14 +184,14 @@ cnm_enqueue_print_style('css/refocus-zen.css', 'cnm-refocus-zen');
                 }
                 </script>
             <?php else: ?>
-                <div style="text-align: center; padding: 12px 0;">
-                    <p class="cnm-text-body" style="color: var(--text-secondary); margin-bottom: 18px;">This password reset link is invalid or has expired. Request a new reset link below.</p>
-                    <a href="<?php echo esc_url(home_url('/forgot-password')); ?>" class="cnm-btn cnm-btn-primary" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 22px; text-decoration: none;">Request New Reset Link</a>
+                <div class="cnm-u-text-center cnm-u-x9cd3ba">
+                    <p class="cnm-text-body cnm-u-x0f6b1e cnm-u-xeb7e85">This password reset link is invalid or has expired. Request a new reset link below.</p>
+                    <a href="<?php echo esc_url(home_url('/forgot-password')); ?>" class="cnm-btn cnm-btn-primary cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-u-minh-44 cnm-u-x89f798 cnm-u-xbc605c">Request New Reset Link</a>
                 </div>
             <?php endif; ?>
 
-            <div style="text-align: center; margin-top: 28px; border-top: 1px solid var(--border-color); padding-top: 22px;">
-                <p class="cnm-text-body" style="font-size: 14px;"><a href="<?php echo esc_url(home_url('/login')); ?>" class="cnm-auth-link-hit" style="color: var(--primary-gold); text-decoration: none; font-weight: 600;">Return to Sign In</a></p>
+            <div class="cnm-u-text-center cnm-u-x59caaa cnm-u-x882a3e cnm-u-xed2478">
+                <p class="cnm-text-body cnm-u-xdf6710"><a href="<?php echo esc_url(home_url('/login')); ?>" class="cnm-auth-link-hit cnm-u-x38ae72 cnm-u-xbc605c cnm-u-font-semi">Return to Sign In</a></p>
             </div>
         </div>
 

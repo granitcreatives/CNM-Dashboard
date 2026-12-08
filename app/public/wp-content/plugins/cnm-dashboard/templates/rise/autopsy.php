@@ -130,7 +130,7 @@ foreach ($causeRows as $cr) {
     </nav>
 
     <!-- Header / Grounded Orientation -->
-    <div class="cnm-rise-hero" style="margin-top: 20px;">
+    <div class="cnm-rise-hero cnm-u-mt-5">
         <div class="cnm-rise-badge">RISE · Error Taxonomy &amp; Recovery</div>
         <h1 class="cnm-rise-title">Rehearsal Autopsy &amp; Synthesis</h1>
         <p class="cnm-rise-lead">
@@ -176,19 +176,19 @@ foreach ($causeRows as $cr) {
     </div>
 
     <!-- Error Summary Strip -->
-    <div class="cnm-rise-metrics-grid" style="margin-top: 24px;">
+    <div class="cnm-rise-metrics-grid cnm-u-mt-6">
         <div class="cnm-rise-metric-box">
-            <span class="cnm-rise-metric-num" style="color: #FF6B6B;"><?php echo (int)$totalIncorrect; ?></span>
+            <span class="cnm-rise-metric-num cnm-u-xdafa35"><?php echo (int)$totalIncorrect; ?></span>
             <span class="cnm-rise-metric-title">Incorrect Answers</span>
             <span class="cnm-rise-metric-desc">Candidates for root-cause autopsy</span>
         </div>
         <div class="cnm-rise-metric-box">
-            <span class="cnm-rise-metric-num" style="color: #F2B84B;"><?php echo (int)$totalUnattempted; ?></span>
+            <span class="cnm-rise-metric-num cnm-u-x4b9ce8"><?php echo (int)$totalUnattempted; ?></span>
             <span class="cnm-rise-metric-title">Unattempted / Timed Out</span>
             <span class="cnm-rise-metric-desc">Potential pacing bottlenecks</span>
         </div>
         <div class="cnm-rise-metric-box">
-            <span class="cnm-rise-metric-num" style="color: #4ECDC4;"><?php echo (int)$totalCompleted; ?></span>
+            <span class="cnm-rise-metric-num cnm-u-x2178c3"><?php echo (int)$totalCompleted; ?></span>
             <span class="cnm-rise-metric-title">Analyzed Rehearsals</span>
             <span class="cnm-rise-metric-desc">Validated server attempts</span>
         </div>
@@ -198,14 +198,14 @@ foreach ($causeRows as $cr) {
     <div class="cnm-rise-card cnm-rise-72h-card" id="cnmAutopsy72hProtocol" data-student-id="<?php echo esc_attr((string)$studentId); ?>" data-is-parent="<?php echo $isParent ? '1' : '0'; ?>">
         <div class="cnm-rise-card-header">
             <div>
-                <div class="cnm-rise-badge" style="margin-bottom: 6px; border-color: rgba(16, 185, 129, 0.35); color: #34D399;">Post-Mock 72-Hour Loop</div>
+                <div class="cnm-rise-badge cnm-u-x4feedf cnm-u-x2ac8f4 cnm-u-x254d0c">Post-Mock 72-Hour Loop</div>
                 <h2 class="cnm-rise-section-title">72-Hour Post-Mock Recovery Protocol</h2>
                 <span class="cnm-rise-subtle-hint">Close every mock test within 72 hours by converting mistakes into active recall &amp; scheduled sprints.</span>
             </div>
-            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap">
                 <span class="cnm-rise-traj-pill" id="cnmAutopsy72hBadge">0 / 3 Steps Locked</span>
                 <?php if (!$isParent): ?>
-                    <button type="button" id="cnmAutopsy72hResetBtn" class="cnm-rise-btn cnm-rise-btn-sm" style="min-height: 44px;">
+                    <button type="button" id="cnmAutopsy72hResetBtn" class="cnm-rise-btn cnm-rise-btn-sm cnm-u-minh-44">
                         Reset Protocol
                     </button>
                 <?php endif; ?>
@@ -258,16 +258,16 @@ foreach ($causeRows as $cr) {
     </div>
 
     <!-- Unified 4-Archetype Error Attribution, Classification & Recovery Matrix -->
-    <div class="cnm-rise-card" id="cnmAutopsyRootCauseBar" style="margin-top: 24px;">
+    <div class="cnm-rise-card cnm-u-mt-6" id="cnmAutopsyRootCauseBar">
         <div class="cnm-rise-card-header">
             <div>
-                <div class="cnm-rise-badge" style="margin-bottom: 6px;">Marks Lost by Root Cause &middot; 4-Archetype Taxonomy</div>
+                <div class="cnm-rise-badge cnm-u-x4feedf">Marks Lost by Root Cause &middot; 4-Archetype Taxonomy</div>
                 <h2 class="cnm-rise-section-title">Error Attribution, Classification &amp; Recovery Follow-Through</h2>
                 <span class="cnm-rise-subtle-hint">
                     <?php echo $autopsyItemTotal > 0 ? esc_html($autopsyItemTotal . ' logged autopsy items categorized by primary cause') : esc_html('Classify every missed mark across the 4 REFOCUS error archetypes to target the exact recovery tool'); ?>
                 </span>
             </div>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <div class="cnm-u-flex cnm-u-gap-2 cnm-u-flex-wrap">
                 <a href="<?php echo esc_url(site_url('/dashboard/refocus/weekly-planner')); ?>" class="cnm-rise-btn cnm-rise-btn-primary cnm-rise-btn-sm">
                     Open REFOCUS Weekly Planner &rarr;
                 </a>
@@ -308,7 +308,7 @@ foreach ($causeRows as $cr) {
     </div>
 
     <!-- Rehearsal History Links -->
-    <div class="cnm-rise-card" style="margin-top: 24px;">
+    <div class="cnm-rise-card cnm-u-mt-6">
         <div class="cnm-rise-card-header">
             <h2 class="cnm-rise-section-title">Completed Rehearsals for Autopsy Review</h2>
             <span class="cnm-rise-subtle-hint">Select an attempt to view question-level scoring breakdown</span>
@@ -338,10 +338,10 @@ foreach ($causeRows as $cr) {
                                     <span class="cnm-rise-exam-pill"><?php echo esc_html($deb['exam_type']); ?></span>
                                 </td>
                                 <td>
-                                    <span style="color: #FF6B6B; font-weight: 600;"><?php echo (int)$deb['incorrect_count']; ?> questions</span>
+                                    <span class="cnm-u-xdafa35 cnm-u-font-semi"><?php echo (int)$deb['incorrect_count']; ?> questions</span>
                                 </td>
                                 <td>
-                                    <span style="color: #F2B84B; font-weight: 600;"><?php echo (int)$deb['unattempted_count']; ?> questions</span>
+                                    <span class="cnm-u-x4b9ce8 cnm-u-font-semi"><?php echo (int)$deb['unattempted_count']; ?> questions</span>
                                 </td>
                                 <td>
                                     <?php

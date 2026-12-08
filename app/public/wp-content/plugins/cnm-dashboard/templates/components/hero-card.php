@@ -1,7 +1,7 @@
-<div class="cnm-card cnm-hero-card" style="grid-column: span 2; width: 100%;">
-    <h2 class="cnm-title-page" style="margin-bottom: 8px;"><?php echo esc_html($greeting); ?></h2>
-    <p class="cnm-text-body" style="margin-bottom: 20px;">Next Mission: <strong style="color: var(--primary-gold);"><?php echo esc_html($nextMissionTitle); ?></strong></p>
-    <div style="display: flex; gap: 12px; width: 100%;">
+<div class="cnm-card cnm-hero-card cnm-u-x1f61f2 cnm-u-w-full">
+    <h2 class="cnm-title-page cnm-u-mb-2"><?php echo esc_html($greeting); ?></h2>
+    <p class="cnm-text-body cnm-u-mb-5">Next Mission: <strong class="cnm-u-x38ae72"><?php echo esc_html($nextMissionTitle); ?></strong></p>
+    <div class="cnm-u-flex cnm-u-gap-3 cnm-u-w-full">
         <?php if ($hasActiveSession): ?>
             <?php echo cnm_view('components/cta-button', ['label' => 'Resume Focus Session', 'variant' => 'primary']); ?>
         <?php else: ?>

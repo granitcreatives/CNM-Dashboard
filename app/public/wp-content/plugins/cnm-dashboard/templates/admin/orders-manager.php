@@ -509,8 +509,8 @@ include __DIR__ . '/nav-header.php';
             <div>
                 <div class="header-eyebrow">
                     <a href="<?php echo esc_url(site_url('/admin')); ?>">&larr; Admin Portal</a>
-                    <span style="color: #475569;">|</span>
-                    <span style="color: var(--gold); font-weight: 700;">Commerce &amp; Admissions Ledger</span>
+                    <span class="cnm-u-xb4bcb9">|</span>
+                    <span class="cnm-u-x3c372a cnm-u-font-bold">Commerce &amp; Admissions Ledger</span>
                 </div>
                 <!-- Order & Admission Management -->
                 <h1>Order &amp; Admission Management</h1>
@@ -604,7 +604,7 @@ include __DIR__ . '/nav-header.php';
                 <tbody id="ordersTableBody">
                     <?php if (empty($orders)): ?>
                         <tr id="ordersEmptyStaticRow">
-                            <td colspan="9" style="text-align: center; padding: 32px; color: var(--text-muted);">
+                            <td colspan="9" class="cnm-u-text-center cnm-u-xcee304 cnm-u-xbf4b67">
                                 No orders registered yet. Orders created via checkout will appear here.
                             </td>
                         </tr>
@@ -656,10 +656,10 @@ include __DIR__ . '/nav-header.php';
                                     </div>
                                 </td>
                                 <td>
-                                    <span style="font-weight: 700; color: var(--gold);"><?php echo esc_html(strtoupper((string) ($order['product_code'] ?? ''))); ?></span>
-                                    <div style="color: var(--text-muted); font-size: 11px;"><?php echo esc_html((string) ($order['offer_code'] ?? '')); ?></div>
+                                    <span class="cnm-u-font-bold cnm-u-x3c372a"><?php echo esc_html(strtoupper((string) ($order['product_code'] ?? ''))); ?></span>
+                                    <div class="cnm-u-xbf4b67 cnm-u-xe9e0e4"><?php echo esc_html((string) ($order['offer_code'] ?? '')); ?></div>
                                 </td>
-                                <td class="col-amount tabular" style="font-weight: 600; color: #F4F7FC;">₹<?php echo esc_html(number_format(((int) ($order['amount'] ?? 0)) / 100, 2)); ?></td>
+                                <td class="col-amount tabular cnm-u-font-semi cnm-u-x1a1048">₹<?php echo esc_html(number_format(((int) ($order['amount'] ?? 0)) / 100, 2)); ?></td>
                                 <td>
                                     <span class="badge badge-<?php echo esc_attr($payStatus === 'captured' ? 'captured' : ($payStatus === 'failed' ? 'failed' : 'pending')); ?>">
                                         <?php echo esc_html($formatOrderStatus($payStatus)); ?>
@@ -675,24 +675,24 @@ include __DIR__ . '/nav-header.php';
                                         <?php echo esc_html($formatOrderStatus($postStatus)); ?>
                                     </span>
                                     <?php if ($postError): ?>
-                                        <div style="font-size: 10.5px; color: #FCA5A5; max-width: 115px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px;" title="<?php echo esc_attr((string) $postError); ?>">
+                                        <div title="<?php echo esc_attr((string) $postError); ?>" class="cnm-u-x05998e cnm-u-x8b328e cnm-u-xeb1a8f cnm-u-x9e7cc8 cnm-u-x9f3798 cnm-u-x93c6e1 cnm-u-xaeb83f">
                                             <?php echo esc_html((string) $postError); ?>
                                         </div>
                                     <?php endif; ?>
                                 </td>
-                                <td class="col-created tabular" style="font-size: 11.5px; color: var(--text-muted);"><?php echo esc_html((string) ($order['created_at'] ?? '')); ?></td>
+                                <td class="col-created tabular cnm-u-x556be5 cnm-u-xbf4b67"><?php echo esc_html((string) ($order['created_at'] ?? '')); ?></td>
                                 <td class="col-actions">
-                                    <div style="display: inline-flex; align-items: center; gap: 4px; flex-wrap: nowrap;">
+                                    <div class="cnm-u-iflex cnm-u-items-center cnm-u-gap-1 cnm-u-x4361fe">
                                         <button type="button" class="btn-sm btn-view" aria-label="<?php echo esc_attr('Inspect order #' . ($order['order_number'] ?? $oid)); ?>" onclick="viewOrderDetailById(<?php echo (int) $oid; ?>)">
                                             Details
                                         </button>
                                         <?php if (in_array($payStatus, ['captured', 'refunded', 'disputed'], true)): ?>
-                                            <a href="<?php echo esc_url(home_url('/checkout/invoice/' . rawurlencode((string) ($order['order_number'] ?? '')))); ?>" target="_blank" rel="noopener noreferrer" class="btn-sm btn-view" style="text-decoration: none;">
+                                            <a href="<?php echo esc_url(home_url('/checkout/invoice/' . rawurlencode((string) ($order['order_number'] ?? '')))); ?>" target="_blank" rel="noopener noreferrer" class="btn-sm btn-view cnm-u-xbc605c">
                                                 GST Invoice
                                             </a>
                                         <?php endif; ?>
                                         <?php if ($payStatus === 'captured' && $admStatus === 'admitted'): ?>
-                                            <button type="button" class="btn-sm btn-retry" style="border-color: rgba(248,113,113,0.45); color: #FCA5A5;" onclick="refundAndRevokeOrder(<?php echo (int) $oid; ?>)">
+                                            <button type="button" class="btn-sm btn-retry cnm-u-xed6c22 cnm-u-x8b328e" onclick="refundAndRevokeOrder(<?php echo (int) $oid; ?>)">
                                                 Refund &amp; Revoke
                                             </button>
                                         <?php endif; ?>
@@ -709,8 +709,8 @@ include __DIR__ . '/nav-header.php';
                                 </td>
                             </tr>
                         <?php endforeach; ?>
-                        <tr id="ordersNoMatchRow" style="display: none;">
-                            <td colspan="9" style="text-align: center; padding: 28px; color: var(--text-muted);">
+                        <tr id="ordersNoMatchRow" class="cnm-u-hidden">
+                            <td colspan="9" class="cnm-u-text-center cnm-u-x263cc9 cnm-u-xbf4b67">
                                 No orders match your active filters.
                             </td>
                         </tr>
@@ -720,11 +720,11 @@ include __DIR__ . '/nav-header.php';
         </div>
 
         <!-- Pagination Bar -->
-        <div id="ordersPaginationBar" class="pagination-bar" style="display: none;">
+        <div id="ordersPaginationBar" class="pagination-bar cnm-u-hidden">
             <span id="ordersPaginationSummary" class="tabular" aria-live="polite"></span>
-            <div style="display: flex; align-items: center; gap: 8px;">
+            <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2">
                 <button type="button" class="btn btn-sm btn-view" id="ordersPrevBtn" onclick="changeOrdersPage(-1)">&larr; Prev</button>
-                <span id="ordersPageIndicator" class="tabular" style="font-weight: 700; color: #F4F7FC;">Page 1 of 1</span>
+                <span id="ordersPageIndicator" class="tabular cnm-u-font-bold cnm-u-x1a1048">Page 1 of 1</span>
                 <button type="button" class="btn btn-sm btn-view" id="ordersNextBtn" onclick="changeOrdersPage(1)">Next &rarr;</button>
             </div>
         </div>
@@ -734,21 +734,21 @@ include __DIR__ . '/nav-header.php';
     <div id="order-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle">
         <div class="modal-card">
             <button type="button" class="modal-close" aria-label="Close audit modal" onclick="closeModal()">&times;</button>
-            <h3 id="orderModalTitle" style="margin-bottom: 16px; font-size: 18px; color: #fff;">Order Audit Details</h3>
-            <div id="modal-content" style="font-size: 13px; line-height: 1.6; max-height: 440px; overflow-y: auto;"></div>
-            <div style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 8px;">
+            <h3 id="orderModalTitle" class="cnm-u-mb-4 cnm-u-x35868d cnm-u-xbbd2b8">Order Audit Details</h3>
+            <div id="modal-content" class="cnm-u-xeefff2 cnm-u-x6dbc24 cnm-u-xafa10f cnm-u-xdb6e0e"></div>
+            <div class="cnm-u-mt-5 cnm-u-flex cnm-u-justify-end cnm-u-gap-2">
                 <button type="button" class="btn-sm btn-view" onclick="closeModal()">Close</button>
-                <button type="button" id="modal-retry-btn" class="btn-sm btn-retry" style="display: none;">Retry Admission</button>
+                <button type="button" id="modal-retry-btn" class="btn-sm btn-retry cnm-u-hidden">Retry Admission</button>
             </div>
         </div>
     </div>
 
     <!-- Accessible Confirmation Modal -->
     <div id="cnmOrderConfirmModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="cnmOrderConfirmTitle" aria-describedby="cnmOrderConfirmMsg">
-        <div class="modal-card" style="max-width: 440px;">
-            <h3 id="cnmOrderConfirmTitle" style="margin: 0 0 8px 0; font-size: 17px; color: #F4F7FC;">Confirm Action</h3>
-            <p id="cnmOrderConfirmMsg" style="margin: 0 0 18px 0; font-size: 13.5px; color: #BBC7D8; line-height: 1.5;"></p>
-            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <div class="modal-card cnm-u-xef634e">
+            <h3 id="cnmOrderConfirmTitle" class="cnm-u-xee3d77 cnm-u-x364996 cnm-u-x1a1048">Confirm Action</h3>
+            <p id="cnmOrderConfirmMsg" class="cnm-u-x3ce47d cnm-u-x309466 cnm-u-x5aa9fd cnm-u-xc09af2"></p>
+            <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b">
                 <button type="button" id="cnmOrderConfirmCancel" class="btn btn-sm btn-view">Cancel</button>
                 <button type="button" id="cnmOrderConfirmOk" class="btn btn-sm btn-gold">Confirm</button>
             </div>
@@ -757,18 +757,18 @@ include __DIR__ . '/nav-header.php';
 
     <!-- Record Offline Admission Modal (Verified UPI / NEFT / Cash + GST Tax Invoice) -->
     <div id="cnmOfflineAdmitModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="cnmOfflineModalTitle">
-        <div class="modal-card" style="max-width: 520px;">
+        <div class="modal-card cnm-u-xffa089">
             <button type="button" class="modal-close" aria-label="Close offline admission modal" onclick="closeOfflineAdmitModal()">&times;</button>
-            <h3 id="cnmOfflineModalTitle" style="margin: 0 0 6px; font-size: 18px; color: #F4F7FC;">Record Verified Offline Admission</h3>
-            <p style="margin: 0 0 16px; font-size: 13px; color: #94A3B8;">Grant finite 365-day access and generate a sequential GST Tax Invoice (SAC 999293) for verified manual UPI, NEFT, or cash settlement.</p>
-            <form id="cnmOfflineAdmitForm" onsubmit="return submitOfflineAdmission(event);" style="display: flex; flex-direction: column; gap: 12px;">
+            <h3 id="cnmOfflineModalTitle" class="cnm-u-x41bd2e cnm-u-x35868d cnm-u-x1a1048">Record Verified Offline Admission</h3>
+            <p class="cnm-u-xbadf2b cnm-u-xeefff2 cnm-u-x648508">Grant finite 365-day access and generate a sequential GST Tax Invoice (SAC 999293) for verified manual UPI, NEFT, or cash settlement.</p>
+            <form id="cnmOfflineAdmitForm" onsubmit="return submitOfflineAdmission(event);" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3">
                 <div>
-                    <label for="off-student-email" style="display: block; font-size: 12px; font-weight: 700; color: #CBD5E1; margin-bottom: 4px;">Student Email (or Numeric User ID)</label>
-                    <input type="text" id="off-student-email" required placeholder="student@domain.com or 123" style="width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-card-alt); color: #F4F7FC;">
+                    <label for="off-student-email" class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x475438 cnm-u-mb-1">Student Email (or Numeric User ID)</label>
+                    <input type="text" id="off-student-email" required placeholder="student@domain.com or 123" class="cnm-u-w-full cnm-u-xc99e18 cnm-u-x24a4ec cnm-u-x76ed9a cnm-u-x1ae4ce cnm-u-xa2a2dc cnm-u-x1a1048">
                 </div>
                 <div>
-                    <label for="off-offer-code" style="display: block; font-size: 12px; font-weight: 700; color: #CBD5E1; margin-bottom: 4px;">Program Offer</label>
-                    <select id="off-offer-code" required style="width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-card-alt); color: #F4F7FC;">
+                    <label for="off-offer-code" class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x475438 cnm-u-mb-1">Program Offer</label>
+                    <select id="off-offer-code" required class="cnm-u-w-full cnm-u-xc99e18 cnm-u-x24a4ec cnm-u-x76ed9a cnm-u-x1ae4ce cnm-u-xa2a2dc cnm-u-x1a1048">
                         <?php foreach ($activeOffers as $ao): ?>
                             <option value="<?php echo esc_attr((string) $ao['offer_code']); ?>">
                                 <?php echo esc_html((string) $ao['title'] . ' — ₹' . number_format(((int) $ao['amount']) / 100, 2)); ?>
@@ -776,10 +776,10 @@ include __DIR__ . '/nav-header.php';
                         <?php endforeach; ?>
                     </select>
                 </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="cnm-u-grid cnm-u-x80ed41 cnm-u-xa6798b">
                     <div>
-                        <label for="off-payment-mode" style="display: block; font-size: 12px; font-weight: 700; color: #CBD5E1; margin-bottom: 4px;">Payment Mode</label>
-                        <select id="off-payment-mode" style="width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-card-alt); color: #F4F7FC;">
+                        <label for="off-payment-mode" class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x475438 cnm-u-mb-1">Payment Mode</label>
+                        <select id="off-payment-mode" class="cnm-u-w-full cnm-u-xc99e18 cnm-u-x24a4ec cnm-u-x76ed9a cnm-u-x1ae4ce cnm-u-xa2a2dc cnm-u-x1a1048">
                             <option value="upi">UPI</option>
                             <option value="neft">NEFT / RTGS</option>
                             <option value="imps">IMPS</option>
@@ -788,25 +788,25 @@ include __DIR__ . '/nav-header.php';
                         </select>
                     </div>
                     <div>
-                        <label for="off-payment-ref" style="display: block; font-size: 12px; font-weight: 700; color: #CBD5E1; margin-bottom: 4px;">UTR / Receipt Reference</label>
-                        <input type="text" id="off-payment-ref" required placeholder="e.g. UTR429918273" style="width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-card-alt); color: #F4F7FC;">
+                        <label for="off-payment-ref" class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x475438 cnm-u-mb-1">UTR / Receipt Reference</label>
+                        <input type="text" id="off-payment-ref" required placeholder="e.g. UTR429918273" class="cnm-u-w-full cnm-u-xc99e18 cnm-u-x24a4ec cnm-u-x76ed9a cnm-u-x1ae4ce cnm-u-xa2a2dc cnm-u-x1a1048">
                     </div>
                 </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="cnm-u-grid cnm-u-x80ed41 cnm-u-xa6798b">
                     <div>
-                        <label for="off-buyer-state" style="display: block; font-size: 12px; font-weight: 700; color: #CBD5E1; margin-bottom: 4px;">Buyer State (GST)</label>
-                        <select id="off-buyer-state" style="width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-card-alt); color: #F4F7FC;">
+                        <label for="off-buyer-state" class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x475438 cnm-u-mb-1">Buyer State (GST)</label>
+                        <select id="off-buyer-state" class="cnm-u-w-full cnm-u-xc99e18 cnm-u-x24a4ec cnm-u-x76ed9a cnm-u-x1ae4ce cnm-u-xa2a2dc cnm-u-x1a1048">
                             <?php foreach ($indianStates as $st): ?>
                                 <option value="<?php echo esc_attr($st); ?>" <?php echo strcasecmp($st, $supplierState) === 0 ? 'selected' : ''; ?>><?php echo esc_html($st); ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
                     <div>
-                        <label for="off-buyer-gstin" style="display: block; font-size: 12px; font-weight: 700; color: #CBD5E1; margin-bottom: 4px;">Buyer GSTIN (Optional)</label>
-                        <input type="text" id="off-buyer-gstin" maxlength="15" placeholder="27AABCU9603R1ZM" style="width: 100%; min-height: 40px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-card-alt); color: #F4F7FC; text-transform: uppercase;">
+                        <label for="off-buyer-gstin" class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x475438 cnm-u-mb-1">Buyer GSTIN (Optional)</label>
+                        <input type="text" id="off-buyer-gstin" maxlength="15" placeholder="27AABCU9603R1ZM" class="cnm-u-w-full cnm-u-xc99e18 cnm-u-x24a4ec cnm-u-x76ed9a cnm-u-x1ae4ce cnm-u-xa2a2dc cnm-u-x1a1048 cnm-u-x4342a5">
                     </div>
                 </div>
-                <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+                <div class="cnm-u-flex cnm-u-justify-end cnm-u-gap-2 cnm-u-mt-2">
                     <button type="button" class="btn btn-sm btn-view" onclick="closeOfflineAdmitModal()">Cancel</button>
                     <button type="submit" id="cnmBtnSubmitOfflineAdmit" class="btn btn-sm btn-gold">Verify &amp; Issue GST Invoice</button>
                 </div>
@@ -1122,9 +1122,9 @@ include __DIR__ . '/nav-header.php';
             let metaHtml = '';
             try {
                 const meta = JSON.parse(order.metadata_json || '{}');
-                metaHtml = '<pre style="background: rgba(0,0,0,0.35); padding: 10px; border-radius: 6px; overflow-x: auto; margin-top: 8px; font-size: 11px; color: #CBD5E1;">' + escapeHtml(JSON.stringify(meta, null, 2)) + '</pre>';
+                metaHtml = '<pre class="cnm-u-x3327a4 cnm-u-x801160 cnm-u-xb08f71 cnm-u-x42d445 cnm-u-mt-2 cnm-u-xe9e0e4 cnm-u-x475438">' + escapeHtml(JSON.stringify(meta, null, 2)) + '</pre>';
             } catch (e) {
-                metaHtml = '<p style="color: var(--text-muted);">None</p>';
+                metaHtml = '<p class="cnm-u-xbf4b67">None</p>';
             }
 
             const studentLabel = order.student_name
@@ -1132,18 +1132,18 @@ include __DIR__ . '/nav-header.php';
                 : `Student #${escapeHtml(order.student_id)}`;
 
             content.innerHTML = `
-                <div style="display: grid; grid-template-columns: 150px 1fr; gap: 8px; margin-bottom: 12px;">
-                    <strong style="color: var(--text-muted);">Order Number:</strong> <span class="tabular">${escapeHtml(order.order_number)}</span>
-                    <strong style="color: var(--text-muted);">Student:</strong> <span>${studentLabel}</span>
-                    <strong style="color: var(--text-muted);">Program / Offer:</strong> <span>${escapeHtml((order.product_code || '').toUpperCase())} (${escapeHtml(order.offer_code || '')})</span>
-                    <strong style="color: var(--text-muted);">Authoritative Amount:</strong> <span class="tabular">₹${escapeHtml(((parseInt(order.amount || 0, 10)) / 100).toFixed(2))} ${escapeHtml(order.currency || 'INR')}</span>
-                    <strong style="color: var(--text-muted);">Gateway Order ID:</strong> <span class="tabular">${escapeHtml(order.gateway_order_id || '—')}</span>
-                    <strong style="color: var(--text-muted);">Gateway Payment ID:</strong> <span class="tabular">${escapeHtml(order.gateway_payment_id || '—')}</span>
-                    <strong style="color: var(--text-muted);">Payment Status:</strong> <span>${escapeHtml(order.payment_status)}</span>
-                    <strong style="color: var(--text-muted);">Admission Status:</strong> <span>${escapeHtml(order.admission_status)}</span>
-                    <strong style="color: var(--text-muted);">Admission Error:</strong> <span style="color: #FCA5A5;">${escapeHtml(order.admission_error || 'None')}</span>
+                <div class="cnm-u-grid cnm-u-xcca7ba cnm-u-gap-2 cnm-u-mb-3">
+                    <strong class="cnm-u-xbf4b67">Order Number:</strong> <span class="tabular">${escapeHtml(order.order_number)}</span>
+                    <strong class="cnm-u-xbf4b67">Student:</strong> <span>${studentLabel}</span>
+                    <strong class="cnm-u-xbf4b67">Program / Offer:</strong> <span>${escapeHtml((order.product_code || '').toUpperCase())} (${escapeHtml(order.offer_code || '')})</span>
+                    <strong class="cnm-u-xbf4b67">Authoritative Amount:</strong> <span class="tabular">₹${escapeHtml(((parseInt(order.amount || 0, 10)) / 100).toFixed(2))} ${escapeHtml(order.currency || 'INR')}</span>
+                    <strong class="cnm-u-xbf4b67">Gateway Order ID:</strong> <span class="tabular">${escapeHtml(order.gateway_order_id || '—')}</span>
+                    <strong class="cnm-u-xbf4b67">Gateway Payment ID:</strong> <span class="tabular">${escapeHtml(order.gateway_payment_id || '—')}</span>
+                    <strong class="cnm-u-xbf4b67">Payment Status:</strong> <span>${escapeHtml(order.payment_status)}</span>
+                    <strong class="cnm-u-xbf4b67">Admission Status:</strong> <span>${escapeHtml(order.admission_status)}</span>
+                    <strong class="cnm-u-xbf4b67">Admission Error:</strong> <span class="cnm-u-x8b328e">${escapeHtml(order.admission_error || 'None')}</span>
                 </div>
-                <strong style="color: var(--text-muted);">Offer Snapshot Metadata:</strong>
+                <strong class="cnm-u-xbf4b67">Offer Snapshot Metadata:</strong>
                 ${metaHtml}
             `;
 

@@ -41,25 +41,25 @@
 
         <!-- Dynamic Content Body -->
         <main class="cnm-main-content">
-            <h1 class="cnm-title-dashboard" id="pageTitle" style="margin-bottom: 24px;">Test Scorecard</h1>
+            <h1 class="cnm-title-dashboard cnm-u-mb-6" id="pageTitle">Test Scorecard</h1>
 
-            <div class="cnm-container py-8 max-w-3xl mx-auto" style="padding: 16px;">
+            <div class="cnm-container py-8 max-w-3xl mx-auto cnm-u-x872b66">
                 <!-- Breadcrumbs -->
-                <div class="mb-6" style="margin-bottom: 24px;">
-                    <a href="<?php echo esc_url(site_url('/dashboard#test-history')); ?>" style="color: var(--primary-gold); font-size: 14px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: opacity 0.2s;" onmouseover="this.style.opacity=0.8" onmouseout="this.style.opacity=1">
+                <div class="mb-6 cnm-u-mb-6">
+                    <a href="<?php echo esc_url(site_url('/dashboard#test-history')); ?>" onmouseover="this.style.opacity=0.8" onmouseout="this.style.opacity=1" class="cnm-u-x38ae72 cnm-u-xdf6710 cnm-u-font-semi cnm-u-xbc605c cnm-u-iflex cnm-u-items-center cnm-u-x63af93 cnm-u-x655cd6">
                         ← Back to Test History
                     </a>
                 </div>
 
                 <!-- Header Card with elegant glow & hierarchy -->
-                <div class="cnm-card p-6 bg-slate-900 border border-slate-800 rounded-xl shadow-xl mb-8" style="padding: 32px; background: rgba(30, 41, 59, 0.25); border: 1px solid var(--border-color); border-radius: var(--card-radius); backdrop-filter: blur(16px); margin-bottom: 32px; box-shadow: 0 8px 32px rgba(0,0,0,0.2);">
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
+                <div class="cnm-card p-6 bg-slate-900 border border-slate-800 rounded-xl shadow-xl mb-8 cnm-u-xcee304 cnm-u-xb6a983 cnm-u-x87cb09 cnm-u-xf72a45 cnm-u-x1f0ea6 cnm-u-x7316ba cnm-u-xfb4411">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-gap-5">
                         <div>
-                            <span style="font-size: 10px; font-weight: 800; color: var(--primary-gold); text-transform: uppercase; tracking-widest: 1.5px; display: block; margin-bottom: 8px; letter-spacing: 1px;">Performance Scorecard</span>
-                            <h1 style="font-size: 26px; font-weight: 900; color: #fff; margin: 0; line-height: 1.2; letter-spacing: -0.5px;"><?php echo esc_html($attempt->testName); ?></h1>
+                            <span class="cnm-u-xcdc34a cnm-u-x6b1af0 cnm-u-x38ae72 cnm-u-x4342a5 cnm-u-x8f933d cnm-u-block cnm-u-mb-2 cnm-u-x2ecb57">Performance Scorecard</span>
+                            <h1 class="cnm-u-xe48a4a cnm-u-x1b959d cnm-u-xbbd2b8 cnm-u-m-0 cnm-u-x973ba1 cnm-u-xe386e2"><?php echo esc_html($attempt->testName); ?></h1>
                             
                             <!-- Prominent custom badges with curated brand styling -->
-                            <div style="display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap;">
+                            <div class="cnm-u-flex cnm-u-gap-2 cnm-u-mt-4 cnm-u-flex-wrap">
                                 <?php
                                 $source = $attempt->testSource ?: 'Other';
                                 $sourceStyle = "background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); color: #e2e8f0;";
@@ -95,55 +95,55 @@
                                 </span>
                             </div>
                         </div>
-                        <div style="text-align: right; background: rgba(0,0,0,0.15); padding: 12px 24px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.04);">
-                            <span style="font-size: 38px; font-weight: 900; color: #fff; line-height: 1; display: block;"><?php echo esc_html(round($attempt->scorePercentage, 1)); ?><span style="font-size: 18px; color: var(--primary-gold); font-weight: 700; margin-left: 2px;">%</span></span>
-                            <span style="display: block; font-size: 9px; text-transform: uppercase; color: var(--text-muted); letter-spacing: 1px; margin-top: 6px; font-weight: 700;">Percentage</span>
+                        <div class="cnm-u-text-right cnm-u-xf3d512 cnm-u-xab97eb cnm-u-xf9fa07 cnm-u-x86fcca">
+                            <span class="cnm-u-x1c3abd cnm-u-x1b959d cnm-u-xbbd2b8 cnm-u-x6b9c27 cnm-u-block"><?php echo esc_html(round($attempt->scorePercentage, 1)); ?><span class="cnm-u-x35868d cnm-u-x38ae72 cnm-u-font-bold cnm-u-x39bb1b">%</span></span>
+                            <span class="cnm-u-block cnm-u-x900fb8 cnm-u-x4342a5 cnm-u-xbf4b67 cnm-u-x2ecb57 cnm-u-x082f6e cnm-u-font-bold">Percentage</span>
                         </div>
                     </div>
                 </div>
 
                 <!-- Spacing improvements around score metrics cards -->
-                <div class="cnm-card p-6 bg-slate-900 border border-slate-800 rounded-xl shadow-lg mb-8" style="padding: 28px; background: rgba(30, 41, 59, 0.25); border: 1px solid var(--border-color); border-radius: var(--card-radius); margin-bottom: 32px;">
-                    <h2 style="font-size: 16px; font-weight: 800; color: #fff; margin: 0 0 20px 0; letter-spacing: -0.2px;">Performance Metrics</h2>
+                <div class="cnm-card p-6 bg-slate-900 border border-slate-800 rounded-xl shadow-lg mb-8 cnm-u-x263cc9 cnm-u-xb6a983 cnm-u-x87cb09 cnm-u-xf72a45 cnm-u-x7316ba">
+                    <h2 class="cnm-u-xb87efa cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-x337e09 cnm-u-x87b838">Performance Metrics</h2>
                     
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
-                        <div style="padding: 20px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 10px; display: flex; flex-direction: column; justify-content: center;">
-                            <span style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 6px; font-weight: 700;">Score Obtained</span>
-                            <span style="font-size: 24px; font-weight: 800; color: #fff;"><?php echo esc_html($attempt->scoreObtained); ?> <span style="font-size: 13px; color: var(--text-muted); font-weight: 500;">/ <?php echo esc_html($attempt->maxScoreDisplay); ?></span></span>
+                    <div class="cnm-u-grid cnm-u-x722e9a cnm-u-gap-5">
+                        <div class="cnm-u-xf8d354 cnm-u-xa321fa cnm-u-xeb850d cnm-u-x420aab cnm-u-flex cnm-u-flex-col cnm-u-justify-center">
+                            <span class="cnm-u-xcdc34a cnm-u-xbf4b67 cnm-u-x4342a5 cnm-u-x5db9ed cnm-u-block cnm-u-x4feedf cnm-u-font-bold">Score Obtained</span>
+                            <span class="cnm-u-x7f0901 cnm-u-x6b1af0 cnm-u-xbbd2b8"><?php echo esc_html($attempt->scoreObtained); ?> <span class="cnm-u-xeefff2 cnm-u-xbf4b67 cnm-u-xaf5bb0">/ <?php echo esc_html($attempt->maxScoreDisplay); ?></span></span>
                         </div>
-                        <div style="padding: 20px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 10px; display: flex; flex-direction: column; justify-content: center;">
-                            <span style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 6px; font-weight: 700;">Attempt Date</span>
-                            <span style="font-size: 20px; font-weight: 800; color: var(--primary-gold);"><?php echo esc_html($attempt->attemptDate); ?></span>
+                        <div class="cnm-u-xf8d354 cnm-u-xa321fa cnm-u-xeb850d cnm-u-x420aab cnm-u-flex cnm-u-flex-col cnm-u-justify-center">
+                            <span class="cnm-u-xcdc34a cnm-u-xbf4b67 cnm-u-x4342a5 cnm-u-x5db9ed cnm-u-block cnm-u-x4feedf cnm-u-font-bold">Attempt Date</span>
+                            <span class="cnm-u-x4ef9d2 cnm-u-x6b1af0 cnm-u-x38ae72"><?php echo esc_html($attempt->attemptDate); ?></span>
                         </div>
-                        <div style="padding: 20px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 10px; display: flex; flex-direction: column; justify-content: center;">
-                            <span style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 6px; font-weight: 700;">Attempt Status</span>
-                            <span style="font-size: 20px; font-weight: 800; color: var(--primary-emerald);">Completed</span>
+                        <div class="cnm-u-xf8d354 cnm-u-xa321fa cnm-u-xeb850d cnm-u-x420aab cnm-u-flex cnm-u-flex-col cnm-u-justify-center">
+                            <span class="cnm-u-xcdc34a cnm-u-xbf4b67 cnm-u-x4342a5 cnm-u-x5db9ed cnm-u-block cnm-u-x4feedf cnm-u-font-bold">Attempt Status</span>
+                            <span class="cnm-u-x4ef9d2 cnm-u-x6b1af0 cnm-u-x08c79a">Completed</span>
                         </div>
                     </div>
                 </div>
 
                 <!-- Syllabus Mapping & Topics Needing Improvement -->
-                <div class="cnm-card p-6 bg-slate-900 border border-slate-800 rounded-xl shadow-lg" style="padding: 28px; background: rgba(30, 41, 59, 0.25); border: 1px solid var(--border-color); border-radius: var(--card-radius);">
-                    <h2 style="font-size: 16px; font-weight: 800; color: #fff; margin: 0 0 20px 0; letter-spacing: -0.2px;">Syllabus Mapping</h2>
+                <div class="cnm-card p-6 bg-slate-900 border border-slate-800 rounded-xl shadow-lg cnm-u-x263cc9 cnm-u-xb6a983 cnm-u-x87cb09 cnm-u-xf72a45">
+                    <h2 class="cnm-u-xb87efa cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-x337e09 cnm-u-x87b838">Syllabus Mapping</h2>
                     
-                    <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px;">
+                    <div class="cnm-u-flex cnm-u-flex-wrap cnm-u-xa6798b cnm-u-mb-6">
                         <?php if (!empty($attempt->subjectName)) : ?>
-                            <span style="background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.25); color: #c084fc; font-size: 12px; padding: 6px 14px; border-radius: 20px; font-weight: 700;">
+                            <span class="cnm-u-x0cda5b cnm-u-x88f238 cnm-u-x21b55e cnm-u-x7a4594 cnm-u-xc53472 cnm-u-x59f7bc cnm-u-font-bold">
                                 Subject: <?php echo esc_html($attempt->subjectName); ?>
                             </span>
                         <?php endif; ?>
                         <?php if (!empty($attempt->topicName)) : ?>
-                            <span style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 12px; padding: 6px 14px; border-radius: 20px; font-weight: 700;">
+                            <span class="cnm-u-x5ef3be cnm-u-x87cb09 cnm-u-x0f6b1e cnm-u-x7a4594 cnm-u-xc53472 cnm-u-x59f7bc cnm-u-font-bold">
                                 Topic: <?php echo esc_html($attempt->topicName); ?>
                             </span>
                         <?php endif; ?>
                         <?php if (!empty($attempt->subTopicName)) : ?>
-                            <span style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); color: var(--text-secondary); font-size: 12px; padding: 6px 14px; border-radius: 20px; font-weight: 700;">
+                            <span class="cnm-u-x5ef3be cnm-u-x87cb09 cnm-u-x0f6b1e cnm-u-x7a4594 cnm-u-xc53472 cnm-u-x59f7bc cnm-u-font-bold">
                                 Sub-topic: <?php echo esc_html($attempt->subTopicName); ?>
                             </span>
                         <?php endif; ?>
                         <?php if ($attempt->isManual && $attempt->testScope === 'full_syllabus') : ?>
-                            <span style="background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.2); color: #c084fc; font-size: 12px; padding: 6px 14px; border-radius: 20px; font-weight: 700;">
+                            <span class="cnm-u-x0cda5b cnm-u-xf463ec cnm-u-x21b55e cnm-u-x7a4594 cnm-u-xc53472 cnm-u-x59f7bc cnm-u-font-bold">
                                 Scope: Full Syllabus (<?php echo esc_html($attempt->subjectStream ?: 'JEE'); ?>)
                             </span>
                         <?php endif; ?>
@@ -151,30 +151,30 @@
 
                     <!-- Subject Marks Breakdown layout improvements -->
                     <?php if ($attempt->testScope === 'full_syllabus') : ?>
-                        <div style="background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); border-radius: 12px; padding: 24px; margin-bottom: 24px;">
-                            <h3 style="font-size: 13px; font-weight: 800; color: #fff; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 0.5px;">Subject Marks Breakdown</h3>
-                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 20px;">
-                                <div style="background: rgba(255,255,255,0.01); border: 1px solid rgba(255,255,255,0.05); padding: 16px; border-radius: 8px;">
-                                    <span style="font-size: 11px; color: var(--text-muted); display: block; margin-bottom: 4px; font-weight: 600;">Physics</span>
-                                    <strong style="font-size: 20px; color: #fff;"><?php echo esc_html($attempt->physicsMarks); ?></strong>
+                        <div class="cnm-u-xf9a8b1 cnm-u-x87cb09 cnm-u-xf9fa07 cnm-u-x0acd09 cnm-u-mb-6">
+                            <h3 class="cnm-u-xeefff2 cnm-u-x6b1af0 cnm-u-xbbd2b8 cnm-u-mb-5 cnm-u-x4342a5 cnm-u-x5db9ed">Subject Marks Breakdown</h3>
+                            <div class="cnm-u-grid cnm-u-x59cd03 cnm-u-gap-5">
+                                <div class="cnm-u-xe3eb56 cnm-u-xeb850d cnm-u-x872b66 cnm-u-x76ed9a">
+                                    <span class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-block cnm-u-mb-1 cnm-u-font-semi">Physics</span>
+                                    <strong class="cnm-u-x4ef9d2 cnm-u-xbbd2b8"><?php echo esc_html($attempt->physicsMarks); ?></strong>
                                 </div>
-                                <div style="background: rgba(255,255,255,0.01); border: 1px solid rgba(255,255,255,0.05); padding: 16px; border-radius: 8px;">
-                                    <span style="font-size: 11px; color: var(--text-muted); display: block; margin-bottom: 4px; font-weight: 600;">Chemistry</span>
-                                    <strong style="font-size: 20px; color: #fff;"><?php echo esc_html($attempt->chemistryMarks); ?></strong>
+                                <div class="cnm-u-xe3eb56 cnm-u-xeb850d cnm-u-x872b66 cnm-u-x76ed9a">
+                                    <span class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-block cnm-u-mb-1 cnm-u-font-semi">Chemistry</span>
+                                    <strong class="cnm-u-x4ef9d2 cnm-u-xbbd2b8"><?php echo esc_html($attempt->chemistryMarks); ?></strong>
                                 </div>
-                                <div style="background: rgba(255,255,255,0.01); border: 1px solid rgba(255,255,255,0.05); padding: 16px; border-radius: 8px;">
-                                    <span style="font-size: 11px; color: var(--text-muted); display: block; margin-bottom: 4px; font-weight: 600;">
+                                <div class="cnm-u-xe3eb56 cnm-u-xeb850d cnm-u-x872b66 cnm-u-x76ed9a">
+                                    <span class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-block cnm-u-mb-1 cnm-u-font-semi">
                                         <?php echo $attempt->subjectStream === 'NEET' ? 'Biology' : 'Mathematics'; ?>
                                     </span>
-                                    <strong style="font-size: 20px; color: #fff;"><?php echo esc_html($attempt->mathBioMarks); ?></strong>
+                                    <strong class="cnm-u-x4ef9d2 cnm-u-xbbd2b8"><?php echo esc_html($attempt->mathBioMarks); ?></strong>
                                 </div>
-                                <div style="background: rgba(245, 158, 11, 0.04); border: 1px solid rgba(245, 158, 11, 0.15); padding: 16px; border-radius: 8px;">
-                                    <span style="font-size: 11px; color: var(--primary-gold); display: block; margin-bottom: 4px; font-weight: 700;">Total Score</span>
-                                    <strong style="font-size: 20px; color: var(--primary-gold);"><?php echo esc_html($attempt->scoreObtained); ?> <span style="font-size: 12px; color: var(--text-muted);">/ <?php echo esc_html($attempt->maxScoreDisplay); ?></span></strong>
+                                <div class="cnm-u-x805941 cnm-u-x27affa cnm-u-x872b66 cnm-u-x76ed9a">
+                                    <span class="cnm-u-xe9e0e4 cnm-u-x38ae72 cnm-u-block cnm-u-mb-1 cnm-u-font-bold">Total Score</span>
+                                    <strong class="cnm-u-x4ef9d2 cnm-u-x38ae72"><?php echo esc_html($attempt->scoreObtained); ?> <span class="cnm-u-x7a4594 cnm-u-xbf4b67">/ <?php echo esc_html($attempt->maxScoreDisplay); ?></span></strong>
                                 </div>
-                                <div style="background: rgba(16, 185, 129, 0.04); border: 1px solid rgba(16, 185, 129, 0.15); padding: 16px; border-radius: 8px;">
-                                    <span style="font-size: 11px; color: var(--primary-emerald); display: block; margin-bottom: 4px; font-weight: 700;">Percentage</span>
-                                    <strong style="font-size: 20px; color: var(--primary-emerald);"><?php echo esc_html(round($attempt->scorePercentage, 1)); ?>%</strong>
+                                <div class="cnm-u-x11fb3b cnm-u-x57aa28 cnm-u-x872b66 cnm-u-x76ed9a">
+                                    <span class="cnm-u-xe9e0e4 cnm-u-x08c79a cnm-u-block cnm-u-mb-1 cnm-u-font-bold">Percentage</span>
+                                    <strong class="cnm-u-x4ef9d2 cnm-u-x08c79a"><?php echo esc_html(round($attempt->scorePercentage, 1)); ?>%</strong>
                                 </div>
                             </div>
                         </div>
@@ -182,31 +182,31 @@
 
                     <?php if ($attempt->incorrectCount > 0) : ?>
                         <!-- Actionable Weakness detection widget linking to Refocus module -->
-                        <div style="padding: 24px; background: rgba(239, 68, 68, 0.04); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 12px; display: flex; align-items: flex-start; gap: 16px; flex-direction: column; justify-content: space-between; border-left: 4px solid #f87171;">
-                            <div style="display: flex; gap: 12px; align-items: flex-start;">
-                                <span style="font-size: 22px; line-height: 1;">⚠️</span>
+                        <div class="cnm-u-x0acd09 cnm-u-x94958c cnm-u-xdc332f cnm-u-xf9fa07 cnm-u-flex cnm-u-items-start cnm-u-gap-4 cnm-u-flex-col cnm-u-justify-between cnm-u-x8a4b80">
+                            <div class="cnm-u-flex cnm-u-gap-3 cnm-u-items-start">
+                                <span class="cnm-u-x253abc cnm-u-x6b9c27">⚠️</span>
                                 <div>
-                                    <h4 style="font-size: 14px; font-weight: 800; color: #fca5a5; margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">Knowledge Gaps Detected</h4>
-                                    <p style="font-size: 12.5px; color: #f87171; margin-top: 8px; line-height: 1.6;">
+                                    <h4 class="cnm-u-xdf6710 cnm-u-x6b1af0 cnm-u-x8b328e cnm-u-m-0 cnm-u-x4342a5 cnm-u-x5db9ed">Knowledge Gaps Detected</h4>
+                                    <p class="cnm-u-xad2a2a cnm-u-xdafa35 cnm-u-mt-2 cnm-u-x6dbc24">
                                         One or more concept items were flagged during this attempt. These topics have been registered as active knowledge gaps in your Weakness Radar.
                                     </p>
-                                    <p style="font-size: 12px; color: var(--text-muted); margin-top: 10px; line-height: 1.6; border-left: 2px solid rgba(255,255,255,0.1); padding-left: 10px;">
+                                    <p class="cnm-u-x7a4594 cnm-u-xbf4b67 cnm-u-x54d32d cnm-u-x6dbc24 cnm-u-x419d9d cnm-u-xc27e65">
                                         <strong>Recommended Action:</strong> Launch a 25-minute Pomodoro block in <strong>REFOCUS</strong> targeting these specific subtopics to review notes, solve practice problems, and clear these gaps.
                                     </p>
                                 </div>
                             </div>
-                            <div style="margin-top: 16px; width: 100%; text-align: right;">
-                                <a href="<?php echo esc_url(site_url('/refocus')); ?>" class="cnm-btn cnm-btn-primary" style="height: 38px; padding: 0 20px; font-size: 12px; background: #ef4444; border: none; color: #fff; font-weight: 800; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; text-transform: uppercase; letter-spacing: 0.5px; transition: all 0.2s; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25);" onmouseover="this.style.background='#dc2626'; this.style.transform='translateY(-1px)';" onmouseout="this.style.background='#ef4444'; this.style.transform='translateY(0)';">
+                            <div class="cnm-u-mt-4 cnm-u-w-full cnm-u-text-right">
+                                <a href="<?php echo esc_url(site_url('/refocus')); ?>" class="cnm-btn cnm-btn-primary cnm-u-x9f2af7 cnm-u-x452328 cnm-u-x7a4594 cnm-u-xe51076 cnm-u-x067d8a cnm-u-xbbd2b8 cnm-u-x6b1af0 cnm-u-xb08f71 cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-u-xbc605c cnm-u-x8410c9 cnm-u-x4342a5 cnm-u-x5db9ed cnm-u-x5625f5 cnm-u-x37488e" onmouseover="this.style.background='#dc2626'; this.style.transform='translateY(-1px)';" onmouseout="this.style.background='#ef4444'; this.style.transform='translateY(0)';">
                                     Launch Refocus Timer →
                                 </a>
                             </div>
                         </div>
                     <?php else : ?>
-                        <div style="padding: 24px; background: rgba(16, 185, 129, 0.04); border: 1px solid rgba(16, 185, 129, 0.2); border-radius: 12px; display: flex; align-items: flex-start; gap: 16px; border-left: 4px solid var(--primary-emerald);">
-                            <span style="font-size: 22px; line-height: 1;">🎉</span>
+                        <div class="cnm-u-x0acd09 cnm-u-x11fb3b cnm-u-xfd0e18 cnm-u-xf9fa07 cnm-u-flex cnm-u-items-start cnm-u-gap-4 cnm-u-xd42548">
+                            <span class="cnm-u-x253abc cnm-u-x6b9c27">🎉</span>
                             <div>
-                                <h4 style="font-size: 14px; font-weight: 800; color: #a7f3d0; margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">Excellent Accuracy</h4>
-                                <p style="font-size: 12.5px; color: #34d399; margin-top: 8px; line-height: 1.6;">
+                                <h4 class="cnm-u-xdf6710 cnm-u-x6b1af0 cnm-u-xf2aefd cnm-u-m-0 cnm-u-x4342a5 cnm-u-x5db9ed">Excellent Accuracy</h4>
+                                <p class="cnm-u-xad2a2a cnm-u-x254d0c cnm-u-mt-2 cnm-u-x6dbc24">
                                     No incorrect sub-topic entries logged. Continue submitting your external mock test outcomes to monitor and calibrate your performance trends.
                                 </p>
                             </div>

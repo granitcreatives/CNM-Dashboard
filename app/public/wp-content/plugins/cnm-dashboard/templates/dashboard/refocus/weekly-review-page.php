@@ -174,7 +174,7 @@ $bootPayload = [
                     <p class="cnm-wr-body-copy">
                         <?php echo esc_html((string) ($review_envelope['error_message'] ?? 'Active REFOCUS program entitlement is required to access Weekly Review.')); ?>
                     </p>
-                    <div class="cnm-wr-state-actions" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                    <div class="cnm-wr-state-actions cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap cnm-u-items-center">
                         <?php $rfTr = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTr['can_start_trial'])): ?>
                             <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="refocus_gate">Start 7-Day Free Trial</button>
                         <?php endif; ?>
@@ -226,13 +226,13 @@ $bootPayload = [
 
                 <?php if (!$isParentView): ?>
                     <!-- 1-Tap Reflection Starter Chips & Step ETA Pills -->
-                    <section class="cnm-micro-entry-card" id="cnmWeeklyReviewMicroBar" aria-label="Weekly review pacing and reflection starters" style="margin-bottom: 16px;">
-                        <div class="cnm-step-eta-row" style="margin-top: 0;">
+                    <section class="cnm-micro-entry-card cnm-u-mb-4" id="cnmWeeklyReviewMicroBar" aria-label="Weekly review pacing and reflection starters">
+                        <div class="cnm-step-eta-row cnm-u-xc31228">
                             <span class="cnm-step-eta-pill">Step 1 &middot; ~60s</span>
                             <span class="cnm-step-eta-pill">Step 2 &middot; ~90s</span>
                             <span class="cnm-step-eta-pill">Step 3 &middot; ~60s</span>
                         </div>
-                        <div class="cnm-starter-chips-row" id="cnmWeeklyReviewStarterChips" role="group" aria-label="1-tap reflection starter prompts" style="margin-bottom: 0;">
+                        <div class="cnm-starter-chips-row cnm-u-mb-0" id="cnmWeeklyReviewStarterChips" role="group" aria-label="1-tap reflection starter prompts">
                             <button type="button" class="cnm-starter-chip" data-wr-starter="What worked best this week was...">What worked best this week was...</button>
                             <button type="button" class="cnm-starter-chip" data-wr-starter="My main friction point was...">My main friction point was...</button>
                             <button type="button" class="cnm-starter-chip" data-wr-starter="One realistic adjustment for next week is...">One realistic adjustment for next week is...</button>

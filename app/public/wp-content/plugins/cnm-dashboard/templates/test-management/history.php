@@ -49,7 +49,7 @@ $addTestHref = $isEmbedded ? '#add-test' : esc_url(site_url('/dashboard#add-test
             <div class="cnm-test-mgmt-shell">
                 <div class="cnm-test-mgmt-hero">
                     <div>
-                        <div class="eyebrow" style="color: #F2B84B; font-weight: 800;">REINFORCE + RISE · ACADEMIC PERFORMANCE ARCHIVE</div>
+                        <div class="eyebrow cnm-u-x4b9ce8 cnm-u-x6b1af0">REINFORCE + RISE · ACADEMIC PERFORMANCE ARCHIVE</div>
                         <h1 class="cnm-test-mgmt-title">Test History &amp; Score Analysis</h1>
                         <p class="cnm-test-mgmt-sub">Review past test attempts, subject score breakdowns, and launch deep-dive autopsies or 4-quadrant analytics.</p>
                     </div>
@@ -77,35 +77,35 @@ $addTestHref = $isEmbedded ? '#add-test' : esc_url(site_url('/dashboard#add-test
                 <!-- Analytical summary stats cards -->
                 <div class="cnm-test-stats-grid">
                     <div class="cnm-card cnm-glass-card cnm-test-stat-card">
-                        <span class="cnm-label-small" style="display: block; margin-bottom: 6px; color: #93A3B8;">Total Tests</span>
-                        <span class="cnm-stat-number cnm-gold-purple-gradient" style="margin-bottom: 0; font-size: 30px; font-weight: 900; line-height: 1.1;"><?php echo esc_html($summary->totalTestsTaken); ?></span>
+                        <span class="cnm-label-small cnm-u-block cnm-u-x4feedf cnm-u-x648508">Total Tests</span>
+                        <span class="cnm-stat-number cnm-gold-purple-gradient cnm-u-mb-0 cnm-u-x630fae cnm-u-x1b959d cnm-u-x86c9bc"><?php echo esc_html($summary->totalTestsTaken); ?></span>
                     </div>
                     <div class="cnm-card cnm-glass-card cnm-test-stat-card">
-                        <span class="cnm-label-small" style="display: block; margin-bottom: 6px; color: #93A3B8;">Average Score</span>
-                        <span class="cnm-stat-number" style="color: #F2B84B; margin-bottom: 0; font-size: 30px; font-weight: 900; line-height: 1.1;"><?php echo esc_html(round($summary->averagePercentage, 1)); ?>%</span>
+                        <span class="cnm-label-small cnm-u-block cnm-u-x4feedf cnm-u-x648508">Average Score</span>
+                        <span class="cnm-stat-number cnm-u-x4b9ce8 cnm-u-mb-0 cnm-u-x630fae cnm-u-x1b959d cnm-u-x86c9bc"><?php echo esc_html(round($summary->averagePercentage, 1)); ?>%</span>
                     </div>
                     <div class="cnm-card cnm-glass-card cnm-test-stat-card">
-                        <span class="cnm-label-small" style="display: block; margin-bottom: 6px; color: #93A3B8;">Highest Score</span>
-                        <span class="cnm-stat-number" style="color: #4ADE80; margin-bottom: 0; font-size: 30px; font-weight: 900; line-height: 1.1;"><?php echo esc_html(round($summary->highestScore, 1)); ?><span style="font-size: 15px; color: #93A3B8;">%</span></span>
+                        <span class="cnm-label-small cnm-u-block cnm-u-x4feedf cnm-u-x648508">Highest Score</span>
+                        <span class="cnm-stat-number cnm-u-xb4f99a cnm-u-mb-0 cnm-u-x630fae cnm-u-x1b959d cnm-u-x86c9bc"><?php echo esc_html(round($summary->highestScore, 1)); ?><span class="cnm-u-xf11276 cnm-u-x648508">%</span></span>
                     </div>
                     <div class="cnm-card cnm-glass-card cnm-test-stat-card">
-                        <span class="cnm-label-small" style="display: block; margin-bottom: 6px; color: #93A3B8;">Latest Test Date</span>
-                        <span class="cnm-stat-number" style="color: #F4F7FC; margin-bottom: 0; font-size: 19px; font-weight: 800; line-height: 1.5;"><?php echo esc_html($summary->latestTestDate !== '0000-00-00' && $summary->latestTestDate !== 'N/A' ? $summary->latestTestDate : 'N/A'); ?></span>
+                        <span class="cnm-label-small cnm-u-block cnm-u-x4feedf cnm-u-x648508">Latest Test Date</span>
+                        <span class="cnm-stat-number cnm-u-x1a1048 cnm-u-mb-0 cnm-u-xcbe998 cnm-u-x6b1af0 cnm-u-xc09af2"><?php echo esc_html($summary->latestTestDate !== '0000-00-00' && $summary->latestTestDate !== 'N/A' ? $summary->latestTestDate : 'N/A'); ?></span>
                     </div>
                 </div>
 
                 <!-- Attempts History List -->
-                <div class="cnm-card cnm-glass-card" style="width: 100%; padding: 0; overflow: hidden; border: 1px solid #22314A; box-sizing: border-box;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 18px 20px; border-bottom: 1px solid #22314A; background: rgba(8, 15, 29, 0.55);">
-                        <h2 class="cnm-title-section cnm-text-gradient" style="margin: 0; font-size: 16px; font-weight: 800;">Attempts Logs</h2>
-                        <span class="cnm-label-small" style="color: #93A3B8; text-transform: none; letter-spacing: 0; font-size: 11.5px;">Sorted by Date (Recent First)</span>
+                <div class="cnm-card cnm-glass-card cnm-u-w-full cnm-u-xbcb0a0 cnm-u-x9e7cc8 cnm-u-xa6c68f cnm-u-x9da40e">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-xa6798b cnm-u-x28f4a2 cnm-u-x385c0b cnm-u-xda5411">
+                        <h2 class="cnm-title-section cnm-text-gradient cnm-u-m-0 cnm-u-xb87efa cnm-u-x6b1af0">Attempts Logs</h2>
+                        <span class="cnm-label-small cnm-u-x648508 cnm-u-x5e677f cnm-u-xfbb9d6 cnm-u-x556be5">Sorted by Date (Recent First)</span>
                     </div>
 
                     <?php if (empty($history)) : ?>
-                        <div style="padding: 48px 20px; text-align: center; color: #93A3B8;">
-                            <span style="font-size: 36px; display: block; margin-bottom: 10px;">📊</span>
-                            <p class="cnm-text-body" style="color: #F4F7FC; font-weight: 800; font-size: 16px; margin-bottom: 6px;">NO TEST RESULTS YET</p>
-                            <p class="cnm-label-small" style="max-width: 460px; margin: 0 auto 16px; text-transform: none; letter-spacing: 0; color: #93A3B8; line-height: 1.55; font-size: 13px;">Log your first test result to start building your performance history and trajectory curve.</p>
+                        <div class="cnm-u-x40d2ed cnm-u-text-center cnm-u-x648508">
+                            <span class="cnm-u-x2db830 cnm-u-block cnm-u-x2d98ad">📊</span>
+                            <p class="cnm-text-body cnm-u-x1a1048 cnm-u-x6b1af0 cnm-u-xb87efa cnm-u-x4feedf">NO TEST RESULTS YET</p>
+                            <p class="cnm-label-small cnm-u-x12482f cnm-u-x0d92e5 cnm-u-x5e677f cnm-u-xfbb9d6 cnm-u-x648508 cnm-u-xc9e8b9 cnm-u-xeefff2">Log your first test result to start building your performance history and trajectory curve.</p>
                             <a href="<?php echo esc_url((string) $addTestHref); ?>" data-target="add-test" onclick="if(window.cnmNavigateTo && document.getElementById('page-add-test')){window.cnmNavigateTo('add-test');return false;}" class="cnm-rh-btn cnm-rh-btn-primary">+ Log Your First Test &rarr;</a>
                         </div>
                     <?php else : ?>
@@ -117,41 +117,41 @@ $addTestHref = $isEmbedded ? '#add-test' : esc_url(site_url('/dashboard#add-test
                                         <th>Test Details</th>
                                         <th>Syllabus Target</th>
                                         <th>Score</th>
-                                        <th style="text-align: right;">Action</th>
+                                        <th class="cnm-u-text-right">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <?php foreach ($history as $row) : ?>
                                         <tr>
-                                            <td style="font-weight: 600; color: #F4F7FC; white-space: nowrap;">
+                                            <td class="cnm-u-font-semi cnm-u-x1a1048 cnm-u-x93c6e1">
                                                 <?php echo esc_html($row->attemptDate); ?>
                                             </td>
                                             <td>
-                                                <span style="color: #F4F7FC; font-weight: 700; display: block; font-size: 13.5px;"><?php echo esc_html($row->testName); ?></span>
-                                                <span style="font-size: 11px; color: #93A3B8; display: block; margin-top: 4px; font-weight: 600;">
+                                                <span class="cnm-u-x1a1048 cnm-u-font-bold cnm-u-block cnm-u-x309466"><?php echo esc_html($row->testName); ?></span>
+                                                <span class="cnm-u-xe9e0e4 cnm-u-x648508 cnm-u-block cnm-u-mt-1 cnm-u-font-semi">
                                                     <?php echo esc_html($row->testType); ?> &bull; <?php echo esc_html($row->examType); ?> &bull; <?php echo esc_html($row->testSource); ?>
                                                 </span>
                                             </td>
                                             <td>
                                                 <?php if (!empty($row->subTopicName)) : ?>
-                                                    <span style="font-size: 12px; color: #BBC7D8; display: block; line-height: 1.4;">
-                                                        Sub-topic: <strong style="color: #F4F7FC; font-weight: 600;"><?php echo esc_html($row->subTopicName); ?></strong>
+                                                    <span class="cnm-u-x7a4594 cnm-u-x5aa9fd cnm-u-block cnm-u-x0c84f6">
+                                                        Sub-topic: <strong class="cnm-u-x1a1048 cnm-u-font-semi"><?php echo esc_html($row->subTopicName); ?></strong>
                                                     </span>
                                                 <?php elseif ($row->isManual && $row->testScope === 'full_syllabus') : ?>
-                                                    <span style="font-size: 12px; color: #BBC7D8; display: block; line-height: 1.4;">
-                                                        Scope: <strong style="color: #F4F7FC; font-weight: 600;">Full Syllabus (<?php echo esc_html($row->subjectStream); ?>)</strong>
+                                                    <span class="cnm-u-x7a4594 cnm-u-x5aa9fd cnm-u-block cnm-u-x0c84f6">
+                                                        Scope: <strong class="cnm-u-x1a1048 cnm-u-font-semi">Full Syllabus (<?php echo esc_html($row->subjectStream); ?>)</strong>
                                                     </span>
                                                 <?php elseif ($row->isManual && $row->testScope === 'subject_test') : ?>
-                                                    <span style="font-size: 12px; color: #BBC7D8; display: block; line-height: 1.4;">
-                                                        Subject: <strong style="color: #F4F7FC; font-weight: 600;"><?php echo esc_html($row->subjectName); ?></strong>
+                                                    <span class="cnm-u-x7a4594 cnm-u-x5aa9fd cnm-u-block cnm-u-x0c84f6">
+                                                        Subject: <strong class="cnm-u-x1a1048 cnm-u-font-semi"><?php echo esc_html($row->subjectName); ?></strong>
                                                     </span>
                                                 <?php endif; ?>
                                             </td>
-                                            <td style="white-space: nowrap;">
-                                                <span style="color: #F4F7FC; font-weight: 800; display: block; font-size: 13.5px;"><?php echo esc_html($row->scoreObtained); ?> / <?php echo esc_html($row->maxScoreDisplay); ?></span>
-                                                <span style="font-size: 12px; font-weight: 700; color: #F2B84B; display: block; margin-top: 2px;"><?php echo esc_html(round($row->scorePercentage, 1)); ?>%</span>
+                                            <td class="cnm-u-x93c6e1">
+                                                <span class="cnm-u-x1a1048 cnm-u-x6b1af0 cnm-u-block cnm-u-x309466"><?php echo esc_html($row->scoreObtained); ?> / <?php echo esc_html($row->maxScoreDisplay); ?></span>
+                                                <span class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4b9ce8 cnm-u-block cnm-u-xaeb83f"><?php echo esc_html(round($row->scorePercentage, 1)); ?>%</span>
                                             </td>
-                                            <td style="text-align: right; white-space: nowrap;">
+                                            <td class="cnm-u-text-right cnm-u-x93c6e1">
                                                 <a href="<?php echo esc_url(site_url('/dashboard/tests/' . $row->scoreId)); ?>" class="cnm-btn-view-scorecard">
                                                     View Scorecard
                                                 </a>

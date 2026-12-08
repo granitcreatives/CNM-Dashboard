@@ -43,7 +43,7 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
         <span id="cnm-rewire-toast-text">Saved.</span>
     </div>
 
-    <div id="cnm-rewire-conflict-banner" class="cnm-rewire-conflict-banner" style="display: none;" role="alert">
+    <div id="cnm-rewire-conflict-banner" class="cnm-rewire-conflict-banner cnm-u-hidden" role="alert">
         <span id="cnm-rewire-conflict-msg">This page is out of date. Reload to continue.</span>
         <button type="button" class="cnm-rewire-btn cnm-rewire-btn-secondary" onclick="window.location.reload();">Reload &amp; Reconcile</button>
     </div>
@@ -58,7 +58,7 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
             </div>
             <button type="button" class="cnm-rw-chip" id="cnmRwBioSoundToggle" aria-pressed="false">
                 <svg id="cnmRwBioSoundIconOff" class="cnm-rw-svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 0 0-9.33-5"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-                <svg id="cnmRwBioSoundIconOn" class="cnm-rw-svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="display: none;"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                <svg id="cnmRwBioSoundIconOn" class="cnm-rw-svg-icon cnm-u-hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                 <span id="cnmRwBioSoundLabel">Chime: Off</span>
             </button>
         </div>
@@ -100,12 +100,12 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
                 <p class="cnm-rw-bio-instruction" id="cnmRwBioInstruction">Press Start 1-Min Pacer here (or Begin below) whenever you are ready. Pause or stop at any point.</p>
                 <p class="cnm-rw-bio-meta" id="cnmRwBioMeta">Round 0 of 4</p>
                 <div class="cnm-rw-bio-actions">
-                    <button type="button" class="cnm-rewire-btn cnm-rewire-btn-primary" id="cnmRwBioStartPause" style="min-height: 44px;">
+                    <button type="button" class="cnm-rewire-btn cnm-rewire-btn-primary cnm-u-minh-44" id="cnmRwBioStartPause">
                         <svg id="cnmRwBioStartIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                        <svg id="cnmRwBioPauseIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" style="display: none;"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                        <svg id="cnmRwBioPauseIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" class="cnm-u-hidden"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
                         <span id="cnmRwBioStartLabel">Start 1-Min Pacer</span>
                     </button>
-                    <button type="button" class="cnm-rewire-btn cnm-rewire-btn-ghost" id="cnmRwBioStop" style="min-height: 44px;" disabled>Reset Pacer</button>
+                    <button type="button" class="cnm-rewire-btn cnm-rewire-btn-ghost cnm-u-minh-44" id="cnmRwBioStop" disabled>Reset Pacer</button>
                 </div>
             </div>
         </div>
@@ -155,20 +155,20 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
             <?php endforeach; ?>
         </ol>
 
-        <div class="cnm-rw7-actions" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
-            <button type="button" id="btn-reset-start" class="cnm-rewire-btn cnm-rewire-btn-primary" style="min-height: 44px;"><?php echo ($status === 'paused') ? 'Resume' : (($status === 'in_progress') ? 'Continue' : 'Begin'); ?></button>
-            <button type="button" id="btn-reset-pause" class="cnm-rewire-btn cnm-rewire-btn-secondary" style="min-height: 44px;">Pause</button>
-            <button type="button" id="btn-reset-complete" class="cnm-rewire-btn cnm-rewire-btn-secondary" style="min-height: 44px; min-width: 180px;">&#10003; Finish &amp; Log Reset</button>
+        <div class="cnm-rw7-actions cnm-u-flex cnm-u-flex-wrap cnm-u-xa6798b cnm-u-items-center">
+            <button type="button" id="btn-reset-start" class="cnm-rewire-btn cnm-rewire-btn-primary cnm-u-minh-44"><?php echo ($status === 'paused') ? 'Resume' : (($status === 'in_progress') ? 'Continue' : 'Begin'); ?></button>
+            <button type="button" id="btn-reset-pause" class="cnm-rewire-btn cnm-rewire-btn-secondary cnm-u-minh-44">Pause</button>
+            <button type="button" id="btn-reset-complete" class="cnm-rewire-btn cnm-rewire-btn-secondary cnm-u-minh-44 cnm-u-xd369d4">&#10003; Finish &amp; Log Reset</button>
             <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>" class="cnm-rewire-btn cnm-rewire-btn-primary" id="cnmResetReturnTodayBtn" style="display: <?php echo ($status === 'completed') ? 'inline-flex' : 'none'; ?>; min-height: 44px; text-decoration: none; align-items: center; justify-content: center;">Calm &amp; Ready &mdash; Return to Today&#39;s #1 Study Step &rarr;</a>
         </div>
 
-        <div class="cnm-rewire-form-group" style="margin-top: 16px;">
+        <div class="cnm-rewire-form-group cnm-u-mt-4">
             <div class="cnm-rw7-note-meta">
-                <label for="reset-note" class="cnm-rewire-label" style="margin-bottom: 0;">One thing I control right now (optional)</label>
+                <label for="reset-note" class="cnm-rewire-label cnm-u-mb-0">One thing I control right now (optional)</label>
                 <span id="reset-note-counter" class="cnm-rw7-char-counter" aria-live="polite"><?php echo esc_html(strlen((string) ($active['note'] ?? '')) . ' / 500'); ?></span>
             </div>
             <textarea id="reset-note" class="cnm-rewire-textarea" maxlength="500" placeholder="e.g. Solve the next 5 questions calmly without checking the clock..."><?php echo esc_textarea((string) ($active['note'] ?? '')); ?></textarea>
-            <span class="cnm-draft-indicator" id="draft-ind-reset-note" style="display: none;">Draft recovered</span>
+            <span class="cnm-draft-indicator cnm-u-hidden" id="draft-ind-reset-note">Draft recovered</span>
         </div>
     </div>
 
@@ -183,7 +183,7 @@ $recent       = array_slice(array_filter($events, static fn($e) => ($e['status']
                         <span class="cnm-rewire-entry-date"><?php echo esc_html((string) ($r['updated_at'] ?? '')); ?></span>
                         <div class="cnm-rw7-wrap"><?php echo esc_html(count((array) ($r['completed_steps'] ?? [])) . ' of ' . count($steps) . ' steps completed'); ?></div>
                         <?php if (!empty($r['note'])): ?>
-                            <div class="cnm-rw7-recent-note" style="margin-top: 6px; font-size: 13px; color: var(--cnm-rw-text-sub, #94A3B8); font-style: italic;">&ldquo;<?php echo esc_html((string) $r['note']); ?>&rdquo;</div>
+                            <div class="cnm-rw7-recent-note cnm-u-x082f6e cnm-u-xeefff2 cnm-u-x9f12f5 cnm-u-xb99638">&ldquo;<?php echo esc_html((string) $r['note']); ?>&rdquo;</div>
                         <?php endif; ?>
                     </div>
                 <?php endforeach; ?>

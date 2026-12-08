@@ -9,27 +9,27 @@ $feedbackNonce = wp_create_nonce('wp_rest');
 ?>
 <!-- Floating Trigger Button -->
 <button type="button" class="cnm-feedback-trigger-btn" id="cnmFeedbackTrigger" aria-label="Submit Beta Feedback">
-    <span style="font-size: 16px;">💬</span>
+    <span class="cnm-u-xb87efa">💬</span>
     <span class="cnm-feedback-trigger-text">Beta Feedback</span>
 </button>
 
 <!-- Feedback Modal Overlay -->
-<div class="cnm-modal-overlay" id="cnmFeedbackModal" style="display: none;" aria-hidden="true" role="dialog">
+<div class="cnm-modal-overlay cnm-u-hidden" id="cnmFeedbackModal" aria-hidden="true" role="dialog">
     <div class="cnm-modal-card">
         <!-- Modal Header -->
         <div class="cnm-modal-header">
-            <div style="display: flex; align-items: center; gap: 8px;">
-                <span style="font-size: 20px;">🚀</span>
+            <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2">
+                <span class="cnm-u-x4ef9d2">🚀</span>
                 <span class="cnm-title-section">Closed Beta Feedback</span>
             </div>
             <button type="button" class="cnm-modal-close" id="cnmFeedbackClose" aria-label="Close modal">&times;</button>
         </div>
 
         <!-- Form Body -->
-        <form id="cnmFeedbackForm" style="display: flex; flex-direction: column; gap: 14px; margin-top: 12px;">
+        <form id="cnmFeedbackForm" class="cnm-u-flex cnm-u-flex-col cnm-u-x1e4e71 cnm-u-mt-3">
             <div>
-                <label class="cnm-label-small" style="display: block; margin-bottom: 6px;">FEEDBACK TYPE</label>
-                <select id="cnmFeedbackType" class="cnm-select" style="width: 100%;">
+                <label class="cnm-label-small cnm-u-block cnm-u-x4feedf">FEEDBACK TYPE</label>
+                <select id="cnmFeedbackType" class="cnm-select cnm-u-w-full">
                     <option value="suggestion">💡 Feature Suggestion</option>
                     <option value="bug">🐛 Bug Report</option>
                     <option value="confusing">❓ Confusing Area</option>
@@ -39,27 +39,27 @@ $feedbackNonce = wp_create_nonce('wp_rest');
             </div>
 
             <div>
-                <label class="cnm-label-small" style="display: block; margin-bottom: 6px;">YOUR COMMENTS / OBSERVATIONS</label>
-                <textarea id="cnmFeedbackComment" class="cnm-input" style="height: 110px; resize: vertical;" placeholder="Tell us how we can make your study dashboard better..." required></textarea>
+                <label class="cnm-label-small cnm-u-block cnm-u-x4feedf">YOUR COMMENTS / OBSERVATIONS</label>
+                <textarea id="cnmFeedbackComment" class="cnm-input cnm-u-xe3a45f cnm-u-x58ccd1" placeholder="Tell us how we can make your study dashboard better..." required></textarea>
             </div>
 
             <!-- Auto-captured Context Notice -->
-            <div style="font-size: 11px; color: var(--text-muted); background: var(--sidebar-bg); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-color);">
+            <div class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-xcd4505 cnm-u-x966836 cnm-u-xb08f71 cnm-u-x87cb09">
                 🔒 Auto-capturing page context: <strong id="cnmFeedbackPageContext">Dashboard Overview</strong> (v2.0.0 Beta)
             </div>
 
             <!-- Submit Buttons -->
-            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px;">
+            <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b cnm-u-x082f6e">
                 <button type="button" class="cnm-btn cnm-btn--secondary" id="cnmFeedbackCancel">Cancel</button>
                 <button type="submit" class="cnm-btn cnm-btn--primary" id="cnmFeedbackSubmit">Submit Feedback</button>
             </div>
         </form>
 
         <!-- Success Message -->
-        <div id="cnmFeedbackSuccess" style="display: none; text-align: center; padding: 30px 10px;">
-            <div style="font-size: 36px; margin-bottom: 8px;">🎉</div>
-            <h4 style="color: var(--text-primary); margin: 0 0 6px 0;">Thank You!</h4>
-            <p style="color: var(--text-secondary); font-size: 13px; margin: 0 0 16px 0;">Your feedback was logged successfully and sent directly to our product engineering team.</p>
+        <div id="cnmFeedbackSuccess" class="cnm-u-hidden cnm-u-text-center cnm-u-x663c38">
+            <div class="cnm-u-x2db830 cnm-u-mb-2">🎉</div>
+            <h4 class="cnm-u-x29dc4c cnm-u-x98fa46">Thank You!</h4>
+            <p class="cnm-u-x0f6b1e cnm-u-xeefff2 cnm-u-x41f4e7">Your feedback was logged successfully and sent directly to our product engineering team.</p>
             <button type="button" class="cnm-btn cnm-btn--primary" id="cnmFeedbackDone">Close</button>
         </div>
     </div>

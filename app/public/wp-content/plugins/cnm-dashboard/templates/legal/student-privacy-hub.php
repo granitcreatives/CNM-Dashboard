@@ -59,20 +59,20 @@ $privacyRequests = is_array($privacyRequests ?? null) ? $privacyRequests : [];
     <div class="cnm-priv-wrap">
         <div class="cnm-priv-topbar">
             <div>
-                <a href="<?php echo esc_url(home_url('/dashboard')); ?>" style="color: var(--cnm-gold-text); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px;">&larr; Back to Dashboard</a>
-                <h1 style="margin: 4px 0 0; font-size: 26px;">Privacy &amp; DPDP Data Rights Hub</h1>
-                <p style="margin: 4px 0 0; font-size: 13.5px; color: var(--cnm-ink-muted);">
+                <a href="<?php echo esc_url(home_url('/dashboard')); ?>" class="cnm-u-x4b9ce8 cnm-u-font-bold cnm-u-xbc605c cnm-u-iflex cnm-u-items-center cnm-u-minh-44">&larr; Back to Dashboard</a>
+                <h1 class="cnm-u-x6c63b4 cnm-u-xe48a4a">Privacy &amp; DPDP Data Rights Hub</h1>
+                <p class="cnm-u-x6c63b4 cnm-u-x309466 cnm-u-x648508">
                     Signed in as <strong><?php echo esc_html($user ? $user->display_name : 'User #' . $uid); ?></strong> (<?php echo esc_html($user ? $user->user_email : ''); ?>)
                 </p>
             </div>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <div class="cnm-u-flex cnm-u-gap-2 cnm-u-flex-wrap">
                 <a href="<?php echo esc_url(home_url('/privacy-policy')); ?>" class="cnm-priv-btn cnm-priv-btn-ghost">Privacy Policy</a>
                 <a href="<?php echo esc_url(home_url('/contact-us')); ?>" class="cnm-priv-btn cnm-priv-btn-ghost">Grievance Officer</a>
             </div>
         </div>
 
         <main id="main-content" tabindex="-1">
-            <div id="cnmPrivAlert" role="alert" style="display: none; padding: 12px 16px; border-radius: 10px; margin-bottom: 18px; font-size: 14px;"></div>
+            <div id="cnmPrivAlert" role="alert" class="cnm-u-hidden cnm-u-xb5edc1 cnm-u-x420aab cnm-u-xeb7e85 cnm-u-xdf6710"></div>
 
             <div class="cnm-priv-grid">
                 <section class="cnm-priv-card" aria-labelledby="cnm-export-heading">
@@ -92,15 +92,15 @@ $privacyRequests = is_array($privacyRequests ?? null) ? $privacyRequests : [];
                         Under Section 12 of the DPDP Act, 2023, you may request account/data erasure or correction.
                         Statutory GST invoices &amp; orders are anonymized to meet 6-year CGST Act tax audit rules; all personal study &amp; mindset rows are deleted.
                     </p>
-                    <div style="margin-bottom: 10px;">
-                        <label for="cnmPrivacyReqType" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Request Type</label>
+                    <div class="cnm-u-x2d98ad">
+                        <label for="cnmPrivacyReqType" class="cnm-u-block cnm-u-xeefff2 cnm-u-font-semi cnm-u-x4feedf">Request Type</label>
                         <select id="cnmPrivacyReqType" class="cnm-priv-input">
                             <option value="erasure">Account &amp; Personal Data Erasure</option>
                             <option value="correction">Personal Data Correction</option>
                         </select>
                     </div>
-                    <div style="margin-bottom: 12px;">
-                        <label for="cnmPrivacyReqNotes" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Reason / Notes (optional)</label>
+                    <div class="cnm-u-mb-3">
+                        <label for="cnmPrivacyReqNotes" class="cnm-u-block cnm-u-xeefff2 cnm-u-font-semi cnm-u-x4feedf">Reason / Notes (optional)</label>
                         <textarea id="cnmPrivacyReqNotes" rows="2" class="cnm-priv-textarea" placeholder="Describe your erasure or correction request..."></textarea>
                     </div>
                     <button type="button" id="cnmBtnSubmitErasure" class="cnm-priv-btn cnm-priv-btn-danger">
@@ -110,7 +110,7 @@ $privacyRequests = is_array($privacyRequests ?? null) ? $privacyRequests : [];
             </div>
 
             <?php if (!empty($isMinor) || !empty($parentalConsent)): ?>
-                <section class="cnm-priv-card" style="margin-bottom: 24px;" aria-labelledby="cnm-parental-heading">
+                <section class="cnm-priv-card cnm-u-mb-6" aria-labelledby="cnm-parental-heading">
                     <h2 id="cnm-parental-heading">Minor Account &amp; Verifiable Parental Consent (DPDP Section 9)</h2>
                     <?php if (!empty($parentalConsent)):
                         $pcStatus = (string) ($parentalConsent['status'] ?? 'pending');
@@ -126,13 +126,13 @@ $privacyRequests = is_array($privacyRequests ?? null) ? $privacyRequests : [];
                     <?php else: ?>
                         <p>Your Date of Birth indicates you are under 18. Please send a 72-hour verifiable consent link to your Parent or Lawful Guardian.</p>
                     <?php endif; ?>
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: end;">
+                    <div class="cnm-u-grid cnm-u-x722e9a cnm-u-gap-3 cnm-u-x0eac6a">
                         <div>
-                            <label for="cnmPcGuardianName" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Guardian Name</label>
+                            <label for="cnmPcGuardianName" class="cnm-u-block cnm-u-xeefff2 cnm-u-font-semi cnm-u-x4feedf">Guardian Name</label>
                             <input type="text" id="cnmPcGuardianName" class="cnm-priv-input" value="<?php echo esc_attr((string) ($parentalConsent['guardian_name'] ?? get_user_meta($uid, 'cnm_guardian_name', true))); ?>">
                         </div>
                         <div>
-                            <label for="cnmPcGuardianEmail" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Guardian Email</label>
+                            <label for="cnmPcGuardianEmail" class="cnm-u-block cnm-u-xeefff2 cnm-u-font-semi cnm-u-x4feedf">Guardian Email</label>
                             <input type="email" id="cnmPcGuardianEmail" class="cnm-priv-input" value="<?php echo esc_attr((string) ($parentalConsent['guardian_email'] ?? get_user_meta($uid, 'cnm_guardian_email', true))); ?>">
                         </div>
                         <button type="button" id="cnmBtnResendParental" class="cnm-priv-btn cnm-priv-btn-gold">Send / Resend Verification Link</button>
@@ -140,7 +140,7 @@ $privacyRequests = is_array($privacyRequests ?? null) ? $privacyRequests : [];
                 </section>
             <?php endif; ?>
 
-            <section class="cnm-priv-card" style="margin-bottom: 24px;" aria-labelledby="cnm-consents-heading">
+            <section class="cnm-priv-card cnm-u-mb-6" aria-labelledby="cnm-consents-heading">
                 <h2 id="cnm-consents-heading">Consent Ledger History</h2>
                 <div class="cnm-priv-table-wrap">
                     <table class="cnm-priv-table">
@@ -154,7 +154,7 @@ $privacyRequests = is_array($privacyRequests ?? null) ? $privacyRequests : [];
                         </thead>
                         <tbody>
                             <?php if (empty($consents)): ?>
-                                <tr><td colspan="4" style="color: var(--cnm-ink-muted);">No consent entries logged yet.</td></tr>
+                                <tr><td colspan="4" class="cnm-u-x648508">No consent entries logged yet.</td></tr>
                             <?php else: foreach ($consents as $c): ?>
                                 <tr>
                                     <td><code><?php echo esc_html((string) $c['consent_type']); ?></code></td>
@@ -187,14 +187,14 @@ $privacyRequests = is_array($privacyRequests ?? null) ? $privacyRequests : [];
                         </thead>
                         <tbody id="cnmPrivacyRequestsBody">
                             <?php if (empty($privacyRequests)): ?>
-                                <tr><td colspan="5" style="color: var(--cnm-ink-muted);">No privacy requests submitted yet.</td></tr>
+                                <tr><td colspan="5" class="cnm-u-x648508">No privacy requests submitted yet.</td></tr>
                             <?php else: foreach ($privacyRequests as $req):
                                 $rStatus = (string) ($req['status'] ?? 'pending');
                                 $rCls = $rStatus === 'completed' ? 'cnm-pill-ok' : ($rStatus === 'rejected' ? 'cnm-pill-err' : 'cnm-pill-warn');
                             ?>
                                 <tr>
                                     <td>#<?php echo (int) $req['id']; ?></td>
-                                    <td style="text-transform: capitalize;"><?php echo esc_html((string) $req['request_type']); ?></td>
+                                    <td class="cnm-u-xaaa67a"><?php echo esc_html((string) $req['request_type']); ?></td>
                                     <td><span class="cnm-pill <?php echo esc_attr($rCls); ?>"><?php echo esc_html($rStatus); ?></span></td>
                                     <td><?php echo esc_html((string) ($req['notes'] ?: '—')); ?></td>
                                     <td><?php echo esc_html((string) $req['created_at']); ?></td>

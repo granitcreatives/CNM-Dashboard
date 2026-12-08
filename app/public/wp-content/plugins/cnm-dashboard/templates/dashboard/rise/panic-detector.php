@@ -148,7 +148,7 @@ $questions20 = [
             <h1 class="cnm-rise-title">PANIC TRIGGER DETECTOR™</h1>
             <p class="cnm-rise-subtitle">Discover when, where, and under what conditions panic is triggered — and execute immediate coping protocols.</p>
         </div>
-        <div class="cnm-rise-header-right" style="display:flex; align-items:center; gap:10px;">
+        <div class="cnm-rise-header-right cnm-u-flex cnm-u-items-center cnm-u-xa6798b">
             <?php if ($hasCompletedAssessment): ?>
             <span class="cnm-rise-badge" style="background:rgba(255,255,255,0.05); color:<?php echo esc_attr($panicColor); ?>; border:1px solid <?php echo esc_attr($panicColor); ?>; font-weight:800;">Score: <?php echo (int) $panicScore; ?>/100</span>
             <button type="button" class="cnm-btn-sm btn-gold" onclick="switchPanicStage(1);">+ Re-Assess</button>
@@ -162,28 +162,28 @@ $questions20 = [
          2. CONNECTED 4-STAGE WORKFLOW NAVIGATION
     ════════════════════════════════════════ -->
     <div class="cnm-steps-bar" id="panicStepsBar">
-        <div class="cnm-step-item <?php echo !$hasCompletedAssessment ? 'active' : ''; ?>" id="panicStepBar1" onclick="switchPanicStage(1);" style="cursor:pointer;">
+        <div class="cnm-step-item <?php echo !$hasCompletedAssessment ? 'active' : ''; ?> cnm-u-x8410c9" id="panicStepBar1" onclick="switchPanicStage(1);">
             <div class="cnm-step-num">1</div>
             <div>
                 <div class="cnm-step-title">Assessment</div>
                 <div class="cnm-step-sub">20 Questions</div>
             </div>
         </div>
-        <div class="cnm-step-item" id="panicStepBar2" onclick="<?php echo $hasCompletedAssessment ? 'switchPanicStage(2);' : ''; ?>" style="cursor:pointer;">
+        <div class="cnm-step-item cnm-u-x8410c9" id="panicStepBar2" onclick="<?php echo $hasCompletedAssessment ? 'switchPanicStage(2);' : ''; ?>">
             <div class="cnm-step-num">2</div>
             <div>
                 <div class="cnm-step-title">Study Telemetry</div>
                 <div class="cnm-step-sub">Signals Summary</div>
             </div>
         </div>
-        <div class="cnm-step-item <?php echo $hasCompletedAssessment ? 'active' : ''; ?>" id="panicStepBar3" onclick="<?php echo $hasCompletedAssessment ? 'switchPanicStage(3);' : ''; ?>" style="cursor:pointer;">
+        <div class="cnm-step-item <?php echo $hasCompletedAssessment ? 'active' : ''; ?> cnm-u-x8410c9" id="panicStepBar3" onclick="<?php echo $hasCompletedAssessment ? 'switchPanicStage(3);' : ''; ?>">
             <div class="cnm-step-num">3</div>
             <div>
                 <div class="cnm-step-title">Trigger Report</div>
                 <div class="cnm-step-sub">Stress Pattern Summary</div>
             </div>
         </div>
-        <div class="cnm-step-item" id="panicStepBar4" onclick="<?php echo $hasCompletedAssessment ? 'switchPanicStage(4);' : ''; ?>" style="cursor:pointer;">
+        <div class="cnm-step-item cnm-u-x8410c9" id="panicStepBar4" onclick="<?php echo $hasCompletedAssessment ? 'switchPanicStage(4);' : ''; ?>">
             <div class="cnm-step-num">4</div>
             <div>
                 <div class="cnm-step-title">Panic Reset Plan</div>
@@ -196,44 +196,44 @@ $questions20 = [
          STAGE 1: 20-QUESTION STREAMLINED ASSESSMENT
     ════════════════════════════════════════ -->
     <div class="cnm-fear-stage" id="panicStage1" style="display:<?php echo !$hasCompletedAssessment ? 'block' : 'none'; ?>;">
-        <div class="cnm-card cnm-glass-card" style="padding:28px; max-width:860px; margin:0 auto;">
-            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:14px; margin-bottom:20px;">
+        <div class="cnm-card cnm-glass-card cnm-u-x263cc9 cnm-u-x843341 cnm-u-xce8ec9">
+            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x31df06 cnm-u-x3ac866 cnm-u-mb-5">
                 <div>
-                    <h3 style="margin:0; color:var(--primary-gold); font-size:18px;">Step 1: Exam Stress Assessment</h3>
-                    <p style="margin:4px 0 0 0; color:var(--text-secondary); font-size:12.5px;">Rate how frequently each situation triggers stress from 1 (Never) to 5 (Always). Takes ~3 minutes.</p>
+                    <h3 class="cnm-u-m-0 cnm-u-x38ae72 cnm-u-x35868d">Step 1: Exam Stress Assessment</h3>
+                    <p class="cnm-u-xbd940d cnm-u-x0f6b1e cnm-u-xad2a2a">Rate how frequently each situation triggers stress from 1 (Never) to 5 (Always). Takes ~3 minutes.</p>
                 </div>
-                <div style="text-align:right;">
+                <div class="cnm-u-text-right">
                     <span class="cnm-rise-badge purple">20 Questions</span>
-                    <div style="font-size:11px; color:var(--text-muted); margin-top:4px;" id="panicQProgressCounter">0 / 20 Answered</div>
+                    <div id="panicQProgressCounter" class="cnm-u-xe9e0e4 cnm-u-xbf4b67 cnm-u-mt-1">0 / 20 Answered</div>
                 </div>
             </div>
 
             <form id="form20PanicAssessment">
-                <div style="display:flex; flex-direction:column; gap:18px; max-height:58vh; overflow-y:auto; padding-right:10px;">
+                <div class="cnm-u-flex cnm-u-flex-col cnm-u-x37e68c cnm-u-x622834 cnm-u-xdb6e0e cnm-u-x3e9cbb">
                     <?php foreach ($questions20 as $qid => $qText): ?>
-                    <div style="background:rgba(255,255,255,0.02); border:1px solid var(--border-color); border-radius:10px; padding:14px;">
-                        <div style="font-size:13px; font-weight:700; color:var(--text-primary); margin-bottom:10px;">
-                            <span style="color:var(--primary-gold); font-weight:800; margin-right:6px;">Q<?php echo (int) $qid; ?>.</span><?php echo esc_html($qText); ?>
+                    <div class="cnm-u-x1f92f6 cnm-u-x87cb09 cnm-u-x420aab cnm-u-xbb27b9">
+                        <div class="cnm-u-xeefff2 cnm-u-font-bold cnm-u-x29dc4c cnm-u-x2d98ad">
+                            <span class="cnm-u-x38ae72 cnm-u-x6b1af0 cnm-u-xa36b17">Q<?php echo (int) $qid; ?>.</span><?php echo esc_html($qText); ?>
                         </div>
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                            <span style="font-size:11px; color:var(--text-muted);">1 = Never</span>
-                            <div style="display:flex; gap:14px;">
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-2">
+                            <span class="cnm-u-xe9e0e4 cnm-u-xbf4b67">1 = Never</span>
+                            <div class="cnm-u-flex cnm-u-x1e4e71">
                                 <?php for ($val = 1; $val <= 5; $val++): ?>
-                                <label style="display:flex; align-items:center; gap:4px; font-size:12px; cursor:pointer; color:var(--text-secondary);">
-                                    <?php $isPanicChecked = (isset($savedAnswers[$qid]) && (int)$savedAnswers[$qid] === $val); ?><input type="radio" name="panic_q<?php echo (int) $qid; ?>" value="<?php echo (int) $val; ?>" <?php echo $isPanicChecked ? 'checked' : ''; ?> required onchange="updatePanicQuestionCounter();" style="accent-color:var(--primary-gold);">
+                                <label class="cnm-u-flex cnm-u-items-center cnm-u-gap-1 cnm-u-x7a4594 cnm-u-x8410c9 cnm-u-x0f6b1e">
+                                    <?php $isPanicChecked = (isset($savedAnswers[$qid]) && (int)$savedAnswers[$qid] === $val); ?><input type="radio" name="panic_q<?php echo (int) $qid; ?>" value="<?php echo (int) $val; ?>" <?php echo $isPanicChecked ? 'checked' : ''; ?> required onchange="updatePanicQuestionCounter();" class="cnm-u-xc8304a">
                                     <?php echo (int) $val; ?>
                                 </label>
                                 <?php endfor; ?>
                             </div>
-                            <span style="font-size:11px; color:var(--text-muted);">5 = Always</span>
+                            <span class="cnm-u-xe9e0e4 cnm-u-xbf4b67">5 = Always</span>
                         </div>
                     </div>
                     <?php endforeach; ?>
                 </div>
 
-                <div style="margin-top:22px; border-top:1px solid var(--border-color); padding-top:16px; display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-size:11.5px; color:var(--text-muted);">All 20 answers are evaluated by the Panic Decision Engine.</span>
-                    <button type="submit" class="cnm-btn-sm btn-gold" style="padding:10px 24px; font-weight:800;" id="btnSubmitPanicAssessment">
+                <div class="cnm-u-x910f0a cnm-u-x882a3e cnm-u-x36493d cnm-u-flex cnm-u-justify-between cnm-u-items-center">
+                    <span class="cnm-u-x556be5 cnm-u-xbf4b67">All 20 answers are evaluated by the Panic Decision Engine.</span>
+                    <button type="submit" class="cnm-btn-sm btn-gold cnm-u-x59646f cnm-u-x6b1af0" id="btnSubmitPanicAssessment">
                         Generate Study Support Summary →
                     </button>
                 </div>
@@ -244,42 +244,42 @@ $questions20 = [
     <!-- ═══════════════════════════════════════
          STAGE 2: STUDY TELEMETRY SIGNALS SUMMARY
     ════════════════════════════════════════ -->
-    <div class="cnm-fear-stage" id="panicStage2" style="display:none;">
-        <div class="cnm-card cnm-glass-card" style="padding:28px; max-width:860px; margin:0 auto;">
-            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:14px; margin-bottom:20px;">
+    <div class="cnm-fear-stage cnm-u-hidden" id="panicStage2">
+        <div class="cnm-card cnm-glass-card cnm-u-x263cc9 cnm-u-x843341 cnm-u-xce8ec9">
+            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x31df06 cnm-u-x3ac866 cnm-u-mb-5">
                 <div>
                     <span class="cnm-rise-eyebrow">STEP 2 OF 4 • TELEMETRY AUDIT</span>
-                    <h3 style="margin:2px 0 0 0; color:var(--primary-gold); font-size:18px;">Active Study Telemetry Signals</h3>
-                    <p style="margin:4px 0 0 0; color:var(--text-secondary); font-size:12.5px;">CNM Telemetry engine continuously cross-references study logs with test scores.</p>
+                    <h3 class="cnm-u-xc5c013 cnm-u-x38ae72 cnm-u-x35868d">Active Study Telemetry Signals</h3>
+                    <p class="cnm-u-xbd940d cnm-u-x0f6b1e cnm-u-xad2a2a">CNM Telemetry engine continuously cross-references study logs with test scores.</p>
                 </div>
                 <button type="button" class="cnm-btn-sm btn-gold" onclick="switchPanicStage(3);">Continue to Trigger Report →</button>
             </div>
 
-            <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:14px; margin-bottom:20px;">
-                <div style="padding:14px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color); border-radius:10px;">
-                    <div style="font-size:11px; color:var(--primary-gold); font-weight:800; text-transform:uppercase;">Daily Missions Completion</div>
-                    <div style="font-size:18px; font-weight:800; color:var(--text-primary); margin:4px 0;">Active Signals</div>
-                    <div style="font-size:11px; color:var(--text-muted);">Tracks study consistency vs panic spikes.</div>
+            <div class="cnm-u-grid cnm-u-x60f38a cnm-u-x1e4e71 cnm-u-mb-5">
+                <div class="cnm-u-xbb27b9 cnm-u-x1f92f6 cnm-u-x87cb09 cnm-u-x420aab">
+                    <div class="cnm-u-xe9e0e4 cnm-u-x38ae72 cnm-u-x6b1af0 cnm-u-x4342a5">Daily Missions Completion</div>
+                    <div class="cnm-u-x35868d cnm-u-x6b1af0 cnm-u-x29dc4c cnm-u-xeb1458">Active Signals</div>
+                    <div class="cnm-u-xe9e0e4 cnm-u-xbf4b67">Tracks study consistency vs panic spikes.</div>
                 </div>
-                <div style="padding:14px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color); border-radius:10px;">
-                    <div style="font-size:11px; color:var(--primary-gold); font-weight:800; text-transform:uppercase;">Exam Readiness Meter</div>
-                    <div style="font-size:18px; font-weight:800; color:var(--text-primary); margin:4px 0;">Calibrated</div>
-                    <div style="font-size:11px; color:var(--text-muted);">Measures exam confidence vs score anxiety.</div>
+                <div class="cnm-u-xbb27b9 cnm-u-x1f92f6 cnm-u-x87cb09 cnm-u-x420aab">
+                    <div class="cnm-u-xe9e0e4 cnm-u-x38ae72 cnm-u-x6b1af0 cnm-u-x4342a5">Exam Readiness Meter</div>
+                    <div class="cnm-u-x35868d cnm-u-x6b1af0 cnm-u-x29dc4c cnm-u-xeb1458">Calibrated</div>
+                    <div class="cnm-u-xe9e0e4 cnm-u-xbf4b67">Measures exam confidence vs score anxiety.</div>
                 </div>
-                <div style="padding:14px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color); border-radius:10px;">
-                    <div style="font-size:11px; color:var(--primary-gold); font-weight:800; text-transform:uppercase;">Focus Sessions Log</div>
-                    <div style="font-size:18px; font-weight:800; color:var(--text-primary); margin:4px 0;">Monitored</div>
-                    <div style="font-size:11px; color:var(--text-muted);">Detects session interruptions and rush urgency.</div>
+                <div class="cnm-u-xbb27b9 cnm-u-x1f92f6 cnm-u-x87cb09 cnm-u-x420aab">
+                    <div class="cnm-u-xe9e0e4 cnm-u-x38ae72 cnm-u-x6b1af0 cnm-u-x4342a5">Focus Sessions Log</div>
+                    <div class="cnm-u-x35868d cnm-u-x6b1af0 cnm-u-x29dc4c cnm-u-xeb1458">Monitored</div>
+                    <div class="cnm-u-xe9e0e4 cnm-u-xbf4b67">Detects session interruptions and rush urgency.</div>
                 </div>
-                <div style="padding:14px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color); border-radius:10px;">
-                    <div style="font-size:11px; color:var(--primary-gold); font-weight:800; text-transform:uppercase;">Brain Dump Tracker</div>
-                    <div style="font-size:18px; font-weight:800; color:var(--text-primary); margin:4px 0;">Synced</div>
-                    <div style="font-size:11px; color:var(--text-muted);">Offloads pre-test cognitive fatigue.</div>
+                <div class="cnm-u-xbb27b9 cnm-u-x1f92f6 cnm-u-x87cb09 cnm-u-x420aab">
+                    <div class="cnm-u-xe9e0e4 cnm-u-x38ae72 cnm-u-x6b1af0 cnm-u-x4342a5">Brain Dump Tracker</div>
+                    <div class="cnm-u-x35868d cnm-u-x6b1af0 cnm-u-x29dc4c cnm-u-xeb1458">Synced</div>
+                    <div class="cnm-u-xe9e0e4 cnm-u-xbf4b67">Offloads pre-test cognitive fatigue.</div>
                 </div>
             </div>
 
-            <div style="text-align:right;">
-                <button type="button" class="cnm-btn-sm btn-gold" onclick="switchPanicStage(3);" style="padding:10px 24px; font-weight:800;">
+            <div class="cnm-u-text-right">
+                <button type="button" class="cnm-btn-sm btn-gold cnm-u-x59646f cnm-u-x6b1af0" onclick="switchPanicStage(3);">
                     View Trigger Report →
                 </button>
             </div>
@@ -292,7 +292,7 @@ $questions20 = [
     <div class="cnm-fear-stage" id="panicStage3" style="display:<?php echo $hasCompletedAssessment ? 'block' : 'none'; ?>;">
 
         <!-- HERO SUMMARY CARDS (4 Cards) -->
-        <div class="cnm-rise-hero-stats" style="margin-bottom:20px;">
+        <div class="cnm-rise-hero-stats cnm-u-mb-5">
             <div class="cnm-card cnm-glass-card cnm-rise-stat-card">
                 <div class="cnm-stat-icon">🚨</div>
                 <div class="cnm-stat-info">
@@ -306,7 +306,7 @@ $questions20 = [
                 <div class="cnm-stat-icon">⏱️</div>
                 <div class="cnm-stat-info">
                     <span class="cnm-stat-lbl">PRIMARY TRIGGER</span>
-                    <div class="cnm-stat-val font-gold" style="font-size:17px;"><?php echo esc_html($primaryTrigger); ?></div>
+                    <div class="cnm-stat-val font-gold cnm-u-x364996"><?php echo esc_html($primaryTrigger); ?></div>
                     <span class="cnm-stat-sub text-gold">Top Panic Vector</span>
                 </div>
             </div>
@@ -315,7 +315,7 @@ $questions20 = [
                 <div class="cnm-stat-icon">📊</div>
                 <div class="cnm-stat-info">
                     <span class="cnm-stat-lbl">TRIGGER FREQUENCY</span>
-                    <div class="cnm-stat-val text-purple" style="font-size:17px;"><?php echo esc_html($triggerFrequency); ?></div>
+                    <div class="cnm-stat-val text-purple cnm-u-x364996"><?php echo esc_html($triggerFrequency); ?></div>
                     <span class="cnm-stat-sub text-purple">Exam Stress Vector</span>
                 </div>
             </div>
@@ -331,35 +331,35 @@ $questions20 = [
         </div>
 
         <!-- MAIN 65/35 GRID -->
-        <div style="display:grid; grid-template-columns: 65fr 35fr; gap:16px; align-items:start;">
+        <div class="cnm-u-grid cnm-u-xf85877 cnm-u-gap-4 cnm-u-xc70a1f">
 
             <!-- LEFT COLUMN (65%) -->
-            <div style="display:flex; flex-direction:column; gap:16px;">
+            <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-4">
 
                 <!-- 1. TOP IDENTIFIED PANIC TRIGGERS -->
-                <div class="cnm-card cnm-glass-card cnm-rise-card" style="padding:22px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:12px; margin-bottom:16px;">
+                <div class="cnm-card cnm-glass-card cnm-rise-card cnm-u-xb254df">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x31df06 cnm-u-x9800b6 cnm-u-mb-4">
                         <div>
                             <span class="cnm-rise-eyebrow">EXAM STRESS SUMMARY</span>
-                            <h3 style="margin:2px 0 0 0; color:var(--primary-gold); font-size:17px;">TOP IDENTIFIED PANIC TRIGGERS</h3>
-                            <p style="margin:4px 0 0 0; font-size:11.5px; color:var(--text-muted);">
+                            <h3 class="cnm-u-xc5c013 cnm-u-x38ae72 cnm-u-x364996">TOP IDENTIFIED PANIC TRIGGERS</h3>
+                            <p class="cnm-u-xbd940d cnm-u-x556be5 cnm-u-xbf4b67">
                                 Ranked exam scenarios that trigger physiological and mental panic responses.
                             </p>
                         </div>
                         <button type="button" class="cnm-btn-sm btn-gold" onclick="switchPanicStage(4);">Panic Reset Plan →</button>
                     </div>
 
-                    <div style="display:flex; flex-direction:column; gap:12px;">
+                    <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3">
                         <?php foreach ($topSituations as $idx => $sit):
                             $num = $idx + 1;
                             $impClass = $sit['impact'] ?? 'gold';
                             $impColor = $impClass === 'red' ? '#EF4444' : ($impClass === 'purple' ? '#8B5CF6' : '#F59E0B');
                         ?>
-                        <div style="padding:14px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); display:flex; align-items:center; gap:12px;">
+                        <div class="cnm-u-xbb27b9 cnm-u-x420aab cnm-u-x6930dc cnm-u-x87cb09 cnm-u-flex cnm-u-items-center cnm-u-gap-3">
                             <span style="font-size:16px; font-weight:800; color:<?php echo esc_attr($impColor); ?>; min-width:24px; text-align:center;"><?php echo (int) $num; ?></span>
-                            <div style="flex:1;">
-                                <div style="font-size:13.5px; font-weight:700; color:var(--text-primary);"><?php echo esc_html($sit['title']); ?></div>
-                                <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;"><?php echo esc_html($sit['sub']); ?></div>
+                            <div class="cnm-u-xee3d55">
+                                <div class="cnm-u-x309466 cnm-u-font-bold cnm-u-x29dc4c"><?php echo esc_html($sit['title']); ?></div>
+                                <div class="cnm-u-x556be5 cnm-u-xbf4b67 cnm-u-xaeb83f"><?php echo esc_html($sit['sub']); ?></div>
                             </div>
                             <span class="cnm-rise-badge" style="font-size:10px; padding:3px 8px; background:rgba(255,255,255,0.05); color:<?php echo esc_attr($impColor); ?>; border:1px solid <?php echo esc_attr($impColor); ?>40;">
                                 <?php echo esc_html($sit['frequency']); ?>
@@ -371,65 +371,65 @@ $questions20 = [
 
                 <!-- 2. TRIGGER PROGRESSION SEQUENCE MODEL CARD -->
                 <?php if (!empty($triggerProgression)): ?>
-                <div class="cnm-card cnm-glass-card cnm-rise-card" style="padding:20px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:10px; margin-bottom:14px;">
-                        <h4 style="margin:0; font-size:14px; color:var(--primary-gold); font-weight:800;">⚡ TRIGGER PROGRESSION SEQUENCE MODEL</h4>
-                        <span class="cnm-rise-badge purple" style="font-size:9px;">Behavioral Mapping</span>
+                <div class="cnm-card cnm-glass-card cnm-rise-card cnm-u-xf8d354">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x31df06 cnm-u-xb8fb4b cnm-u-x390758">
+                        <h4 class="cnm-u-m-0 cnm-u-xdf6710 cnm-u-x38ae72 cnm-u-x6b1af0">⚡ TRIGGER PROGRESSION SEQUENCE MODEL</h4>
+                        <span class="cnm-rise-badge purple cnm-u-x900fb8">Behavioral Mapping</span>
                     </div>
-                    <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:10px; font-size:12px;">
-                        <div style="padding:10px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color);">
-                            <span style="font-size:10px; color:var(--primary-gold); font-weight:800; text-transform:uppercase;">1. Trigger Situation</span>
-                            <div style="font-weight:700; color:var(--text-primary); margin-top:2px;"><?php echo esc_html($triggerProgression['trigger'] ?? 'Exam Timer'); ?></div>
+                    <div class="cnm-u-grid cnm-u-x60f38a cnm-u-xa6798b cnm-u-x7a4594">
+                        <div class="cnm-u-x801160 cnm-u-x76ed9a cnm-u-x1f92f6 cnm-u-x87cb09">
+                            <span class="cnm-u-xcdc34a cnm-u-x38ae72 cnm-u-x6b1af0 cnm-u-x4342a5">1. Trigger Situation</span>
+                            <div class="cnm-u-font-bold cnm-u-x29dc4c cnm-u-xaeb83f"><?php echo esc_html($triggerProgression['trigger'] ?? 'Exam Timer'); ?></div>
                         </div>
-                        <div style="padding:10px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color);">
-                            <span style="font-size:10px; color:var(--primary-gold); font-weight:800; text-transform:uppercase;">2. Immediate Thought</span>
-                            <div style="font-weight:700; color:var(--text-primary); margin-top:2px;">"<?php echo esc_html($triggerProgression['thought'] ?? ''); ?>"</div>
+                        <div class="cnm-u-x801160 cnm-u-x76ed9a cnm-u-x1f92f6 cnm-u-x87cb09">
+                            <span class="cnm-u-xcdc34a cnm-u-x38ae72 cnm-u-x6b1af0 cnm-u-x4342a5">2. Immediate Thought</span>
+                            <div class="cnm-u-font-bold cnm-u-x29dc4c cnm-u-xaeb83f">"<?php echo esc_html($triggerProgression['thought'] ?? ''); ?>"</div>
                         </div>
-                        <div style="padding:10px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color);">
-                            <span style="font-size:10px; color:var(--primary-gold); font-weight:800; text-transform:uppercase;">3. Emotional State</span>
-                            <div style="font-weight:700; color:#EF4444; margin-top:2px;"><?php echo esc_html($triggerProgression['emotion'] ?? ''); ?></div>
+                        <div class="cnm-u-x801160 cnm-u-x76ed9a cnm-u-x1f92f6 cnm-u-x87cb09">
+                            <span class="cnm-u-xcdc34a cnm-u-x38ae72 cnm-u-x6b1af0 cnm-u-x4342a5">3. Emotional State</span>
+                            <div class="cnm-u-font-bold cnm-u-xe8f3aa cnm-u-xaeb83f"><?php echo esc_html($triggerProgression['emotion'] ?? ''); ?></div>
                         </div>
-                        <div style="padding:10px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color);">
-                            <span style="font-size:10px; color:var(--primary-gold); font-weight:800; text-transform:uppercase;">4. Disrupted Behaviour</span>
-                            <div style="font-weight:700; color:#F59E0B; margin-top:2px;"><?php echo esc_html($triggerProgression['behaviour'] ?? ''); ?></div>
+                        <div class="cnm-u-x801160 cnm-u-x76ed9a cnm-u-x1f92f6 cnm-u-x87cb09">
+                            <span class="cnm-u-xcdc34a cnm-u-x38ae72 cnm-u-x6b1af0 cnm-u-x4342a5">4. Disrupted Behaviour</span>
+                            <div class="cnm-u-font-bold cnm-u-xce8662 cnm-u-xaeb83f"><?php echo esc_html($triggerProgression['behaviour'] ?? ''); ?></div>
                         </div>
-                        <div style="padding:10px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color); grid-column: span 2;">
-                            <span style="font-size:10px; color:#10B981; font-weight:800; text-transform:uppercase;">5. Target Recovery Action & Outcome</span>
-                            <div style="font-weight:700; color:var(--text-primary); margin-top:2px;"><?php echo esc_html($triggerProgression['action'] ?? ''); ?> → <span style="color:#10B981;"><?php echo esc_html($triggerProgression['outcome'] ?? ''); ?></span></div>
+                        <div class="cnm-u-x801160 cnm-u-x76ed9a cnm-u-x1f92f6 cnm-u-x87cb09 cnm-u-x1f61f2">
+                            <span class="cnm-u-xcdc34a cnm-u-x1b1142 cnm-u-x6b1af0 cnm-u-x4342a5">5. Target Recovery Action & Outcome</span>
+                            <div class="cnm-u-font-bold cnm-u-x29dc4c cnm-u-xaeb83f"><?php echo esc_html($triggerProgression['action'] ?? ''); ?> → <span class="cnm-u-x1b1142"><?php echo esc_html($triggerProgression['outcome'] ?? ''); ?></span></div>
                         </div>
                     </div>
                 </div>
                 <?php endif; ?>
 
                 <!-- 3. PERFORMANCE BREAKDOWN CARD -->
-                <div class="cnm-card cnm-glass-card cnm-pulse-accordion" style="padding:18px; border-radius:12px;" id="boxHiddenThoughtsAccent">
-                    <div style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="toggleAccordionFixed('accPanicThoughts', 'lblChevronThoughts');">
+                <div class="cnm-card cnm-glass-card cnm-pulse-accordion cnm-u-x0af041 cnm-u-xf9fa07" id="boxHiddenThoughtsAccent">
+                    <div onclick="toggleAccordionFixed('accPanicThoughts', 'lblChevronThoughts');" class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x8410c9">
                         <div>
-                            <div style="display:flex; align-items:center; gap:8px;">
-                                <h4 style="margin:0; font-size:14px; color:var(--primary-gold); font-weight:800;">⚡ Performance Breakdown (<?php echo count($hiddenThoughts); ?>)</h4>
+                            <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2">
+                                <h4 class="cnm-u-m-0 cnm-u-xdf6710 cnm-u-x38ae72 cnm-u-x6b1af0">⚡ Performance Breakdown (<?php echo count($hiddenThoughts); ?>)</h4>
                             </div>
-                            <p style="margin:3px 0 0 0; font-size:11px; color:var(--text-muted);">Exam triggers, immediate reactions, and performance reset actions.</p>
+                            <p class="cnm-u-x74640e cnm-u-xe9e0e4 cnm-u-xbf4b67">Exam triggers, immediate reactions, and performance reset actions.</p>
                         </div>
-                        <span style="font-size:14px; font-weight:800; color:var(--primary-gold);" id="lblChevronThoughts">▼</span>
+                        <span id="lblChevronThoughts" class="cnm-u-xdf6710 cnm-u-x6b1af0 cnm-u-x38ae72">▼</span>
                     </div>
-                    <div id="accPanicThoughts" style="display:none; margin-top:14px; border-top:1px solid rgba(255,255,255,0.06); padding-top:12px;">
-                        <div style="display:flex; flex-direction:column; gap:10px;">
+                    <div id="accPanicThoughts" class="cnm-u-hidden cnm-u-xb26aec cnm-u-x794732 cnm-u-xa702f8">
+                        <div class="cnm-u-flex cnm-u-flex-col cnm-u-xa6798b">
                             <?php foreach ($hiddenThoughts as $ht):
                                 $tText = is_array($ht) ? ($ht['thought'] ?? '') : (string)$ht;
                                 $evQ   = is_array($ht) ? ($ht['evidence'] ?? 'Questions 4, 12, 14') : 'Questions 4, 12, 14';
                                 $conf  = is_array($ht) ? ($ht['confidence'] ?? '') : '';
                                 $reas  = is_array($ht) ? ($ht['reasoning'] ?? '') : '';
                             ?>
-                            <div style="padding:10px 12px; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.2); border-radius:8px;">
-                                <div style="display:flex; justify-content:space-between; align-items:center;">
-                                    <div style="font-size:12px; font-weight:700; color:var(--text-primary);">⚡ <?php echo esc_html($tText); ?></div>
+                            <div class="cnm-u-x96bfe9 cnm-u-x132d80 cnm-u-x5179c9 cnm-u-x76ed9a">
+                                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center">
+                                    <div class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x29dc4c">⚡ <?php echo esc_html($tText); ?></div>
                                     <?php if ($conf): ?>
-                                    <span class="cnm-rise-badge gold" style="font-size:9.5px; padding:2px 6px;"><?php echo esc_html($conf); ?> Confidence</span>
+                                    <span class="cnm-rise-badge gold cnm-u-xa7b54d cnm-u-x2108a8"><?php echo esc_html($conf); ?> Confidence</span>
                                     <?php endif; ?>
                                 </div>
-                                <div style="font-size:10.5px; color:var(--primary-gold); margin-top:4px; font-weight:600;">Evidence: <span style="color:var(--text-muted); font-weight:400;"><?php echo esc_html($evQ); ?></span></div>
+                                <div class="cnm-u-x05998e cnm-u-x38ae72 cnm-u-mt-1 cnm-u-font-semi">Evidence: <span class="cnm-u-xbf4b67 cnm-u-x1c653f"><?php echo esc_html($evQ); ?></span></div>
                                 <?php if ($reas): ?>
-                                <div style="font-size:10.5px; color:var(--text-secondary); margin-top:4px; font-style:italic;"><?php echo esc_html($reas); ?></div>
+                                <div class="cnm-u-x05998e cnm-u-x0f6b1e cnm-u-mt-1 cnm-u-xb99638"><?php echo esc_html($reas); ?></div>
                                 <?php endif; ?>
                             </div>
                             <?php endforeach; ?>
@@ -438,15 +438,15 @@ $questions20 = [
                 </div>
 
                 <!-- 4. PERSONALIZED AI PERFORMANCE COACH CARD -->
-                <div class="cnm-card cnm-glass-card cnm-rise-ai-mentor" style="padding:20px; background:linear-gradient(135deg, rgba(245,158,11,0.12) 0%, rgba(15,23,42,0.9) 100%); border:1.5px solid var(--primary-gold);">
-                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
-                        <span class="cnm-rise-badge gold" style="font-weight:800;">💡 EXAM PERFORMANCE COACH INSIGHT</span>
+                <div class="cnm-card cnm-glass-card cnm-rise-ai-mentor cnm-u-xf8d354 cnm-u-x7a80b5 cnm-u-xb651cc">
+                    <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-x2d98ad">
+                        <span class="cnm-rise-badge gold cnm-u-x6b1af0">💡 EXAM PERFORMANCE COACH INSIGHT</span>
                     </div>
-                    <h4 style="margin:0 0 8px 0; font-size:15px; color:var(--primary-gold);">Recommended Execution Recovery Strategy</h4>
-                    <p style="margin:0 0 14px 0; font-size:12.5px; color:var(--text-secondary); line-height:1.55;">
+                    <h4 class="cnm-u-xee3d77 cnm-u-xf11276 cnm-u-x38ae72">Recommended Execution Recovery Strategy</h4>
+                    <p class="cnm-u-xf9c077 cnm-u-xad2a2a cnm-u-x0f6b1e cnm-u-xc9e8b9">
                         "<?php echo esc_html($aiInsight); ?>"
                     </p>
-                    <button type="button" class="cnm-btn-sm btn-gold" onclick="switchPanicStage(4);" style="width:100%; padding:10px; font-weight:800;">
+                    <button type="button" class="cnm-btn-sm btn-gold cnm-u-w-full cnm-u-x801160 cnm-u-x6b1af0" onclick="switchPanicStage(4);">
                         Execute Panic Reset Plan →
                     </button>
                 </div>
@@ -454,23 +454,23 @@ $questions20 = [
             </div>
 
             <!-- RIGHT COLUMN (35%) -->
-            <div style="display:flex; flex-direction:column; gap:16px;">
+            <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-4">
 
                 <!-- 1. TRIGGER CATEGORIES DISTRIBUTION -->
-                <div class="cnm-card cnm-glass-card cnm-rise-card" style="padding:18px;">
-                    <h4 style="margin:0 0 12px 0; font-size:13.5px; color:var(--primary-gold);">TRIGGER CATEGORIES</h4>
-                    <div style="display:flex; flex-direction:column; gap:12px;">
+                <div class="cnm-card cnm-glass-card cnm-rise-card cnm-u-x0af041">
+                    <h4 class="cnm-u-xf31d78 cnm-u-x309466 cnm-u-x38ae72">TRIGGER CATEGORIES</h4>
+                    <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3">
                         <?php foreach ($triggerCategories as $cat):
                             $cName = $cat['name'] ?? 'Time Pressure';
                             $cPct  = (int)($cat['pct'] ?? 25);
                             $cBarColor = $cPct > 30 ? 'red' : ($cPct > 20 ? 'gold' : 'purple');
                         ?>
                         <div>
-                            <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
-                                <span style="color:var(--text-secondary);"><?php echo esc_html($cName); ?></span>
-                                <span style="font-weight:700; color:var(--primary-gold);"><?php echo (int) $cPct; ?>%</span>
+                            <div class="cnm-u-flex cnm-u-justify-between cnm-u-x7a4594 cnm-u-mb-1">
+                                <span class="cnm-u-x0f6b1e"><?php echo esc_html($cName); ?></span>
+                                <span class="cnm-u-font-bold cnm-u-x38ae72"><?php echo (int) $cPct; ?>%</span>
                             </div>
-                            <div class="cnm-progress-bar" style="height:7px;">
+                            <div class="cnm-progress-bar cnm-u-x327a0c">
                                 <div class="cnm-progress-fill <?php echo esc_attr($cBarColor); ?>" style="width:<?php echo (int) $cPct; ?>%;"></div>
                             </div>
                         </div>
@@ -479,11 +479,11 @@ $questions20 = [
                 </div>
 
                 <!-- 2. MOST VULNERABLE MOMENTS -->
-                <div class="cnm-card cnm-glass-card cnm-rise-card" style="padding:18px;">
-                    <h4 style="margin:0 0 12px 0; font-size:13.5px; color:var(--primary-gold);">MOST VULNERABLE MOMENTS</h4>
-                    <div style="display:flex; flex-direction:column; gap:10px;">
+                <div class="cnm-card cnm-glass-card cnm-rise-card cnm-u-x0af041">
+                    <h4 class="cnm-u-xf31d78 cnm-u-x309466 cnm-u-x38ae72">MOST VULNERABLE MOMENTS</h4>
+                    <div class="cnm-u-flex cnm-u-flex-col cnm-u-xa6798b">
                         <?php foreach ($vulnerableMoments as $mText): ?>
-                        <div style="padding:10px 12px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color); font-size:11.5px; font-weight:700; color:var(--text-primary);">
+                        <div class="cnm-u-x96bfe9 cnm-u-x76ed9a cnm-u-x1f92f6 cnm-u-x87cb09 cnm-u-x556be5 cnm-u-font-bold cnm-u-x29dc4c">
                             <?php echo esc_html($mText); ?>
                         </div>
                         <?php endforeach; ?>
@@ -491,14 +491,14 @@ $questions20 = [
                 </div>
 
                 <!-- 3. PANIC HISTORY TIMELINE CARD -->
-                <div class="cnm-card cnm-glass-card cnm-rise-card" style="padding:18px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                        <h4 style="margin:0; font-size:13.5px; color:var(--primary-gold);">PANIC HISTORY</h4>
-                        <span style="font-size:10px; color:var(--text-muted);"><?php echo count($history); ?> Sessions</span>
+                <div class="cnm-card cnm-glass-card cnm-rise-card cnm-u-x0af041">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-3">
+                        <h4 class="cnm-u-m-0 cnm-u-x309466 cnm-u-x38ae72">PANIC HISTORY</h4>
+                        <span class="cnm-u-xcdc34a cnm-u-xbf4b67"><?php echo count($history); ?> Sessions</span>
                     </div>
-                    <div style="display:flex; flex-direction:column; gap:8px; max-height:240px; overflow-y:auto; padding-right:4px;">
+                    <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-2 cnm-u-x06f7f1 cnm-u-xdb6e0e cnm-u-x24610d">
                         <?php if (empty($history)): ?>
-                        <div style="text-align:center; padding:16px; color:var(--text-muted); font-size:12px;">
+                        <div class="cnm-u-text-center cnm-u-x872b66 cnm-u-xbf4b67 cnm-u-x7a4594">
                             No panic snapshots recorded yet.
                         </div>
                         <?php else: ?>
@@ -507,12 +507,12 @@ $questions20 = [
                             $hTrig  = $hRow['primary_trigger'] ?? 'Exam Pressure';
                             $hDate  = date('M j, Y', strtotime($hRow['created_at']));
                         ?>
-                        <div style="padding:10px 12px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color); font-size:11.5px;">
-                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                                <span style="font-weight:700; color:var(--text-primary);"><?php echo esc_html($hTrig); ?></span>
+                        <div class="cnm-u-x96bfe9 cnm-u-x76ed9a cnm-u-x1f92f6 cnm-u-x87cb09 cnm-u-x556be5">
+                            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-1">
+                                <span class="cnm-u-font-bold cnm-u-x29dc4c"><?php echo esc_html($hTrig); ?></span>
                                 <span style="font-weight:800; color:<?php echo $hScore > 75 ? '#EF4444' : ($hScore > 50 ? '#F59E0B' : '#10B981'); ?>;"><?php echo (int) $hScore; ?>/100</span>
                             </div>
-                            <div style="font-size:10.5px; color:var(--text-muted);"><?php echo esc_html((string) $hDate); ?></div>
+                            <div class="cnm-u-x05998e cnm-u-xbf4b67"><?php echo esc_html((string) $hDate); ?></div>
                         </div>
                         <?php endforeach; ?>
                         <?php endif; ?>
@@ -527,21 +527,21 @@ $questions20 = [
     <!-- ═══════════════════════════════════════
          STAGE 4: PANIC RESET PLAN
     ════════════════════════════════════════ -->
-    <div class="cnm-fear-stage" id="panicStage4" style="display:none;">
+    <div class="cnm-fear-stage cnm-u-hidden" id="panicStage4">
 
         <!-- 65/35 WORKFLOW GRID -->
-        <div style="display:grid; grid-template-columns: 65fr 35fr; gap:16px; align-items:start;">
+        <div class="cnm-u-grid cnm-u-xf85877 cnm-u-gap-4 cnm-u-xc70a1f">
 
             <!-- LEFT COLUMN (65%) — CONCISE PANIC RESET PROTOCOL -->
-            <div style="display:flex; flex-direction:column; gap:16px;">
+            <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-4">
 
                 <!-- ACTIONABLE RESET PROTOCOL CARD -->
-                <div class="cnm-card cnm-glass-card" style="padding:22px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:12px; margin-bottom:16px;">
+                <div class="cnm-card cnm-glass-card cnm-u-xb254df">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x31df06 cnm-u-x9800b6 cnm-u-mb-4">
                         <div>
                             <span class="cnm-rise-eyebrow">STRESS RECOVERY ACTION</span>
-                            <h3 style="margin:2px 0 0 0; color:var(--primary-gold); font-size:17px;">CONCISE PANIC RESET PROTOCOL</h3>
-                            <p style="margin:4px 0 0 0; font-size:11.5px; color:var(--text-muted);">
+                            <h3 class="cnm-u-xc5c013 cnm-u-x38ae72 cnm-u-x364996">CONCISE PANIC RESET PROTOCOL</h3>
+                            <p class="cnm-u-xbd940d cnm-u-x556be5 cnm-u-xbf4b67">
                                 Execute these 5 immediate physical and psychological steps whenever exam stress spikes.
                             </p>
                         </div>
@@ -549,18 +549,18 @@ $questions20 = [
                     </div>
 
                     <!-- Progress Bar -->
-                    <div style="margin-bottom:16px;">
-                        <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:6px;">
+                    <div class="cnm-u-mb-4">
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf">
                             <span>Reset Protocol Execution</span>
-                            <span style="color:#10B981;" id="lblResetProgressPct"><?php echo (int) $resetCompletionPct; ?>% Complete</span>
+                            <span id="lblResetProgressPct" class="cnm-u-x1b1142"><?php echo (int) $resetCompletionPct; ?>% Complete</span>
                         </div>
-                        <div class="cnm-progress-bar" style="height:10px;">
+                        <div class="cnm-progress-bar cnm-u-x5781a4">
                             <div class="cnm-progress-fill green" id="barResetProgress" style="width:<?php echo (int) $resetCompletionPct; ?>%;"></div>
                         </div>
                     </div>
 
                     <!-- 3-5 Actionable Protocol Steps -->
-                    <div style="display:flex; flex-direction:column; gap:12px;">
+                    <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3">
                         <?php foreach ($resetProtocol as $sp):
                             $sNum   = (int)($sp['step_num'] ?? 1);
                             $sTitle = $sp['title'] ?? '';
@@ -569,15 +569,15 @@ $questions20 = [
                             $sDone  = (($sp['status'] ?? '') === 'Completed');
                         ?>
                         <div style="padding:16px; border-radius:12px; background:<?php echo $sDone ? 'rgba(16,185,129,0.08)' : 'rgba(255,255,255,0.03)'; ?>; border:1px solid <?php echo $sDone ? 'rgba(16,185,129,0.3)' : 'var(--border-color)'; ?>; display:flex; align-items:flex-start; gap:14px;" id="cardPanicStep_<?php echo (int) $sNum; ?>">
-                            <span style="font-size:22px; line-height:1; min-width:28px; text-align:center;"><?php echo esc_html((string) $sIcon); ?></span>
-                            <div style="flex:1;">
-                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                                    <h4 style="margin:0; font-size:14px; font-weight:700; color:var(--text-primary);">Step <?php echo (int) $sNum; ?>: <?php echo esc_html($sTitle); ?></h4>
-                                    <span class="cnm-rise-badge <?php echo $sDone ? 'green' : 'gold'; ?>" style="font-size:9.5px;" id="badgePanicStep_<?php echo (int) $sNum; ?>">
+                            <span class="cnm-u-x253abc cnm-u-x6b9c27 cnm-u-x5c487d cnm-u-text-center"><?php echo esc_html((string) $sIcon); ?></span>
+                            <div class="cnm-u-xee3d55">
+                                <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-1">
+                                    <h4 class="cnm-u-m-0 cnm-u-xdf6710 cnm-u-font-bold cnm-u-x29dc4c">Step <?php echo (int) $sNum; ?>: <?php echo esc_html($sTitle); ?></h4>
+                                    <span class="cnm-rise-badge <?php echo $sDone ? 'green' : 'gold'; ?> cnm-u-xa7b54d" id="badgePanicStep_<?php echo (int) $sNum; ?>">
                                         <?php echo $sDone ? 'Completed ✓' : 'Pending'; ?>
                                     </span>
                                 </div>
-                                <p style="margin:0 0 10px 0; font-size:12px; color:var(--text-muted); line-height:1.45;"><?php echo esc_html($sDesc); ?></p>
+                                <p class="cnm-u-x2d71c3 cnm-u-x7a4594 cnm-u-xbf4b67 cnm-u-xda9c52"><?php echo esc_html($sDesc); ?></p>
                                 <button type="button" class="cnm-btn-sm <?php echo $sDone ? 'btn-ghost' : 'btn-gold'; ?>" onclick="togglePanicStepCompletion(<?php echo (int) $sNum; ?>);" id="btnPanicStep_<?php echo (int) $sNum; ?>">
                                     <?php echo $sDone ? 'Undo ↩' : 'Mark Complete ✓'; ?>
                                 </button>
@@ -589,16 +589,16 @@ $questions20 = [
                 </div>
 
                 <!-- GROUNDING NOTE & DAILY REFLECTION -->
-                <div class="cnm-card cnm-glass-card" style="padding:20px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                        <h4 style="margin:0; font-size:14px; color:var(--primary-gold);">GROUNDING ACTION & REFLECTION NOTE</h4>
-                        <span class="cnm-rise-badge green" style="font-size:9px; padding:1px 5px;" id="lblPanicNoteBadge">Saved ✓</span>
+                <div class="cnm-card cnm-glass-card cnm-u-xf8d354">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-2">
+                        <h4 class="cnm-u-m-0 cnm-u-xdf6710 cnm-u-x38ae72">GROUNDING ACTION & REFLECTION NOTE</h4>
+                        <span class="cnm-rise-badge green cnm-u-x900fb8 cnm-u-xa67526" id="lblPanicNoteBadge">Saved ✓</span>
                     </div>
-                    <p style="margin:0 0 10px 0; font-size:11.5px; color:var(--text-muted);">
+                    <p class="cnm-u-x2d71c3 cnm-u-x556be5 cnm-u-xbf4b67">
                         Write your personal anchor sentence or observation after executing your panic reset protocol.
                     </p>
-                    <textarea id="txtCustomPanicNote" class="cnm-input" rows="3" maxlength="250" placeholder="e.g. Taking 3 box breaths before physics numericals kept my mind calm during the timer..." style="width:100%; font-size:12.5px; line-height:1.4; margin-bottom:10px;"><?php echo esc_html($customPanicNote); ?></textarea>
-                    <div style="text-align:right;">
+                    <textarea id="txtCustomPanicNote" class="cnm-input cnm-u-w-full cnm-u-xad2a2a cnm-u-x0c84f6 cnm-u-x2d98ad" rows="3" maxlength="250" placeholder="e.g. Taking 3 box breaths before physics numericals kept my mind calm during the timer..."><?php echo esc_html($customPanicNote); ?></textarea>
+                    <div class="cnm-u-text-right">
                         <button type="button" class="cnm-btn-sm btn-gold" onclick="savePanicNoteText();">Save Reflection Note 💾</button>
                     </div>
                 </div>
@@ -606,40 +606,40 @@ $questions20 = [
             </div>
 
             <!-- RIGHT COLUMN (35%) — METRICS & HISTORY -->
-            <div style="display:flex; flex-direction:column; gap:16px;">
+            <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-4">
 
                 <!-- PANIC CONTROL STATS -->
-                <div class="cnm-card cnm-glass-card" style="padding:18px;">
-                    <h4 style="margin:0 0 12px 0; font-size:13.5px; color:var(--primary-gold);">PANIC CONTROL STATS</h4>
-                    <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:8px; text-align:center;">
-                        <div style="padding:10px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color);">
-                            <span style="font-size:10px; color:var(--text-muted);">PANIC SCORE</span>
+                <div class="cnm-card cnm-glass-card cnm-u-x0af041">
+                    <h4 class="cnm-u-xf31d78 cnm-u-x309466 cnm-u-x38ae72">PANIC CONTROL STATS</h4>
+                    <div class="cnm-u-grid cnm-u-x60f38a cnm-u-gap-2 cnm-u-text-center">
+                        <div class="cnm-u-x801160 cnm-u-x76ed9a cnm-u-x1f92f6 cnm-u-x87cb09">
+                            <span class="cnm-u-xcdc34a cnm-u-xbf4b67">PANIC SCORE</span>
                             <div style="font-size:16px; font-weight:800; color:<?php echo esc_attr($panicColor); ?>; margin-top:2px;"><?php echo (int) $panicScore; ?>/100</div>
                         </div>
-                        <div style="padding:10px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color);">
-                            <span style="font-size:10px; color:var(--text-muted);">CONTROL SCORE</span>
-                            <div style="font-size:16px; font-weight:800; color:#10B981; margin-top:2px;"><?php echo (int) $controlScore; ?>%</div>
+                        <div class="cnm-u-x801160 cnm-u-x76ed9a cnm-u-x1f92f6 cnm-u-x87cb09">
+                            <span class="cnm-u-xcdc34a cnm-u-xbf4b67">CONTROL SCORE</span>
+                            <div class="cnm-u-xb87efa cnm-u-x6b1af0 cnm-u-x1b1142 cnm-u-xaeb83f"><?php echo (int) $controlScore; ?>%</div>
                         </div>
-                        <div style="padding:10px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color);">
-                            <span style="font-size:10px; color:var(--text-muted);">FREQUENCY</span>
-                            <div style="font-size:11.5px; font-weight:800; color:#F97316; margin-top:4px;"><?php echo esc_html($triggerFrequency); ?></div>
+                        <div class="cnm-u-x801160 cnm-u-x76ed9a cnm-u-x1f92f6 cnm-u-x87cb09">
+                            <span class="cnm-u-xcdc34a cnm-u-xbf4b67">FREQUENCY</span>
+                            <div class="cnm-u-x556be5 cnm-u-x6b1af0 cnm-u-xde8208 cnm-u-mt-1"><?php echo esc_html($triggerFrequency); ?></div>
                         </div>
-                        <div style="padding:10px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color);">
-                            <span style="font-size:10px; color:var(--text-muted);">TRIGGER</span>
-                            <div style="font-size:11px; font-weight:800; color:var(--primary-gold); margin-top:4px;"><?php echo esc_html($primaryTrigger); ?></div>
+                        <div class="cnm-u-x801160 cnm-u-x76ed9a cnm-u-x1f92f6 cnm-u-x87cb09">
+                            <span class="cnm-u-xcdc34a cnm-u-xbf4b67">TRIGGER</span>
+                            <div class="cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-x38ae72 cnm-u-mt-1"><?php echo esc_html($primaryTrigger); ?></div>
                         </div>
                     </div>
                 </div>
 
                 <!-- PANIC HISTORY TIMELINE CARD (Stage 4) -->
-                <div class="cnm-card cnm-glass-card cnm-rise-card" style="padding:18px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                        <h4 style="margin:0; font-size:13.5px; color:var(--primary-gold);">PANIC HISTORY</h4>
-                        <span style="font-size:10px; color:var(--text-muted);"><?php echo count($history); ?> Sessions</span>
+                <div class="cnm-card cnm-glass-card cnm-rise-card cnm-u-x0af041">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-3">
+                        <h4 class="cnm-u-m-0 cnm-u-x309466 cnm-u-x38ae72">PANIC HISTORY</h4>
+                        <span class="cnm-u-xcdc34a cnm-u-xbf4b67"><?php echo count($history); ?> Sessions</span>
                     </div>
-                    <div style="display:flex; flex-direction:column; gap:8px; max-height:260px; overflow-y:auto; padding-right:4px;">
+                    <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-2 cnm-u-xe8bb01 cnm-u-xdb6e0e cnm-u-x24610d">
                         <?php if (empty($history)): ?>
-                        <div style="text-align:center; padding:16px; color:var(--text-muted); font-size:12px;">
+                        <div class="cnm-u-text-center cnm-u-x872b66 cnm-u-xbf4b67 cnm-u-x7a4594">
                             No panic snapshots recorded yet.
                         </div>
                         <?php else: ?>
@@ -648,12 +648,12 @@ $questions20 = [
                             $hTrig  = $hRow['primary_trigger'] ?? 'Exam Pressure';
                             $hDate  = date('M j, Y', strtotime($hRow['created_at']));
                         ?>
-                        <div style="padding:10px 12px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color); font-size:11.5px;">
-                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                                <span style="font-weight:700; color:var(--text-primary);"><?php echo esc_html($hTrig); ?></span>
+                        <div class="cnm-u-x96bfe9 cnm-u-x76ed9a cnm-u-x1f92f6 cnm-u-x87cb09 cnm-u-x556be5">
+                            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-1">
+                                <span class="cnm-u-font-bold cnm-u-x29dc4c"><?php echo esc_html($hTrig); ?></span>
                                 <span style="font-weight:800; color:<?php echo $hScore > 75 ? '#EF4444' : ($hScore > 50 ? '#F59E0B' : '#10B981'); ?>;"><?php echo (int) $hScore; ?>/100</span>
                             </div>
-                            <div style="font-size:10.5px; color:var(--text-muted);"><?php echo esc_html((string) $hDate); ?></div>
+                            <div class="cnm-u-x05998e cnm-u-xbf4b67"><?php echo esc_html((string) $hDate); ?></div>
                         </div>
                         <?php endforeach; ?>
                         <?php endif; ?>

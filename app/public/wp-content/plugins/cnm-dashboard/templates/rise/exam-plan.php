@@ -75,7 +75,7 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
     </nav>
 
     <!-- Header / Grounded Orientation -->
-    <div class="cnm-rise-hero" style="margin-top: 20px;">
+    <div class="cnm-rise-hero cnm-u-mt-5">
         <div class="cnm-rise-badge">
 <?php if (!empty($is_trial_expired_readonly) || !empty($viewModel['is_trial_expired_readonly']) || !empty($payload['is_trial_expired_readonly'])) { if (function_exists('cnm_render_pro_upgrade_gate_html')) { echo cnm_render_pro_upgrade_gate_html(['program' => 'rise', 'is_readonly_banner' => true]); } } ?>RISE · Exam-Day Operations</div>
         <h1 class="cnm-rise-title">Exam-Day Tactical Plan</h1>
@@ -94,7 +94,7 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
         </div>
 
         <?php if ($isParent): ?>
-            <div class="cnm-rise-notice-strip cnm-rise-notice-parent" role="note" style="margin-top: 12px; background: rgba(78, 205, 196, 0.1); border-color: rgba(78, 205, 196, 0.3);">
+            <div class="cnm-rise-notice-strip cnm-rise-notice-parent cnm-u-mt-3 cnm-u-xce9309 cnm-u-x687ec8" role="note">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ECDC4" stroke-width="2" aria-hidden="true">
                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                     <circle cx="12" cy="12" r="3"></circle>
@@ -105,8 +105,8 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
     </div>
 
     <!-- Exam Type Switcher -->
-    <div class="cnm-rise-exam-switcher" style="margin-top: 20px; display: flex; gap: 10px; align-items: center;">
-        <span class="cnm-rise-subtle-hint" style="font-weight: 600;">Active Blueprint:</span>
+    <div class="cnm-rise-exam-switcher cnm-u-mt-5 cnm-u-flex cnm-u-xa6798b cnm-u-items-center">
+        <span class="cnm-rise-subtle-hint cnm-u-font-semi">Active Blueprint:</span>
         <a href="<?php echo esc_url(add_query_arg('exam_type', 'JEE')); ?>" class="cnm-rise-btn cnm-rise-btn-sm <?php echo $examType === 'JEE' ? 'cnm-rise-btn-primary' : ''; ?>">
             JEE (Main / Advanced)
         </a>
@@ -116,7 +116,7 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
     </div>
 
     <!-- 2-Column Operational Grid -->
-    <div class="cnm-rise-grid-2col" style="margin-top: 24px;">
+    <div class="cnm-rise-grid-2col cnm-u-mt-6">
 
         <!-- Left Column: Official Logistics Checklist -->
         <div class="cnm-rise-card" id="cnmLogisticsCard">
@@ -124,7 +124,7 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
                 <h2 class="cnm-rise-section-title">Official Logistics Checklist</h2>
                 <span class="cnm-rise-subtle-hint">NTA / Center Entrance Requirements</span>
             </div>
-            <p class="cnm-rise-subtle-hint" style="margin-bottom: 16px;">
+            <p class="cnm-rise-subtle-hint cnm-u-mb-4">
                 Verify each requirement the evening before the exam. Keep documents in a transparent folder.
             </p>
 
@@ -149,7 +149,7 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
                 </div>
 
                 <?php if (!$isParent): ?>
-                    <div style="margin-top: 18px; display: flex; gap: 12px; align-items: center;">
+                    <div class="cnm-u-xfb3bd8 cnm-u-flex cnm-u-gap-3 cnm-u-items-center">
                         <button type="button" id="cnmSaveLogisticsBtn" class="cnm-rise-btn cnm-rise-btn-primary">
                             Save Checklist State
                         </button>
@@ -165,7 +165,7 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
                 <h2 class="cnm-rise-section-title">Section Pacing Strategy</h2>
                 <span class="cnm-rise-subtle-hint">Rehearsed Execution Order</span>
             </div>
-            <p class="cnm-rise-subtle-hint" style="margin-bottom: 16px;">
+            <p class="cnm-rise-subtle-hint cnm-u-mb-4">
                 Directly connected to <?php echo (int)$totalDone; ?> completed rehearsals. Average historical pace: <strong><?php echo (int)$avgPace; ?>s</strong> per attempted question.
             </p>
 
@@ -203,27 +203,27 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
             </div>
 
             <!-- Skip Threshold & Tactical Rules -->
-            <div style="margin-top: 20px;">
+            <div class="cnm-u-mt-5">
                 <div class="cnm-rise-threshold-box">
                     <span class="cnm-rise-meta-label">Skip / Flag Threshold</span>
-                    <strong style="color: #F2B84B; font-size: 16px;"><?php echo (int)($strategy['skip_threshold_seconds'] ?? 90); ?> Seconds</strong>
-                    <p class="cnm-rise-subtle-hint" style="margin-top: 4px; margin-bottom: 0;">
+                    <strong class="cnm-u-x4b9ce8 cnm-u-xb87efa"><?php echo (int)($strategy['skip_threshold_seconds'] ?? 90); ?> Seconds</strong>
+                    <p class="cnm-rise-subtle-hint cnm-u-mt-1 cnm-u-mb-0">
                         If no clear solution formula or approach crystallizes within <?php echo (int)($strategy['skip_threshold_seconds'] ?? 90); ?>s, flag and advance immediately.
                     </p>
                 </div>
 
-                <div style="margin-top: 16px;">
+                <div class="cnm-u-mt-4">
                     <label class="cnm-rise-label">Execution Guardrails</label>
-                    <ul class="cnm-rise-syllabus-list" style="padding-left: 20px;">
+                    <ul class="cnm-rise-syllabus-list cnm-u-xc3e069">
                         <?php foreach (($strategy['rules'] ?? []) as $r): ?>
-                            <li style="margin-bottom: 6px;"><?php echo esc_html($r); ?></li>
+                            <li class="cnm-u-x4feedf"><?php echo esc_html($r); ?></li>
                         <?php endforeach; ?>
                     </ul>
                 </div>
             </div>
 
             <?php if (!$isParent): ?>
-                <div style="margin-top: 20px;">
+                <div class="cnm-u-mt-5">
                     <button type="button" id="cnmOpenStrategyEditBtn" class="cnm-rise-btn cnm-rise-btn-sm">
                         Adjust Strategy &amp; Time Budgets
                     </button>
@@ -235,10 +235,10 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
     </div>
 
     <!-- 180-Minute 3-Round Paper Execution Blueprint -->
-    <div class="cnm-rise-card" style="margin-top: 24px;" id="cnmRiseThreeRoundCard">
+    <div class="cnm-rise-card cnm-u-mt-6" id="cnmRiseThreeRoundCard">
         <div class="cnm-rise-card-header">
             <div>
-                <div class="cnm-rise-badge" style="margin-bottom: 6px;">180-Minute 3-Round Execution Blueprint</div>
+                <div class="cnm-rise-badge cnm-u-x4feedf">180-Minute 3-Round Execution Blueprint</div>
                 <h2 class="cnm-rise-section-title">3-Round Paper Time Allocator &amp; Negative-Marking Guardrails</h2>
                 <span class="cnm-rise-subtle-hint">Split your 180-minute exam budget into controlled passes so easy marks never get trapped behind hard questions.</span>
             </div>
@@ -251,8 +251,8 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
         </div>
 
         <!-- Preset Pills -->
-        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 6px;">
-            <span class="cnm-rise-subtle-hint" style="font-weight: 700;">Presets:</span>
+        <div class="cnm-u-flex cnm-u-gap-2 cnm-u-flex-wrap cnm-u-items-center cnm-u-x4feedf">
+            <span class="cnm-rise-subtle-hint cnm-u-font-bold">Presets:</span>
             <button type="button" class="cnm-rise-quad-pill-btn is-selected cnm-round-preset-btn" data-r1="55" data-r2="85">Balanced (55 / 85 / 40m)</button>
             <button type="button" class="cnm-rise-quad-pill-btn cnm-round-preset-btn" data-r1="45" data-r2="95">Deep Round-2 (45 / 95 / 40m)</button>
             <button type="button" class="cnm-rise-quad-pill-btn cnm-round-preset-btn" data-r1="65" data-r2="80">High-Accuracy Sweep (65 / 80 / 35m)</button>
@@ -260,48 +260,48 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
 
         <!-- Live 180-Minute Stacked Budget Bar -->
         <div class="cnm-rise-rounds-bar" aria-label="180-Minute 3-Round Time Allocation Bar">
-            <div class="cnm-rise-round-seg cnm-rise-round-seg-1" id="cnmRound1Bar" style="width: 30.6%;">R1: 55m</div>
-            <div class="cnm-rise-round-seg cnm-rise-round-seg-2" id="cnmRound2Bar" style="width: 47.2%;">R2: 85m</div>
-            <div class="cnm-rise-round-seg cnm-rise-round-seg-3" id="cnmRound3Bar" style="width: 22.2%;">R3: 40m</div>
+            <div class="cnm-rise-round-seg cnm-rise-round-seg-1 cnm-u-x088da3" id="cnmRound1Bar">R1: 55m</div>
+            <div class="cnm-rise-round-seg cnm-rise-round-seg-2 cnm-u-xc671f8" id="cnmRound2Bar">R2: 85m</div>
+            <div class="cnm-rise-round-seg cnm-rise-round-seg-3 cnm-u-x90bdc0" id="cnmRound3Bar">R3: 40m</div>
         </div>
-        <div style="display: flex; justify-content: space-between; font-size: 12px; color: #8E9CAE; flex-wrap: wrap; gap: 8px;">
-            <span>Total Paper Budget: <strong style="color: #F4F7FC;">180 / 180 mins</strong></span>
-            <span id="cnmRoundBufferStatus" style="color: #4ECDC4; font-weight: 700;">Healthy 40m verification buffer locked.</span>
+        <div class="cnm-u-flex cnm-u-justify-between cnm-u-x7a4594 cnm-u-x648508 cnm-u-flex-wrap cnm-u-gap-2">
+            <span>Total Paper Budget: <strong class="cnm-u-x1a1048">180 / 180 mins</strong></span>
+            <span id="cnmRoundBufferStatus" class="cnm-u-x2178c3 cnm-u-font-bold">Healthy 40m verification buffer locked.</span>
         </div>
 
         <div class="cnm-rise-rounds-grid">
             <div class="cnm-rise-round-card">
                 <div class="cnm-rise-slider-head">
-                    <span class="cnm-rise-slider-title" style="color: #4ECDC4;">Round 1: High-Confidence Sprints</span>
-                    <span class="cnm-rise-slider-readout" id="cnmRound1Readout" style="color: #4ECDC4; border-color: rgba(78,205,196,0.35); background: rgba(78,205,196,0.12);">55m</span>
+                    <span class="cnm-rise-slider-title cnm-u-x2178c3">Round 1: High-Confidence Sprints</span>
+                    <span class="cnm-rise-slider-readout cnm-u-x2178c3 cnm-u-x300b05 cnm-u-xc820e8" id="cnmRound1Readout">55m</span>
                 </div>
                 <input type="range" id="cnmRound1Slider" class="cnm-rise-range" min="30" max="90" step="5" value="55" <?php disabled($isParent); ?> aria-label="Round 1 minutes">
-                <p class="cnm-rise-subtle-hint" style="margin: 4px 0 0;">Sweep all sections for direct sitters (&lt;60s/Q). Lock momentum early.</p>
+                <p class="cnm-rise-subtle-hint cnm-u-x6c63b4">Sweep all sections for direct sitters (&lt;60s/Q). Lock momentum early.</p>
             </div>
 
             <div class="cnm-rise-round-card">
                 <div class="cnm-rise-slider-head">
-                    <span class="cnm-rise-slider-title" style="color: #F2B84B;">Round 2: Calculated Multi-Concept</span>
+                    <span class="cnm-rise-slider-title cnm-u-x4b9ce8">Round 2: Calculated Multi-Concept</span>
                     <span class="cnm-rise-slider-readout" id="cnmRound2Readout">85m</span>
                 </div>
                 <input type="range" id="cnmRound2Slider" class="cnm-rise-range" min="40" max="115" step="5" value="85" <?php disabled($isParent); ?> aria-label="Round 2 minutes">
-                <p class="cnm-rise-subtle-hint" style="margin: 4px 0 0;">Solve flagged 2–3 step problems with clean scratchpad pacing.</p>
+                <p class="cnm-rise-subtle-hint cnm-u-x6c63b4">Solve flagged 2–3 step problems with clean scratchpad pacing.</p>
             </div>
 
             <div class="cnm-rise-round-card">
                 <div class="cnm-rise-slider-head">
-                    <span class="cnm-rise-slider-title" style="color: #9D8DF1;">Round 3: Buffer &amp; Verification</span>
-                    <span class="cnm-rise-slider-readout" id="cnmRound3Readout" style="color: #9D8DF1; border-color: rgba(157,141,241,0.35); background: rgba(157,141,241,0.12);">40m</span>
+                    <span class="cnm-rise-slider-title cnm-u-x88160c">Round 3: Buffer &amp; Verification</span>
+                    <span class="cnm-rise-slider-readout cnm-u-x88160c cnm-u-xc45750 cnm-u-xdb5965" id="cnmRound3Readout">40m</span>
                 </div>
-                <div style="min-height: 44px; display: flex; align-items: center; font-size: 20px; font-weight: 900; color: #F4F7FC;" id="cnmRound3Display">
+                <div id="cnmRound3Display" class="cnm-u-minh-44 cnm-u-flex cnm-u-items-center cnm-u-x4ef9d2 cnm-u-x1b959d cnm-u-x1a1048">
                     40 mins reserved
                 </div>
-                <p class="cnm-rise-subtle-hint" style="margin: 4px 0 0;">Verify marked-for-review choices, signs, units &amp; final integer entries.</p>
+                <p class="cnm-rise-subtle-hint cnm-u-x6c63b4">Verify marked-for-review choices, signs, units &amp; final integer entries.</p>
             </div>
         </div>
 
         <!-- Negative-Marking Guardrail Checklist -->
-        <div style="margin-top: 18px;">
+        <div class="cnm-u-xfb3bd8">
             <label class="cnm-rise-label">Negative-Marking Guardrail Checklist (-1 / -0.25 Protection)</label>
             <div class="cnm-rise-checklist-group" id="cnmRiseGuardrailsGroup">
                 <label class="cnm-rise-checkbox-label">
@@ -324,7 +324,7 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
     <div class="cnm-rise-card cnm-rise-bio-readiness-card" id="cnmExamDayReadinessCard">
         <div class="cnm-rise-card-header">
             <div>
-                <div class="cnm-rise-badge" style="margin-bottom: 6px; border-color: rgba(78,205,196,0.35); color: #4ECDC4;">Pre-Exam Physiology &amp; Discipline</div>
+                <div class="cnm-rise-badge cnm-u-x4feedf cnm-u-x300b05 cnm-u-x2178c3">Pre-Exam Physiology &amp; Discipline</div>
                 <h2 class="cnm-rise-section-title">Exam-Day Biological &amp; Tactical Readiness Checklist</h2>
                 <span class="cnm-rise-subtle-hint">5-point exam-hall calibration protocol persisted locally per student.</span>
             </div>
@@ -399,7 +399,7 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
     </div>
 
     <!-- Non-Clinical Calm & Grounding Widget (Slice 9) -->
-    <div class="cnm-rise-card" style="margin-top: 24px;" id="cnmCalmSection">
+    <div class="cnm-rise-card cnm-u-mt-6" id="cnmCalmSection">
         <div class="cnm-rise-card-header">
             <h2 class="cnm-rise-section-title">Non-Clinical Calm &amp; Grounding Protocols</h2>
             <span class="cnm-rise-subtle-hint">Pre-exam physiological regulation with pause and exit controls</span>
@@ -408,7 +408,7 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
         <?php if ($isParent): ?>
             <div class="cnm-rise-privacy-alert">
                 <span class="cnm-rise-privacy-tag">[Private to student]</span>
-                <p class="cnm-rise-subtle-hint" style="margin-top: 6px;">
+                <p class="cnm-rise-subtle-hint cnm-u-x082f6e">
                     The student's calm grounding routines, personal breathing sequence logs, and tension reflections are kept private to support stress-free rehearsal.
                 </p>
             </div>
@@ -435,10 +435,10 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
                         <button type="button" id="cnmStartBreathingBtn" class="cnm-rise-btn cnm-rise-btn-primary">
                             Start Breathing Sequence
                         </button>
-                        <button type="button" id="cnmPauseBreathingBtn" class="cnm-rise-btn" style="display: none;">
+                        <button type="button" id="cnmPauseBreathingBtn" class="cnm-rise-btn cnm-u-hidden">
                             Pause
                         </button>
-                        <button type="button" id="cnmExitBreathingBtn" class="cnm-rise-btn cnm-rise-btn-secondary" style="display: none;">
+                        <button type="button" id="cnmExitBreathingBtn" class="cnm-rise-btn cnm-rise-btn-secondary cnm-u-hidden">
                             Exit Routine
                         </button>
                     </div>
@@ -457,9 +457,9 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
                         </ol>
                     </div>
 
-                    <div class="cnm-rise-protocol-card" style="margin-top: 14px;">
+                    <div class="cnm-rise-protocol-card cnm-u-xb26aec">
                         <h4 class="cnm-rise-protocol-title">3-Breath Panic Reset Trigger</h4>
-                        <p class="cnm-rise-subtle-hint" style="margin-bottom: 0;">
+                        <p class="cnm-rise-subtle-hint cnm-u-mb-0">
                             If heart rate spikes or blankness occurs: <strong>Put pen down completely</strong>. Lean back firmly against the chair. Close eyes and take 3 deep belly breaths before touching the question again.
                         </p>
                     </div>
@@ -469,7 +469,7 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
     </div>
 
     <!-- Authored Active Recall Cards -->
-    <div class="cnm-rise-card" style="margin-top: 24px;" id="cnmRecallSection">
+    <div class="cnm-rise-card cnm-u-mt-6" id="cnmRecallSection">
         <div class="cnm-rise-card-header">
             <h2 class="cnm-rise-section-title">Authored Active Recall Checkpoints</h2>
             <span class="cnm-rise-subtle-hint">High-frequency formula verification before stepping into center</span>
@@ -478,7 +478,7 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
         <?php if ($isParent): ?>
             <div class="cnm-rise-privacy-alert">
                 <span class="cnm-rise-privacy-tag">[Private to student]</span>
-                <p class="cnm-rise-subtle-hint" style="margin-top: 6px;">
+                <p class="cnm-rise-subtle-hint cnm-u-x082f6e">
                     Student active recall cards and practice test flashcards are private.
                 </p>
             </div>
@@ -493,7 +493,7 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
                         <div class="cnm-rise-recall-prompt">
                             <?php echo esc_html($rc['prompt']); ?>
                         </div>
-                        <div class="cnm-rise-recall-solution-wrap" id="sol_<?php echo esc_attr($rc['id']); ?>" style="display: none;">
+                        <div class="cnm-rise-recall-solution-wrap cnm-u-hidden" id="sol_<?php echo esc_attr($rc['id']); ?>">
                             <div class="cnm-rise-recall-solution">
                                 <strong>Answer / Formula:</strong>
                                 <div><?php echo esc_html($rc['solution']); ?></div>
@@ -511,19 +511,19 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
     </div>
 
     <!-- Handoff to REFOCUS Planner (Slice 9) -->
-    <div class="cnm-rise-card" style="margin-top: 24px;" id="cnmPlannerHandoffSection">
+    <div class="cnm-rise-card cnm-u-mt-6" id="cnmPlannerHandoffSection">
         <div class="cnm-rise-card-header">
             <h2 class="cnm-rise-section-title">REFOCUS Planner Integration</h2>
             <span class="cnm-rise-subtle-hint">Turn rehearsal insights into scheduled focus sessions</span>
         </div>
-        <p class="cnm-rise-lead" style="font-size: 14px; margin-bottom: 20px;">
+        <p class="cnm-rise-lead cnm-u-xdf6710 cnm-u-mb-5">
             Bridge your rehearsal performance directly into the REFOCUS daily and weekly study planner.
             Schedule revision drills for identified time-traps or high-error syllabus areas.
         </p>
 
         <?php if (!$isParent): ?>
             <!-- Add Task Form -->
-            <form id="cnmPlannerHandoffForm" onsubmit="return false;" style="background: rgba(14, 25, 45, 0.6); padding: 18px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.08);">
+            <form id="cnmPlannerHandoffForm" onsubmit="return false;" class="cnm-u-xc76833 cnm-u-x0af041 cnm-u-x76ed9a cnm-u-x778029">
                 <div class="cnm-rise-form-row">
                     <div class="cnm-rise-form-group cnm-rise-col-half">
                         <label for="cnmHandoffTitle" class="cnm-rise-label">Action / Task Title</label>
@@ -547,7 +547,7 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
                         <input type="date" id="cnmHandoffDate" name="target_date" class="cnm-rise-input" value="<?php echo esc_attr(date('Y-m-d', strtotime('+1 day'))); ?>">
                     </div>
                 </div>
-                <div style="margin-top: 14px; display: flex; gap: 12px; align-items: center;">
+                <div class="cnm-u-xb26aec cnm-u-flex cnm-u-gap-3 cnm-u-items-center">
                     <button type="button" id="cnmSubmitHandoffBtn" class="cnm-rise-btn cnm-rise-btn-primary">
                         Schedule in REFOCUS Planner
                     </button>
@@ -557,7 +557,7 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
         <?php endif; ?>
 
         <!-- List of Linked Tasks -->
-        <div style="margin-top: 20px;">
+        <div class="cnm-u-mt-5">
             <label class="cnm-rise-label">Active Linked Planner Tasks</label>
             <div class="cnm-rise-task-list" id="cnmLinkedTasksList">
                 <?php if (!empty($tasks)): ?>
@@ -587,21 +587,21 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
     <!-- 60-Second Pre-Exam Tactical Box-Breathing Overlay -->
     <div id="cnmPreExamBreathingModal" class="cnm-rise-calm-overlay" role="dialog" aria-modal="true" aria-labelledby="cnmTacticalCalmTitle">
         <div class="cnm-rise-calm-modal-box">
-            <div class="cnm-rise-badge" style="margin-bottom: 8px;">60-Second Pre-Exam Reset · 4-4-4-4</div>
-            <h2 id="cnmTacticalCalmTitle" style="margin: 0 0 6px; font-size: 22px; font-weight: 800; color: #F4F7FC;">Tactical Box-Breathing Protocol</h2>
-            <p class="cnm-rise-subtle-hint" style="margin: 0 0 10px;">
+            <div class="cnm-rise-badge cnm-u-mb-2">60-Second Pre-Exam Reset · 4-4-4-4</div>
+            <h2 id="cnmTacticalCalmTitle" class="cnm-u-x41bd2e cnm-u-x253abc cnm-u-x6b1af0 cnm-u-x1a1048">Tactical Box-Breathing Protocol</h2>
+            <p class="cnm-rise-subtle-hint cnm-u-x508e57">
                 Put your pen down. Drop your shoulders. Reset pre-exam cortisol before Round 1 begins.
             </p>
-            <div style="font-size: 13px; font-weight: 700; color: #F2B84B;" id="cnmTacticalRemainingLabel">60s remaining in protocol</div>
+            <div id="cnmTacticalRemainingLabel" class="cnm-u-xeefff2 cnm-u-font-bold cnm-u-x4b9ce8">60s remaining in protocol</div>
 
             <div class="cnm-rise-tactical-orb-wrap">
                 <div class="cnm-rise-tactical-orb" id="cnmTacticalOrb" aria-live="polite">
-                    <span id="cnmTacticalPhase" style="font-size: 15px; font-weight: 800; color: #F4F7FC;">Breathe In</span>
-                    <span id="cnmTacticalPhaseSec" style="font-size: 26px; font-weight: 900; color: #4ECDC4; font-variant-numeric: tabular-nums;">4s</span>
+                    <span id="cnmTacticalPhase" class="cnm-u-xf11276 cnm-u-x6b1af0 cnm-u-x1a1048">Breathe In</span>
+                    <span id="cnmTacticalPhaseSec" class="cnm-u-xe48a4a cnm-u-x1b959d cnm-u-x2178c3 cnm-u-tabular">4s</span>
                 </div>
             </div>
 
-            <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
+            <div class="cnm-u-flex cnm-u-justify-center cnm-u-xa6798b cnm-u-flex-wrap">
                 <button type="button" id="cnmTacticalPauseBtn" class="cnm-rise-btn cnm-rise-btn-secondary cnm-rise-btn-sm">Pause</button>
                 <button type="button" id="cnmTacticalCloseBtn" class="cnm-rise-btn cnm-rise-btn-primary cnm-rise-btn-sm">Exit &amp; Ready for Paper &rarr;</button>
             </div>

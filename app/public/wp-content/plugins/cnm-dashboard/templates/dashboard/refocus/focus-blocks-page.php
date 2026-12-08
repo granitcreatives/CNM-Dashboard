@@ -299,7 +299,7 @@ $renderNavIcon = static function (string $key): string {
                     $fbReactorPct = min(100, (int) round(($fbTodayMins / $fbDailyGoalMins) * 100));
                 ?>
                     <!-- Focus Reactor Gamified Visual Deck (Strictly Gamified Mode Only) -->
-                    <section id="cnmFocusReactorCharts" class="cnm-gchart-grid cnm-gamified-only" aria-label="Focus Reactor Visual Telemetry" style="margin: 0 0 18px;">
+                    <section id="cnmFocusReactorCharts" class="cnm-gchart-grid cnm-gamified-only cnm-u-xf56b89" aria-label="Focus Reactor Visual Telemetry">
                         <div class="cnm-gchart-card">
                             <div class="cnm-gchart-head">
                                 <span class="cnm-gchart-eyebrow">7-DAY FOCUS OUTPUT</span>
@@ -319,7 +319,7 @@ $renderNavIcon = static function (string $key): string {
                                  data-cnm-chart="segmented-xp-bar"
                                  data-cnm-chart-data="<?php echo esc_attr($fbReactorChargeJson); ?>">
                             </div>
-                            <p class="cnm-gchart-sub" style="margin: 8px 0 0; font-size: 12px; opacity: 0.82;">
+                            <p class="cnm-gchart-sub cnm-u-xffbfcc cnm-u-x7a4594 cnm-u-x1c43e4">
                                 <?php echo esc_html($fbTodayMins >= $fbDailyGoalMins ? 'Daily 120 min deep-work target reached · Pauses excluded.' : ('Target: ' . $fbDailyGoalMins . ' min confirmed deep work today · Pauses excluded.')); ?>
                             </p>
                         </div>
@@ -329,7 +329,7 @@ $renderNavIcon = static function (string $key): string {
                 <!-- Deep Focus Lock-In Banner (Visible while a focus session is running) -->
                 <div class="cnm-focus-lockin-banner" id="cnmFocusLockInBanner" role="status" aria-live="polite" hidden>
                     <span>Deep Focus Active &middot; Stay in the Arena</span>
-                    <span style="font-size: 12.5px; color: #CBD5E1; font-weight: 600;">One uninterrupted block protects your clarity.</span>
+                    <span class="cnm-u-xad2a2a cnm-u-x475438 cnm-u-font-semi">One uninterrupted block protects your clarity.</span>
                 </div>
 
                 <!-- Distinct Recovery, Two-Tab, Uncertain-Interval & Conflict Banners -->

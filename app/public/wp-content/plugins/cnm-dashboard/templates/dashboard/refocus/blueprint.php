@@ -18,17 +18,17 @@ if (!empty($_GET['student_id'])) {
     $blueprintStandaloneUrl = add_query_arg('target_student_id', (int) $_GET['target_student_id'], $blueprintStandaloneUrl);
 }
 ?>
-<div class="cnm-card" style="padding: 28px; max-width: 680px; margin: 24px auto;">
-    <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #F2B84B; margin-bottom: 8px;">REFOCUS · 90-Day Blueprint</div>
-    <h2 style="margin: 0 0 8px 0; font-size: 24px; color: #F4F7FC;">Your next 90 days</h2>
-    <p style="margin: 0 0 18px 0; font-size: 15px; line-height: 1.55; color: #BBC7D8;">
+<div class="cnm-card cnm-u-x263cc9 cnm-u-x196a6e cnm-u-x639630">
+    <div class="cnm-u-x7a4594 cnm-u-font-bold cnm-u-x7aa761 cnm-u-x4342a5 cnm-u-x4b9ce8 cnm-u-mb-2">REFOCUS · 90-Day Blueprint</div>
+    <h2 class="cnm-u-xee3d77 cnm-u-x7f0901 cnm-u-x1a1048">Your next 90 days</h2>
+    <p class="cnm-u-x3ce47d cnm-u-xf11276 cnm-u-xc9e8b9 cnm-u-x5aa9fd">
         A realistic direction connecting your topic assessments, priorities, and weekly study availability.
     </p>
-    <div style="display: flex; flex-wrap: wrap; gap: 12px;">
-        <a href="<?php echo esc_url($blueprintStandaloneUrl); ?>" class="cnm-btn-primary" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 18px; border-radius: 10px; background: #F2B84B; color: #17120A; font-weight: 700; text-decoration: none;">
+    <div class="cnm-u-flex cnm-u-flex-wrap cnm-u-gap-3">
+        <a href="<?php echo esc_url($blueprintStandaloneUrl); ?>" class="cnm-btn-primary cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-u-minh-44 cnm-u-x3c4a19 cnm-u-x420aab cnm-u-xac93c0 cnm-u-x0f094d cnm-u-font-bold cnm-u-xbc605c">
             Open 90-Day Blueprint &rarr;
         </a>
-        <a href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 18px; border-radius: 10px; border: 1px solid #2B3B52; color: #F4F7FC; font-weight: 600; text-decoration: none;">
+        <a href="<?php echo esc_url(site_url('/dashboard/refocus')); ?>" class="cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-u-minh-44 cnm-u-x3c4a19 cnm-u-x420aab cnm-u-xe0a50d cnm-u-x1a1048 cnm-u-font-semi cnm-u-xbc605c">
             REFOCUS Overview
         </a>
     </div>

@@ -1,3 +1,3 @@
-<div class="cnm-card-footer" style="display: flex; gap: 12px; margin-top: auto; width: 100%;">
+<div class="cnm-card-footer cnm-u-flex cnm-u-gap-3 cnm-u-x9bcece cnm-u-w-full">
     <?php echo $content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 </div>

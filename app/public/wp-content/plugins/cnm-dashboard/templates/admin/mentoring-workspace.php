@@ -195,7 +195,7 @@ include __DIR__ . '/nav-header.php';
                 <h2 class="panel-title" id="cnm-roster-heading"><?php echo $defaultScope === 'cohort' ? 'Cohort Mentorships' : 'Assigned Scholars'; ?></h2>
                 <span class="badge badge-gold cnm-adm-tabular" id="assigned-students-count"><?php echo count($initialStudents); ?></span>
             </div>
-            <p style="font-size: 11.5px; color: var(--cnm-os-text-muted, #94A3B8); margin: 0 0 12px 0;" id="cnm-roster-subcopy">
+            <p id="cnm-roster-subcopy" class="cnm-u-x556be5 cnm-u-x01724e cnm-u-xf31d78">
                 <?php echo $defaultScope === 'cohort'
                     ? 'All mentor-assigned scholars across the lab. Private unshared review drafts remain hidden.'
                     : 'Only scholars explicitly assigned to your mentor profile appear here. Private unshared review drafts remain hidden.'; ?>
@@ -224,7 +224,7 @@ include __DIR__ . '/nav-header.php';
                 <div class="cnm-mentor-readiness-icon" aria-hidden="true">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
                 </div>
-                <h3 style="margin: 0; font-size: 18px; font-weight: 800;" id="mentor-empty-heading">
+                <h3 id="mentor-empty-heading" class="cnm-u-m-0 cnm-u-x35868d cnm-u-x6b1af0">
                     <?php
                     if (empty($initialStudents)) {
                         echo $isAdminUser
@@ -235,7 +235,7 @@ include __DIR__ . '/nav-header.php';
                     }
                     ?>
                 </h3>
-                <p style="margin: 0; color: var(--cnm-os-text-muted, #94A3B8); font-size: 13px; max-width: 56ch;" id="mentor-empty-subcopy">
+                <p id="mentor-empty-subcopy" class="cnm-u-m-0 cnm-u-x01724e cnm-u-xeefff2 cnm-u-x6a61df">
                     <?php
                     if (empty($initialStudents)) {
                         echo $isAdminUser
@@ -257,20 +257,20 @@ include __DIR__ . '/nav-header.php';
                 <?php endif; ?>
             </div>
 
-            <div id="mentor-active-workspace" style="display: none; flex-direction: column; gap: 16px;">
+            <div id="mentor-active-workspace" class="cnm-u-hidden cnm-u-flex-col cnm-u-gap-4">
                 <!-- Student Header + Shared Week Selector -->
                 <div class="panel-card">
-                    <div class="panel-head" style="margin-bottom: 0;">
+                    <div class="panel-head cnm-u-mb-0">
                         <div>
                             <div class="mentor-eyebrow" id="detail-student-meta">ASSIGNED SCHOLAR</div>
-                            <h2 style="margin: 4px 0 0 0; font-size: 22px; font-weight: 800;" id="detail-student-name">Scholar</h2>
+                            <h2 id="detail-student-name" class="cnm-u-xbd940d cnm-u-x253abc cnm-u-x6b1af0">Scholar</h2>
                         </div>
-                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b cnm-u-flex-wrap">
                             <?php if ($isAdminUser): ?>
                                 <a href="<?php echo esc_url(home_url('/admin')); ?>" id="detail-360-dossier-link" class="btn">360&deg; Dossier &#8599;</a>
                             <?php endif; ?>
-                            <label for="mentor-week-select" style="font-size: 12px; color: var(--cnm-os-text-muted, #94A3B8); font-weight: 700;">Review Week:</label>
-                            <select id="mentor-week-select" class="field-select" style="width: auto; min-width: 185px;"></select>
+                            <label for="mentor-week-select" class="cnm-u-x7a4594 cnm-u-x01724e cnm-u-font-bold">Review Week:</label>
+                            <select id="mentor-week-select" class="field-select cnm-u-x0a8ca1 cnm-u-xa0b8bc"></select>
                         </div>
                     </div>
                 </div>
@@ -280,7 +280,7 @@ include __DIR__ . '/nav-header.php';
                     <div class="panel-head">
                         <div>
                             <span class="mentor-eyebrow">1. DELIBERATELY SHARED WEEKLY REVIEW</span>
-                            <h3 class="panel-title" style="margin-top: 4px;" id="shared-review-heading">Weekly Review Snapshot</h3>
+                            <h3 class="panel-title cnm-u-mt-1" id="shared-review-heading">Weekly Review Snapshot</h3>
                         </div>
                         <span class="badge badge-muted" id="shared-review-badge">Not Shared Yet</span>
                     </div>
@@ -289,12 +289,12 @@ include __DIR__ . '/nav-header.php';
 
                 <!-- 2. Separated Learning Evidence (3 Distinct Panels) -->
                 <div>
-                    <div class="mentor-eyebrow" style="margin-bottom: 6px;">2. SEPARATED LEARNING EVIDENCE</div>
+                    <div class="mentor-eyebrow cnm-u-x4feedf">2. SEPARATED LEARNING EVIDENCE</div>
                     <div class="evidence-grid" id="mentor-evidence-grid">
                         <!-- A. Independent Practice -->
                         <div class="evidence-card independent" id="evidence-card-independent" data-evidence-category="independent_practice">
-                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-                                <strong style="font-size: 14px;">Independent Practice</strong>
+                            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-2">
+                                <strong class="cnm-u-xdf6710">Independent Practice</strong>
                                 <span class="badge badge-green">Server-Assessed</span>
                             </div>
                             <div class="policy-note">
@@ -305,8 +305,8 @@ include __DIR__ . '/nav-header.php';
 
                         <!-- B. Assisted & Solution-Viewed Activity -->
                         <div class="evidence-card assisted" id="evidence-card-assisted" data-evidence-category="assisted_activity">
-                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-                                <strong style="font-size: 14px;">Assisted &amp; Solution-Viewed</strong>
+                            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-2">
+                                <strong class="cnm-u-xdf6710">Assisted &amp; Solution-Viewed</strong>
                                 <span class="badge badge-amber">Not Independent Solves</span>
                             </div>
                             <div class="policy-note">
@@ -317,8 +317,8 @@ include __DIR__ . '/nav-header.php';
 
                         <!-- C. Self-Reported Study Execution -->
                         <div class="evidence-card self-reported" id="evidence-card-self-reported" data-evidence-category="self_reported_task_completion">
-                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-                                <strong style="font-size: 14px;">Self-Reported Task Completion</strong>
+                            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-2">
+                                <strong class="cnm-u-xdf6710">Self-Reported Task Completion</strong>
                                 <span class="badge badge-blue">Self-Reported</span>
                             </div>
                             <div class="policy-note">
@@ -334,7 +334,7 @@ include __DIR__ . '/nav-header.php';
                     <div class="panel-head">
                         <div>
                             <span class="mentor-eyebrow">3. CONTEXTUAL LESSON DOUBTS</span>
-                            <h3 class="panel-title" style="margin-top: 4px;">Chapter Workspace &amp; Doubt Triage Threads</h3>
+                            <h3 class="panel-title cnm-u-mt-1">Chapter Workspace &amp; Doubt Triage Threads</h3>
                         </div>
                         <a href="<?php echo esc_url(home_url('/admin/doubts')); ?>" class="btn" id="detail-doubt-desk-link">
                             Resolve in Doubt Triage &rarr;
@@ -348,12 +348,12 @@ include __DIR__ . '/nav-header.php';
                     <div class="panel-head">
                         <div>
                             <span class="mentor-eyebrow">REWIRE MENTAL ARMOR</span>
-                            <h3 class="panel-title" style="margin-top: 4px;">Shared Study Contracts &amp; Circle of Control</h3>
+                            <h3 class="panel-title cnm-u-mt-1">Shared Study Contracts &amp; Circle of Control</h3>
                         </div>
                         <span class="badge badge-muted" id="mentor-rewire-badge">Loading...</span>
                     </div>
                     <div id="mentor-rewire-shares-body">
-                        <div style="font-size: 13px; color: var(--cnm-os-text-muted, #94A3B8); padding: 12px 0;">
+                        <div class="cnm-u-xeefff2 cnm-u-x01724e cnm-u-x9cd3ba">
                             No REWIRE mental armor snapshots shared by this student yet.
                         </div>
                     </div>
@@ -364,40 +364,40 @@ include __DIR__ . '/nav-header.php';
                     <div class="panel-head">
                         <div>
                             <span class="mentor-eyebrow">4. MENTOR FEEDBACK &amp; SUGGESTED NEXT ACTION</span>
-                            <h3 class="panel-title" style="margin-top: 4px;">Respond to Shared Weekly Review</h3>
+                            <h3 class="panel-title cnm-u-mt-1">Respond to Shared Weekly Review</h3>
                         </div>
                     </div>
 
-                    <div id="mentor-existing-feedback-list" style="margin-bottom: 16px;"></div>
+                    <div id="mentor-existing-feedback-list" class="cnm-u-mb-4"></div>
 
-                    <div id="mentor-feedback-oversight-gate" class="cnm-mentor-oversight-note" style="display: none;"></div>
+                    <div id="mentor-feedback-oversight-gate" class="cnm-mentor-oversight-note cnm-u-hidden"></div>
 
-                    <div id="mentor-feedback-unshared-gate" style="display: none; background: var(--cnm-os-surface-subtle, #09101E); border: 1px dashed var(--cnm-os-border, rgba(148, 163, 184, 0.25)); border-radius: 9px; padding: 16px; color: var(--cnm-os-text-muted, #94A3B8); font-size: 13px;">
+                    <div id="mentor-feedback-unshared-gate" class="cnm-u-hidden cnm-u-x41ae2a cnm-u-x909812 cnm-u-xc922f7 cnm-u-x872b66 cnm-u-x01724e cnm-u-xeefff2">
                         Feedback submission opens once this student deliberately shares a weekly review snapshot for the selected week.
                     </div>
 
-                    <form id="mentor-feedback-form" style="display: none;" onsubmit="return false;">
+                    <form id="mentor-feedback-form" onsubmit="return false;" class="cnm-u-hidden">
                         <input type="hidden" id="mentor-fb-share-id" value="">
 
-                        <div style="margin-bottom: 14px;">
+                        <div class="cnm-u-x390758">
                             <label class="field-label" for="mentor-fb-text">Written Strategy Feedback for Student</label>
                             <textarea id="mentor-fb-text" class="field-textarea" rows="3" placeholder="Acknowledge what worked, address their obstacle or question, and explain why the suggested next action below is the priority."></textarea>
                         </div>
 
-                        <div style="margin-bottom: 14px;">
+                        <div class="cnm-u-x390758">
                             <label class="field-label" for="mentor-fb-clarification">Clarification Question for Student (Optional)</label>
                             <input type="text" id="mentor-fb-clarification" class="field-input" placeholder="e.g. Did the Rotational Dynamics errors happen under timed pressure or untimed practice?">
                         </div>
 
-                        <div style="background: var(--cnm-os-surface-subtle, #09101E); border: 1px solid var(--cnm-os-border, rgba(148, 163, 184, 0.18)); border-radius: 10px; padding: 14px; margin-bottom: 14px;">
-                            <div class="mentor-eyebrow" style="margin-bottom: 10px;">CONCRETE SUGGESTED NEXT ACTION (STUDENT CAN ADD TO PLANNER)</div>
+                        <div class="cnm-u-x41ae2a cnm-u-xeffc46 cnm-u-x420aab cnm-u-xbb27b9 cnm-u-x390758">
+                            <div class="mentor-eyebrow cnm-u-x2d98ad">CONCRETE SUGGESTED NEXT ACTION (STUDENT CAN ADD TO PLANNER)</div>
 
-                            <div style="margin-bottom: 12px;">
+                            <div class="cnm-u-mb-3">
                                 <label class="field-label" for="mentor-action-title">Action Title</label>
                                 <input type="text" id="mentor-action-title" class="field-input" placeholder="e.g. Solve 6 rotational dynamics torque problems independently">
                             </div>
 
-                            <div class="form-grid" style="margin-bottom: 12px;">
+                            <div class="form-grid cnm-u-mb-3">
                                 <div>
                                     <label class="field-label" for="mentor-action-subject">Subject</label>
                                     <select id="mentor-action-subject" class="field-select">
@@ -419,7 +419,7 @@ include __DIR__ . '/nav-header.php';
                                 </div>
                             </div>
 
-                            <div class="form-grid" style="margin-bottom: 12px;">
+                            <div class="form-grid cnm-u-mb-3">
                                 <div>
                                     <label class="field-label" for="mentor-action-duration">Estimated Duration (Minutes)</label>
                                     <input type="number" id="mentor-action-duration" class="field-input" value="35" min="5" max="240" step="5">
@@ -438,8 +438,8 @@ include __DIR__ . '/nav-header.php';
 
                         <div id="mentor-fb-error" class="status-banner" role="alert"></div>
 
-                        <div style="display: flex; justify-content: flex-end; gap: 10px; align-items: center; flex-wrap: wrap;">
-                            <button type="button" class="btn btn-danger-outline" id="btn-discard-pending-feedback" style="display: none;">
+                        <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b cnm-u-items-center cnm-u-flex-wrap">
+                            <button type="button" class="btn btn-danger-outline cnm-u-hidden" id="btn-discard-pending-feedback">
                                 Discard Pending Retry
                             </button>
                             <button type="button" class="btn btn-gold" id="btn-submit-mentor-feedback">

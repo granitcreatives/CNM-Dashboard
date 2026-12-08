@@ -40,7 +40,7 @@
     min-height: 44px;
     border-radius: 10px;
     background: rgba(17, 26, 43, 0.9);
-    border: 1px solid #263954;
+    border: 1px solid var(--cnm-surface-border);
     box-sizing: border-box;
     flex-shrink: 0;
 }
@@ -56,7 +56,7 @@
     border: 1px solid transparent;
     border-radius: 7px;
     background: transparent;
-    color: #9FB0C7;
+    color: var(--cnm-ink-subtle);
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.01em;
@@ -66,24 +66,24 @@
 }
 
 .cnm-mode-switcher__btn:hover {
-    color: #F4F7FC;
+    color: var(--cnm-ink-primary);
     background: rgba(255, 255, 255, 0.05);
 }
 
 .cnm-mode-switcher__btn:focus-visible {
-    outline: 2px solid #F2B84B;
+    outline: 2px solid var(--cnm-gold);
     outline-offset: 2px;
 }
 
 .cnm-mode-switcher__btn.is-active[data-cnm-mode-btn="simple"] {
-    background: #1C2B44;
-    color: #F4F7FC;
-    border-color: #365075;
+    background: var(--cnm-surface-hover);
+    color: var(--cnm-ink-primary);
+    border-color: var(--cnm-surface-border-strong);
 }
 
 .cnm-mode-switcher__btn.is-active[data-cnm-mode-btn="gamified"] {
     background: linear-gradient(135deg, rgba(242, 184, 75, 0.22), rgba(56, 189, 248, 0.16));
-    color: #F8D47C;
+    color: var(--cnm-gold-text-strong);
     border-color: rgba(242, 184, 75, 0.55);
 }
 
@@ -95,36 +95,36 @@
     padding: 1px 5px;
     border-radius: 999px;
     background: rgba(242, 184, 75, 0.18);
-    color: #F2B84B;
+    color: var(--cnm-gold-text);
     text-transform: uppercase;
     letter-spacing: 0.04em;
 }
 
 html[data-cnm-theme="light"] .cnm-mode-switcher {
-    background: #F1F5F9;
-    border-color: #CBD5E1;
+    background: var(--cnm-surface-inset);
+    border-color: var(--cnm-surface-border);
 }
 
 html[data-cnm-theme="light"] .cnm-mode-switcher__btn {
-    color: #475569;
+    color: var(--cnm-ink-muted);
 }
 
 html[data-cnm-theme="light"] .cnm-mode-switcher__btn:hover {
-    color: #0F172A;
+    color: var(--cnm-ink-primary);
     background: rgba(15, 23, 42, 0.05);
 }
 
 html[data-cnm-theme="light"] .cnm-mode-switcher__btn.is-active[data-cnm-mode-btn="simple"] {
-    background: #FFFFFF;
-    color: #0F172A;
-    border-color: #CBD5E1;
+    background: var(--cnm-surface-card);
+    color: var(--cnm-ink-primary);
+    border-color: var(--cnm-surface-border);
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
 html[data-cnm-theme="light"] .cnm-mode-switcher__btn.is-active[data-cnm-mode-btn="gamified"] {
-    background: linear-gradient(135deg, #FEF3C7, #E0F2FE);
-    color: #92400E;
-    border-color: #F59E0B;
+    background: linear-gradient(135deg, var(--cnm-gold-bg-soft), var(--cnm-status-info-bg));
+    color: var(--cnm-status-warning);
+    border-color: var(--cnm-amber);
 }
 
 /* --- Simple Mode Visibility & Calm Layout Rules --- */
@@ -150,11 +150,11 @@ html[data-cnm-mode="gamified"] .cnm-simple-only {
 
 /* Calm matte surfaces for Simple Mode (Dark) */
 html[data-cnm-mode="simple"] {
-    --cnm-surface-canvas: #0B1220;
-    --cnm-surface-card: #111A2B;
-    --cnm-surface-border: #22324A;
-    --cnm-accent-primary: #38BDF8;
-    --cnm-accent-soft: rgba(56, 189, 248, 0.12);
+    --cnm-surface-canvas: var(--cnm-navy-800);
+    --cnm-surface-card: var(--cnm-navy-700);
+    --cnm-surface-border: var(--cnm-surface-border);
+    --cnm-accent-primary: var(--cnm-status-info);
+    --cnm-accent-soft: var(--cnm-status-info-bg);
 }
 
 html[data-cnm-mode="simple"] body {
@@ -178,21 +178,21 @@ html[data-cnm-mode="simple"] .cnm-rewire-card {
     padding: 20px 24px;
     margin-bottom: 20px;
     border-radius: 14px;
-    background: #111A2B;
-    border: 1px solid #22324A;
+    background: var(--cnm-surface-card);
+    border: 1px solid var(--cnm-surface-border);
 }
 
 .cnm-simple-desk-banner__title {
     margin: 0 0 4px;
     font-size: 20px;
     font-weight: 700;
-    color: #F4F7FC;
+    color: var(--cnm-ink-primary);
 }
 
 .cnm-simple-desk-banner__sub {
     margin: 0;
     font-size: 14px;
-    color: #9FB0C7;
+    color: var(--cnm-ink-subtle);
 }
 
 .cnm-simple-desk-quickrow {
@@ -209,16 +209,16 @@ html[data-cnm-mode="simple"] .cnm-rewire-card {
     min-height: 58px;
     padding: 14px 16px;
     border-radius: 12px;
-    background: #111A2B;
-    border: 1px solid #22324A;
-    color: #F4F7FC;
+    background: var(--cnm-surface-card);
+    border: 1px solid var(--cnm-surface-border);
+    color: var(--cnm-ink-primary);
     text-decoration: none;
     transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .cnm-simple-desk-tile:hover {
-    border-color: #38BDF8;
-    background: #162238;
+    border-color: var(--cnm-status-info);
+    background: var(--cnm-surface-elevated);
 }
 
 .cnm-simple-desk-tile__icon {
@@ -229,7 +229,7 @@ html[data-cnm-mode="simple"] .cnm-rewire-card {
     height: 38px;
     border-radius: 10px;
     background: rgba(56, 189, 248, 0.12);
-    color: #38BDF8;
+    color: var(--cnm-status-info);
     flex-shrink: 0;
 }
 
@@ -243,36 +243,36 @@ html[data-cnm-mode="simple"] .cnm-rewire-card {
 .cnm-simple-desk-tile__meta {
     display: block;
     font-size: 12px;
-    color: #8E9EB5;
+    color: var(--cnm-ink-muted);
 }
 
 /* Calm editorial surfaces for Simple Mode (Daylight Light) */
 html[data-cnm-mode="simple"][data-cnm-theme="light"] {
-    --cnm-surface-canvas: #F8FAFC;
-    --cnm-surface-card: #FFFFFF;
-    --cnm-surface-border: #E2E8F0;
-    --cnm-accent-primary: #0284C7;
+    --cnm-surface-canvas: var(--cnm-slate-50);
+    --cnm-surface-card: var(--cnm-white);
+    --cnm-surface-border: var(--cnm-slate-200);
+    --cnm-accent-primary: var(--cnm-status-info);
 }
 
 html[data-cnm-mode="simple"][data-cnm-theme="light"] .cnm-simple-desk-banner,
 html[data-cnm-mode="simple"][data-cnm-theme="light"] .cnm-simple-desk-tile {
-    background: #FFFFFF;
-    border-color: #E2E8F0;
-    color: #0F172A;
+    background: var(--cnm-surface-card);
+    border-color: var(--cnm-surface-track);
+    color: var(--cnm-ink-primary);
 }
 
 html[data-cnm-mode="simple"][data-cnm-theme="light"] .cnm-simple-desk-banner__title {
-    color: #0F172A;
+    color: var(--cnm-ink-primary);
 }
 
 html[data-cnm-mode="simple"][data-cnm-theme="light"] .cnm-simple-desk-banner__sub,
 html[data-cnm-mode="simple"][data-cnm-theme="light"] .cnm-simple-desk-tile__meta {
-    color: #475569;
+    color: var(--cnm-ink-muted);
 }
 
 html[data-cnm-mode="simple"][data-cnm-theme="light"] .cnm-simple-desk-tile:hover {
-    border-color: #0284C7;
-    background: #F0F9FF;
+    border-color: var(--cnm-status-info-border);
+    background: var(--cnm-status-info-bg-tint);
 }
 
 /* Responsive Mobile Ergonomics (390px & 320px — Zero Overflow) */

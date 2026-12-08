@@ -187,15 +187,15 @@ $renderNavIcon = static function (string $key): string {
 <?php if (!empty($is_trial_expired_readonly) || !empty($viewModel['is_trial_expired_readonly']) || !empty($payload['is_trial_expired_readonly'])) { if (function_exists('cnm_render_pro_upgrade_gate_html')) { echo cnm_render_pro_upgrade_gate_html(['program' => 'refocus', 'is_readonly_banner' => true]); } } ?>
             <?php if ($status === 'restricted'): ?>
                 <section class="cnm-wp-state-card" id="cnmWpRestrictedCard" aria-labelledby="cnmWpRestrictedHeading">
-                    <h1 id="cnmWpRestrictedHeading" style="margin:0 0 10px; font-size:24px;">REFOCUS Entitlement Required</h1>
-                    <p style="margin:0 0 18px; color:var(--rh-muted);">
+                    <h1 id="cnmWpRestrictedHeading" class="cnm-u-x508e57 cnm-u-x7f0901">REFOCUS Entitlement Required</h1>
+                    <p class="cnm-u-xf56b89 cnm-u-xb8f15f">
                         <?php echo esc_html((string) ($planner_envelope['error_message'] ?? 'Weekly Power Planner requires an active REFOCUS program entitlement.')); ?>
                     </p>
                     <a class="cnm-wp-btn cnm-wp-btn--gold" href="<?php echo esc_url((string) $backWorkspace['url']); ?>">
                         Return to My workspace
                     </a>
                 
-                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+                <div class="cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap cnm-u-xb26aec">
                     <?php $rfTr = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTr['can_start_trial'])): ?>
                         <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="refocus_gate">Start 7-Day Free Trial</button>
                     <?php endif; ?>
@@ -206,11 +206,11 @@ $renderNavIcon = static function (string $key): string {
 
             <?php elseif ($status === 'unavailable' || empty($vm)): ?>
                 <section class="cnm-wp-state-card" id="cnmWpUnavailableCard" aria-labelledby="cnmWpUnavailableHeading">
-                    <h1 id="cnmWpUnavailableHeading" style="margin:0 0 10px; font-size:24px;">Weekly Power Planner Temporarily Unavailable</h1>
-                    <p style="margin:0 0 18px; color:var(--rh-muted);">
+                    <h1 id="cnmWpUnavailableHeading" class="cnm-u-x508e57 cnm-u-x7f0901">Weekly Power Planner Temporarily Unavailable</h1>
+                    <p class="cnm-u-xf56b89 cnm-u-xb8f15f">
                         <?php echo esc_html((string) ($planner_envelope['error_message'] ?? 'Your Weekly Power Planner could not be loaded right now. Your saved schedule is untouched.')); ?>
                     </p>
-                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <div class="cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap">
                         <a class="cnm-wp-btn cnm-wp-btn--gold" href="<?php echo esc_url(add_query_arg([], $_SERVER['REQUEST_URI'] ?? site_url('/dashboard/refocus/weekly-planner'))); ?>">
                             Retry loading planner
                         </a>
@@ -301,7 +301,7 @@ $renderNavIcon = static function (string $key): string {
                 $wpThirdSubj = (strtoupper((string) ($student['target_exam'] ?? 'JEE')) === 'NEET') ? 'Biology' : 'Mathematics';
                 ?>
                 <div class="cnm-subject-balance-strip" id="cnmPlannerBalanceStrip" role="region" aria-label="Weekly subject balance">
-                    <span style="font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #9FB0C7;">Subject Balance:</span>
+                    <span class="cnm-u-x7a4594 cnm-u-x6b1af0 cnm-u-xcedb2e cnm-u-x4342a5 cnm-u-xa4d73f">Subject Balance:</span>
                     <span class="cnm-subject-balance-pill" data-balance-subject="physics" id="cnmWpBalPhysics">Physics</span>
                     <span class="cnm-subject-balance-pill" data-balance-subject="chemistry" id="cnmWpBalChemistry">Chemistry</span>
                     <span class="cnm-subject-balance-pill" data-balance-subject="<?php echo esc_attr(strtolower($wpThirdSubj)); ?>" id="cnmWpBalThird"><?php echo esc_html($wpThirdSubj); ?></span>
@@ -334,7 +334,7 @@ $renderNavIcon = static function (string $key): string {
                 <div class="cnm-wp-banner cnm-wp-banner--error" id="cnmWpRecoveryBanner" role="alert" hidden>
                     <div>
                         <strong id="cnmWpRecoveryTitle">Changes could not be saved</strong>
-                        <div id="cnmWpRecoveryDetail" style="font-size:13.5px; margin-top:2px;">Your unsaved edits are preserved locally.</div>
+                        <div id="cnmWpRecoveryDetail" class="cnm-u-x309466 cnm-u-xaeb83f">Your unsaved edits are preserved locally.</div>
                     </div>
                     <div class="cnm-wp-banner__actions">
                         <button type="button" class="cnm-wp-btn cnm-wp-btn--gold" id="cnmWpRecoveryRetryBtn">Retry save</button>
@@ -346,7 +346,7 @@ $renderNavIcon = static function (string $key): string {
                 <div class="cnm-wp-banner cnm-wp-banner--error" id="cnmWpUnsavedMoveBanner" role="alert" hidden>
                     <div>
                         <strong>Move not saved &mdash; confirmed position restored</strong>
-                        <div id="cnmWpUnsavedMoveDetail" style="font-size:13.5px; margin-top:2px;"></div>
+                        <div id="cnmWpUnsavedMoveDetail" class="cnm-u-x309466 cnm-u-xaeb83f"></div>
                     </div>
                     <div class="cnm-wp-banner__actions">
                         <button type="button" class="cnm-wp-btn cnm-wp-btn--gold" id="cnmWpRetryMoveBtn">Retry move</button>
@@ -357,7 +357,7 @@ $renderNavIcon = static function (string $key): string {
                 <div class="cnm-wp-banner cnm-wp-banner--conflict" id="cnmWpConflictBanner" role="alert" hidden>
                     <div>
                         <strong>Schedule updated in another session</strong>
-                        <div id="cnmWpConflictDetail" style="font-size:13.5px; margin-top:2px;">
+                        <div id="cnmWpConflictDetail" class="cnm-u-x309466 cnm-u-xaeb83f">
                             We loaded the latest confirmed schedule without overwriting the other session. Your draft edits are still preserved.
                         </div>
                     </div>
@@ -398,7 +398,7 @@ $renderNavIcon = static function (string $key): string {
                             <div class="cnm-wp-cap-metric__sub" id="cnmWpCapAllocSub">
                                 Across <?php echo (int) ($allocCap['scheduled_blocks_count'] ?? 0); ?> scheduled <?php echo ((int) ($allocCap['scheduled_blocks_count'] ?? 0) === 1) ? 'block' : 'blocks'; ?>.
                                 <?php if (!empty($allocCap['untimed_note'])): ?>
-                                    <span style="color:var(--rh-attention-text); font-weight:600;"><?php echo esc_html((string) $allocCap['untimed_note']); ?></span>
+                                    <span class="cnm-u-x9821e3 cnm-u-font-semi"><?php echo esc_html((string) $allocCap['untimed_note']); ?></span>
                                 <?php endif; ?>
                             </div>
                         </div>
@@ -410,7 +410,7 @@ $renderNavIcon = static function (string $key): string {
                                     <span class="cnm-wp-cap-metric__val cnm-wp-cap-metric__val--overload" id="cnmWpCapUnallocVal">
                                         +<?php echo esc_html((string) ($unallocCap['overallocated_label'] ?? '0h')); ?>
                                     </span>
-                                    <span class="cnm-wp-cap-metric__name" id="cnmWpCapUnallocName" style="color:var(--rh-danger-text);">Over study budget</span>
+                                    <span class="cnm-wp-cap-metric__name cnm-u-x713f26" id="cnmWpCapUnallocName">Over study budget</span>
                                 <?php else: ?>
                                     <span class="cnm-wp-cap-metric__val" id="cnmWpCapUnallocVal"><?php echo esc_html((string) ($unallocCap['label'] ?? '—')); ?></span>
                                     <span class="cnm-wp-cap-metric__name" id="cnmWpCapUnallocName">Unallocated time</span>
@@ -418,10 +418,10 @@ $renderNavIcon = static function (string $key): string {
                             </div>
                             <div class="cnm-wp-cap-buffer-row">
                                 <span class="cnm-wp-cap-metric__sub">
-                                    Buffer reserved: <strong id="cnmWpCapBufferVal" style="color:var(--rh-text);"><?php echo esc_html((string) ($bufferCap['label'] ?? '0h')); ?></strong>
+                                    Buffer reserved: <strong id="cnmWpCapBufferVal" class="cnm-u-xeac9eb"><?php echo esc_html((string) ($bufferCap['label'] ?? '0h')); ?></strong>
                                 </span>
                                 <?php if ($canEdit): ?>
-                                    <button type="button" class="cnm-wp-btn cnm-wp-btn--subtle" id="cnmWpReserveBufferBtn" style="padding:4px 10px; font-size:12.5px;">
+                                    <button type="button" class="cnm-wp-btn cnm-wp-btn--subtle cnm-u-x348ff7 cnm-u-xad2a2a" id="cnmWpReserveBufferBtn">
                                         Reserve buffer
                                     </button>
                                 <?php endif; ?>
@@ -442,7 +442,7 @@ $renderNavIcon = static function (string $key): string {
                         <!-- 6) Recorded study time (actual Focus Block sessions, separate from planned & reported) -->
                         <div class="cnm-wp-cap-metric" data-measure="recorded_study_time">
                             <div class="cnm-wp-cap-metric__head">
-                                <span class="cnm-wp-cap-metric__val" id="cnmWpCapRecordedVal" style="font-size:17px;">
+                                <span class="cnm-wp-cap-metric__val cnm-u-x364996" id="cnmWpCapRecordedVal">
                                     <?php echo esc_html((string) ($recordedCap['label'] ?? '0m recorded')); ?>
                                 </span>
                                 <span class="cnm-wp-cap-metric__name">Recorded study time</span>
@@ -505,10 +505,10 @@ $renderNavIcon = static function (string $key): string {
                         <span class="cnm-wp-burnout-badge" id="cnmWpBurnoutBadge" data-zone="flow">&#128994; Sustainable Flow</span>
                     </div>
                     <div class="cnm-wp-mix-bar" id="cnmWpMixBar" role="img" aria-label="Subject mix percentages">
-                        <div class="cnm-wp-mix-seg cnm-wp-mix-seg--physics" id="cnmWpMixPhys" style="width: 0%;"></div>
-                        <div class="cnm-wp-mix-seg cnm-wp-mix-seg--chemistry" id="cnmWpMixChem" style="width: 0%;"></div>
-                        <div class="cnm-wp-mix-seg <?php echo $isNeet ? 'cnm-wp-mix-seg--biology' : 'cnm-wp-mix-seg--maths'; ?>" id="cnmWpMixMaths" style="width: 0%;"></div>
-                        <div class="cnm-wp-mix-seg cnm-wp-mix-seg--revision" id="cnmWpMixRev" style="width: 0%;"></div>
+                        <div class="cnm-wp-mix-seg cnm-wp-mix-seg--physics cnm-u-xa8a534" id="cnmWpMixPhys"></div>
+                        <div class="cnm-wp-mix-seg cnm-wp-mix-seg--chemistry cnm-u-xa8a534" id="cnmWpMixChem"></div>
+                        <div class="cnm-wp-mix-seg <?php echo $isNeet ? 'cnm-wp-mix-seg--biology' : 'cnm-wp-mix-seg--maths'; ?> cnm-u-xa8a534" id="cnmWpMixMaths"></div>
+                        <div class="cnm-wp-mix-seg cnm-wp-mix-seg--revision cnm-u-xa8a534" id="cnmWpMixRev"></div>
                     </div>
                     <div class="cnm-wp-mix-legend" id="cnmWpMixLegend"></div>
                 </section>
@@ -518,10 +518,10 @@ $renderNavIcon = static function (string $key): string {
                          id="cnmWpUnfinishedSection"
                          aria-label="Unfinished work from earlier days"
                          <?php echo empty($unfinishedTasks) ? 'hidden' : ''; ?>>
-                    <div style="display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap;">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-x7f398f cnm-u-xa6798b cnm-u-flex-wrap">
                         <div>
-                            <strong style="color:var(--rh-gold);">Unfinished work from earlier days (<span id="cnmWpUnfinishedCount"><?php echo count($unfinishedTasks); ?></span>)</strong>
-                            <span style="font-size:13px; color:var(--rh-muted); margin-left:6px;">
+                            <strong class="cnm-u-x4b720a">Unfinished work from earlier days (<span id="cnmWpUnfinishedCount"><?php echo count($unfinishedTasks); ?></span>)</strong>
+                            <span class="cnm-u-xeefff2 cnm-u-xb8f15f cnm-u-x09f9b3">
                                 Kept on its original date without automatic rollover. Reschedule deliberately when ready.
                             </span>
                         </div>
@@ -531,7 +531,7 @@ $renderNavIcon = static function (string $key): string {
                             <div class="cnm-wp-unfinished-item" data-unfinished-task-id="<?php echo esc_attr((string) $ufTask['id']); ?>">
                                 <div>
                                     <strong><?php echo esc_html((string) $ufTask['title']); ?></strong>
-                                    <span style="font-size:12.5px; color:var(--rh-muted); margin-left:6px;">
+                                    <span class="cnm-u-xad2a2a cnm-u-xb8f15f cnm-u-x09f9b3">
                                         <?php echo esc_html((string) $ufTask['subject']); ?> &middot; Originally <?php echo esc_html((string) $ufTask['scheduled_date']); ?> &middot; <?php echo esc_html((string) $ufTask['duration_formatted']); ?>
                                     </span>
                                 </div>
@@ -560,13 +560,13 @@ $renderNavIcon = static function (string $key): string {
                                 </button>
                             </div>
 
-                            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                            <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b cnm-u-flex-wrap">
                                 <?php if (((int) ($conflictsCap['overlap_count'] ?? 0) + (int) ($conflictsCap['window_count'] ?? 0)) > 0): ?>
-                                    <span class="cnm-wp-conflict-tag" id="cnmWpConflictSummaryBadge" style="padding:5px 10px; font-size:12px;">
+                                    <span class="cnm-wp-conflict-tag cnm-u-x0911a8 cnm-u-x7a4594" id="cnmWpConflictSummaryBadge">
                                         <?php echo (int) ($conflictsCap['overlap_count'] ?? 0); ?> overlap &middot; <?php echo (int) ($conflictsCap['window_count'] ?? 0); ?> outside-window
                                     </span>
                                 <?php else: ?>
-                                    <span class="cnm-wp-conflict-tag" id="cnmWpConflictSummaryBadge" style="padding:5px 10px; font-size:12px;" hidden></span>
+                                    <span class="cnm-wp-conflict-tag cnm-u-x0911a8 cnm-u-x7a4594" id="cnmWpConflictSummaryBadge" hidden></span>
                                 <?php endif; ?>
 
                                 <button type="button"
@@ -802,7 +802,7 @@ $renderNavIcon = static function (string $key): string {
 
                             <div class="cnm-wp-unscheduled-list" id="cnmWpUnscheduledList">
                                 <?php if (empty($unscheduledTasks)): ?>
-                                    <div style="font-size:13.5px; color:var(--rh-muted); padding:6px 2px;">
+                                    <div class="cnm-u-x309466 cnm-u-xb8f15f cnm-u-x130554">
                                         No unscheduled tasks waiting right now. You can park tasks here without affecting allocated study time.
                                     </div>
                                 <?php else: ?>
@@ -860,10 +860,10 @@ $renderNavIcon = static function (string $key): string {
                                     <?php echo esc_html((string) $bpContext['target_label']); ?>
                                 </div>
                             <?php endif; ?>
-                            <a class="cnm-wp-btn cnm-wp-btn--link"
+                            <a class="cnm-wp-btn cnm-wp-btn--link cnm-u-xdb1d6d cnm-u-x7eb60b"
                                id="cnmWpViewBlueprintLink"
                                href="<?php echo esc_url((string) ($bpContext['blueprint_url'] ?? site_url('/dashboard/refocus/blueprint'))); ?>"
-                               style="padding-left:0; justify-content:flex-start;">
+                              >
                                 View blueprint &rarr;
                             </a>
 
@@ -877,7 +877,7 @@ $renderNavIcon = static function (string $key): string {
                                         <?php foreach ($bpContext['priorities'] as $bpPrio): ?>
                                             <div class="cnm-wp-prio-explain-item">
                                                 <strong><?php echo esc_html((string) $bpPrio['subject']); ?> &middot; <?php echo esc_html((string) $bpPrio['chapter']); ?></strong>
-                                                <div style="color:var(--rh-muted); margin-top:2px;"><?php echo esc_html((string) $bpPrio['reason']); ?></div>
+                                                <div class="cnm-u-xb8f15f cnm-u-xaeb83f"><?php echo esc_html((string) $bpPrio['reason']); ?></div>
                                             </div>
                                         <?php endforeach; ?>
                                     </div>
@@ -890,12 +890,12 @@ $renderNavIcon = static function (string $key): string {
                                 <span aria-hidden="true">&#128161;</span>
                                 <span id="cnmWpSuggestionsHeading">Suggested work</span>
                             </div>
-                            <p style="margin:0 0 10px; font-size:12.5px; color:var(--rh-muted);">
+                            <p class="cnm-u-x508e57 cnm-u-xad2a2a cnm-u-xb8f15f">
                                 Informed by Rank Snapshot, Mock Autopsy &amp; due revision. Reviewing never schedules work automatically.
                             </p>
                             <div class="cnm-wp-suggestions-list" id="cnmWpSuggestionsList">
                                 <?php if (empty($suggestions)): ?>
-                                    <div style="font-size:13px; color:var(--rh-muted);">
+                                    <div class="cnm-u-xeefff2 cnm-u-xb8f15f">
                                         No unscheduled suggestions right now. Complete a Rank Snapshot chapter or Mock Autopsy to surface targeted recommendations.
                                     </div>
                                 <?php else: ?>
@@ -906,12 +906,12 @@ $renderNavIcon = static function (string $key): string {
                                                 <?php echo esc_html((string) $sug['subject']); ?> &middot; <?php echo esc_html((string) $sug['source_badge']); ?>
                                             </div>
                                             <div class="cnm-wp-suggestion-card__foot">
-                                                <span style="font-size:12px; color:var(--rh-subtle);"><?php echo (int) ($sug['suggested_duration'] ?? 45); ?> min</span>
+                                                <span class="cnm-u-x7a4594 cnm-u-x3bd1f6"><?php echo (int) ($sug['suggested_duration'] ?? 45); ?> min</span>
                                                 <?php if ($canEdit): ?>
                                                     <button type="button"
-                                                            class="cnm-wp-btn cnm-wp-btn--link"
+                                                            class="cnm-wp-btn cnm-wp-btn--link cnm-u-xc19378"
                                                             data-wp-review-suggestion="<?php echo esc_attr((string) $sug['suggestion_id']); ?>"
-                                                            style="padding:4px 8px;">
+                                                           >
                                                         Review &rarr;
                                                     </button>
                                                 <?php endif; ?>
@@ -955,7 +955,7 @@ $renderNavIcon = static function (string $key): string {
                         if (empty($mobileItems)):
                         ?>
                             <div class="cnm-wp-agenda-card">
-                                <p style="margin:0; color:var(--rh-muted); font-size:14.5px;">
+                                <p class="cnm-u-m-0 cnm-u-xb8f15f cnm-u-x22baad">
                                     No study blocks or fixed commitments scheduled on <?php echo esc_html((string) ($selectedDayModel['full_day_label'] ?? 'this day')); ?>.
                                 </p>
                             </div>
@@ -989,11 +989,11 @@ $renderNavIcon = static function (string $key): string {
                                             </span>
                                         </div>
                                         <h3 class="cnm-wp-agenda-card__title"><?php echo esc_html((string) $mItem['title']); ?></h3>
-                                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px; font-weight:700;">
-                                            <span style="color:<?php echo !empty($mItem['is_completed']) ? '#4ADE80' : '#E2E8F0'; ?>;">
+                                        <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap cnm-u-xeefff2 cnm-u-font-bold">
+                                            <span class="<?php echo !empty($mItem['is_completed']) ? 'cnm-u-color-emerald' : 'cnm-u-color-primary'; ?>">
                                                 <?php echo !empty($mItem['is_completed']) ? '✓ Reported complete' : '○ Planned'; ?>
                                             </span>
-                                            <span style="color:var(--rh-subtle); font-weight:500;">&middot; <?php echo esc_html((string) ($mItem['source_label'] ?? 'Weekly Planner')); ?></span>
+                                            <span class="cnm-u-x3bd1f6 cnm-u-xaf5bb0">&middot; <?php echo esc_html((string) ($mItem['source_label'] ?? 'Weekly Planner')); ?></span>
                                             <?php if (!empty($mItem['has_overlap_conflict'])): ?>
                                                 <span class="cnm-wp-conflict-tag">Overlap</span>
                                             <?php endif; ?>
@@ -1003,7 +1003,7 @@ $renderNavIcon = static function (string $key): string {
                                         </div>
                                         <?php if (!empty($mItem['completion_criterion'])): ?>
                                             <div class="cnm-wp-agenda-card__crit">
-                                                <strong style="color:var(--rh-text);">Done means:</strong> <?php echo esc_html((string) $mItem['completion_criterion']); ?>
+                                                <strong class="cnm-u-xeac9eb">Done means:</strong> <?php echo esc_html((string) $mItem['completion_criterion']); ?>
                                             </div>
                                         <?php endif; ?>
                                         <div class="cnm-wp-agenda-card__actions">
@@ -1030,7 +1030,7 @@ $renderNavIcon = static function (string $key): string {
                         </summary>
                         <div class="cnm-wp-mobile-accordion__body" id="cnmWpMobileUnscheduledList">
                             <?php if (empty($unscheduledTasks)): ?>
-                                <div style="font-size:13.5px; color:var(--rh-muted);">No unscheduled tasks.</div>
+                                <div class="cnm-u-x309466 cnm-u-xb8f15f">No unscheduled tasks.</div>
                             <?php else: ?>
                                 <?php foreach ($unscheduledTasks as $uTask): ?>
                                     <div class="cnm-wp-unscheduled-item">
@@ -1060,7 +1060,7 @@ $renderNavIcon = static function (string $key): string {
                         </summary>
                         <div class="cnm-wp-mobile-accordion__body" id="cnmWpMobileSuggestionsList">
                             <?php if (empty($suggestions)): ?>
-                                <div style="font-size:13.5px; color:var(--rh-muted);">No suggestions right now.</div>
+                                <div class="cnm-u-x309466 cnm-u-xb8f15f">No suggestions right now.</div>
                             <?php else: ?>
                                 <?php foreach ($suggestions as $sug): ?>
                                     <div class="cnm-wp-suggestion-card">
@@ -1084,7 +1084,7 @@ $renderNavIcon = static function (string $key): string {
                         </summary>
                         <div class="cnm-wp-mobile-accordion__body">
                             <?php if (!empty($bpContext['target_label'])): ?>
-                                <div style="font-size:13.5px; color:var(--rh-muted);"><?php echo esc_html((string) $bpContext['target_label']); ?></div>
+                                <div class="cnm-u-x309466 cnm-u-xb8f15f"><?php echo esc_html((string) $bpContext['target_label']); ?></div>
                             <?php endif; ?>
                             <a class="cnm-wp-btn" href="<?php echo esc_url((string) ($bpContext['blueprint_url'] ?? site_url('/dashboard/refocus/blueprint'))); ?>">
                                 View 90-Day Blueprint &rarr;
@@ -1093,10 +1093,10 @@ $renderNavIcon = static function (string $key): string {
                     </details>
 
                     <?php if ($canEdit): ?>
-                        <button type="button" class="cnm-wp-btn cnm-wp-btn--gold" id="cnmWpMobileAddTaskBtn" style="width:100%;">
+                        <button type="button" class="cnm-wp-btn cnm-wp-btn--gold cnm-u-w-full" id="cnmWpMobileAddTaskBtn">
                             + Add study block
                         </button>
-                        <button type="button" class="cnm-wp-btn" id="cnmWpMobileAvailabilityBtn" style="width:100%;">
+                        <button type="button" class="cnm-wp-btn cnm-u-w-full" id="cnmWpMobileAvailabilityBtn">
                             Availability &amp; commitments
                         </button>
                     <?php endif; ?>
@@ -1130,19 +1130,19 @@ $renderNavIcon = static function (string $key): string {
 
                         <!-- Provenance / Source & Priority Reason Box -->
                         <div class="cnm-wp-info-box" id="cnmWpDrawerProvenanceBox">
-                            <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                            <div class="cnm-u-flex cnm-u-justify-between cnm-u-gap-2 cnm-u-flex-wrap">
                                 <span>Source: <strong id="cnmWpDrawerSourceLabel">Weekly Planner</strong></span>
-                                <span id="cnmWpDrawerCanonicalIdLabel" style="font-size:12px; color:var(--rh-subtle);"></span>
+                                <span id="cnmWpDrawerCanonicalIdLabel" class="cnm-u-x7a4594 cnm-u-x3bd1f6"></span>
                             </div>
-                            <div id="cnmWpDrawerPriorityReasonText" style="margin-top:4px; color:var(--rh-muted); font-size:13px;" hidden></div>
+                            <div id="cnmWpDrawerPriorityReasonText" hidden class="cnm-u-mt-1 cnm-u-xb8f15f cnm-u-xeefff2"></div>
                         </div>
 
                         <!-- Linked Study Destinations (Lesson / Practice / Focus Block) -->
                         <div class="cnm-wp-info-box" id="cnmWpDrawerDestinationsBox" hidden>
-                            <div style="font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:0.05em; color:var(--rh-gold); margin-bottom:8px;">
+                            <div class="cnm-u-x7a4594 cnm-u-x6b1af0 cnm-u-x4342a5 cnm-u-xbd092b cnm-u-x4b720a cnm-u-mb-2">
                                 Study destinations
                             </div>
-                            <div id="cnmWpDrawerDestinationsLinks" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+                            <div id="cnmWpDrawerDestinationsLinks" class="cnm-u-flex cnm-u-gap-2 cnm-u-flex-wrap"></div>
                         </div>
 
                         <!-- Task Form Fields -->
@@ -1152,7 +1152,7 @@ $renderNavIcon = static function (string $key): string {
                             <input type="hidden" id="cnmWpFieldActionId" value="">
                             <input type="hidden" id="cnmWpFieldSource" value="planner">
 
-                            <div style="display:flex; flex-direction:column; gap:12px;">
+                            <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3">
                                 <div class="cnm-wp-field">
                                     <label for="cnmWpFieldTitle">Title *</label>
                                     <input type="text" class="cnm-wp-input" id="cnmWpFieldTitle" required maxlength="180" placeholder="e.g., Rotational Motion — Moment of inertia checkpoint">
@@ -1220,7 +1220,7 @@ $renderNavIcon = static function (string $key): string {
                                 <div class="cnm-wp-field">
                                     <label for="cnmWpFieldCriterion">Completion criterion (&ldquo;Done means&rdquo;)</label>
                                     <textarea class="cnm-wp-textarea" id="cnmWpFieldCriterion" rows="2" placeholder="e.g., Solve 6 problems independently without looking at worked solutions."></textarea>
-                                    <div id="cnmWpCriterionResetNotice" style="font-size:12.5px; color:var(--rh-attention-text);" hidden>
+                                    <div id="cnmWpCriterionResetNotice" hidden class="cnm-u-xad2a2a cnm-u-x9821e3">
                                         Note: Changing a completed task&rsquo;s title, objective, or completion criterion requires fresh completion while keeping your prior outcome in history.
                                     </div>
                                 </div>
@@ -1243,7 +1243,7 @@ $renderNavIcon = static function (string $key): string {
                                     <div class="cnm-wp-field">
                                         <label for="cnmWpFieldStartTime">Start time</label>
                                         <input type="time" class="cnm-wp-input" id="cnmWpFieldStartTime" step="900">
-                                        <label class="cnm-wp-checkbox-row" style="min-height:38px; font-size:13px;">
+                                        <label class="cnm-wp-checkbox-row cnm-u-xca0b52 cnm-u-xeefff2">
                                             <input type="checkbox" id="cnmWpFieldFlexibleTime">
                                             <span>Flexible time on this day</span>
                                         </label>
@@ -1252,7 +1252,7 @@ $renderNavIcon = static function (string $key): string {
                                     <div class="cnm-wp-field">
                                         <label for="cnmWpFieldDuration">Estimated duration (minutes)</label>
                                         <input type="number" class="cnm-wp-input" id="cnmWpFieldDuration" min="5" max="480" step="5" value="60">
-                                        <label class="cnm-wp-checkbox-row" style="min-height:38px; font-size:13px;">
+                                        <label class="cnm-wp-checkbox-row cnm-u-xca0b52 cnm-u-xeefff2">
                                             <input type="checkbox" id="cnmWpFieldUntimed">
                                             <span>Leave untimed (&ldquo;Duration needed&rdquo;)</span>
                                         </label>
@@ -1291,22 +1291,22 @@ $renderNavIcon = static function (string $key): string {
 
                         <!-- Existing Outcome State & Completion History -->
                         <section class="cnm-wp-info-box" id="cnmWpDrawerOutcomeSection" aria-labelledby="cnmWpOutcomeHeading" hidden>
-                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap cnm-u-mb-2">
                                 <strong id="cnmWpOutcomeHeading">Outcome state (self-reported)</strong>
-                                <span id="cnmWpOutcomeStatusBadge" style="font-weight:800;"></span>
+                                <span id="cnmWpOutcomeStatusBadge" class="cnm-u-x6b1af0"></span>
                             </div>
 
                             <?php if ($canEdit): ?>
                                 <div id="cnmWpCompleteControls">
-                                    <div class="cnm-wp-field" style="margin-bottom:8px;">
+                                    <div class="cnm-wp-field cnm-u-mb-2">
                                         <label for="cnmWpCompletionNoteInput">Outcome note (private to student &amp; mentor)</label>
                                         <input type="text" class="cnm-wp-input" id="cnmWpCompletionNoteInput" placeholder="e.g., Solved 6/6 problems cleanly without hints">
                                     </div>
-                                    <label class="cnm-wp-checkbox-row" style="margin-bottom:8px;">
+                                    <label class="cnm-wp-checkbox-row cnm-u-mb-2">
                                         <input type="checkbox" id="cnmWpConfirmCriterionCheckbox" checked>
                                         <span>I met the completion criterion for this block</span>
                                     </label>
-                                    <button type="button" class="cnm-wp-btn" id="cnmWpMarkCompleteBtn" style="border-color:var(--rh-emerald-border); color:#86EFAC;">
+                                    <button type="button" class="cnm-wp-btn cnm-u-x8b4f4b cnm-u-xf2aefd" id="cnmWpMarkCompleteBtn">
                                         ✓ Mark reported complete
                                     </button>
                                 </div>
@@ -1323,7 +1323,7 @@ $renderNavIcon = static function (string $key): string {
 
                     <div class="cnm-wp-drawer__footer">
                         <?php if ($canEdit): ?>
-                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <div class="cnm-u-flex cnm-u-gap-2 cnm-u-flex-wrap">
                                 <button type="button" class="cnm-wp-btn cnm-wp-btn--subtle" id="cnmWpDrawerMoveBtn" hidden>
                                     Move / Reschedule
                                 </button>
@@ -1334,13 +1334,13 @@ $renderNavIcon = static function (string $key): string {
                                     Remove
                                 </button>
                             </div>
-                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <div class="cnm-u-flex cnm-u-gap-2 cnm-u-flex-wrap">
                                 <button type="button" class="cnm-wp-btn cnm-wp-btn--gold" id="cnmWpDrawerSaveBtn">
                                     Save study block
                                 </button>
                             </div>
                         <?php else: ?>
-                            <span style="font-size:13px; color:var(--rh-muted);">Read-only parent view</span>
+                            <span class="cnm-u-xeefff2 cnm-u-xb8f15f">Read-only parent view</span>
                             <button type="button" class="cnm-wp-btn" id="cnmWpDrawerDoneReadonlyBtn">Close</button>
                         <?php endif; ?>
                     </div>
@@ -1351,15 +1351,15 @@ $renderNavIcon = static function (string $key): string {
                 ══════════════════════════════════════════════════════════════════ -->
                 <div class="cnm-wp-modal-wrap" id="cnmWpMoveModalWrap" hidden>
                     <div class="cnm-wp-modal cnm-wp-modal--compact" role="dialog" aria-modal="true" aria-labelledby="cnmWpMoveModalTitle">
-                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start cnm-u-xa6798b">
                             <div>
                                 <div class="cnm-wp-drawer__eyebrow">RESCHEDULE</div>
-                                <h2 id="cnmWpMoveModalTitle" style="margin:2px 0 0; font-size:19px;">Move study block</h2>
+                                <h2 id="cnmWpMoveModalTitle" class="cnm-u-x8da5f3 cnm-u-xcbe998">Move study block</h2>
                             </div>
                             <button type="button" class="cnm-wp-btn" id="cnmWpMoveModalCloseBtn" aria-label="Close reschedule dialog">&#10005;</button>
                         </div>
 
-                        <div id="cnmWpMoveTaskSummary" style="font-size:14px; color:var(--rh-muted);"></div>
+                        <div id="cnmWpMoveTaskSummary" class="cnm-u-xdf6710 cnm-u-xb8f15f"></div>
                         <input type="hidden" id="cnmWpMoveTaskId" value="">
                         <input type="hidden" id="cnmWpMoveCurrentDate" value="">
 
@@ -1371,7 +1371,7 @@ $renderNavIcon = static function (string $key): string {
                             </select>
                         </div>
 
-                        <div id="cnmWpMoveDateWrap" style="display:flex; flex-direction:column; gap:12px;">
+                        <div id="cnmWpMoveDateWrap" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3">
                             <div class="cnm-wp-field">
                                 <label for="cnmWpMoveTargetDate">Target date</label>
                                 <input type="date" class="cnm-wp-input" id="cnmWpMoveTargetDate">
@@ -1379,7 +1379,7 @@ $renderNavIcon = static function (string $key): string {
                             <div class="cnm-wp-field">
                                 <label for="cnmWpMoveTargetTime">Start time</label>
                                 <input type="time" class="cnm-wp-input" id="cnmWpMoveTargetTime" step="900">
-                                <label class="cnm-wp-checkbox-row" style="min-height:38px; font-size:13px;">
+                                <label class="cnm-wp-checkbox-row cnm-u-xca0b52 cnm-u-xeefff2">
                                     <input type="checkbox" id="cnmWpMoveFlexibleCheckbox">
                                     <span>Flexible time (no specific start hour)</span>
                                 </label>
@@ -1390,7 +1390,7 @@ $renderNavIcon = static function (string $key): string {
                             <span id="cnmWpMoveErrorText"></span>
                         </div>
 
-                        <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
+                        <div class="cnm-u-flex cnm-u-justify-end cnm-u-gap-2 cnm-u-flex-wrap">
                             <button type="button" class="cnm-wp-btn cnm-wp-btn--subtle" id="cnmWpMoveCancelBtn">Cancel</button>
                             <button type="button" class="cnm-wp-btn cnm-wp-btn--gold" id="cnmWpMoveConfirmBtn">Confirm move</button>
                         </div>
@@ -1402,10 +1402,10 @@ $renderNavIcon = static function (string $key): string {
                 ══════════════════════════════════════════════════════════════════ -->
                 <div class="cnm-wp-modal-wrap" id="cnmWpAvailabilityModalWrap" hidden>
                     <div class="cnm-wp-modal" role="dialog" aria-modal="true" aria-labelledby="cnmWpAvailModalTitle">
-                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start cnm-u-xa6798b">
                             <div>
                                 <div class="cnm-wp-drawer__eyebrow">HONEST CAPACITY &amp; WINDOWS</div>
-                                <h2 id="cnmWpAvailModalTitle" style="margin:2px 0 0; font-size:20px;">Availability &amp; fixed commitments</h2>
+                                <h2 id="cnmWpAvailModalTitle" class="cnm-u-x8da5f3 cnm-u-x4ef9d2">Availability &amp; fixed commitments</h2>
                             </div>
                             <button type="button" class="cnm-wp-btn" id="cnmWpAvailCloseBtn" aria-label="Close availability settings">&#10005;</button>
                         </div>
@@ -1418,12 +1418,12 @@ $renderNavIcon = static function (string $key): string {
                             <div class="cnm-wp-field">
                                 <label for="cnmWpAvailWeeklyHours">Weekly self-study budget (hours)</label>
                                 <input type="number" class="cnm-wp-input" id="cnmWpAvailWeeklyHours" min="0.5" max="100" step="0.5" value="" placeholder="e.g., 15 (leave blank if unset)">
-                                <span style="font-size:12px; color:var(--rh-subtle);">Your declared self-study budget—separate from open scheduling windows.</span>
+                                <span class="cnm-u-x7a4594 cnm-u-x3bd1f6">Your declared self-study budget—separate from open scheduling windows.</span>
                             </div>
                             <div class="cnm-wp-field">
                                 <label for="cnmWpAvailBufferMinutes">Reserved weekly buffer (minutes)</label>
                                 <input type="number" class="cnm-wp-input" id="cnmWpAvailBufferMinutes" min="0" max="1200" step="15" value="0">
-                                <span style="font-size:12px; color:var(--rh-subtle);">Explicitly reserved capacity for catch-up or overrun.</span>
+                                <span class="cnm-u-x7a4594 cnm-u-x3bd1f6">Explicitly reserved capacity for catch-up or overrun.</span>
                             </div>
                         </div>
 
@@ -1434,26 +1434,26 @@ $renderNavIcon = static function (string $key): string {
 
                         <!-- Open Scheduling Windows (When work can fit — NOT automatically the study budget) -->
                         <div class="cnm-wp-info-box">
-                            <div style="font-weight:800; margin-bottom:4px;">Open scheduling windows (optional)</div>
-                            <div style="font-size:12.5px; color:var(--rh-muted); margin-bottom:10px;">
+                            <div class="cnm-u-x6b1af0 cnm-u-mb-1">Open scheduling windows (optional)</div>
+                            <div class="cnm-u-xad2a2a cnm-u-xb8f15f cnm-u-x2d98ad">
                                 Describe when study blocks can fit on each day. Open windows do not automatically increase or set your weekly study budget.
                             </div>
-                            <div id="cnmWpOpenWindowsRows" style="display:flex; flex-direction:column; gap:6px;"></div>
+                            <div id="cnmWpOpenWindowsRows" class="cnm-u-flex cnm-u-flex-col cnm-u-x63af93"></div>
                         </div>
 
                         <!-- Fixed Commitments (Coaching, School, Classes) -->
                         <div class="cnm-wp-info-box">
-                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap cnm-u-mb-2">
                                 <div>
-                                    <div style="font-weight:800;">Fixed commitments</div>
-                                    <div style="font-size:12.5px; color:var(--rh-muted);">Visibly block time windows on the calendar (e.g., Coaching, School lab).</div>
+                                    <div class="cnm-u-x6b1af0">Fixed commitments</div>
+                                    <div class="cnm-u-xad2a2a cnm-u-xb8f15f">Visibly block time windows on the calendar (e.g., Coaching, School lab).</div>
                                 </div>
                                 <button type="button" class="cnm-wp-btn" id="cnmWpAddCommitmentRowBtn">+ Add commitment</button>
                             </div>
-                            <div id="cnmWpFixedCommitmentsRows" style="display:flex; flex-direction:column; gap:8px;"></div>
+                            <div id="cnmWpFixedCommitmentsRows" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-2"></div>
                         </div>
 
-                        <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
+                        <div class="cnm-u-flex cnm-u-justify-end cnm-u-gap-2 cnm-u-flex-wrap">
                             <button type="button" class="cnm-wp-btn cnm-wp-btn--subtle" id="cnmWpAvailCancelBtn">Cancel</button>
                             <button type="button" class="cnm-wp-btn cnm-wp-btn--gold" id="cnmWpAvailSaveBtn">Save availability</button>
                         </div>

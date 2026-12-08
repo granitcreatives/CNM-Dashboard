@@ -65,7 +65,7 @@ wp_enqueue_style(
         <!-- Unentitled State -->
         <div class="cnm-reinforce-unentitled-card" id="cnm-reinforce-unentitled-card">
             <div class="cnm-unentitled-badge">REINFORCE PROGRAMME</div>
-            <div class="cnm-unentitled-actions" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px;">
+            <div class="cnm-unentitled-actions cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap cnm-u-justify-center cnm-u-mt-4">
                 <?php $rfTrial = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTrial['can_start_trial'])): ?>
                     <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="reinforce_gate">Start 7-Day Free Trial</button>
                 <?php endif; ?>
@@ -349,7 +349,7 @@ wp_enqueue_style(
     <?php endif; ?>
 
     <!-- Modal: View Resource Preview -->
-    <div class="cnm-modal-backdrop" id="cnmResourceModal" role="dialog" aria-modal="true" aria-hidden="true" style="display:none;">
+    <div class="cnm-modal-backdrop cnm-u-hidden" id="cnmResourceModal" role="dialog" aria-modal="true" aria-hidden="true">
         <div class="cnm-modal-box">
             <div class="cnm-modal-header">
                 <h2 class="cnm-modal-title" id="cnm-modal-title">Resource Detail</h2>
@@ -367,7 +367,7 @@ wp_enqueue_style(
 
     <?php if (!$isParentView): ?>
         <!-- Drawer: Contextual Doubt Submission -->
-        <div class="cnm-drawer-backdrop" id="cnmDoubtDrawer" aria-hidden="true" style="display:none;">
+        <div class="cnm-drawer-backdrop cnm-u-hidden" id="cnmDoubtDrawer" aria-hidden="true">
             <div class="cnm-drawer-box">
                 <div class="cnm-drawer-header">
                     <h2 class="cnm-drawer-title">Ask a Doubt</h2>
@@ -578,11 +578,11 @@ wp_enqueue_style(
         modal.setAttribute('aria-hidden', 'false');
 
         if (modalContentArea) {
-            modalContentArea.innerHTML = '<div class="cnm-loading-skeleton" style="padding:2.5rem;text-align:center;color:var(--cnm-muted,#94a3b8);"><div class="cnm-spinner" style="display:inline-block;width:28px;height:28px;border:3px solid rgba(255,255,255,0.15);border-top-color:var(--cnm-gold,#eab308);border-radius:50%;animation:spin 0.8s linear infinite;margin-bottom:0.75rem;"></div><div style="font-size:0.9rem;">Fetching verified learning asset...</div></div>';
+            modalContentArea.innerHTML = '<div class="cnm-loading-skeleton cnm-u-x7508b0 cnm-u-text-center cnm-u-xe78a57"><div class="cnm-spinner cnm-u-ib cnm-u-x3666be cnm-u-xfbc1ae cnm-u-x26b741 cnm-u-x42aeb7 cnm-u-x30e897 cnm-u-x7bf7b2 cnm-u-xb57afc"></div><div class="cnm-u-x27895a">Fetching verified learning asset...</div></div>';
         }
 
         if (!uid) {
-            if (modalContentArea) modalContentArea.innerHTML = '<p style="color:var(--cnm-muted,#94a3b8);padding:1rem;">Preview content loaded from summary.</p>';
+            if (modalContentArea) modalContentArea.innerHTML = '<p class="cnm-u-xe78a57 cnm-u-xef7142">Preview content loaded from summary.</p>';
             return;
         }
 
@@ -602,7 +602,7 @@ wp_enqueue_style(
             }
         } catch (err) {
             if (modalContentArea) {
-                modalContentArea.innerHTML = '<div style="padding:1.5rem;margin:1rem 0;border-radius:8px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);color:#fca5a5;"><strong style="display:block;margin-bottom:0.25rem;">Unable to display full resource preview</strong><span>' + escapeHtml((err && err.message) ? err.message : 'Please check your connection and try again.') + '</span></div>';
+                modalContentArea.innerHTML = '<div class="cnm-u-x07f002 cnm-u-x647c0e cnm-u-x76ed9a cnm-u-x6d27c7 cnm-u-xea5388 cnm-u-x8b328e"><strong class="cnm-u-block cnm-u-xf28868">Unable to display full resource preview</strong><span>' + escapeHtml((err && err.message) ? err.message : 'Please check your connection and try again.') + '</span></div>';
             }
         }
     }
@@ -615,56 +615,56 @@ wp_enqueue_style(
 
     function renderModalResourceDetail(resource) {
         if (!modalContentArea) return;
-        let html = '<div class="cnm-resource-detail-view" style="display:flex;flex-direction:column;gap:1.25rem;padding:0.5rem 0;">';
+        let html = '<div class="cnm-resource-detail-view cnm-u-flex cnm-u-flex-col cnm-u-xcb895d cnm-u-xff7752">';
 
         // Meta tags bar
-        html += '<div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">';
+        html += '<div class="cnm-u-flex cnm-u-flex-wrap cnm-u-x064894 cnm-u-items-center">';
         if (resource.subject_label) {
-            html += '<span class="cnm-chip" style="background:rgba(234,179,8,0.12);color:var(--cnm-gold,#eab308);border:1px solid rgba(234,179,8,0.25);padding:0.2rem 0.6rem;border-radius:999px;font-size:0.75rem;font-weight:600;">' + escapeHtml(resource.subject_label) + '</span>';
+            html += '<span class="cnm-chip cnm-u-x4fb793 cnm-u-x1e7371 cnm-u-x5bc565 cnm-u-x8a6d97 cnm-u-x84b5b1 cnm-u-xa2b44b cnm-u-font-semi">' + escapeHtml(resource.subject_label) + '</span>';
         }
         if (resource.chapter_title) {
-            html += '<span class="cnm-chip" style="background:rgba(255,255,255,0.06);color:var(--cnm-text,#f8fafc);padding:0.2rem 0.6rem;border-radius:999px;font-size:0.75rem;">' + escapeHtml(resource.chapter_title) + '</span>';
+            html += '<span class="cnm-chip cnm-u-x99cb54 cnm-u-xfc9588 cnm-u-x8a6d97 cnm-u-x84b5b1 cnm-u-xa2b44b">' + escapeHtml(resource.chapter_title) + '</span>';
         }
         if (resource.resource_type) {
-            html += '<span class="cnm-chip" style="background:rgba(148,163,184,0.12);color:var(--cnm-muted,#94a3b8);padding:0.2rem 0.6rem;border-radius:999px;font-size:0.75rem;text-transform:capitalize;">' + escapeHtml(resource.resource_type.replace(/_/g, ' ')) + '</span>';
+            html += '<span class="cnm-chip cnm-u-xf448b5 cnm-u-xe78a57 cnm-u-x8a6d97 cnm-u-x84b5b1 cnm-u-xa2b44b cnm-u-xaaa67a">' + escapeHtml(resource.resource_type.replace(/_/g, ' ')) + '</span>';
         }
         html += '</div>';
 
         // Content body / sections / formulas
         const content = resource.content || {};
         if (typeof content === 'string') {
-            html += '<div class="cnm-resource-prose" style="line-height:1.7;color:var(--cnm-text,#f1f5f9);white-space:pre-line;">' + escapeHtml(content) + '</div>';
+            html += '<div class="cnm-resource-prose cnm-u-x465533 cnm-u-xfc9588 cnm-u-x4527c4">' + escapeHtml(content) + '</div>';
         } else if (Array.isArray(content.formulas) && content.formulas.length > 0) {
-            html += '<div class="cnm-formulas-grid" style="display:grid;gap:0.75rem;">';
+            html += '<div class="cnm-formulas-grid cnm-u-grid cnm-u-xd3d468">';
             content.formulas.forEach(f => {
                 const fLatex = f.latex || f.formula || '';
-                html += '<div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:0.75rem 1rem;">';
-                if (f.label) html += '<strong style="display:block;color:var(--cnm-gold,#eab308);font-size:0.85rem;margin-bottom:0.25rem;">' + escapeHtml(f.label) + '</strong>';
-                if (fLatex) html += '<div class="cnm-latex-box" style="font-size:1.05rem;padding:0.25rem 0;">$' + escapeHtml(fLatex.replace(/^\$+|\$+$/g, '')) + '$</div>';
-                if (f.notes) html += '<p style="font-size:0.8rem;color:var(--cnm-muted,#94a3b8);margin:0.25rem 0 0;">' + escapeHtml(f.notes) + '</p>';
+                html += '<div class="cnm-u-x6930dc cnm-u-x2acde7 cnm-u-x76ed9a cnm-u-xe595f8">';
+                if (f.label) html += '<strong class="cnm-u-block cnm-u-x1e7371 cnm-u-x933a8e cnm-u-xf28868">' + escapeHtml(f.label) + '</strong>';
+                if (fLatex) html += '<div class="cnm-latex-box cnm-u-x7a04c0 cnm-u-x7b40c8">$' + escapeHtml(fLatex.replace(/^\$+|\$+$/g, '')) + '$</div>';
+                if (f.notes) html += '<p class="cnm-u-x22b62c cnm-u-xe78a57 cnm-u-xeab47c">' + escapeHtml(f.notes) + '</p>';
                 html += '</div>';
             });
             html += '</div>';
         } else if (Array.isArray(content.sections) && content.sections.length > 0) {
             content.sections.forEach(s => {
-                html += '<div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:0.75rem 1rem;">';
-                if (s.heading) html += '<h4 style="color:var(--cnm-gold,#eab308);margin:0 0 0.4rem;font-size:0.95rem;">' + escapeHtml(s.heading) + '</h4>';
-                if (s.text) html += '<p style="margin:0;line-height:1.6;color:var(--cnm-text,#f1f5f9);font-size:0.9rem;">' + escapeHtml(s.text) + '</p>';
+                html += '<div class="cnm-u-x6930dc cnm-u-x2acde7 cnm-u-x76ed9a cnm-u-xe595f8">';
+                if (s.heading) html += '<h4 class="cnm-u-x1e7371 cnm-u-x34673d cnm-u-xe1fb4b">' + escapeHtml(s.heading) + '</h4>';
+                if (s.text) html += '<p class="cnm-u-m-0 cnm-u-x6dbc24 cnm-u-xfc9588 cnm-u-x27895a">' + escapeHtml(s.text) + '</p>';
                 html += '</div>';
             });
         } else if (Array.isArray(content.points) && content.points.length > 0) {
-            html += '<ul style="margin:0;padding-left:1.25rem;display:flex;flex-direction:column;gap:0.4rem;line-height:1.6;color:var(--cnm-text,#f1f5f9);">';
+            html += '<ul class="cnm-u-m-0 cnm-u-xe1fcd9 cnm-u-flex cnm-u-flex-col cnm-u-x81c086 cnm-u-x6dbc24 cnm-u-xfc9588">';
             content.points.forEach(p => {
                 html += '<li>' + escapeHtml(typeof p === 'string' ? p : JSON.stringify(p)) + '</li>';
             });
             html += '</ul>';
         } else if (resource.summary) {
-            html += '<p style="line-height:1.7;color:var(--cnm-text,#f1f5f9);margin:0;">' + escapeHtml(resource.summary) + '</p>';
+            html += '<p class="cnm-u-x465533 cnm-u-xfc9588 cnm-u-m-0">' + escapeHtml(resource.summary) + '</p>';
         }
 
         // External file link if present (strict scheme allowlist)
         if (resource.file_url && isSafeResourceUrl(resource.file_url)) {
-            html += '<div style="margin-top:0.5rem;"><a href="' + escapeHtml(resource.file_url.trim()) + '" target="_blank" rel="noopener noreferrer" class="cnm-btn cnm-btn-secondary" style="display:inline-flex;align-items:center;gap:0.4rem;font-size:0.85rem;"><span>📄</span> Open Verified Attachment / Sheet &rarr;</a></div>';
+            html += '<div class="cnm-u-x0dc8cc"><a href="' + escapeHtml(resource.file_url.trim()) + '" target="_blank" rel="noopener noreferrer" class="cnm-btn cnm-btn-secondary cnm-u-iflex cnm-u-items-center cnm-u-x81c086 cnm-u-x933a8e"><span>📄</span> Open Verified Attachment / Sheet &rarr;</a></div>';
         }
 
         html += '</div>';

@@ -276,19 +276,19 @@ include __DIR__ . '/nav-header.php';
         </div>
         <div class="stat-card">
             <div class="stat-label">Open / Unanswered</div>
-            <div id="stat-open" class="stat-value" style="color: #fbbf24;">0</div>
+            <div id="stat-open" class="stat-value cnm-u-xb2467b">0</div>
         </div>
         <div class="stat-card">
             <div class="stat-label">Answered</div>
-            <div id="stat-answered" class="stat-value" style="color: #60a5fa;">0</div>
+            <div id="stat-answered" class="stat-value cnm-u-xc5021f">0</div>
         </div>
         <div class="stat-card">
             <div class="stat-label">Resolved</div>
-            <div id="stat-resolved" class="stat-value" style="color: #34d399;">0</div>
+            <div id="stat-resolved" class="stat-value cnm-u-x254d0c">0</div>
         </div>
         <div class="stat-card">
             <div class="stat-label">Reopened</div>
-            <div id="stat-reopened" class="stat-value" style="color: #c084fc;">0</div>
+            <div id="stat-reopened" class="stat-value cnm-u-x21b55e">0</div>
         </div>
     </div>
 
@@ -374,7 +374,7 @@ window.cnm_doubt_admin = {
         })
         .catch(function(err) {
             var errMsg = (err && err.message) ? err.message : 'Unknown error';
-            list.innerHTML = '<div class="empty-state"><h4 style="color:#ef4444;">Failed to load doubts</h4><p>' + escapeHtml(errMsg) + '</p></div>';
+            list.innerHTML = '<div class="empty-state"><h4 class="cnm-u-xe8f3aa">Failed to load doubts</h4><p>' + escapeHtml(errMsg) + '</p></div>';
             showBanner('Error loading doubts: ' + errMsg, true);
         });
     }
@@ -432,7 +432,7 @@ window.cnm_doubt_admin = {
             html += '        <span>🗓️ ' + escapeHtml(d.created_at) + '</span>';
             html += '      </div>';
             html += '    </div>';
-            html += '    <div style="display:flex; gap:8px; align-items:center;">';
+            html += '    <div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center">';
             html += '      ' + refBadge;
             html += '      ' + statusBadge;
             html += '    </div>';
@@ -441,29 +441,29 @@ window.cnm_doubt_admin = {
             html += '  <div class="doubt-content">' + nl2br(escapeHtml(d.content)) + '</div>';
 
             // Thread container placeholder
-            html += '  <div id="thread-' + safeId + '" class="replies-thread" style="display:none;"></div>';
+            html += '  <div id="thread-' + safeId + '" class="replies-thread cnm-u-hidden"></div>';
 
             // Actions & reply row
             html += '  <div class="reply-form">';
-            html += '    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">';
-            html += '      <div style="display:flex; gap:8px; align-items:center;">';
-            html += '        <label style="font-size:12px; color:var(--text-muted);">Assigned Tutor:</label>';
-            html += '        <select class="select-input" id="tutor-select-' + safeId + '" style="padding:4px 8px; font-size:12px;">' + tutorOptions + '</select>';
+            html += '    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-xa6798b">';
+            html += '      <div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center">';
+            html += '        <label class="cnm-u-x7a4594 cnm-u-xbf4b67">Assigned Tutor:</label>';
+            html += '        <select class="select-input cnm-u-xc19378 cnm-u-x7a4594" id="tutor-select-' + safeId + '">' + tutorOptions + '</select>';
             html += '        <button class="btn btn-sm" onclick="assignTutor(' + safeId + ')">Save</button>';
             html += '        <button class="btn btn-sm" onclick="toggleThread(' + safeId + ')">💬 View Thread (' + (parseInt(d.replies_count, 10) || 0) + ')</button>';
             html += '      </div>';
-            html += '      <div style="display:flex; gap:8px;">';
+            html += '      <div class="cnm-u-flex cnm-u-gap-2">';
             if (d.status !== 'resolved') {
-                html += '        <button class="btn btn-sm" style="color:#34d399; border-color:rgba(16,185,129,0.3);" onclick="resolveDoubt(' + safeId + ')">✅ Mark Resolved</button>';
+                html += '        <button class="btn btn-sm cnm-u-x254d0c cnm-u-xd699b9" onclick="resolveDoubt(' + safeId + ')">✅ Mark Resolved</button>';
             } else {
-                html += '        <button class="btn btn-sm" style="color:#c084fc; border-color:rgba(168,85,247,0.3);" onclick="reopenDoubt(' + safeId + ')">🔄 Reopen</button>';
+                html += '        <button class="btn btn-sm cnm-u-x21b55e cnm-u-xe5145a" onclick="reopenDoubt(' + safeId + ')">🔄 Reopen</button>';
             }
             html += '      </div>';
             html += '    </div>';
 
-            html += '    <div style="margin-top:10px;">';
+            html += '    <div class="cnm-u-x54d32d">';
             html += '      <textarea id="reply-text-' + safeId + '" class="reply-textarea" placeholder="Type tutor clarification / reply to student..."></textarea>';
-            html += '      <div style="display:flex; justify-content:flex-end; margin-top:6px;">';
+            html += '      <div class="cnm-u-flex cnm-u-justify-end cnm-u-x082f6e">';
             html += '        <button class="btn btn-gold btn-sm" onclick="sendReply(' + safeId + ')">📨 Send Reply as Staff</button>';
             html += '      </div>';
             html += '    </div>';
@@ -484,7 +484,7 @@ window.cnm_doubt_admin = {
         }
 
         threadEl.style.display = 'block';
-        threadEl.innerHTML = '<div style="font-size:12px; color:var(--text-muted);">Loading thread history...</div>';
+        threadEl.innerHTML = '<div class="cnm-u-x7a4594 cnm-u-xbf4b67">Loading thread history...</div>';
 
         fetch('/wp-json/cnm-dashboard/v1/courses/doubts/' + doubtId, {
             headers: {
@@ -496,7 +496,7 @@ window.cnm_doubt_admin = {
         .then(function(data) {
             var replies = data.replies || [];
             if (replies.length === 0) {
-                threadEl.innerHTML = '<div style="font-size:12px; color:var(--text-muted);">No replies yet in this thread.</div>';
+                threadEl.innerHTML = '<div class="cnm-u-x7a4594 cnm-u-xbf4b67">No replies yet in this thread.</div>';
                 return;
             }
             var thHtml = '';
@@ -513,7 +513,7 @@ window.cnm_doubt_admin = {
             threadEl.innerHTML = thHtml;
         })
         .catch(function(err) {
-            threadEl.innerHTML = '<div style="font-size:12px; color:#ef4444;">Failed to load thread: ' + escapeHtml((err && err.message) ? err.message : 'Unknown error') + '</div>';
+            threadEl.innerHTML = '<div class="cnm-u-x7a4594 cnm-u-xe8f3aa">Failed to load thread: ' + escapeHtml((err && err.message) ? err.message : 'Unknown error') + '</div>';
         });
     };
 

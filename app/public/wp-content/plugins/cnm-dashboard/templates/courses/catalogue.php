@@ -402,7 +402,7 @@ $renderConceptForgeCharts = static function () use (
         ? ($totalViewedConcepts . '/' . $totalConceptCount . ' Concepts')
         : ($forgePct . '% Forged');
     ?>
-    <section id="cnmConceptForgeCharts" class="cnm-gchart-grid cnm-gamified-only" aria-label="Concept Forge Visual Telemetry" style="margin-bottom: 20px;">
+    <section id="cnmConceptForgeCharts" class="cnm-gchart-grid cnm-gamified-only cnm-u-mb-5" aria-label="Concept Forge Visual Telemetry">
         <div class="cnm-gchart-card">
             <div class="cnm-gchart-head">
                 <span class="cnm-gchart-eyebrow">CHAPTER SKILL CONSTELLATION</span>
@@ -422,7 +422,7 @@ $renderConceptForgeCharts = static function () use (
                  data-cnm-chart="segmented-xp-bar"
                  data-cnm-chart-data="<?php echo esc_attr($energyJson); ?>">
             </div>
-            <p class="cnm-gchart-sub" style="margin: 8px 0 0; font-size: 12px; opacity: 0.82;">
+            <p class="cnm-gchart-sub cnm-u-xffbfcc cnm-u-x7a4594 cnm-u-x1c43e4">
                 <?php
                 if ($activeChaptersCount > 0) {
                     echo esc_html($activeChaptersCount . ' active ' . ($activeChaptersCount === 1 ? 'chapter' : 'chapters') . ' in progress · Complete lesson + check to charge forge.');
@@ -458,7 +458,7 @@ $renderMomentumStrip = static function () use (
     <section id="cnmCatalogueMomentumStrip" class="cnm-rcx-momentum-strip" aria-label="Concept Library Time and Viewing Progress Summary">
         <div class="cnm-rcx-momentum-head">
 <?php if (!empty($is_trial_expired_readonly) || !empty($viewModel['is_trial_expired_readonly']) || !empty($payload['is_trial_expired_readonly'])) { if (function_exists('cnm_render_pro_upgrade_gate_html')) { echo cnm_render_pro_upgrade_gate_html(['program' => 'reconnect', 'is_readonly_banner' => true]); } } ?>
-            <span class="eyebrow" style="color: #F2B84B; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; margin: 0;">
+            <span class="eyebrow cnm-u-x4b9ce8 cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-x7aa761 cnm-u-x4342a5 cnm-u-m-0">
                 ⚡ CONCEPT HOURS &amp; MASTERY MOMENTUM
             </span>
             <span class="cnm-rcx-roi-badge <?php echo ($overallConceptViewedPct >= 100 && $totalConceptCount > 0) ? 'is-emerald' : ''; ?>">
@@ -484,7 +484,7 @@ $renderMomentumStrip = static function () use (
             </div>
             <div class="cnm-rcx-momentum-stat">
                 <span class="cnm-rcx-momentum-stat-label">Bite-Sized (&le;20m)</span>
-                <strong class="cnm-rcx-momentum-stat-val" style="color: #6EE7B7;"><?php echo (int) $unwatchedQuickWins; ?></strong>
+                <strong class="cnm-rcx-momentum-stat-val cnm-u-xf2aefd"><?php echo (int) $unwatchedQuickWins; ?></strong>
                 <span class="cnm-rcx-momentum-stat-sub">
                     <?php echo esc_html($quickWinConceptCount > 0 ? ($unwatchedQuickWins > 0 ? 'Quick wins under 20 min' : 'All ≤20m concepts viewed') : 'No ≤20m concepts yet'); ?>
                 </span>
@@ -517,7 +517,7 @@ $renderProgressRingSvg = static function (int $pct, string $strokeColor = '#F2B8
     $circ = 113.1;
     $offset = round($circ - ($pct / 100) * $circ, 2);
     return '<span class="cnm-rcx-ring-wrap" aria-hidden="true">'
-        . '<svg width="46" height="46" viewBox="0 0 44 44" style="transform: rotate(-90deg);">'
+        . '<svg width="46" height="46" viewBox="0 0 44 44" class="cnm-u-rot-neg90">'
         . '<circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="3.5"></circle>'
         . '<circle cx="22" cy="22" r="18" fill="none" stroke="' . esc_attr($strokeColor) . '" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="113.1" stroke-dashoffset="' . esc_attr((string) $offset) . '"></circle>'
         . '</svg>'
@@ -555,19 +555,19 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
     }
     ?>
     <section class="cnm-rcx-constellation-shell" id="cnm-rcx-constellation-<?php echo esc_attr($instanceSuffix); ?>" aria-label="Concept Mastery Constellation and Subject Filter">
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
-            <div style="min-width: 0;">
-                <div class="eyebrow" style="color: #F2B84B; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px;">
+        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start cnm-u-gap-3 cnm-u-flex-wrap cnm-u-x390758">
+            <div class="cnm-u-x2cd52a">
+                <div class="eyebrow cnm-u-x4b9ce8 cnm-u-xe9e0e4 cnm-u-x6b1af0 cnm-u-x7aa761 cnm-u-x4342a5 cnm-u-mb-1">
                     ✦ CONCEPT MASTERY CONSTELLATION
                 </div>
-                <h2 style="margin: 0; font-size: 19px; font-weight: 800; color: #F4F7FC;">
+                <h2 class="cnm-u-m-0 cnm-u-xcbe998 cnm-u-x6b1af0 cnm-u-x1a1048">
                     High-ROI Chapter Trajectory &amp; Mastery Rings
                 </h2>
-                <p class="mini" style="margin: 4px 0 0; color: #9FB0C7; font-size: 13px;">
+                <p class="mini cnm-u-x6c63b4 cnm-u-xa4d73f cnm-u-xeefff2">
                     Filter by subject to inspect chapter coverage rings, conceptual ROI tier, and estimated study minutes.
                 </p>
             </div>
-            <span class="cnm-rcx-roi-badge" style="font-size: 11.5px; padding: 5px 10px;">
+            <span class="cnm-rcx-roi-badge cnm-u-x556be5 cnm-u-x0911a8">
                 <?php echo esc_html((string) count($constellationChapters)); ?> <?php echo count($constellationChapters) === 1 ? 'chapter node' : 'chapter nodes'; ?>
             </span>
         </div>
@@ -604,12 +604,12 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                        class="cnm-rcx-constellation-node <?php echo esc_attr($stateCls); ?>"
                        data-rcx-subj="<?php echo esc_attr($cNode['subject_filter']); ?>"
                        data-rcx-search="<?php echo esc_attr(strtolower(($cNode['subject_display'] ?? $cNode['subject_name']) . ' ' . $cNode['chapter_title'])); ?>">
-                        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
-                            <div style="min-width: 0; flex: 1;">
-                                <div style="font-size: 11px; font-weight: 700; color: #38BDF8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-start cnm-u-xa6798b">
+                            <div class="cnm-u-x2cd52a cnm-u-xee3d55">
+                                <div class="cnm-u-xe9e0e4 cnm-u-font-bold cnm-u-x984182 cnm-u-x4342a5 cnm-u-xbd092b cnm-u-mb-1">
                                     <?php echo esc_html($cNode['subject_display'] ?? $cNode['subject_name']); ?>
                                 </div>
-                                <strong style="display: block; font-size: 14.5px; font-weight: 700; color: #F4F7FC; line-height: 1.35; word-break: break-word;">
+                                <strong class="cnm-u-block cnm-u-x22baad cnm-u-font-bold cnm-u-x1a1048 cnm-u-xc86ad6 cnm-u-x517194">
                                     <?php echo esc_html($cNode['chapter_title']); ?>
                                 </strong>
                             </div>
@@ -623,18 +623,18 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                                 <?php echo $cNode['est_minutes'] > 0 ? esc_html('~' . $cNode['est_minutes'] . 'm') : 'Self-paced'; ?>
                             </span>
                         </div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #9FB0C7; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.06);">
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x7a4594 cnm-u-xa4d73f cnm-u-x443c60 cnm-u-x794732">
                             <span><?php echo esc_html($cNode['viewed_lessons'] . '/' . $cNode['total_lessons'] . ' viewed'); ?></span>
-                            <span style="color: #F2B84B; font-weight: 700;">Open map &rsaquo;</span>
+                            <span class="cnm-u-x4b9ce8 cnm-u-font-bold">Open map &rsaquo;</span>
                         </div>
                     </a>
                 <?php endforeach; ?>
             </div>
-            <div class="cnm-rcx-constellation-empty mini" style="display: none; text-align: center; padding: 18px; color: #BBC7D8;">
+            <div class="cnm-rcx-constellation-empty mini cnm-u-hidden cnm-u-text-center cnm-u-x0af041 cnm-u-x5aa9fd">
                 No published chapter nodes in this subject yet — curriculum in preparation.
             </div>
         <?php else: ?>
-            <div class="mini" style="padding: 14px 16px; background: #070E1B; border: 1px solid #2B3B52; border-radius: 10px; color: #BBC7D8;">
+            <div class="mini cnm-u-xae39ed cnm-u-x45ad3a cnm-u-xe0a50d cnm-u-x420aab cnm-u-x5aa9fd">
                 Chapter mastery rings calibrate automatically once published chapters are assigned to your accessible courses.
             </div>
         <?php endif; ?>
@@ -642,17 +642,17 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
     <?php
 };
 ?>
-<div class="cnm-lms-catalogue-container" data-reconnect-state="<?php echo $isReturning ? 'returning' : ($isFirstVisit ? 'first_visit' : 'unavailable'); ?>" style="max-width: 1140px; margin: 0 auto; color: #F4F7FC;">
+<div class="cnm-lms-catalogue-container cnm-u-x6c73cc cnm-u-xce8ec9 cnm-u-x1a1048" data-reconnect-state="<?php echo $isReturning ? 'returning' : ($isFirstVisit ? 'first_visit' : 'unavailable'); ?>">
 
     <?php if ($activityStatus === 'unavailable'): ?>
-        <div class="card" role="alert" style="margin-bottom: 24px; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.4); border-radius: 10px; padding: 18px 22px;">
-            <strong style="color: #fca5a5; font-size: 15px;">Learning activity is temporarily unavailable.</strong>
-            <p class="mini" style="margin: 6px 0 0; color: #BBC7D8;">We were unable to load your recent progress records right now. Your saved study progress is safe. Please refresh the page or try again shortly.</p>
+        <div class="card cnm-u-mb-6 cnm-u-x6d27c7 cnm-u-x1353a0 cnm-u-x420aab cnm-u-x55a35f" role="alert">
+            <strong class="cnm-u-x8b328e cnm-u-xf11276">Learning activity is temporarily unavailable.</strong>
+            <p class="mini cnm-u-x5cd864 cnm-u-x5aa9fd">We were unable to load your recent progress records right now. Your saved study progress is safe. Please refresh the page or try again shortly.</p>
         </div>
     <?php elseif ($catalogueStatus === 'unavailable'): ?>
-        <div class="card" role="alert" style="margin-bottom: 24px; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.4); border-radius: 10px; padding: 18px 22px;">
-            <strong style="color: #fca5a5; font-size: 15px;">Course catalogue is temporarily unavailable.</strong>
-            <p class="mini" style="margin: 6px 0 0; color: #BBC7D8;">We were unable to load all course details right now. Your saved study progress and test records are safe. Please refresh the page or try again shortly.</p>
+        <div class="card cnm-u-mb-6 cnm-u-x6d27c7 cnm-u-x1353a0 cnm-u-x420aab cnm-u-x55a35f" role="alert">
+            <strong class="cnm-u-x8b328e cnm-u-xf11276">Course catalogue is temporarily unavailable.</strong>
+            <p class="mini cnm-u-x5cd864 cnm-u-x5aa9fd">We were unable to load all course details right now. Your saved study progress and test records are safe. Please refresh the page or try again shortly.</p>
         </div>
     <?php endif; ?>
 
@@ -660,19 +660,19 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
     <div id="cnm-reconnect-tab-home" class="cnm-reconnect-tab-panel">
         <?php if ($activityStatus === 'unavailable' || $catalogueStatus === 'unavailable'): ?>
             <!-- Fallback View when DB activity read fails (Preserves truthful state, never fakes first visit) -->
-            <div class="title-row" style="margin-bottom: 24px;">
+            <div class="title-row cnm-u-mb-6">
                 <div>
-                    <div class="eyebrow" style="color: #F2B84B; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 6px;">CNM RECONNECT · CONCEPT LEARNING</div>
-                    <h1 style="font-size: 28px; font-weight: 800; margin: 0 0 6px 0; color: #F4F7FC;">Concept Learning Workspace</h1>
-                    <p style="font-size: 15px; color: #BBC7D8; margin: 0;">Connection to study records is currently recovering. You can continue with accessible courses below.</p>
+                    <div class="eyebrow cnm-u-x4b9ce8 cnm-u-x7a4594 cnm-u-font-bold cnm-u-x7aa761 cnm-u-x4342a5 cnm-u-x4feedf">CNM RECONNECT · CONCEPT LEARNING</div>
+                    <h1 class="cnm-u-x264028 cnm-u-x6b1af0 cnm-u-x98fa46 cnm-u-x1a1048">Concept Learning Workspace</h1>
+                    <p class="cnm-u-xf11276 cnm-u-x5aa9fd cnm-u-m-0">Connection to study records is currently recovering. You can continue with accessible courses below.</p>
                 </div>
             </div>
             <?php if (!empty($courses)): ?>
-                <div class="card" style="padding: 20px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 12px; margin-bottom: 24px;">
-                    <h2 style="font-size: 18px; margin: 0 0 12px 0;">Available Courses</h2>
-                    <div style="display: flex; flex-direction: column; gap: 10px;">
+                <div class="card cnm-u-xf8d354 cnm-u-x3e542b cnm-u-xe0a50d cnm-u-xf9fa07 cnm-u-mb-6">
+                    <h2 class="cnm-u-x35868d cnm-u-xf31d78">Available Courses</h2>
+                    <div class="cnm-u-flex cnm-u-flex-col cnm-u-xa6798b">
                         <?php foreach ($courses as $c): ?>
-                            <a href="<?php echo esc_url(site_url('/dashboard/courses/' . (int)$c['id'])); ?>" class="btn" style="justify-content: space-between; min-height: 44px; text-decoration: none;">
+                            <a href="<?php echo esc_url(site_url('/dashboard/courses/' . (int)$c['id'])); ?>" class="btn cnm-u-justify-between cnm-u-minh-44 cnm-u-xbc605c">
                                 <span><?php echo esc_html($c['title']); ?></span>
                                 <span>&rsaquo;</span>
                             </a>
@@ -683,22 +683,22 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
 
         <?php elseif ($isFirstVisit): ?>
             <!-- First-Visit State (Matches Approved Board 1) -->
-            <div class="title-row" style="margin-bottom: 24px;">
+            <div class="title-row cnm-u-mb-6">
                 <div>
-                    <div class="eyebrow" style="color: #F2B84B; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 6px;" data-cnm-lex="shell.reconnect_label"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('shell.reconnect_label', (int) ($studentId ?? 0), 'LEARN · CHAPTERS & LESSONS') : 'CNM RECONNECT · CONCEPT LEARNING'); ?></div>
-                    <h1 style="font-size: 28px; font-weight: 800; margin: 0 0 6px 0; color: #F4F7FC;" data-cnm-lex="reconnect.hero.title"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('reconnect.hero.title', (int) ($studentId ?? 0), 'Learn Chapters Clearly') : 'Choose where to begin'); ?></h1>
-                    <p style="font-size: 15px; color: #BBC7D8; margin: 0;" data-cnm-lex="reconnect.hero.sub"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('reconnect.hero.sub', (int) ($studentId ?? 0), 'Pick a subject and continue right where you stopped.') : 'Start with one subject and one concept. You can explore before rating your topics.'); ?></p>
+                    <div class="eyebrow cnm-u-x4b9ce8 cnm-u-x7a4594 cnm-u-font-bold cnm-u-x7aa761 cnm-u-x4342a5 cnm-u-x4feedf" data-cnm-lex="shell.reconnect_label"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('shell.reconnect_label', (int) ($studentId ?? 0), 'LEARN · CHAPTERS & LESSONS') : 'CNM RECONNECT · CONCEPT LEARNING'); ?></div>
+                    <h1 data-cnm-lex="reconnect.hero.title" class="cnm-u-x264028 cnm-u-x6b1af0 cnm-u-x98fa46 cnm-u-x1a1048"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('reconnect.hero.title', (int) ($studentId ?? 0), 'Learn Chapters Clearly') : 'Choose where to begin'); ?></h1>
+                    <p data-cnm-lex="reconnect.hero.sub" class="cnm-u-xf11276 cnm-u-x5aa9fd cnm-u-m-0"><?php echo esc_html(function_exists('cnm_lex') ? cnm_lex('reconnect.hero.sub', (int) ($studentId ?? 0), 'Pick a subject and continue right where you stopped.') : 'Start with one subject and one concept. You can explore before rating your topics.'); ?></p>
                 </div>
             </div>
 
             <?php $renderConceptForgeCharts(); ?>
 
-            <div class="card" style="margin-bottom: 24px; padding: 24px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 14px;">
-                <h2 style="margin: 0 0 12px 0; font-size: 20px; font-weight: 700;">What would you like to understand?</h2>
-                <p style="font-size: 14px; color: #94A3B8; margin: 0 0 16px;">Starting from a foundational chapter builds clean conceptual understanding before timed practice.</p>
-                <div style="display: flex; flex-direction: column; gap: 12px;">
+            <div class="card cnm-u-mb-6 cnm-u-x0acd09 cnm-u-x3e542b cnm-u-xe0a50d cnm-u-x41655f">
+                <h2 class="cnm-u-xf31d78 cnm-u-x4ef9d2 cnm-u-font-bold">What would you like to understand?</h2>
+                <p class="cnm-u-xdf6710 cnm-u-x648508 cnm-u-xbadf2b">Starting from a foundational chapter builds clean conceptual understanding before timed practice.</p>
+                <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3">
                     <?php if (empty($subjectMap)): ?>
-                        <div style="padding: 18px; text-align: center; color: #BBC7D8;">
+                        <div class="cnm-u-x0af041 cnm-u-text-center cnm-u-x5aa9fd">
                             No subjects currently assigned to your account.
                         </div>
                     <?php else: ?>
@@ -732,30 +732,30 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                             };
                         ?>
                             <a href="<?php echo esc_url($subjUrl); ?>" class="cnm-subject-start-row cnm-fv-subject-card" data-rcx-subj="<?php echo esc_attr(strtolower((string) $subjName)); ?>" style="display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; background: #070E1B; border: 1px solid <?php echo esc_attr($borderCol); ?>; border-radius: 10px; text-decoration: none; color: #F4F7FC; min-height: 56px; transition: border-color 0.2s ease;">
-                                <span style="display: flex; align-items: center; gap: 14px; font-weight: 600; font-size: 16px;">
+                                <span class="cnm-u-flex cnm-u-items-center cnm-u-x1e4e71 cnm-u-font-semi cnm-u-xb87efa">
                                     <span style="width: 36px; height: 36px; border-radius: 8px; background: <?php echo esc_attr($bgTint); ?>; color: <?php echo esc_attr($textCol); ?>; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
                                         <?php echo $renderReconnectSvg($iconKey); ?>
                                     </span>
                                     <span>
                                         <span><?php echo esc_html($subjName); ?></span>
                                         <?php if (!$isPublished): ?>
-                                            <span style="display: block; font-size: 12px; color: #fbbf24; font-weight: 400; margin-top: 2px;">Curriculum in preparation · Published lessons coming soon</span>
+                                            <span class="cnm-u-block cnm-u-x7a4594 cnm-u-xb2467b cnm-u-x1c653f cnm-u-xaeb83f">Curriculum in preparation · Published lessons coming soon</span>
                                         <?php endif; ?>
                                     </span>
                                 </span>
-                                <span style="color: #BBC7D8; font-size: 20px;">&rsaquo;</span>
+                                <span class="cnm-u-x5aa9fd cnm-u-x4ef9d2">&rsaquo;</span>
                             </a>
                         <?php endforeach; ?>
                     <?php endif; ?>
                 </div>
                 <?php if (!empty($has_reconnect_entitlement) && in_array($target_exam ?? '', ['JEE', 'NEET'], true)): ?>
-                    <p class="mini" style="margin: 14px 0 0 0; color: #BBC7D8; font-size: 13px;">Showing subjects included in your access.</p>
+                    <p class="mini cnm-u-x98777b cnm-u-x5aa9fd cnm-u-xeefff2">Showing subjects included in your access.</p>
                 <?php elseif (!empty($has_reconnect_entitlement)): ?>
-                    <p class="mini" style="margin: 14px 0 0 0; color: #BBC7D8; font-size: 13px;">Target exam not configured. Showing available subjects.</p>
+                    <p class="mini cnm-u-x98777b cnm-u-x5aa9fd cnm-u-xeefff2">Target exam not configured. Showing available subjects.</p>
                 <?php elseif (!empty($courses)): ?>
-                    <p class="mini" style="margin: 14px 0 0 0; color: #BBC7D8; font-size: 13px;">Showing subjects for your enrolled courses.</p>
+                    <p class="mini cnm-u-x98777b cnm-u-x5aa9fd cnm-u-xeefff2">Showing subjects for your enrolled courses.</p>
                 <?php else: ?>
-                    <p class="mini" style="margin: 14px 0 0 0; color: #BBC7D8; font-size: 13px;">No active course entitlements found.</p>
+                    <p class="mini cnm-u-x98777b cnm-u-x5aa9fd cnm-u-xeefff2">No active course entitlements found.</p>
                 <?php endif; ?>
             </div>
 
@@ -771,23 +771,23 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
 
                     <?php if (!empty($unmappedCourses)): ?>
                         <!-- Foundational Concept Modules -->
-                        <div class="cnm-unmapped-courses-area" style="margin-bottom: 24px;">
-                            <h3 style="font-size: 15px; font-weight: 700; color: #BBC7D8; margin: 0 0 10px 0;">Foundational Concept Modules</h3>
-                            <div style="display: flex; flex-direction: column; gap: 8px;">
+                        <div class="cnm-unmapped-courses-area cnm-u-mb-6">
+                            <h3 class="cnm-u-xf11276 cnm-u-font-bold cnm-u-x5aa9fd cnm-u-x2d71c3">Foundational Concept Modules</h3>
+                            <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-2">
                                 <?php foreach ($unmappedCourses as $uc):
                                     $ucCleanTitle = $cleanRcxLabel((string) ($uc['title'] ?? ''), 'Concept Module');
                                 ?>
-                                    <div class="cnm-rcx-module-row" data-rcx-search="<?php echo esc_attr(strtolower($ucCleanTitle)); ?>" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #0B1220; border: 1px solid #2B3B52; border-radius: 10px; gap: 12px; flex-wrap: wrap;">
-                                        <div style="display: flex; align-items: center; gap: 10px;">
-                                            <span style="width: 30px; height: 30px; border-radius: 6px; background: rgba(56,189,248,0.1); color: #38BDF8; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                    <div class="cnm-rcx-module-row cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-xb5edc1 cnm-u-x6610b1 cnm-u-xe0a50d cnm-u-x420aab cnm-u-gap-3 cnm-u-flex-wrap" data-rcx-search="<?php echo esc_attr(strtolower($ucCleanTitle)); ?>">
+                                        <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b">
+                                            <span class="cnm-u-xf145b7 cnm-u-x4392f3 cnm-u-xb08f71 cnm-u-x3973ba cnm-u-x984182 cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-u-xc2bafe">
                                                 <?php echo $renderReconnectSvg('unmapped'); ?>
                                             </span>
                                             <div>
-                                                <strong style="color: #F4F7FC; font-size: 14px;"><?php echo esc_html($ucCleanTitle); ?></strong>
-                                                <div style="font-size: 11.5px; color: #9FB0C7; margin-top: 2px;">Concept module &middot; <?php echo (int) $uc['chapters_count']; ?> chapter<?php echo (int) $uc['chapters_count'] === 1 ? '' : 's'; ?></div>
+                                                <strong class="cnm-u-x1a1048 cnm-u-xdf6710"><?php echo esc_html($ucCleanTitle); ?></strong>
+                                                <div class="cnm-u-x556be5 cnm-u-xa4d73f cnm-u-xaeb83f">Concept module &middot; <?php echo (int) $uc['chapters_count']; ?> chapter<?php echo (int) $uc['chapters_count'] === 1 ? '' : 's'; ?></div>
                                             </div>
                                         </div>
-                                        <a href="<?php echo esc_url($uc['course_url']); ?>" class="btn" style="min-height: 44px; padding: 8px 14px; font-size: 13px; color: #F4F7FC; border: 1px solid #2B3B52; text-decoration: none; border-radius: 8px; display: inline-flex; align-items: center;">
+                                        <a href="<?php echo esc_url($uc['course_url']); ?>" class="btn cnm-u-minh-44 cnm-u-x4d580a cnm-u-xeefff2 cnm-u-x1a1048 cnm-u-xe0a50d cnm-u-xbc605c cnm-u-x76ed9a cnm-u-iflex cnm-u-items-center">
                                             Explore module &rsaquo;
                                         </a>
                                     </div>
@@ -798,45 +798,45 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                 </div>
             </div>
 
-            <div class="card" style="margin-bottom: 24px; padding: 22px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+            <div class="card cnm-u-mb-6 cnm-u-xb254df cnm-u-x3e542b cnm-u-xe0a50d cnm-u-x41655f cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-gap-4">
                 <div>
-                    <h2 style="margin: 0 0 6px 0; font-size: 18px; font-weight: 700;">Need help choosing?</h2>
-                    <p class="mini" style="margin: 0; color: #BBC7D8; font-size: 13.5px;">Your topic ratings and study plan can help you choose a starting point.</p>
+                    <h2 class="cnm-u-x98fa46 cnm-u-x35868d cnm-u-font-bold">Need help choosing?</h2>
+                    <p class="mini cnm-u-m-0 cnm-u-x5aa9fd cnm-u-x309466">Your topic ratings and study plan can help you choose a starting point.</p>
                 </div>
-                <div style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap;">
-                    <a href="<?php echo esc_url(site_url('/dashboard/refocus/rank-snapshot')); ?>" class="btn" style="min-height: 44px; padding: 10px 18px; font-size: 14px;">Open Rank Snapshot</a>
+                <div class="cnm-u-flex cnm-u-x1e4e71 cnm-u-items-center cnm-u-flex-wrap">
+                    <a href="<?php echo esc_url(site_url('/dashboard/refocus/rank-snapshot')); ?>" class="btn cnm-u-minh-44 cnm-u-x3c4a19 cnm-u-xdf6710">Open Rank Snapshot</a>
                     <?php if (!empty($chapterMapUrl)): ?>
-                        <a href="<?php echo esc_url($chapterMapUrl); ?>" style="color: #38bdf8; font-size: 13.5px; text-decoration: underline;">Browse all available chapters</a>
+                        <a href="<?php echo esc_url($chapterMapUrl); ?>" class="cnm-u-x984182 cnm-u-x309466 cnm-u-x744734">Browse all available chapters</a>
                     <?php endif; ?>
                 </div>
             </div>
 
             <!-- How a Lesson Works (Desktop Grid / Mobile Details) -->
-            <div class="card" style="margin-bottom: 28px; padding: 24px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 14px;">
-                <h2 style="margin: 0 0 16px 0; font-size: 18px; font-weight: 700;">How a lesson works</h2>
-                <div class="cnm-desktop-how-works" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
-                    <div style="display: flex; align-items: center; gap: 12px; background: #070E1B; padding: 14px; border-radius: 10px; border: 1px solid #2B3B52;">
-                        <span style="width: 32px; height: 32px; border-radius: 50%; border: 2px solid #F2B84B; color: #F2B84B; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; flex-shrink: 0;">1</span>
-                        <span style="color: #F4F7FC; font-size: 14px; font-weight: 500;">Watch the animated explanation</span>
+            <div class="card cnm-u-x3e43f6 cnm-u-x0acd09 cnm-u-x3e542b cnm-u-xe0a50d cnm-u-x41655f">
+                <h2 class="cnm-u-x41f4e7 cnm-u-x35868d cnm-u-font-bold">How a lesson works</h2>
+                <div class="cnm-desktop-how-works cnm-u-grid cnm-u-x9cad46 cnm-u-gap-4">
+                    <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-3 cnm-u-x45ad3a cnm-u-xbb27b9 cnm-u-x420aab cnm-u-xe0a50d">
+                        <span class="cnm-u-x97711f cnm-u-x8bbf09 cnm-u-x30e897 cnm-u-xf3b52e cnm-u-x4b9ce8 cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-u-x6b1af0 cnm-u-xdf6710 cnm-u-xc2bafe">1</span>
+                        <span class="cnm-u-x1a1048 cnm-u-xdf6710 cnm-u-xaf5bb0">Watch the animated explanation</span>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 12px; background: #070E1B; padding: 14px; border-radius: 10px; border: 1px solid #2B3B52;">
-                        <span style="width: 32px; height: 32px; border-radius: 50%; border: 2px solid #F2B84B; color: #F2B84B; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; flex-shrink: 0;">2</span>
-                        <span style="color: #F4F7FC; font-size: 14px; font-weight: 500;">Explore the visual</span>
+                    <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-3 cnm-u-x45ad3a cnm-u-xbb27b9 cnm-u-x420aab cnm-u-xe0a50d">
+                        <span class="cnm-u-x97711f cnm-u-x8bbf09 cnm-u-x30e897 cnm-u-xf3b52e cnm-u-x4b9ce8 cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-u-x6b1af0 cnm-u-xdf6710 cnm-u-xc2bafe">2</span>
+                        <span class="cnm-u-x1a1048 cnm-u-xdf6710 cnm-u-xaf5bb0">Explore the visual</span>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 12px; background: #070E1B; padding: 14px; border-radius: 10px; border: 1px solid #2B3B52;">
-                        <span style="width: 32px; height: 32px; border-radius: 50%; border: 2px solid #F2B84B; color: #F2B84B; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; flex-shrink: 0;">3</span>
-                        <span style="color: #F4F7FC; font-size: 14px; font-weight: 500;">Check the concept</span>
+                    <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-3 cnm-u-x45ad3a cnm-u-xbb27b9 cnm-u-x420aab cnm-u-xe0a50d">
+                        <span class="cnm-u-x97711f cnm-u-x8bbf09 cnm-u-x30e897 cnm-u-xf3b52e cnm-u-x4b9ce8 cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-u-x6b1af0 cnm-u-xdf6710 cnm-u-xc2bafe">3</span>
+                        <span class="cnm-u-x1a1048 cnm-u-xdf6710 cnm-u-xaf5bb0">Check the concept</span>
                     </div>
                 </div>
             </div>
 
         <?php else: ?>
             <!-- Returning-Student State (Matches Approved Board 2) -->
-            <div class="title-row" style="margin-bottom: 20px;">
+            <div class="title-row cnm-u-mb-5">
                 <div>
-                    <div class="eyebrow" style="color: #F2B84B; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 6px;">CNM RECONNECT · CONCEPT LEARNING</div>
-                    <h1 style="font-size: 28px; font-weight: 800; margin: 0 0 6px 0; color: #F4F7FC;">Build a clear understanding</h1>
-                    <p style="font-size: 15px; color: #BBC7D8; margin: 0;">Animated lessons, visual explanations and checks that help ideas make sense.</p>
+                    <div class="eyebrow cnm-u-x4b9ce8 cnm-u-x7a4594 cnm-u-font-bold cnm-u-x7aa761 cnm-u-x4342a5 cnm-u-x4feedf">CNM RECONNECT · CONCEPT LEARNING</div>
+                    <h1 class="cnm-u-x264028 cnm-u-x6b1af0 cnm-u-x98fa46 cnm-u-x1a1048">Build a clear understanding</h1>
+                    <p class="cnm-u-xf11276 cnm-u-x5aa9fd cnm-u-m-0">Animated lessons, visual explanations and checks that help ideas make sense.</p>
                 </div>
             </div>
 
@@ -844,12 +844,12 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
 
             <?php if (($resume_status ?? 'ok') === 'unavailable'): ?>
                 <!-- Resume Selection Unavailable Banner (Honest failure state) -->
-                <section class="card cnm-resume-unavailable-card" style="margin-bottom: 24px; padding: 20px; background: #111A2B; border: 1px solid rgba(239,68,68,0.3); border-radius: 14px;">
-                    <div style="display: flex; align-items: center; gap: 14px;">
-                        <span style="color: #F87171; display: inline-flex; align-items: center; font-size: 20px;"><?php echo $renderReconnectSvg('info'); ?></span>
+                <section class="card cnm-resume-unavailable-card cnm-u-mb-6 cnm-u-xf8d354 cnm-u-x3e542b cnm-u-x52457a cnm-u-x41655f">
+                    <div class="cnm-u-flex cnm-u-items-center cnm-u-x1e4e71">
+                        <span class="cnm-u-xdafa35 cnm-u-iflex cnm-u-items-center cnm-u-x4ef9d2"><?php echo $renderReconnectSvg('info'); ?></span>
                         <div>
-                            <strong style="color: #F4F7FC; font-size: 15px;">Continue Learning is temporarily unavailable.</strong>
-                            <p style="margin: 4px 0 0; color: #BBC7D8; font-size: 13px;">Your saved learning progress is safe and will reappear shortly. You can continue exploring your subjects below.</p>
+                            <strong class="cnm-u-x1a1048 cnm-u-xf11276">Continue Learning is temporarily unavailable.</strong>
+                            <p class="cnm-u-x6c63b4 cnm-u-x5aa9fd cnm-u-xeefff2">Your saved learning progress is safe and will reappear shortly. You can continue exploring your subjects below.</p>
                         </div>
                     </div>
                 </section>
@@ -874,11 +874,11 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                 $focusBlockUrl = add_query_arg($focusBlockArgs, site_url('/dashboard/refocus/focus-blocks'));
             ?>
                 <!-- CONTINUE LEARNING Glassmorphic "Resume Exact Moment" Hero Banner (#1 Concept Step) -->
-                <section class="card cnm-rcx-hero-glass" id="cnm-reconnect-continue-card" style="margin-bottom: 24px; padding: 24px;">
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; align-items: center;">
+                <section class="card cnm-rcx-hero-glass cnm-u-mb-6 cnm-u-x0acd09" id="cnm-reconnect-continue-card">
+                    <div class="cnm-u-grid cnm-u-x99bf6e cnm-u-gap-6 cnm-u-items-center">
                         <div class="cnm-concept-stage-visual cnm-rcx-stage-preview">
                             <?php if (!empty($continueLesson['thumbnail_url'])): ?>
-                                <img src="<?php echo esc_url($continueLesson['thumbnail_url']); ?>" alt="Concept stage preview" style="max-width: 100%; border-radius: 8px; max-height: 152px; object-fit: cover;">
+                                <img src="<?php echo esc_url($continueLesson['thumbnail_url']); ?>" alt="Concept stage preview" class="cnm-u-xeef7ea cnm-u-x76ed9a cnm-u-x969d60 cnm-u-x2f8d99">
                             <?php else: ?>
                                 <span class="cnm-rcx-stage-pill"><?php echo esc_html(strtoupper($heroSubjectName) . ' · CONCEPT STAGE'); ?></span>
                                 <svg class="cnm-rcx-stage-wave" viewBox="0 0 240 64" fill="none" aria-hidden="true">
@@ -897,39 +897,39 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                             <?php endif; ?>
                         </div>
                         <div>
-                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
-                                <span class="tag gold" style="display: inline-block; font-size: 11px; padding: 3px 8px; font-weight: 700; letter-spacing: 0.06em;">CONTINUE LEARNING</span>
+                            <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap cnm-u-x2d98ad">
+                                <span class="tag gold cnm-u-ib cnm-u-xe9e0e4 cnm-u-x49e19f cnm-u-font-bold cnm-u-xcedb2e">CONTINUE LEARNING</span>
                                 <span class="cnm-rcx-roi-badge is-cyan">⚡ Resume Exact Moment · <?php echo esc_html($formatMmSs($resumeSec)); ?></span>
                             </div>
-                            <h2 id="cnm-reconnect-hero-title" style="margin: 0 0 6px 0; font-size: 22px; font-weight: 800; color: #F4F7FC;"><?php echo esc_html($heroLessonTitle); ?></h2>
-                            <p class="mini" style="margin: 0 0 12px 0; color: #BBC7D8; font-size: 14px;">
+                            <h2 id="cnm-reconnect-hero-title" class="cnm-u-x98fa46 cnm-u-x253abc cnm-u-x6b1af0 cnm-u-x1a1048"><?php echo esc_html($heroLessonTitle); ?></h2>
+                            <p class="mini cnm-u-xf31d78 cnm-u-x5aa9fd cnm-u-xdf6710">
                                 <?php echo esc_html($heroSubjectName . ($heroSectionTitle !== '' ? (' · ' . $heroSectionTitle) : '')); ?>
                             </p>
-                            <div style="font-size: 13.5px; color: #F4F7FC; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
-                                <span style="display: inline-flex; align-items: center; gap: 6px;">
-                                    <span style="color: #F2B84B; display: inline-flex; align-items: center;"><?php echo $renderReconnectSvg('play'); ?></span>
-                                    <span class="cnm-rcx-tabular" style="font-weight: 600;">Resume at <?php echo esc_html($formatMmSs($resumeSec)); ?> of <?php echo esc_html($formatMmSs($durSec)); ?></span>
+                            <div class="cnm-u-x309466 cnm-u-x1a1048 cnm-u-x4feedf cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-2 cnm-u-flex-wrap">
+                                <span class="cnm-u-iflex cnm-u-items-center cnm-u-x63af93">
+                                    <span class="cnm-u-x4b9ce8 cnm-u-iflex cnm-u-items-center"><?php echo $renderReconnectSvg('play'); ?></span>
+                                    <span class="cnm-rcx-tabular cnm-u-font-semi">Resume at <?php echo esc_html($formatMmSs($resumeSec)); ?> of <?php echo esc_html($formatMmSs($durSec)); ?></span>
                                 </span>
-                                <span class="cnm-rcx-tabular" style="font-size: 12px; color: #9FB0C7; font-weight: 700;"><?php echo (int) $resumePct; ?>% through lecture</span>
+                                <span class="cnm-rcx-tabular cnm-u-x7a4594 cnm-u-xa4d73f cnm-u-font-bold"><?php echo (int) $resumePct; ?>% through lecture</span>
                             </div>
-                            <div class="cnm-rcx-moment-track" role="progressbar" aria-valuenow="<?php echo (int) $resumePct; ?>" aria-valuemin="0" aria-valuemax="100" aria-label="Lecture playback progress" style="margin-bottom: 12px;">
+                            <div class="cnm-rcx-moment-track cnm-u-mb-3" role="progressbar" aria-valuenow="<?php echo (int) $resumePct; ?>" aria-valuemin="0" aria-valuemax="100" aria-label="Lecture playback progress">
                                 <div class="cnm-rcx-moment-fill" style="width: <?php echo (int) $resumePct; ?>%;"></div>
                             </div>
-                            <p style="font-size: 13px; color: #94A3B8; margin: 0 0 12px;">Saved at <?php echo esc_html($formatMmSs($resumeSec)); ?> (<?php echo (int) $resumePct; ?>% covered) &middot; complete this lesson to unlock the concept check.</p>
+                            <p class="cnm-u-xeefff2 cnm-u-x648508 cnm-u-xe40c8f">Saved at <?php echo esc_html($formatMmSs($resumeSec)); ?> (<?php echo (int) $resumePct; ?>% covered) &middot; complete this lesson to unlock the concept check.</p>
                             <?php if (!empty($linked_mission)): ?>
-                                <div style="font-size: 13.5px; color: #BBC7D8; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
-                                    <span style="color: #38BDF8; display: inline-flex; align-items: center;"><?php echo $renderReconnectSvg('calendar'); ?></span>
+                                <div class="cnm-u-x309466 cnm-u-x5aa9fd cnm-u-x390758 cnm-u-flex cnm-u-items-center cnm-u-gap-2">
+                                    <span class="cnm-u-x984182 cnm-u-iflex cnm-u-items-center"><?php echo $renderReconnectSvg('calendar'); ?></span>
                                     <span>Linked to today's mission</span>
-                                    <a href="<?php echo esc_url($linked_mission['view_url']); ?>" style="color: #38bdf8; text-decoration: underline; margin-left: 4px;">View mission</a>
+                                    <a href="<?php echo esc_url($linked_mission['view_url']); ?>" class="cnm-u-x984182 cnm-u-x744734 cnm-u-x67e159">View mission</a>
                                 </div>
                             <?php else: ?>
-                                <div style="margin-bottom: 12px;"></div>
+                                <div class="cnm-u-mb-3"></div>
                             <?php endif; ?>
                             <div class="cnm-rcx-hero-actions">
-                                <a href="<?php echo esc_url($exactMomentUrl); ?>" id="cnm-btn-resume-exact-moment" class="btn primary cnm-rcx-primary-cta" style="min-height: 44px; padding: 10px 20px; font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; gap: 8px;">
+                                <a href="<?php echo esc_url($exactMomentUrl); ?>" id="cnm-btn-resume-exact-moment" class="btn primary cnm-rcx-primary-cta cnm-u-minh-44 cnm-u-x7df82d cnm-u-xdf6710 cnm-u-x6b1af0 cnm-u-iflex cnm-u-items-center cnm-u-gap-2">
                                     ▶ <?php echo $resumeSec > 0 ? ('Open lesson · Resume ' . esc_html($formatMmSs($resumeSec))) : 'Open lesson'; ?>
                                 </a>
-                                <a href="<?php echo esc_url($focusBlockUrl); ?>" class="btn" style="min-height: 44px; padding: 10px 16px; font-size: 13.5px; display: inline-flex; align-items: center; gap: 8px;">
+                                <a href="<?php echo esc_url($focusBlockUrl); ?>" class="btn cnm-u-minh-44 cnm-u-x237f7c cnm-u-x309466 cnm-u-iflex cnm-u-items-center cnm-u-gap-2">
                                     <?php echo $renderReconnectSvg('focus'); ?> Study in a Focus Block
                                 </a>
                                 <?php if ($resumeSec > 0): ?>
@@ -942,14 +942,14 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
             <?php endif; ?>
 
             <!-- Quick Concept Search Bar -->
-            <div style="margin-bottom: 20px;">
-                <div style="position: relative; display: flex; align-items: center;">
-                    <span style="position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: #8A99AD; pointer-events: none;">
+            <div class="cnm-u-mb-5">
+                <div class="cnm-u-x50666a cnm-u-flex cnm-u-items-center">
+                    <span class="cnm-u-x9eb582 cnm-u-x383ab6 cnm-u-x63f691 cnm-u-xf6593b cnm-u-x648508 cnm-u-x8a3031">
                         <?php echo $renderReconnectSvg('search'); ?>
                     </span>
-                    <input type="search" id="cnm-home-concept-search" placeholder="Find a concept or chapter..." aria-label="Find a concept or chapter" style="width: 100%; box-sizing: border-box; background: #111A2B; color: #F4F7FC; border: 1px solid #2B3B52; border-radius: 10px; padding: 12px 18px 12px 44px; font-size: 14.5px; min-height: 48px;">
+                    <input type="search" id="cnm-home-concept-search" placeholder="Find a concept or chapter..." aria-label="Find a concept or chapter" class="cnm-u-w-full cnm-u-x9da40e cnm-u-x3e542b cnm-u-x1a1048 cnm-u-xe0a50d cnm-u-x420aab cnm-u-x37cbc9 cnm-u-x22baad cnm-u-x3b214d">
                 </div>
-                <div id="cnm-home-search-status" class="cnm-home-search-bar-status" aria-live="polite" style="display: none;">
+                <div id="cnm-home-search-status" class="cnm-home-search-bar-status cnm-u-hidden" aria-live="polite">
                     <span id="cnm-home-search-count"></span>
                     <button type="button" id="cnm-home-search-open-lib" class="cnm-home-search-lib-btn">Search full Concept Library &rarr;</button>
                 </div>
@@ -971,10 +971,10 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
             $subjCount = count($subjectMap);
             $subjColsClass = $subjCount >= 3 ? 'is-3col' : ($subjCount === 2 ? 'is-2col' : 'is-1col');
             ?>
-            <div class="section-head" style="margin-bottom: 14px;">
-                <h2 style="font-size: 20px; font-weight: 700;">Your subjects</h2>
+            <div class="section-head cnm-u-x390758">
+                <h2 class="cnm-u-x4ef9d2 cnm-u-font-bold">Your subjects</h2>
             </div>
-            <div class="cnm-rcx-subjects-grid <?php echo esc_attr($subjColsClass); ?>" style="margin-bottom: 28px;">
+            <div class="cnm-rcx-subjects-grid <?php echo esc_attr($subjColsClass); ?> cnm-u-x3e43f6">
                 <?php foreach ($subjectMap as $subjKey => $subjInfo):
                     $subjName = $subjInfo['name'] ?? 'Subject';
                     $subjFilterKey = strtolower((string) $subjName);
@@ -992,19 +992,19 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                     $sEstMin = (int) ($sTel['total_seconds'] ?? 0) > 0 ? max(1, (int) ceil(((int) $sTel['total_seconds']) / 60)) : 0;
                     $sRingCol = ($sPct >= 100 && $sTotalLessons > 0) ? '#34D399' : ($sPct > 0 ? '#F2B84B' : '#38BDF8');
                 ?>
-                    <div class="card cnm-rcx-subject-card" data-rcx-subj="<?php echo esc_attr($subjFilterKey); ?>" data-rcx-search="<?php echo esc_attr($subjFilterKey); ?>" style="padding: 18px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
+                    <div class="card cnm-rcx-subject-card cnm-u-x0af041 cnm-u-x3e542b cnm-u-xe0a50d cnm-u-xf9fa07 cnm-u-flex cnm-u-flex-col cnm-u-justify-between cnm-u-x1e4e71" data-rcx-subj="<?php echo esc_attr($subjFilterKey); ?>" data-rcx-search="<?php echo esc_attr($subjFilterKey); ?>">
                         <div>
-                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
-                                <div style="min-width: 0;">
-                                    <span style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
-                                        <span style="display: inline-flex; align-items: center; justify-content: center; color: #38bdf8;"><?php echo $renderReconnectSvg($iconKey); ?></span>
-                                        <strong style="font-size: 16px; color: #F4F7FC;"><?php echo esc_html($subjName); ?></strong>
+                            <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-xa6798b">
+                                <div class="cnm-u-x2cd52a">
+                                    <span class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b cnm-u-mb-1">
+                                        <span class="cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-u-x984182"><?php echo $renderReconnectSvg($iconKey); ?></span>
+                                        <strong class="cnm-u-xb87efa cnm-u-x1a1048"><?php echo esc_html($subjName); ?></strong>
                                     </span>
-                                    <span class="mini cnm-rcx-tabular" style="color: #BBC7D8; display: block;">
+                                    <span class="mini cnm-rcx-tabular cnm-u-x5aa9fd cnm-u-block">
                                         <?php if ($isPublished): ?>
                                             <?php echo (int) $subjInfo['chapters_count']; ?> chapter<?php echo (int) $subjInfo['chapters_count'] === 1 ? '' : 's'; ?> &middot; <?php echo esc_html($sViewedLessons . '/' . $sTotalLessons . ' viewed'); ?>
                                         <?php else: ?>
-                                            <span style="color: #9FB0C7;">Upcoming subject track</span>
+                                            <span class="cnm-u-xa4d73f">Upcoming subject track</span>
                                         <?php endif; ?>
                                     </span>
                                 </div>
@@ -1012,7 +1012,7 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                                     <?php echo $renderProgressRingSvg($sPct, $sRingCol); ?>
                                 <?php endif; ?>
                             </div>
-                            <div class="cnm-rcx-roi-row" style="margin-top: 12px;">
+                            <div class="cnm-rcx-roi-row cnm-u-mt-3">
                                 <?php if ($isPublished): ?>
                                     <span class="cnm-rcx-roi-badge">⚡ High-Yield Core</span>
                                     <span class="cnm-rcx-roi-badge is-cyan"><?php echo $sEstMin > 0 ? esc_html('~' . $sEstMin . 'm total') : 'Self-paced'; ?></span>
@@ -1021,7 +1021,7 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                                 <?php endif; ?>
                             </div>
                         </div>
-                        <a href="<?php echo esc_url($subjUrl); ?>" class="btn" style="width: 100%; justify-content: center; min-height: 44px; font-size: 13.5px; box-sizing: border-box;">
+                        <a href="<?php echo esc_url($subjUrl); ?>" class="btn cnm-u-w-full cnm-u-justify-center cnm-u-minh-44 cnm-u-x309466 cnm-u-x9da40e">
                             <?php echo $isPublished ? 'Browse chapters &rsaquo;' : 'View subject status &rsaquo;'; ?>
                         </a>
                     </div>
@@ -1030,23 +1030,23 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
 
             <?php if (!empty($unmappedCourses)): ?>
                 <!-- Foundational Concept Modules -->
-                <div class="cnm-unmapped-courses-area" style="margin-bottom: 28px;">
-                    <h3 style="font-size: 15px; font-weight: 700; color: #BBC7D8; margin: 0 0 10px 0;">Foundational Concept Modules</h3>
-                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                <div class="cnm-unmapped-courses-area cnm-u-x3e43f6">
+                    <h3 class="cnm-u-xf11276 cnm-u-font-bold cnm-u-x5aa9fd cnm-u-x2d71c3">Foundational Concept Modules</h3>
+                    <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-2">
                         <?php foreach ($unmappedCourses as $uc):
                             $ucCleanTitle = $cleanRcxLabel((string) ($uc['title'] ?? ''), 'Concept Module');
                         ?>
-                            <div class="cnm-rcx-module-row" data-rcx-search="<?php echo esc_attr(strtolower($ucCleanTitle)); ?>" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #0B1220; border: 1px solid #2B3B52; border-radius: 10px; gap: 12px; flex-wrap: wrap;">
-                                <div style="display: flex; align-items: center; gap: 10px;">
-                                    <span style="width: 30px; height: 30px; border-radius: 6px; background: rgba(56,189,248,0.1); color: #38BDF8; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                            <div class="cnm-rcx-module-row cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-xb5edc1 cnm-u-x6610b1 cnm-u-xe0a50d cnm-u-x420aab cnm-u-gap-3 cnm-u-flex-wrap" data-rcx-search="<?php echo esc_attr(strtolower($ucCleanTitle)); ?>">
+                                <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b">
+                                    <span class="cnm-u-xf145b7 cnm-u-x4392f3 cnm-u-xb08f71 cnm-u-x3973ba cnm-u-x984182 cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-u-xc2bafe">
                                         <?php echo $renderReconnectSvg('unmapped'); ?>
                                     </span>
                                     <div>
-                                        <strong style="color: #F4F7FC; font-size: 14px;"><?php echo esc_html($ucCleanTitle); ?></strong>
-                                        <div style="font-size: 11.5px; color: #9FB0C7; margin-top: 2px;">Concept module &middot; <?php echo (int) $uc['chapters_count']; ?> chapter<?php echo (int) $uc['chapters_count'] === 1 ? '' : 's'; ?></div>
+                                        <strong class="cnm-u-x1a1048 cnm-u-xdf6710"><?php echo esc_html($ucCleanTitle); ?></strong>
+                                        <div class="cnm-u-x556be5 cnm-u-xa4d73f cnm-u-xaeb83f">Concept module &middot; <?php echo (int) $uc['chapters_count']; ?> chapter<?php echo (int) $uc['chapters_count'] === 1 ? '' : 's'; ?></div>
                                     </div>
                                 </div>
-                                <a href="<?php echo esc_url($uc['course_url']); ?>" class="btn" style="min-height: 44px; padding: 8px 14px; font-size: 13px; color: #F4F7FC; border: 1px solid #2B3B52; text-decoration: none; border-radius: 8px; display: inline-flex; align-items: center;">
+                                <a href="<?php echo esc_url($uc['course_url']); ?>" class="btn cnm-u-minh-44 cnm-u-x4d580a cnm-u-xeefff2 cnm-u-x1a1048 cnm-u-xe0a50d cnm-u-xbc605c cnm-u-x76ed9a cnm-u-iflex cnm-u-items-center">
                                     Explore module &rsaquo;
                                 </a>
                             </div>
@@ -1064,12 +1064,12 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                     <span class="cnm-progressive-drawer__caret" aria-hidden="true">Expand &#9662;</span>
                 </button>
                 <div class="cnm-progressive-drawer__body" id="cnmRcxRevisitDrawerBody">
-                    <div class="section-head" style="margin-bottom: 14px;">
-                        <h2 style="font-size: 20px; font-weight: 700;">Revisit with a purpose</h2>
+                    <div class="section-head cnm-u-x390758">
+                        <h2 class="cnm-u-x4ef9d2 cnm-u-font-bold">Revisit with a purpose</h2>
                     </div>
-            <div class="card" style="padding: 18px; margin-bottom: 28px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 14px; display: flex; flex-direction: column; gap: 12px;">
+            <div class="card cnm-u-x0af041 cnm-u-x3e43f6 cnm-u-x3e542b cnm-u-xe0a50d cnm-u-x41655f cnm-u-flex cnm-u-flex-col cnm-u-gap-3">
                 <?php if ($bookmarksStatus === 'unavailable'): ?>
-                    <div style="padding: 12px 14px; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); border-radius: 8px; color: #fbbf24; font-size: 13px;">
+                    <div class="cnm-u-x3ba727 cnm-u-xfae91f cnm-u-x675301 cnm-u-x76ed9a cnm-u-xb2467b cnm-u-xeefff2">
                         Saved moments temporarily unavailable.
                     </div>
                 <?php elseif (!empty($recentBookmarks)): ?>
@@ -1084,23 +1084,23 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                         $bmTitleEndsWithTime = ($bmTimeStr !== '' && substr($bmDisplayTitle, -strlen($bmTimeStr)) === $bmTimeStr);
                         $isUpNextAbove = ($continueLesson && (int) ($bm['lesson_id'] ?? 0) === (int) ($continueLesson['id'] ?? 0) && $bmSec === ($resumeSec ?? -1));
                     ?>
-                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #070E1B; border: 1px solid #2B3B52; border-radius: 8px; gap: 12px; flex-wrap: wrap;">
-                            <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
-                                <span style="color: #F2B84B; display: inline-flex; align-items: center;"><?php echo $renderReconnectSvg('play'); ?></span>
-                                <strong style="color: #F4F7FC; font-size: 14px;"><?php echo esc_html($bmDisplayTitle); ?></strong>
-                                <span class="mini cnm-rcx-tabular" style="color: #BBC7D8;"><?php echo $bmTitleEndsWithTime ? 'Saved video moment' : ('Saved video moment &middot; ' . esc_html($bmTimeStr)); ?></span>
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-xb5edc1 cnm-u-x45ad3a cnm-u-xe0a50d cnm-u-x76ed9a cnm-u-gap-3 cnm-u-flex-wrap">
+                            <div class="cnm-u-flex cnm-u-items-center cnm-u-flex-wrap cnm-u-gap-2">
+                                <span class="cnm-u-x4b9ce8 cnm-u-iflex cnm-u-items-center"><?php echo $renderReconnectSvg('play'); ?></span>
+                                <strong class="cnm-u-x1a1048 cnm-u-xdf6710"><?php echo esc_html($bmDisplayTitle); ?></strong>
+                                <span class="mini cnm-rcx-tabular cnm-u-x5aa9fd"><?php echo $bmTitleEndsWithTime ? 'Saved video moment' : ('Saved video moment &middot; ' . esc_html($bmTimeStr)); ?></span>
                                 <?php if ($isUpNextAbove): ?>
                                     <span class="cnm-rcx-roi-badge is-cyan">Up next above</span>
                                 <?php endif; ?>
                             </div>
-                            <a href="<?php echo esc_url($bmUrl); ?>" class="btn" style="min-height: 44px; padding: 8px 14px; font-size: 13px; display: inline-flex; align-items: center;">Open moment &rsaquo;</a>
+                            <a href="<?php echo esc_url($bmUrl); ?>" class="btn cnm-u-minh-44 cnm-u-x4d580a cnm-u-xeefff2 cnm-u-iflex cnm-u-items-center">Open moment &rsaquo;</a>
                         </div>
                     <?php endforeach; ?>
                 <?php endif; ?>
 
                 <?php if (empty($isParentReadOnly)): ?>
                     <?php if ($doubtsStatus === 'unavailable'): ?>
-                        <div style="padding: 12px 14px; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); border-radius: 8px; color: #fbbf24; font-size: 13px;">
+                        <div class="cnm-u-x3ba727 cnm-u-xfae91f cnm-u-x675301 cnm-u-x76ed9a cnm-u-xb2467b cnm-u-xeefff2">
                             Recent doubts temporarily unavailable.
                         </div>
                     <?php elseif (!empty($recentDoubts)): ?>
@@ -1127,29 +1127,29 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                                 $dtBadgeClass = 'is-cyan';
                             }
                         ?>
-                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #070E1B; border: 1px solid #2B3B52; border-radius: 8px; gap: 12px; flex-wrap: wrap;">
-                                <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
-                                    <span style="color: #38bdf8; display: inline-flex; align-items: center;"><?php echo $renderReconnectSvg('question'); ?></span>
-                                    <strong style="color: #F4F7FC; font-size: 14px;"><?php echo esc_html(wp_trim_words($dtDisplayText, 10)); ?></strong>
+                            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-xb5edc1 cnm-u-x45ad3a cnm-u-xe0a50d cnm-u-x76ed9a cnm-u-gap-3 cnm-u-flex-wrap">
+                                <div class="cnm-u-flex cnm-u-items-center cnm-u-flex-wrap cnm-u-gap-2">
+                                    <span class="cnm-u-x984182 cnm-u-iflex cnm-u-items-center"><?php echo $renderReconnectSvg('question'); ?></span>
+                                    <strong class="cnm-u-x1a1048 cnm-u-xdf6710"><?php echo esc_html(wp_trim_words($dtDisplayText, 10)); ?></strong>
                                     <span class="cnm-rcx-roi-badge <?php echo esc_attr($dtBadgeClass); ?>"><?php echo esc_html($dtBadgeLabel); ?></span>
-                                    <span class="mini cnm-rcx-tabular" style="color: #9FB0C7;"><?php echo esc_html($formatMmSs($dtSec)); ?></span>
+                                    <span class="mini cnm-rcx-tabular cnm-u-xa4d73f"><?php echo esc_html($formatMmSs($dtSec)); ?></span>
                                 </div>
-                                <a href="<?php echo esc_url($dtUrl); ?>" class="btn" style="min-height: 44px; padding: 8px 14px; font-size: 13px; display: inline-flex; align-items: center;">Revisit concept &rsaquo;</a>
+                                <a href="<?php echo esc_url($dtUrl); ?>" class="btn cnm-u-minh-44 cnm-u-x4d580a cnm-u-xeefff2 cnm-u-iflex cnm-u-items-center">Revisit concept &rsaquo;</a>
                             </div>
                         <?php endforeach; ?>
                     <?php endif; ?>
                 <?php endif; ?>
 
                 <?php if ($bookmarksStatus === 'ok' && (!empty($isParentReadOnly) || $doubtsStatus === 'ok') && empty($recentBookmarks) && (!empty($isParentReadOnly) || empty($recentDoubts))): ?>
-                    <p class="mini" style="margin: 0; color: #BBC7D8;">
+                    <p class="mini cnm-u-m-0 cnm-u-x5aa9fd">
                         <?php echo !empty($isParentReadOnly)
                             ? 'No saved moments recorded yet. Starred video moments appear here.'
                             : 'No saved moments or doubts recorded yet. Star video moments while watching lessons to save them here.'; ?>
                     </p>
                 <?php endif; ?>
 
-                <div style="margin-top: 6px;">
-                    <a href="<?php echo esc_url(site_url('/dashboard/courses/revisit')); ?>" id="cnm-home-view-revisit-list-link" style="min-height: 44px; min-width: 44px; padding: 6px 8px; margin-left: -8px; border-radius: 8px; color: #38bdf8; font-size: 13.5px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box;">
+                <div class="cnm-u-x082f6e">
+                    <a href="<?php echo esc_url(site_url('/dashboard/courses/revisit')); ?>" id="cnm-home-view-revisit-list-link" class="cnm-u-minh-44 cnm-u-x121dd7 cnm-u-x0029e4 cnm-u-x7adec5 cnm-u-x76ed9a cnm-u-x984182 cnm-u-x309466 cnm-u-font-semi cnm-u-xbc605c cnm-u-iflex cnm-u-items-center cnm-u-gap-1 cnm-u-x9da40e">
                         View My Revisit List &rsaquo;
                     </a>
                 </div>
@@ -1160,22 +1160,22 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
     </div>
 
     <!-- TAB 2: CONCEPT LIBRARY (With Honest No-Results State per Board 4) -->
-    <div id="cnm-reconnect-tab-library" class="cnm-reconnect-tab-panel" style="display: none;">
-        <div class="title-row" style="margin-bottom: 20px;">
+    <div id="cnm-reconnect-tab-library" class="cnm-reconnect-tab-panel cnm-u-hidden">
+        <div class="title-row cnm-u-mb-5">
             <div>
-                <div class="eyebrow" style="color: #F2B84B; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px;">CNM RECONNECT</div>
-                <h2 style="font-size: 24px; font-weight: 800; margin: 0 0 6px 0;">Concept Library</h2>
-                <p style="color: #BBC7D8; margin: 0; font-size: 14.5px;">Find an explanation across your accessible subjects and chapters.</p>
+                <div class="eyebrow cnm-u-x4b9ce8 cnm-u-x7a4594 cnm-u-font-bold cnm-u-x7aa761 cnm-u-x4342a5 cnm-u-mb-1">CNM RECONNECT</div>
+                <h2 class="cnm-u-x7f0901 cnm-u-x6b1af0 cnm-u-x98fa46">Concept Library</h2>
+                <p class="cnm-u-x5aa9fd cnm-u-m-0 cnm-u-x22baad">Find an explanation across your accessible subjects and chapters.</p>
             </div>
         </div>
-        <div style="display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap;">
-            <div style="position: relative; flex: 1; min-width: 220px;">
-                <span style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #8A99AD; pointer-events: none;">
+        <div class="cnm-u-flex cnm-u-gap-3 cnm-u-mb-5 cnm-u-flex-wrap">
+            <div class="cnm-u-x50666a cnm-u-xee3d55 cnm-u-x6c98a1">
+                <span class="cnm-u-x9eb582 cnm-u-xb2637e cnm-u-x63f691 cnm-u-xf6593b cnm-u-x648508 cnm-u-x8a3031">
                     <?php echo $renderReconnectSvg('search'); ?>
                 </span>
-                <input type="search" id="cnm-library-search-input" placeholder="Search concept or chapter..." aria-label="Search concept library" style="width: 100%; box-sizing: border-box; background: #111A2B; color: #F4F7FC; border: 1px solid #2B3B52; border-radius: 10px; padding: 12px 16px 12px 42px; font-size: 14px; min-height: 48px;">
+                <input type="search" id="cnm-library-search-input" placeholder="Search concept or chapter..." aria-label="Search concept library" class="cnm-u-w-full cnm-u-x9da40e cnm-u-x3e542b cnm-u-x1a1048 cnm-u-xe0a50d cnm-u-x420aab cnm-u-x0bc2a1 cnm-u-xdf6710 cnm-u-x3b214d">
             </div>
-            <select id="cnm-library-subject-filter" aria-label="Filter by subject" style="background: #111A2B; color: #F4F7FC; border: 1px solid #2B3B52; border-radius: 10px; padding: 12px 16px; font-size: 14px; min-height: 48px;">
+            <select id="cnm-library-subject-filter" aria-label="Filter by subject" class="cnm-u-x3e542b cnm-u-x1a1048 cnm-u-xe0a50d cnm-u-x420aab cnm-u-xb5edc1 cnm-u-xdf6710 cnm-u-x3b214d">
                 <option value="all">All subjects</option>
                 <?php foreach ($subjectMap as $sKey => $sInfo): ?>
                     <option value="<?php echo esc_attr(strtolower($sInfo['name'] ?? '')); ?>"><?php echo esc_html($sInfo['name'] ?? ''); ?></option>
@@ -1183,15 +1183,15 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
             </select>
         </div>
 
-        <div id="cnm-library-results-list" style="display: flex; flex-direction: column; gap: 12px;">
+        <div id="cnm-library-results-list" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3">
             <?php foreach ($allConcepts as $concept): ?>
-                <div class="card cnm-library-concept-row" data-title="<?php echo esc_attr(strtolower($concept['lesson_title'] . ' ' . $concept['chapter_title'])); ?>" data-subject="<?php echo esc_attr(strtolower($concept['subject_name'])); ?>" style="padding: 16px 20px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;">
+                <div class="card cnm-library-concept-row cnm-u-x401e6d cnm-u-x3e542b cnm-u-xe0a50d cnm-u-x420aab cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x1e4e71 cnm-u-flex-wrap" data-title="<?php echo esc_attr(strtolower($concept['lesson_title'] . ' ' . $concept['chapter_title'])); ?>" data-subject="<?php echo esc_attr(strtolower($concept['subject_name'])); ?>">
                     <div>
-                        <div style="font-size: 12px; color: #F2B84B; font-weight: 600; margin-bottom: 4px;"><?php echo esc_html($concept['subject_name'] . ' · ' . $concept['chapter_title']); ?></div>
-                        <strong style="font-size: 16px; color: #F4F7FC;"><?php echo esc_html($concept['lesson_title']); ?></strong>
-                        <span class="mini" style="margin-left: 8px; color: #BBC7D8;"><?php echo esc_html($formatMmSs($concept['duration'])); ?></span>
+                        <div class="cnm-u-x7a4594 cnm-u-x4b9ce8 cnm-u-font-semi cnm-u-mb-1"><?php echo esc_html($concept['subject_name'] . ' · ' . $concept['chapter_title']); ?></div>
+                        <strong class="cnm-u-xb87efa cnm-u-x1a1048"><?php echo esc_html($concept['lesson_title']); ?></strong>
+                        <span class="mini cnm-u-xc937f3 cnm-u-x5aa9fd"><?php echo esc_html($formatMmSs($concept['duration'])); ?></span>
                     </div>
-                    <a href="<?php echo esc_url(site_url('/dashboard/courses/lesson/' . $concept['lesson_id'])); ?>" class="btn primary" style="min-height: 44px; padding: 8px 18px; display: inline-flex; align-items: center; gap: 6px;">
+                    <a href="<?php echo esc_url(site_url('/dashboard/courses/lesson/' . $concept['lesson_id'])); ?>" class="btn primary cnm-u-minh-44 cnm-u-x940887 cnm-u-iflex cnm-u-items-center cnm-u-x63af93">
                         <?php echo $renderReconnectSvg('play'); ?> Open lesson
                     </a>
                 </div>
@@ -1200,41 +1200,41 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
 
         <!-- Honest No-Results State (Matches Approved Board 4) -->
         <div id="cnm-library-no-results" class="card" style="display: <?php echo empty($allConcepts) ? 'block' : 'none'; ?>; text-align: center; padding: 48px 24px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 14px; margin-top: 14px;">
-            <div style="font-size: 32px; margin-bottom: 10px; color: #38BDF8; display: inline-flex; align-items: center; justify-content: center;">
+            <div class="cnm-u-x425b32 cnm-u-x2d98ad cnm-u-x984182 cnm-u-iflex cnm-u-items-center cnm-u-justify-center">
                 <?php echo $renderReconnectSvg('search'); ?>
             </div>
-            <h3 style="margin: 0 0 6px 0; color: #F4F7FC; font-size: 18px;">No resources match.</h3>
-            <p class="mini" style="margin: 0 0 20px 0; color: #BBC7D8;">Try a different keyword or clear the filters.</p>
-            <div style="display: flex; flex-direction: column; gap: 10px; max-width: 280px; margin: 0 auto;">
-                <button type="button" id="cnm-btn-clear-library-filters" class="btn primary" style="width: 100%; justify-content: center; min-height: 44px; font-weight: 700;">Clear filters</button>
-                <button type="button" id="cnm-btn-edit-library-search" class="btn" style="width: 100%; justify-content: center; min-height: 44px;">Edit search</button>
+            <h3 class="cnm-u-x98fa46 cnm-u-x1a1048 cnm-u-x35868d">No resources match.</h3>
+            <p class="mini cnm-u-x337e09 cnm-u-x5aa9fd">Try a different keyword or clear the filters.</p>
+            <div class="cnm-u-flex cnm-u-flex-col cnm-u-xa6798b cnm-u-x8ea662 cnm-u-xce8ec9">
+                <button type="button" id="cnm-btn-clear-library-filters" class="btn primary cnm-u-w-full cnm-u-justify-center cnm-u-minh-44 cnm-u-font-bold">Clear filters</button>
+                <button type="button" id="cnm-btn-edit-library-search" class="btn cnm-u-w-full cnm-u-justify-center cnm-u-minh-44">Edit search</button>
                 <?php if (!empty($chapterMapUrl)): ?>
-                    <a href="<?php echo esc_url($chapterMapUrl); ?>" style="color: #38bdf8; font-size: 13.5px; text-decoration: none; margin-top: 6px;">Browse chapters &rarr;</a>
+                    <a href="<?php echo esc_url($chapterMapUrl); ?>" class="cnm-u-x984182 cnm-u-x309466 cnm-u-xbc605c cnm-u-x082f6e">Browse chapters &rarr;</a>
                 <?php endif; ?>
             </div>
         </div>
     </div>
 
     <!-- TAB 3: MY REVISIT LIST -->
-    <div id="cnm-reconnect-tab-revisit" class="cnm-reconnect-tab-panel" style="display: none;">
-        <div class="title-row" style="margin-bottom: 20px;">
+    <div id="cnm-reconnect-tab-revisit" class="cnm-reconnect-tab-panel cnm-u-hidden">
+        <div class="title-row cnm-u-mb-5">
             <div>
-                <div class="eyebrow" style="color: #F2B84B; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px;">CNM RECONNECT</div>
-                <h2 style="font-size: 24px; font-weight: 800; margin: 0 0 6px 0;">My Revisit List</h2>
-                <p style="color: #BBC7D8; margin: 0; font-size: 14.5px;">Timestamped moments and concept references you saved for revision.</p>
+                <div class="eyebrow cnm-u-x4b9ce8 cnm-u-x7a4594 cnm-u-font-bold cnm-u-x7aa761 cnm-u-x4342a5 cnm-u-mb-1">CNM RECONNECT</div>
+                <h2 class="cnm-u-x7f0901 cnm-u-x6b1af0 cnm-u-x98fa46">My Revisit List</h2>
+                <p class="cnm-u-x5aa9fd cnm-u-m-0 cnm-u-x22baad">Timestamped moments and concept references you saved for revision.</p>
             </div>
         </div>
         <?php if ($bookmarksStatus === 'unavailable'): ?>
-            <div class="card" style="padding: 24px; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); border-radius: 12px; color: #fbbf24;">
+            <div class="card cnm-u-x0acd09 cnm-u-xfae91f cnm-u-x675301 cnm-u-xf9fa07 cnm-u-xb2467b">
                 Saved revisit moments temporarily unavailable.
             </div>
         <?php elseif (empty($recentBookmarks)): ?>
-            <div class="card" style="padding: 48px 24px; text-align: center; background: #111A2B; border: 1px solid #2B3B52; border-radius: 14px;">
-                <h3 style="margin: 0 0 6px 0;">No saved moments yet</h3>
-                <p class="mini" style="margin: 0; color: #BBC7D8;">Use "Save moment" while watching any concept lesson to bookmark exact timestamps for quick revision.</p>
+            <div class="card cnm-u-xa60198 cnm-u-text-center cnm-u-x3e542b cnm-u-xe0a50d cnm-u-x41655f">
+                <h3 class="cnm-u-x98fa46">No saved moments yet</h3>
+                <p class="mini cnm-u-m-0 cnm-u-x5aa9fd">Use "Save moment" while watching any concept lesson to bookmark exact timestamps for quick revision.</p>
             </div>
         <?php else: ?>
-            <div style="display: flex; flex-direction: column; gap: 12px;">
+            <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3">
                 <?php foreach ($recentBookmarks as $bm):
                     $bmSec = (int) ($bm['timestamp_seconds'] ?? 0);
                     $bmUrl = site_url('/dashboard/courses/lesson/' . (int) $bm['lesson_id'] . '?t=' . $bmSec);
@@ -1245,13 +1245,13 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                     $bmCourseClean = $cleanRcxLabel((string) ($bm['course_title'] ?? 'Course'), 'Concept Course');
                     $bmLessonClean = $cleanRcxLabel((string) ($bm['lesson_title'] ?? 'Lesson'), 'Concept Lesson');
                 ?>
-                    <div class="card" style="padding: 16px 20px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;">
+                    <div class="card cnm-u-x401e6d cnm-u-x3e542b cnm-u-xe0a50d cnm-u-x420aab cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x1e4e71 cnm-u-flex-wrap">
                         <div>
-                            <div style="font-size: 12px; color: #F2B84B; font-weight: 600; margin-bottom: 4px;"><?php echo esc_html($bmCourseClean . ' · ' . $bmLessonClean); ?></div>
-                            <strong style="font-size: 16px; color: #F4F7FC;"><?php echo esc_html($bmDisplayTitle); ?></strong>
-                            <span class="tag gold cnm-rcx-tabular" style="margin-left: 8px;"><?php echo esc_html($formatMmSs($bmSec)); ?></span>
+                            <div class="cnm-u-x7a4594 cnm-u-x4b9ce8 cnm-u-font-semi cnm-u-mb-1"><?php echo esc_html($bmCourseClean . ' · ' . $bmLessonClean); ?></div>
+                            <strong class="cnm-u-xb87efa cnm-u-x1a1048"><?php echo esc_html($bmDisplayTitle); ?></strong>
+                            <span class="tag gold cnm-rcx-tabular cnm-u-xc937f3"><?php echo esc_html($formatMmSs($bmSec)); ?></span>
                         </div>
-                        <a href="<?php echo esc_url($bmUrl); ?>" class="btn primary" style="min-height: 44px; padding: 8px 18px; display: inline-flex; align-items: center; gap: 6px;">
+                        <a href="<?php echo esc_url($bmUrl); ?>" class="btn primary cnm-u-minh-44 cnm-u-x940887 cnm-u-iflex cnm-u-items-center cnm-u-x63af93">
                             <?php echo $renderReconnectSvg('play'); ?> Open at <?php echo esc_html($formatMmSs($bmSec)); ?> &rsaquo;
                         </a>
                     </div>
@@ -1262,25 +1262,25 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
 
     <?php if (empty($isParentReadOnly)): ?>
     <!-- TAB 4: DOUBTS -->
-    <div id="cnm-reconnect-tab-doubts" class="cnm-reconnect-tab-panel" style="display: none;">
-        <div class="title-row" style="margin-bottom: 20px;">
+    <div id="cnm-reconnect-tab-doubts" class="cnm-reconnect-tab-panel cnm-u-hidden">
+        <div class="title-row cnm-u-mb-5">
             <div>
-                <div class="eyebrow" style="color: #F2B84B; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px;">CNM RECONNECT</div>
-                <h2 style="font-size: 24px; font-weight: 800; margin: 0 0 6px 0;">Your Timestamped Doubts</h2>
-                <p style="color: #BBC7D8; margin: 0; font-size: 14.5px;">Questions linked to exact moments in your concept lectures.</p>
+                <div class="eyebrow cnm-u-x4b9ce8 cnm-u-x7a4594 cnm-u-font-bold cnm-u-x7aa761 cnm-u-x4342a5 cnm-u-mb-1">CNM RECONNECT</div>
+                <h2 class="cnm-u-x7f0901 cnm-u-x6b1af0 cnm-u-x98fa46">Your Timestamped Doubts</h2>
+                <p class="cnm-u-x5aa9fd cnm-u-m-0 cnm-u-x22baad">Questions linked to exact moments in your concept lectures.</p>
             </div>
         </div>
         <?php if ($doubtsStatus === 'unavailable'): ?>
-            <div class="card" style="padding: 24px; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); border-radius: 12px; color: #fbbf24;">
+            <div class="card cnm-u-x0acd09 cnm-u-xfae91f cnm-u-x675301 cnm-u-xf9fa07 cnm-u-xb2467b">
                 Recent doubts temporarily unavailable.
             </div>
         <?php elseif (empty($recentDoubts)): ?>
-            <div class="card" style="padding: 48px 24px; text-align: center; background: #111A2B; border: 1px solid #2B3B52; border-radius: 14px;">
-                <h3 style="margin: 0 0 6px 0;">No doubts recorded yet</h3>
-                <p class="mini" style="margin: 0; color: #BBC7D8;">Click "Ask about this moment" in any concept lecture to capture the exact video timestamp with your question.</p>
+            <div class="card cnm-u-xa60198 cnm-u-text-center cnm-u-x3e542b cnm-u-xe0a50d cnm-u-x41655f">
+                <h3 class="cnm-u-x98fa46">No doubts recorded yet</h3>
+                <p class="mini cnm-u-m-0 cnm-u-x5aa9fd">Click "Ask about this moment" in any concept lecture to capture the exact video timestamp with your question.</p>
             </div>
         <?php else: ?>
-            <div style="display: flex; flex-direction: column; gap: 12px;">
+            <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-3">
                 <?php foreach ($recentDoubts as $dt):
                     $dtSec = (int) ($dt['timestamp_seconds'] ?? 0);
                     $dtUrl = site_url('/dashboard/courses/lesson/' . (int) $dt['lesson_id'] . '?t=' . $dtSec . '&open_drawer=doubts');
@@ -1296,13 +1296,13 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                     $dtCourseClean = $cleanRcxLabel((string) ($dt['course_title'] ?? 'Course'), 'Concept Course');
                     $dtLessonClean = $cleanRcxLabel((string) ($dt['lesson_title'] ?? 'Lesson'), 'Concept Lesson');
                 ?>
-                    <div class="card" style="padding: 16px 20px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;">
+                    <div class="card cnm-u-x401e6d cnm-u-x3e542b cnm-u-xe0a50d cnm-u-x420aab cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x1e4e71 cnm-u-flex-wrap">
                         <div>
-                            <div style="font-size: 12px; color: #BBC7D8; margin-bottom: 4px;"><?php echo esc_html($dtCourseClean . ' · ' . $dtLessonClean); ?> &middot; <strong class="cnm-rcx-tabular" style="color: #F2B84B;"><?php echo esc_html($formatMmSs($dtSec)); ?></strong></div>
-                            <strong style="font-size: 15px; color: #F4F7FC;"><?php echo esc_html($dtDisplayText); ?></strong>
-                            <span class="tag <?php echo $dtStatus === 'resolved' ? 'green' : ($dtStatus === 'answered' ? 'gold' : ''); ?>" style="margin-left: 8px;"><?php echo esc_html(ucfirst($dtStatus)); ?></span>
+                            <div class="cnm-u-x7a4594 cnm-u-x5aa9fd cnm-u-mb-1"><?php echo esc_html($dtCourseClean . ' · ' . $dtLessonClean); ?> &middot; <strong class="cnm-rcx-tabular cnm-u-x4b9ce8"><?php echo esc_html($formatMmSs($dtSec)); ?></strong></div>
+                            <strong class="cnm-u-xf11276 cnm-u-x1a1048"><?php echo esc_html($dtDisplayText); ?></strong>
+                            <span class="tag <?php echo $dtStatus === 'resolved' ? 'green' : ($dtStatus === 'answered' ? 'gold' : ''); ?> cnm-u-xc937f3"><?php echo esc_html(ucfirst($dtStatus)); ?></span>
                         </div>
-                        <a href="<?php echo esc_url($dtUrl); ?>" class="btn" style="min-height: 44px; padding: 8px 18px;">Open in lesson &rsaquo;</a>
+                        <a href="<?php echo esc_url($dtUrl); ?>" class="btn cnm-u-minh-44 cnm-u-x940887">Open in lesson &rsaquo;</a>
                     </div>
                 <?php endforeach; ?>
             </div>

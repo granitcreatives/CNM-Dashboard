@@ -10,87 +10,8 @@
  */
 
 /* ==========================================================================
-   1. DUAL-THEME SEMANTIC DESIGN TOKENS
+   1. DUAL-THEME SEMANTIC DESIGN TOKENS (Defined in cnm-design-tokens.css)
    ========================================================================== */
-:root,
-html[data-cnm-admin-theme="dark"] {
-    --cnm-os-rail-w: 252px;
-    --cnm-os-topbar-h: 56px;
-
-    --cnm-os-canvas: #050912;
-    --cnm-os-bg: #050912;
-    --cnm-os-rail-bg: #080E1C;
-    --cnm-os-topbar-bg: rgba(8, 14, 28, 0.88);
-    --cnm-os-surface: #0C1424;
-    --cnm-os-surface-elevated: #111C31;
-    --cnm-os-surface-subtle: #09101E;
-    --cnm-os-input-bg: #101A2D;
-    --cnm-os-border: rgba(148, 163, 184, 0.14);
-    --cnm-os-border-strong: rgba(148, 163, 184, 0.25);
-    --cnm-os-specular: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    --cnm-os-text: #F4F7FC;
-    --cnm-os-text-secondary: #CBD5E1;
-    --cnm-os-text-muted: #94A3B8;
-    --cnm-os-accent: #F2B84B;
-    --cnm-os-accent-soft: rgba(242, 184, 75, 0.12);
-    --cnm-os-accent-border: rgba(242, 184, 75, 0.36);
-    --cnm-os-primary-bg: #F2B84B;
-    --cnm-os-primary-fg: #09111F;
-    --cnm-os-primary-btn-bg: #F2B84B;
-    --cnm-os-primary-btn-fg: #09111F;
-    --cnm-os-row-hover: rgba(255, 255, 255, 0.03);
-    --cnm-os-shadow: 0 10px 30px rgba(0, 0, 0, 0.36);
-
-    /* Shell internal tokens */
-    --cnm-os-rail-footer-bg: rgba(5, 9, 18, 0.64);
-    --cnm-os-nav-hover-bg: rgba(255, 255, 255, 0.05);
-    --cnm-os-badge-bg: rgba(255, 255, 255, 0.07);
-    --cnm-os-badge-fg: #CBD5E1;
-    --cnm-os-badge-warn-bg: rgba(245, 158, 11, 0.16);
-    --cnm-os-badge-warn-fg: #FBBF24;
-    --cnm-os-kbd-bg: rgba(255, 255, 255, 0.06);
-    --cnm-os-kbd-border: rgba(255, 255, 255, 0.14);
-    --cnm-os-backdrop: rgba(3, 7, 15, 0.78);
-    --cnm-os-cmdk-shadow: 0 24px 64px rgba(0, 0, 0, 0.62);
-}
-
-html[data-cnm-admin-theme="light"] {
-    --cnm-os-canvas: #F2F5FA;
-    --cnm-os-bg: #F2F5FA;
-    --cnm-os-rail-bg: #FFFFFF;
-    --cnm-os-topbar-bg: rgba(255, 255, 255, 0.92);
-    --cnm-os-surface: #FFFFFF;
-    --cnm-os-surface-elevated: #F8FAFC;
-    --cnm-os-surface-subtle: #F4F7FB;
-    --cnm-os-input-bg: #FFFFFF;
-    --cnm-os-border: #DCE4F0;
-    --cnm-os-border-strong: #CBD5E1;
-    --cnm-os-specular: inset 0 1px 0 #FFFFFF;
-    --cnm-os-text: #0B1220;
-    --cnm-os-text-secondary: #334155;
-    --cnm-os-text-muted: #475569;
-    --cnm-os-accent: #92400E;
-    --cnm-os-accent-soft: rgba(217, 119, 6, 0.10);
-    --cnm-os-accent-border: rgba(180, 83, 9, 0.36);
-    --cnm-os-primary-bg: #0B1220;
-    --cnm-os-primary-fg: #FFFFFF;
-    --cnm-os-primary-btn-bg: #0B1220;
-    --cnm-os-primary-btn-fg: #FFFFFF;
-    --cnm-os-row-hover: #F8FAFC;
-    --cnm-os-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
-
-    /* Shell internal tokens */
-    --cnm-os-rail-footer-bg: #F8FAFC;
-    --cnm-os-nav-hover-bg: #F1F5F9;
-    --cnm-os-badge-bg: #F1F5F9;
-    --cnm-os-badge-fg: #475569;
-    --cnm-os-badge-warn-bg: #FEF3C7;
-    --cnm-os-badge-warn-fg: #92400E;
-    --cnm-os-kbd-bg: #F1F5F9;
-    --cnm-os-kbd-border: #CBD5E1;
-    --cnm-os-backdrop: rgba(15, 23, 42, 0.45);
-    --cnm-os-cmdk-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
-}
 
 html[data-cnm-admin-theme="light"],
 html[data-cnm-admin-theme="light"] body,
@@ -447,9 +368,9 @@ a.cnm-admin-nav-item.active {
 }
 
 html[data-cnm-admin-theme="light"] .cnm-os-role-badge.is-admin {
-    background: #FEF3C7;
-    color: #78350F;
-    border-color: #D97706;
+    background: var(--cnm-gold-bg-soft);
+    color: var(--cnm-gold-text-strong);
+    border-color: var(--cnm-gold-border);
 }
 
 .cnm-os-rail-actions {
@@ -656,7 +577,7 @@ html[data-cnm-admin-theme="light"] .cnm-os-role-badge.is-admin {
     border-radius: 999px;
     background: rgba(16, 185, 129, 0.12);
     border: 1px solid rgba(52, 211, 153, 0.34);
-    color: #34D399;
+    color: var(--cnm-status-success);
     font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
     font-size: 10px;
     font-weight: 800;
@@ -665,9 +586,9 @@ html[data-cnm-admin-theme="light"] .cnm-os-role-badge.is-admin {
 }
 
 html[data-cnm-admin-theme="light"] .cnm-os-engine-pill {
-    background: #ECFDF5;
-    border-color: #A7F3D0;
-    color: #047857;
+    background: var(--cnm-status-success-bg);
+    border-color: var(--cnm-status-success-border);
+    color: var(--cnm-status-success);
 }
 
 .cnm-os-pulse-dot {
@@ -782,7 +703,7 @@ html[data-cnm-admin-theme="light"] .cnm-os-engine-pill {
     border-radius: 999px;
     background: rgba(16, 185, 129, 0.14);
     border: 1px solid rgba(16, 185, 129, 0.42);
-    color: #10B981;
+    color: var(--cnm-emerald);
     font-size: 12px;
     font-weight: 700;
     text-decoration: none;
@@ -794,13 +715,13 @@ html[data-cnm-admin-theme="light"] .cnm-os-engine-pill {
 }
 
 html[data-cnm-admin-theme="dark"] .cnm-os-switched-pill {
-    color: #34D399;
+    color: var(--cnm-status-success);
 }
 
 html[data-cnm-admin-theme="light"] .cnm-os-switched-pill {
-    background: #ECFDF5;
-    border-color: #6EE7B7;
-    color: #047857;
+    background: var(--cnm-status-success-bg);
+    border-color: var(--cnm-emerald-text);
+    color: var(--cnm-status-success);
 }
 
 .cnm-os-switched-dot {
@@ -860,14 +781,14 @@ html[data-cnm-admin-theme="light"] .cnm-os-switched-pill {
 }
 
 html[data-cnm-admin-theme="light"] .cnm-os-theme-btn {
-    color: #334155;
+    color: var(--cnm-ink-secondary);
 }
 
 html[data-cnm-admin-theme="light"] .cnm-os-theme-btn.is-active,
 html[data-cnm-admin-theme="light"] .cnm-os-theme-btn[aria-pressed="true"] {
-    background: #FFFFFF;
-    color: #0F172A;
-    border-color: #CBD5E1;
+    background: var(--cnm-surface-card);
+    color: var(--cnm-ink-primary);
+    border-color: var(--cnm-surface-border);
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
 
@@ -1411,4 +1332,165 @@ html[data-cnm-admin-theme="light"] .cnm-os-theme-btn[aria-pressed="true"] {
     .cnm-os-cmdk-foot {
         display: none;
     }
+}
+
+/* ==========================================================================
+   6. FULL ALABASTER LIGHT + OBSIDIAN DARK PARITY FOR ALL ADMIN CONSOLES
+   ========================================================================== */
+html[data-cnm-admin-theme="light"] .cnm-identities-shell,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell,
+html[data-cnm-admin-theme="light"] .cnm-live-admin-wrap,
+html[data-cnm-admin-theme="light"] .cnm-beta-admin-wrapper,
+html[data-cnm-admin-theme="light"] body:has(.cnm-identities-shell),
+html[data-cnm-admin-theme="light"] body:has(.cnm-orders-shell),
+html[data-cnm-admin-theme="light"] body:has(.doubt-card) {
+    --bg-dark: var(--cnm-os-canvas);
+    --bg-card: var(--cnm-os-surface);
+    --bg-card-alt: var(--cnm-os-surface-subtle);
+    --border: var(--cnm-os-border-strong);
+    --gold: var(--cnm-os-accent);
+    --text-light: var(--cnm-os-text);
+    --text-muted: var(--cnm-os-text-muted);
+    --success: var(--cnm-status-success);
+    --warning: var(--cnm-status-warning);
+    --info: var(--cnm-status-info);
+    --danger: var(--cnm-status-error);
+    --purple: var(--cnm-violet);
+    background-color: var(--cnm-os-canvas) !important;
+    color: var(--cnm-os-text) !important;
+}
+
+html[data-cnm-admin-theme="light"] .cnm-identities-shell .kpi-card,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .kpi-card,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .orders-toolbar,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .pagination-bar,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .modal-card,
+html[data-cnm-admin-theme="light"] .cnm-identities-shell .card,
+html[data-cnm-admin-theme="light"] .cnm-identities-shell .table-wrap,
+html[data-cnm-admin-theme="light"] .cnm-identities-shell .modal-card,
+html[data-cnm-admin-theme="light"] .cnm-beta-admin-wrapper .cnm-card,
+html[data-cnm-admin-theme="light"] .container .stat-card,
+html[data-cnm-admin-theme="light"] .container .controls-card,
+html[data-cnm-admin-theme="light"] .container .doubt-card,
+html[data-cnm-admin-theme="light"] .container .empty-state {
+    background: var(--cnm-os-surface) !important;
+    border-color: var(--cnm-os-border-strong) !important;
+    color: var(--cnm-os-text) !important;
+    box-shadow: var(--cnm-os-shadow);
+}
+
+html[data-cnm-admin-theme="light"] .cnm-identities-shell .header-title,
+html[data-cnm-admin-theme="light"] .cnm-identities-shell .kpi-val,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell h1,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .kpi-val,
+html[data-cnm-admin-theme="light"] .container .header-title,
+html[data-cnm-admin-theme="light"] .container .stat-value,
+html[data-cnm-admin-theme="light"] .container .doubt-title,
+html[data-cnm-admin-theme="light"] .container .empty-state h4 {
+    color: var(--cnm-os-text) !important;
+}
+
+html[data-cnm-admin-theme="light"] .cnm-identities-shell .kpi-eyebrow,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .kpi-eyebrow,
+html[data-cnm-admin-theme="light"] .cnm-identities-shell .header-eyebrow a,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .header-eyebrow a,
+html[data-cnm-admin-theme="light"] .container .stat-label,
+html[data-cnm-admin-theme="light"] .container .doubt-meta,
+html[data-cnm-admin-theme="light"] .container .reply-meta {
+    color: var(--cnm-os-text-muted) !important;
+}
+
+html[data-cnm-admin-theme="light"] .cnm-identities-shell .kpi-val.is-gold,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .kpi-val.is-gold {
+    color: var(--cnm-os-accent) !important;
+}
+
+html[data-cnm-admin-theme="light"] .cnm-identities-shell .kpi-val.is-emerald,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .kpi-val.is-emerald {
+    color: var(--cnm-status-success) !important;
+}
+
+html[data-cnm-admin-theme="light"] .cnm-identities-shell .kpi-val.is-amber,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .kpi-val.is-amber {
+    color: var(--cnm-status-warning) !important;
+}
+
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .kpi-val.is-danger {
+    color: var(--cnm-status-error) !important;
+}
+
+html[data-cnm-admin-theme="light"] .container .btn,
+html[data-cnm-admin-theme="light"] .container .tab-btn,
+html[data-cnm-admin-theme="light"] .container .search-input,
+html[data-cnm-admin-theme="light"] .container .select-input,
+html[data-cnm-admin-theme="light"] .container .reply-textarea,
+html[data-cnm-admin-theme="light"] .cnm-identities-shell input:not([type="checkbox"]):not([type="radio"]),
+html[data-cnm-admin-theme="light"] .cnm-identities-shell select,
+html[data-cnm-admin-theme="light"] .cnm-identities-shell textarea,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell input:not([type="checkbox"]):not([type="radio"]),
+html[data-cnm-admin-theme="light"] .cnm-orders-shell select,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell textarea {
+    background: var(--cnm-os-input-bg) !important;
+    border-color: var(--cnm-os-border-strong) !important;
+    color: var(--cnm-os-text) !important;
+}
+
+html[data-cnm-admin-theme="light"] .container .tab-btn.active {
+    background: var(--cnm-gold-bg-soft) !important;
+    border-color: var(--cnm-gold-border) !important;
+    color: var(--cnm-gold-text) !important;
+}
+
+html[data-cnm-admin-theme="light"] .container .doubt-content,
+html[data-cnm-admin-theme="light"] .container .reply-student {
+    background: var(--cnm-os-surface-subtle) !important;
+    color: var(--cnm-os-text-secondary) !important;
+}
+
+html[data-cnm-admin-theme="light"] .container .badge-open {
+    background: var(--cnm-status-warning-bg);
+    color: var(--cnm-status-warning);
+    border-color: var(--cnm-status-warning-border);
+}
+
+html[data-cnm-admin-theme="light"] .container .badge-answered {
+    background: var(--cnm-status-info-bg);
+    color: var(--cnm-status-info-text);
+    border-color: var(--cnm-status-info-border);
+}
+
+html[data-cnm-admin-theme="light"] .container .badge-resolved {
+    background: var(--cnm-status-success-bg);
+    color: var(--cnm-status-success);
+    border-color: var(--cnm-status-success-border);
+}
+
+html[data-cnm-admin-theme="light"] .container .badge-reopened {
+    background: var(--cnm-purple-bg);
+    color: var(--cnm-purple-text);
+    border-color: var(--cnm-purple-border);
+}
+
+html[data-cnm-admin-theme="light"] .container .badge-ref,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .badge-test {
+    background: var(--cnm-os-badge-bg);
+    color: var(--cnm-os-badge-fg);
+    border-color: var(--cnm-os-border-strong);
+}
+
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .order-toast {
+    background: var(--cnm-os-surface);
+    color: var(--cnm-status-success);
+    border-color: var(--cnm-status-success);
+}
+
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .order-toast.is-error {
+    color: var(--cnm-status-error);
+    border-color: var(--cnm-status-error);
+}
+
+html[data-cnm-admin-theme="dark"] .cnm-live-admin-wrap,
+html[data-cnm-admin-theme="dark"] .cnm-live-admin-wrap .wrap {
+    background: var(--cnm-os-canvas);
+    color: var(--cnm-os-text);
 }

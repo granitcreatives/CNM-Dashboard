@@ -71,63 +71,63 @@ html[data-cnm-theme="light"] .cnm-auth-trial-badge {
 <a href="#main-content" class="cnm-skip-link">Skip to main content</a>
 <main id="main-content" class="cnm-auth-stage" tabindex="-1">
     <div class="cnm-auth-shell">
-        <div class="cnm-card cnm-glass-card cnm-auth-card" style="width: 100%; max-width: 520px; padding: 40px; border-radius: 16px;">
+        <div class="cnm-card cnm-glass-card cnm-auth-card cnm-u-w-full cnm-u-xffa089 cnm-u-x73fc9c cnm-u-x96e646">
             <?php if (function_exists('cnm_render_lang_toggle_html')): ?>
                 <div class="cnm-auth-lang-bar cnm-auth-card-topbar">
                     <?php echo cnm_render_lang_toggle_html($cnmAuthLang, 'auth'); ?>
                 </div>
             <?php endif; ?>
-            <div style="text-align: center; margin-bottom: 24px;">
+            <div class="cnm-u-text-center cnm-u-mb-6">
                 <?php if ($isTrialIntent): ?>
                     <div id="cnmRegTrialBadge" class="cnm-auth-trial-badge">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
                         <span>7-Day Free Trial Ready After Setup &middot; &#8377;0 Today</span>
                     </div>
                 <?php endif; ?>
-                <h1 class="cnm-title-page cnm-text-gradient" style="font-size: 32px; margin-bottom: 8px;">Create Student Account</h1>
-                <p class="cnm-text-body" style="color: var(--text-secondary);">Join CNM Student Portal to organize and track your prep</p>
+                <h1 class="cnm-title-page cnm-text-gradient cnm-u-x425b32 cnm-u-mb-2">Create Student Account</h1>
+                <p class="cnm-text-body cnm-u-x0f6b1e">Join CNM Student Portal to organize and track your prep</p>
             </div>
 
             <?php if (!empty($error)): ?>
-                <div role="alert" aria-live="assertive" style="background: rgba(220, 53, 69, 0.1); border: 1px solid var(--color-danger); color: var(--color-danger); padding: 12px; border-radius: 8px; font-size: 14px; margin-bottom: 20px;">
+                <div role="alert" aria-live="assertive" class="cnm-u-xf77bdb cnm-u-xeaf0d2 cnm-u-x1f6293 cnm-u-xe850a7 cnm-u-x76ed9a cnm-u-xdf6710 cnm-u-mb-5">
                     <?php echo esc_html($error); ?>
                 </div>
             <?php endif; ?>
 
-            <form id="reg-form" method="POST" action="<?php echo esc_url(home_url('/register')); ?>" style="display: flex; flex-direction: column; gap: 20px;" onsubmit="return validateRegisterForm(this);" novalidate>
+            <form id="reg-form" method="POST" action="<?php echo esc_url(home_url('/register')); ?>" onsubmit="return validateRegisterForm(this);" novalidate class="cnm-u-flex cnm-u-flex-col cnm-u-gap-5">
                 <?php wp_nonce_field('cnm_register_action', 'cnm_register_nonce'); ?>
                 <input type="hidden" name="role" id="role-field" value="student">
                 <input type="hidden" name="intent" id="reg-intent" value="<?php echo esc_attr($cnmRegIntent); ?>">
                 <input type="hidden" name="_cnm_legal_form_present" value="1">
 
                 <div>
-                    <label for="reg-name" class="cnm-label-small" style="display: block; margin-bottom: 8px;">Full Name</label>
-                    <input type="text" name="name" id="reg-name" autocomplete="name" class="cnm-input" placeholder="e.g. Rahul Sharma" required style="width: 100%;">
-                    <div class="cnm-inline-error" id="error-reg-name" role="alert" aria-live="assertive" style="color: var(--color-danger); font-size: 12px; margin-top: 4px; display: none;"></div>
+                    <label for="reg-name" class="cnm-label-small cnm-u-block cnm-u-mb-2">Full Name</label>
+                    <input type="text" name="name" id="reg-name" autocomplete="name" class="cnm-input cnm-u-w-full" placeholder="e.g. Rahul Sharma" required>
+                    <div class="cnm-inline-error cnm-u-x1f6293 cnm-u-x7a4594 cnm-u-mt-1 cnm-u-hidden" id="error-reg-name" role="alert" aria-live="assertive"></div>
                 </div>
 
                 <div>
-                    <label for="reg-email" class="cnm-label-small" style="display: block; margin-bottom: 8px;">Email Address</label>
-                    <input type="email" name="email" id="reg-email" autocomplete="email" class="cnm-input" placeholder="e.g. rahul@domain.com" required style="width: 100%;">
-                    <div class="cnm-inline-error" id="error-reg-email" role="alert" aria-live="assertive" style="color: var(--color-danger); font-size: 12px; margin-top: 4px; display: none;"></div>
+                    <label for="reg-email" class="cnm-label-small cnm-u-block cnm-u-mb-2">Email Address</label>
+                    <input type="email" name="email" id="reg-email" autocomplete="email" class="cnm-input cnm-u-w-full" placeholder="e.g. rahul@domain.com" required>
+                    <div class="cnm-inline-error cnm-u-x1f6293 cnm-u-x7a4594 cnm-u-mt-1 cnm-u-hidden" id="error-reg-email" role="alert" aria-live="assertive"></div>
                 </div>
 
                 <div>
-                    <label for="reg-mobile" class="cnm-label-small" style="display: block; margin-bottom: 8px;">Mobile Number</label>
-                    <input type="tel" name="mobile" id="reg-mobile" autocomplete="tel" class="cnm-input" placeholder="e.g. 98201 45678" required style="width: 100%;" maxlength="10" inputmode="numeric" pattern="[0-9]*" onkeypress="return event.charCode >= 48 && event.charCode <= 57" oninput="this.value = this.value.replace(/[^0-9]/g, '').substring(0, 10)">
-                    <div class="cnm-inline-error" id="error-reg-mobile" role="alert" aria-live="assertive" style="color: var(--color-danger); font-size: 12px; margin-top: 4px; display: none;"></div>
+                    <label for="reg-mobile" class="cnm-label-small cnm-u-block cnm-u-mb-2">Mobile Number</label>
+                    <input type="tel" name="mobile" id="reg-mobile" autocomplete="tel" class="cnm-input cnm-u-w-full" placeholder="e.g. 98201 45678" required maxlength="10" inputmode="numeric" pattern="[0-9]*" onkeypress="return event.charCode >= 48 && event.charCode <= 57" oninput="this.value = this.value.replace(/[^0-9]/g, '').substring(0, 10)">
+                    <div class="cnm-inline-error cnm-u-x1f6293 cnm-u-x7a4594 cnm-u-mt-1 cnm-u-hidden" id="error-reg-mobile" role="alert" aria-live="assertive"></div>
                 </div>
 
                 <div>
-                    <label for="reg-pwd" class="cnm-label-small" style="display: block; margin-bottom: 8px;">Password</label>
+                    <label for="reg-pwd" class="cnm-label-small cnm-u-block cnm-u-mb-2">Password</label>
                     <div class="cnm-auth-pwd-wrap">
                         <input type="password" name="password" id="reg-pwd" autocomplete="new-password" aria-describedby="cnmRegPwdStrength" class="cnm-input cnm-auth-pwd-input" placeholder="Create secure password" required>
                         <button type="button" class="cnm-auth-pwd-toggle" onclick="togglePasswordVisibility('reg-pwd', this)" aria-pressed="false" aria-label="Show password" title="Show or hide password">
-                            <svg class="eye-icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: block;" aria-hidden="true">
+                            <svg class="eye-icon-open cnm-u-block" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                                 <circle cx="12" cy="12" r="3"></circle>
                             </svg>
-                            <svg class="eye-icon-closed" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;" aria-hidden="true">
+                            <svg class="eye-icon-closed cnm-u-hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
                                 <line x1="1" y1="1" x2="23" y2="23"></line>
                             </svg>
@@ -142,23 +142,23 @@ html[data-cnm-theme="light"] .cnm-auth-trial-badge {
                         </div>
                         <span class="cnm-reg-pwd-label" id="cnmRegPwdStrengthLabel">Min 8 characters — mix uppercase, numbers &amp; symbols</span>
                     </div>
-                    <div class="cnm-inline-error" id="error-reg-pwd" role="alert" aria-live="assertive" style="color: var(--color-danger); font-size: 12px; margin-top: 4px; display: none;"></div>
+                    <div class="cnm-inline-error cnm-u-x1f6293 cnm-u-x7a4594 cnm-u-mt-1 cnm-u-hidden" id="error-reg-pwd" role="alert" aria-live="assertive"></div>
                 </div>
 
                 <!-- Student Metadata fields -->
-                <div id="student-only-fields" style="display: flex; flex-direction: column; gap: 20px;">
+                <div id="student-only-fields" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-5">
                     <div class="cnm-reg-two-col">
                         <div>
-                            <label for="reg-class" class="cnm-label-small" style="display: block; margin-bottom: 8px;">Class prep</label>
-                            <select name="class" id="reg-class" class="cnm-input" style="width: 100%;">
+                            <label for="reg-class" class="cnm-label-small cnm-u-block cnm-u-mb-2">Class prep</label>
+                            <select name="class" id="reg-class" class="cnm-input cnm-u-w-full">
                                 <option value="11">Class 11</option>
                                 <option value="12" selected>Class 12</option>
                                 <option value="Dropper">Dropper</option>
                             </select>
                         </div>
                         <div>
-                            <label for="reg-target-exam" class="cnm-label-small" style="display: block; margin-bottom: 8px;">Target Exam</label>
-                            <select name="target_exam" id="reg-target-exam" class="cnm-input" style="width: 100%;">
+                            <label for="reg-target-exam" class="cnm-label-small cnm-u-block cnm-u-mb-2">Target Exam</label>
+                            <select name="target_exam" id="reg-target-exam" class="cnm-input cnm-u-w-full">
                                 <option value="JEE" selected>JEE</option>
                                 <option value="NEET">NEET</option>
                             </select>
@@ -166,52 +166,52 @@ html[data-cnm-theme="light"] .cnm-auth-trial-badge {
                     </div>
 
                     <div>
-                        <label for="reg-target-year" class="cnm-label-small" style="display: block; margin-bottom: 8px;">Target Exam Year</label>
-                        <input type="number" name="target_year" id="reg-target-year" class="cnm-input" value="<?php echo (int) date('Y') + 1; ?>" style="width: 100%;">
+                        <label for="reg-target-year" class="cnm-label-small cnm-u-block cnm-u-mb-2">Target Exam Year</label>
+                        <input type="number" name="target_year" id="reg-target-year" class="cnm-input cnm-u-w-full" value="<?php echo (int) date('Y') + 1; ?>">
                     </div>
 
                     <div>
-                        <label for="reg-dob" class="cnm-label-small" style="display: block; margin-bottom: 8px;">Date of Birth <span style="font-weight: 400; color: var(--text-secondary);">(India DPDP Act 2023 age check)</span></label>
-                        <input type="date" name="dob" id="reg-dob" autocomplete="bday" class="cnm-input" max="<?php echo esc_attr(gmdate('Y-m-d')); ?>" style="width: 100%;">
-                        <div class="cnm-inline-error" id="error-reg-dob" role="alert" aria-live="assertive" style="color: var(--color-danger); font-size: 12px; margin-top: 4px; display: none;"></div>
+                        <label for="reg-dob" class="cnm-label-small cnm-u-block cnm-u-mb-2">Date of Birth <span class="cnm-u-x1c653f cnm-u-x0f6b1e">(India DPDP Act 2023 age check)</span></label>
+                        <input type="date" name="dob" id="reg-dob" autocomplete="bday" class="cnm-input cnm-u-w-full" max="<?php echo esc_attr(gmdate('Y-m-d')); ?>">
+                        <div class="cnm-inline-error cnm-u-x1f6293 cnm-u-x7a4594 cnm-u-mt-1 cnm-u-hidden" id="error-reg-dob" role="alert" aria-live="assertive"></div>
                     </div>
 
-                    <div id="cnm-guardian-fields" style="display: none; padding: 14px 16px; border-radius: 10px; border: 1px solid rgba(242, 184, 75, 0.45); background: rgba(242, 184, 75, 0.08); flex-direction: column; gap: 14px;">
-                        <div style="font-size: 12.5px; line-height: 1.5; color: var(--text-primary);">
-                            <strong style="color: var(--primary-gold);">Under-18 Parental Consent Notice (DPDP Act 2023):</strong>
+                    <div id="cnm-guardian-fields" class="cnm-u-hidden cnm-u-xae39ed cnm-u-x420aab cnm-u-xe35ed5 cnm-u-x197b81 cnm-u-flex-col cnm-u-x1e4e71">
+                        <div class="cnm-u-xad2a2a cnm-u-xc09af2 cnm-u-x29dc4c">
+                            <strong class="cnm-u-x38ae72">Under-18 Parental Consent Notice (DPDP Act 2023):</strong>
                             Because you are under 18, we will email a 72-hour verifiable consent link to your Parent or Lawful Guardian.
                         </div>
                         <div>
-                            <label for="reg-guardian-name" class="cnm-label-small" style="display: block; margin-bottom: 6px;">Parent / Guardian Full Name</label>
-                            <input type="text" name="guardian_name" id="reg-guardian-name" class="cnm-input" placeholder="e.g. Rajesh Sharma" style="width: 100%;">
-                            <div class="cnm-inline-error" id="error-reg-guardian-name" role="alert" aria-live="assertive" style="color: var(--color-danger); font-size: 12px; margin-top: 4px; display: none;"></div>
+                            <label for="reg-guardian-name" class="cnm-label-small cnm-u-block cnm-u-x4feedf">Parent / Guardian Full Name</label>
+                            <input type="text" name="guardian_name" id="reg-guardian-name" class="cnm-input cnm-u-w-full" placeholder="e.g. Rajesh Sharma">
+                            <div class="cnm-inline-error cnm-u-x1f6293 cnm-u-x7a4594 cnm-u-mt-1 cnm-u-hidden" id="error-reg-guardian-name" role="alert" aria-live="assertive"></div>
                         </div>
                         <div>
-                            <label for="reg-guardian-email" class="cnm-label-small" style="display: block; margin-bottom: 6px;">Parent / Guardian Email Address</label>
-                            <input type="email" name="guardian_email" id="reg-guardian-email" class="cnm-input" placeholder="e.g. parent@domain.com" style="width: 100%;">
-                            <div class="cnm-inline-error" id="error-reg-guardian-email" role="alert" aria-live="assertive" style="color: var(--color-danger); font-size: 12px; margin-top: 4px; display: none;"></div>
+                            <label for="reg-guardian-email" class="cnm-label-small cnm-u-block cnm-u-x4feedf">Parent / Guardian Email Address</label>
+                            <input type="email" name="guardian_email" id="reg-guardian-email" class="cnm-input cnm-u-w-full" placeholder="e.g. parent@domain.com">
+                            <div class="cnm-inline-error cnm-u-x1f6293 cnm-u-x7a4594 cnm-u-mt-1 cnm-u-hidden" id="error-reg-guardian-email" role="alert" aria-live="assertive"></div>
                         </div>
                     </div>
                 </div>
 
                 <div>
-                    <label for="reg-accept-legal" style="display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.5; color: var(--text-secondary); cursor: pointer;">
-                        <input type="checkbox" name="accept_legal" id="reg-accept-legal" value="1" required style="margin-top: 3px; width: 18px; height: 18px; flex-shrink: 0;">
+                    <label for="reg-accept-legal" class="cnm-u-flex cnm-u-items-start cnm-u-xa6798b cnm-u-xeefff2 cnm-u-xc09af2 cnm-u-x0f6b1e cnm-u-x8410c9">
+                        <input type="checkbox" name="accept_legal" id="reg-accept-legal" value="1" required class="cnm-u-x45f395 cnm-u-x3b6ded cnm-u-xa654c1 cnm-u-xc2bafe">
                         <span>
                             I agree to the
-                            <a href="<?php echo esc_url(home_url('/terms')); ?>" target="_blank" rel="noopener noreferrer" style="color: var(--primary-gold); font-weight: 600;">Terms of Service</a>,
-                            <a href="<?php echo esc_url(home_url('/privacy-policy')); ?>" target="_blank" rel="noopener noreferrer" style="color: var(--primary-gold); font-weight: 600;">Privacy Policy (DPDP Act 2023)</a>, and
-                            <a href="<?php echo esc_url(home_url('/refund-policy')); ?>" target="_blank" rel="noopener noreferrer" style="color: var(--primary-gold); font-weight: 600;">Refund Policy</a>.
+                            <a href="<?php echo esc_url(home_url('/terms')); ?>" target="_blank" rel="noopener noreferrer" class="cnm-u-x38ae72 cnm-u-font-semi">Terms of Service</a>,
+                            <a href="<?php echo esc_url(home_url('/privacy-policy')); ?>" target="_blank" rel="noopener noreferrer" class="cnm-u-x38ae72 cnm-u-font-semi">Privacy Policy (DPDP Act 2023)</a>, and
+                            <a href="<?php echo esc_url(home_url('/refund-policy')); ?>" target="_blank" rel="noopener noreferrer" class="cnm-u-x38ae72 cnm-u-font-semi">Refund Policy</a>.
                         </span>
                     </label>
-                    <div class="cnm-inline-error" id="error-reg-legal" role="alert" aria-live="assertive" style="color: var(--color-danger); font-size: 12px; margin-top: 4px; display: none;"></div>
+                    <div class="cnm-inline-error cnm-u-x1f6293 cnm-u-x7a4594 cnm-u-mt-1 cnm-u-hidden" id="error-reg-legal" role="alert" aria-live="assertive"></div>
                 </div>
 
-                <button type="submit" class="cnm-btn cnm-btn-primary" style="width: 100%; height: 46px; font-size: 15px; margin-top: 8px;">Create Account</button>
+                <button type="submit" class="cnm-btn cnm-btn-primary cnm-u-w-full cnm-u-x74d961 cnm-u-xf11276 cnm-u-mt-2">Create Account</button>
             </form>
 
-            <div style="text-align: center; margin-top: 28px; border-top: 1px solid var(--border-color); padding-top: 24px;">
-                <p class="cnm-text-body" style="font-size: 14px;">Already have an account? <a href="<?php echo esc_url(home_url('/login')); ?>" class="cnm-auth-link-hit" style="color: var(--primary-gold); text-decoration: none; font-weight: 600;">Sign In</a></p>
+            <div class="cnm-u-text-center cnm-u-x59caaa cnm-u-x882a3e cnm-u-x8322aa">
+                <p class="cnm-text-body cnm-u-xdf6710">Already have an account? <a href="<?php echo esc_url(home_url('/login')); ?>" class="cnm-auth-link-hit cnm-u-x38ae72 cnm-u-xbc605c cnm-u-font-semi">Sign In</a></p>
             </div>
         </div>
 
@@ -258,8 +258,8 @@ html[data-cnm-theme="light"] .cnm-auth-trial-badge {
                 <span>·</span>
                 <span>Private Reflections</span>
             </div>
-            <div style="margin-top: 14px;">
-                <a href="<?php echo esc_url(home_url('/plans')); ?>" class="cnm-auth-trial-explore-link" style="display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; text-decoration: none;">Explore 7-Day Free Trial &amp; Pro Plans &rarr;</a>
+            <div class="cnm-u-xb26aec">
+                <a href="<?php echo esc_url(home_url('/plans')); ?>" class="cnm-auth-trial-explore-link cnm-u-iflex cnm-u-items-center cnm-u-minh-44 cnm-u-x4d580a cnm-u-x420aab cnm-u-xeefff2 cnm-u-font-bold cnm-u-xbc605c">Explore 7-Day Free Trial &amp; Pro Plans &rarr;</a>
             </div>
         </section>
     </div>

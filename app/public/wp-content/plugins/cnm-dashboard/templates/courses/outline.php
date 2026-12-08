@@ -43,10 +43,10 @@ $isParentReadOnly = !empty($isParentReadOnly)
         <!-- Left: Syllabus Sections & Lessons -->
         <div class="stack">
             <?php if (empty($sections) && empty($unsectioned)): ?>
-                <div class="card empty" style="text-align: center; padding: 48px 24px;">
-                    <div class="eyebrow" style="margin-bottom: 8px;">CURRICULUM IN PREPARATION</div>
+                <div class="card empty cnm-u-text-center cnm-u-xa60198">
+                    <div class="eyebrow cnm-u-mb-2">CURRICULUM IN PREPARATION</div>
                     <h2>No published lessons yet</h2>
-                    <p class="mini" style="max-width: 440px; margin: 12px auto 0;">This course syllabus does not contain published lessons yet. Check back soon as new learning modules become available.</p>
+                    <p class="mini cnm-u-xef634e cnm-u-x71bbf3">This course syllabus does not contain published lessons yet. Check back soon as new learning modules become available.</p>
                 </div>
             <?php else: ?>
                 <?php
@@ -59,17 +59,17 @@ $isParentReadOnly = !empty($isParentReadOnly)
                     $pct = (float) ($lesson['progress_percent'] ?? 0.0);
                     $lessonUrl = site_url('/dashboard/courses/lesson/' . $lesson['id']);
                     ?>
-                    <div class="task" style="padding: 14px 0;">
-                        <span class="check <?php echo $isCompleted ? 'done' : ''; ?>" style="display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700;">
+                    <div class="task cnm-u-x89c9f7">
+                        <span class="check <?php echo $isCompleted ? 'done' : ''; ?> cnm-u-flex cnm-u-items-center cnm-u-justify-center cnm-u-xe9e0e4 cnm-u-font-bold">
                             <?php if ($isCompleted): ?>✓<?php else: ?><?php echo esc_html($index); ?><?php endif; ?>
                         </span>
-                        <div class="detail" style="min-width: 0;">
-                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                <a href="<?php echo esc_url($lessonUrl); ?>" style="font-weight: 600; color: var(--text);">
+                        <div class="detail cnm-u-x2cd52a">
+                            <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap">
+                                <a href="<?php echo esc_url($lessonUrl); ?>" class="cnm-u-font-semi cnm-u-x3e06b3">
                                     <?php echo esc_html($lesson['title']); ?>
                                 </a>
                                 <?php if (!empty($lesson['has_resource'])): ?>
-                                    <span class="tag blue" style="font-size: 9px; padding: 2px 6px;">PDF Notes</span>
+                                    <span class="tag blue cnm-u-x900fb8 cnm-u-x2108a8">PDF Notes</span>
                                 <?php endif; ?>
                             </div>
                             <small>
@@ -77,27 +77,27 @@ $isParentReadOnly = !empty($isParentReadOnly)
                                     <?php echo esc_html(gmdate('i:s', $dur)); ?> min · 
                                 <?php endif; ?>
                                 <?php if ($isCompleted): ?>
-                                    <span style="color: var(--green);">Completed</span>
+                                    <span class="cnm-u-x3cc0ca">Completed</span>
                                 <?php elseif ($pos > 0): ?>
-                                    <span style="color: var(--gold);">In Progress (<?php echo esc_html(round($pct)); ?>%)</span>
+                                    <span class="cnm-u-x3c372a">In Progress (<?php echo esc_html(round($pct)); ?>%)</span>
                                 <?php else: ?>
                                     <span>Not Started</span>
                                 <?php endif; ?>
                             </small>
                         </div>
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <a class="btn <?php echo (!$isCompleted && $pos > 0) ? 'primary' : ''; ?>" href="<?php echo esc_url($lessonUrl); ?>" style="padding: 7px 14px; font-size: 12px; white-space: nowrap;">
+                        <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2">
+                            <a class="btn <?php echo (!$isCompleted && $pos > 0) ? 'primary' : ''; ?> cnm-u-x692ff9 cnm-u-x7a4594 cnm-u-x93c6e1" href="<?php echo esc_url($lessonUrl); ?>">
                                 <?php if ($isCompleted): ?>Review →<?php elseif ($pos > 0): ?>Resume →<?php else: ?>Start →<?php endif; ?>
                             </a>
                             <?php if (empty($isParentReadOnly)): ?>
-                            <button type="button" class="btn sm cnm-add-to-plan-btn"
+                            <button type="button" class="btn sm cnm-add-to-plan-btn cnm-u-minh-44 cnm-u-xd11d5c cnm-u-x7a4594 cnm-u-x93c6e1 cnm-u-x6572da cnm-u-x1ae4ce cnm-u-x3b2ea3 cnm-u-x8410c9"
                                     data-task-title="<?php echo esc_attr('Study: ' . ($lesson['title'] ?? 'Lesson')); ?>"
                                     data-task-subject="<?php echo esc_attr(strtolower($course['subject'] ?? 'physics')); ?>"
                                     data-task-duration="<?php echo max(15, (int) round(($lesson['duration_seconds'] ?? 900) / 60)); ?>"
                                     data-source-id="<?php echo esc_attr('lesson_' . (int) ($lesson['id'] ?? 0)); ?>"
                                     data-source-url="<?php echo esc_url($lessonUrl); ?>"
                                     data-completion-criterion="<?php echo esc_attr('Complete lesson: ' . ($lesson['title'] ?? 'Lesson')); ?>"
-                                    style="min-height: 44px; padding: 6px 12px; font-size: 12px; white-space: nowrap; background: transparent; border: 1px solid var(--border); color: var(--muted); cursor: pointer;"
+                                   
                                     title="Add to Weekly Plan">
                                 + Plan
                             </button>
@@ -111,22 +111,22 @@ $isParentReadOnly = !empty($isParentReadOnly)
                 <!-- Render Sections -->
                 <?php foreach ($sections as $section): ?>
                     <div class="card">
-                        <div class="section-head" style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                        <div class="section-head cnm-u-mb-3 cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-gap-2">
                             <div>
                                 <h2><?php echo esc_html($section['title']); ?></h2>
                                 <?php if (!empty($section['description'])): ?>
-                                    <p class="mini" style="margin: 4px 0 0;"><?php echo esc_html(wp_strip_all_tags($section['description'])); ?></p>
+                                    <p class="mini cnm-u-x6c63b4"><?php echo esc_html(wp_strip_all_tags($section['description'])); ?></p>
                                 <?php endif; ?>
                             </div>
                             <?php if (empty($isParentReadOnly)): ?>
-                            <button type="button" class="btn sm cnm-add-to-plan-btn"
+                            <button type="button" class="btn sm cnm-add-to-plan-btn cnm-u-minh-44 cnm-u-xd11d5c cnm-u-x7a4594 cnm-u-x93c6e1 cnm-u-x6572da cnm-u-x1ae4ce cnm-u-x3b2ea3 cnm-u-x8410c9"
                                     data-task-title="<?php echo esc_attr('Chapter Study: ' . ($section['title'] ?? 'Chapter')); ?>"
                                     data-task-subject="<?php echo esc_attr(strtolower($course['subject'] ?? 'physics')); ?>"
                                     data-task-duration="45"
                                     data-source-id="<?php echo esc_attr('course_' . (int) ($course['id'] ?? 0) . '_section_' . (int) ($section['id'] ?? 0)); ?>"
                                     data-source-url="<?php echo esc_url(site_url('/dashboard/courses/' . (int) ($course['id'] ?? 0))); ?>"
                                     data-completion-criterion="<?php echo esc_attr('Complete chapter: ' . ($section['title'] ?? 'Chapter')); ?>"
-                                    style="min-height: 44px; padding: 6px 12px; font-size: 12px; white-space: nowrap; background: transparent; border: 1px solid var(--border); color: var(--muted); cursor: pointer;"
+                                   
                                     title="Add chapter to Weekly Plan">
                                 + Plan Chapter
                             </button>
@@ -134,7 +134,7 @@ $isParentReadOnly = !empty($isParentReadOnly)
                         </div>
                         <div>
                             <?php if (empty($section['lessons'])): ?>
-                                <p class="mini" style="font-style: italic;">No lessons in this section.</p>
+                                <p class="mini cnm-u-xb99638">No lessons in this section.</p>
                             <?php else: ?>
                                 <?php foreach ($section['lessons'] as $sLesson): ?>
                                     <?php $renderLessonRow($sLesson, $lessonGlobalIndex++); ?>
@@ -148,7 +148,7 @@ $isParentReadOnly = !empty($isParentReadOnly)
                 <?php if (!empty($unsectioned)): ?>
                     <div class="card">
                         <?php if (!empty($sections)): ?>
-                            <div class="section-head" style="margin-bottom: 12px;">
+                            <div class="section-head cnm-u-mb-3">
                                 <h2>Additional Lessons</h2>
                             </div>
                         <?php endif; ?>

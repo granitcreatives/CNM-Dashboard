@@ -84,7 +84,7 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
         <!-- Unentitled State -->
         <div class="cnm-reinforce-unentitled-card" id="cnm-reinforce-unentitled-card">
             <div class="cnm-unentitled-badge">REINFORCE PROGRAMME</div>
-            <div class="cnm-unentitled-actions" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px;">
+            <div class="cnm-unentitled-actions cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap cnm-u-justify-center cnm-u-mt-4">
                 <?php $rfTrial = function_exists('cnm_get_student_trial_status') ? cnm_get_student_trial_status(0) : []; if (!empty($rfTrial['can_start_trial'])): ?>
                     <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="reinforce_gate">Start 7-Day Free Trial</button>
                 <?php endif; ?>
@@ -137,7 +137,7 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
                     <span class="cnm-btn-icon" aria-hidden="true">🗺️</span>
                     <span>Topic &amp; Practice Map</span>
                 </a>
-                <a href="<?php echo esc_url(site_url('/dashboard/reinforce/doubts') . $buildScopeQuery()); ?>" class="cnm-btn cnm-btn-outline" id="cnm-btn-view-execution-doubts" style="min-height: 44px; display: inline-flex; align-items: center; gap: 6px;">
+                <a href="<?php echo esc_url(site_url('/dashboard/reinforce/doubts') . $buildScopeQuery()); ?>" class="cnm-btn cnm-btn-outline cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-x63af93" id="cnm-btn-view-execution-doubts">
                     <span>Ask Execution Doubt &rarr;</span>
                 </a>
             </div>
@@ -157,7 +157,7 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
         ?>
 
         <!-- 1. Suggested Next Action (#1 Next Step Hero Card with Dual Justification Strip) -->
-        <section class="cnm-reinforce-suggested-section" id="cnm-reinforce-suggested-action" aria-label="Suggested Next Practice" style="margin-bottom: 24px;">
+        <section class="cnm-reinforce-suggested-section cnm-u-mb-6" id="cnm-reinforce-suggested-action" aria-label="Suggested Next Practice">
             <div class="cnm-suggested-card" id="cnmSuggestedActionCard">
                 <div class="cnm-suggested-header">
                     <div class="cnm-suggested-badge">
@@ -182,7 +182,7 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
                         </div>
                     </div>
 
-                    <p style="font-size: 13.5px; color: #94A3B8; margin: 0 0 14px;"><?php echo esc_html($effectiveSuggestedAction['reason'] ?? 'Focused practice set based on your curriculum pace.'); ?></p>
+                    <p class="cnm-u-x309466 cnm-u-x648508 cnm-u-x35208e"><?php echo esc_html($effectiveSuggestedAction['reason'] ?? 'Focused practice set based on your curriculum pace.'); ?></p>
 
                     <div class="cnm-suggested-cta">
                         <?php if ($isParentView): ?>
@@ -260,7 +260,7 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
         ?>
 
         <!-- Training Arena Gamified Visual Deck (Strictly Gamified Mode Only) -->
-        <section id="cnmTrainingArenaCharts" class="cnm-gchart-grid cnm-gchart-grid--3 cnm-gamified-only" aria-label="Training Arena Visual Telemetry" style="margin-bottom: 20px;">
+        <section id="cnmTrainingArenaCharts" class="cnm-gchart-grid cnm-gchart-grid--3 cnm-gamified-only cnm-u-mb-5" aria-label="Training Arena Visual Telemetry">
             <div class="cnm-gchart-card">
                 <div class="cnm-gchart-head">
                     <span class="cnm-gchart-eyebrow">ACCURACY SPEEDOMETER</span>
@@ -290,7 +290,7 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
                      data-cnm-chart="segmented-xp-bar"
                      data-cnm-chart-data="<?php echo esc_attr($rfEnergyJson); ?>">
                 </div>
-                <p class="cnm-gchart-sub" style="margin: 8px 0 0; font-size: 12px; opacity: 0.82;">
+                <p class="cnm-gchart-sub cnm-u-xffbfcc cnm-u-x7a4594 cnm-u-x1c43e4">
                     <?php echo esc_html($rfReassessDue > 0 ? ('Clear ' . $rfReassessDue . ' reassessment ' . ($rfReassessDue === 1 ? 'item' : 'items') . ' for bonus mastery XP.') : 'Solve graded sets to charge your arena execution meter.'); ?>
                 </p>
             </div>
@@ -333,7 +333,7 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
 
         <!-- 2. Continue In-Progress Practice (rendered even if pulseSnapshot is unavailable) -->
         <?php if (!empty($continueSets)): ?>
-            <section class="cnm-reinforce-section" id="cnm-reinforce-continue-section" aria-label="Continue Practice" style="margin-bottom: 24px;">
+            <section class="cnm-reinforce-section cnm-u-mb-6" id="cnm-reinforce-continue-section" aria-label="Continue Practice">
                 <div class="cnm-section-header">
                     <h2 class="cnm-section-title">Continue Practice</h2>
                     <span class="cnm-section-count"><?php echo count($continueSets); ?> In Progress</span>
@@ -375,20 +375,20 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
             <div class="cnm-progressive-drawer__body">
 
                 <!-- Quick Program Jump Navigation -->
-                <div class="cnm-reinforce-quick-nav" style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
-                    <a href="<?php echo esc_url(site_url('/dashboard/reinforce/map')); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+                <div class="cnm-reinforce-quick-nav cnm-u-flex cnm-u-xa6798b cnm-u-mb-5 cnm-u-flex-wrap">
+                    <a href="<?php echo esc_url(site_url('/dashboard/reinforce/map')); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm cnm-u-iflex cnm-u-items-center cnm-u-x63af93">
                         🗺️ Topic &amp; Practice Map
                     </a>
-                    <a href="<?php echo esc_url($drillsUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+                    <a href="<?php echo esc_url($drillsUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm cnm-u-iflex cnm-u-items-center cnm-u-x63af93">
                         ⚡ Timed Sectional Drills
                     </a>
-                    <a href="<?php echo esc_url($resourcesUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+                    <a href="<?php echo esc_url($resourcesUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm cnm-u-iflex cnm-u-items-center cnm-u-x63af93">
                         📖 Cheat-Sheet &amp; Formula Vault
                     </a>
-                    <a href="<?php echo esc_url(site_url('/dashboard/reinforce/doubts') . $buildScopeQuery()); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+                    <a href="<?php echo esc_url(site_url('/dashboard/reinforce/doubts') . $buildScopeQuery()); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm cnm-u-iflex cnm-u-items-center cnm-u-x63af93">
                         💬 Execution Doubts
                     </a>
-                    <a href="<?php echo esc_url($recoverUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+                    <a href="<?php echo esc_url($recoverUrl); ?>" class="cnm-btn cnm-btn-secondary cnm-btn-sm cnm-u-iflex cnm-u-items-center cnm-u-x63af93">
                         🎯 Mistake Redemption Arena
                     </a>
                 </div>
@@ -826,7 +826,7 @@ $buildScopeQuery = static function (array $more = []) use ($returnTo, $isParentV
                         <h2 class="cnm-section-title">Published Practice Sets &amp; DPPs</h2>
                         <p class="cnm-section-sub">Systematic problem sets with stepwise strategy, hints, and mistake tracking.</p>
                     </div>
-                    <div class="cnm-filter-tabs" role="tablist" aria-label="Subject Filter">
+                    <div class="cnm-filter-tabs" role="group" aria-label="Subject Filter">
                         <button type="button" class="cnm-tab-btn active" data-subject-filter="all" id="cnm-tab-all">All</button>
                         <?php foreach ($setsBySubject as $sGroup): ?>
                             <button type="button" class="cnm-tab-btn" data-subject-filter="<?php echo esc_attr($sGroup['subject_key']); ?>" id="cnm-tab-<?php echo esc_attr($sGroup['subject_key']); ?>">

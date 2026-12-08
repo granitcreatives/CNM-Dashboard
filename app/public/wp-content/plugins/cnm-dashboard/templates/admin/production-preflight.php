@@ -621,7 +621,7 @@ html[data-cnm-admin-theme="light"] .cnm-pf-live-meta {
         <article class="cnm-pf-snippet-card">
             <div class="cnm-pf-snippet-head">
                 <h2 class="cnm-pf-snippet-title">WP-CLI Strict Preflight &amp; Linux Crontab</h2>
-                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <div class="cnm-u-flex cnm-u-gap-2 cnm-u-flex-wrap">
                     <button type="button" id="cnmCopyCliStrictBtn" class="cnm-pf-btn">
                         <span>Copy <code>wp cnm preflight --strict</code></span>
                     </button>

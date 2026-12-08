@@ -36,7 +36,7 @@ if (typeof wpApiSettings === 'undefined') {
     margin: 0 auto;
     padding: 24px;
     font-family: Inter, system-ui, -apple-system, sans-serif;
-    color: #e2e8f0;
+    color: var(--cnm-ink-secondary);
     opacity: 1 !important;
 }
 
@@ -46,7 +46,7 @@ if (typeof wpApiSettings === 'undefined') {
     max-width: 1200px;
     margin: 0 auto;
     padding: 24px;
-    color: #FFFFFF;
+    color: var(--cnm-ink-primary);
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     opacity: 1 !important;
 }
@@ -56,7 +56,7 @@ if (typeof wpApiSettings === 'undefined') {
     align-items: flex-end;
     margin-bottom: 24px;
     padding-bottom: 16px;
-    border-bottom: 1px solid #1A1A1A;
+    border-bottom: 1px solid var(--cnm-surface-border-subtle);
     flex-wrap: wrap;
     gap: 16px;
 }
@@ -64,18 +64,18 @@ if (typeof wpApiSettings === 'undefined') {
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 1.2px;
-    color: #D6AF36;
+    color: var(--cnm-gold-text);
     text-transform: uppercase;
 }
 .cnm-op-title {
     font-size: 28px;
     font-weight: 800;
     margin: 4px 0 6px 0;
-    color: #FFFFFF;
+    color: var(--cnm-ink-primary);
 }
 .cnm-op-subtitle {
     font-size: 14px;
-    color: #A1A1AA;
+    color: var(--cnm-ink-muted);
     margin: 0;
     max-width: 650px;
     line-height: 1.5;
@@ -87,30 +87,30 @@ if (typeof wpApiSettings === 'undefined') {
     align-items: center;
 }
 .cnm-op-meta-pill {
-    background: #101010;
-    border: 1px solid #1A1A1A;
+    background: var(--cnm-surface-card);
+    border: 1px solid var(--cnm-surface-border-subtle);
     padding: 6px 12px;
     border-radius: 999px;
     font-size: 12px;
-    color: #A1A1AA;
+    color: var(--cnm-ink-muted);
     display: inline-flex;
     align-items: center;
     gap: 6px;
 }
 .cnm-op-meta-pill strong, .cnm-op-pill-val {
-    color: #FFFFFF;
+    color: var(--cnm-ink-primary);
     font-weight: 600;
 }
 .cnm-op-pill-gold {
-    border-color: rgba(214, 175, 54, 0.4);
-    background: rgba(214, 175, 54, 0.08);
+    border-color: var(--cnm-gold-border);
+    background: var(--cnm-gold-bg-tint);
 }
 .cnm-op-pill-gold .cnm-op-pill-val {
-    color: #D6AF36;
+    color: var(--cnm-gold-text);
 }
 .cnm-op-card {
-    background: #101010;
-    border: 1px solid #1A1A1A;
+    background: var(--cnm-surface-card);
+    border: 1px solid var(--cnm-surface-border-subtle);
     border-radius: 16px;
     padding: 24px;
     margin-bottom: 24px;
@@ -134,14 +134,14 @@ if (typeof wpApiSettings === 'undefined') {
 .cnm-op-card-title {
     font-size: 18px;
     font-weight: 700;
-    color: #FFFFFF;
+    color: var(--cnm-ink-primary);
     margin: 0;
 }
 .cnm-op-badge-subtle {
     font-size: 12px;
-    color: #71717A;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    color: var(--cnm-ink-muted);
+    background: var(--cnm-surface-subtle);
+    border: 1px solid var(--cnm-surface-border-subtle);
     padding: 4px 10px;
     border-radius: 6px;
 }
@@ -151,14 +151,14 @@ if (typeof wpApiSettings === 'undefined') {
     gap: 16px;
 }
 .cnm-op-stat-box {
-    background: #0A0A0A;
-    border: 1px solid #1A1A1A;
+    background: var(--cnm-surface-inset);
+    border: 1px solid var(--cnm-surface-border-subtle);
     border-radius: 12px;
     padding: 16px;
 }
 .cnm-op-stat-label {
     font-size: 12px;
-    color: #71717A;
+    color: var(--cnm-ink-muted);
     text-transform: uppercase;
     letter-spacing: 0.5px;
     display: block;
@@ -167,24 +167,24 @@ if (typeof wpApiSettings === 'undefined') {
 .cnm-op-stat-value {
     font-size: 26px;
     font-weight: 800;
-    color: #FFFFFF;
+    color: var(--cnm-ink-primary);
     margin-bottom: 4px;
 }
 .cnm-op-stat-unit {
     font-size: 16px;
     font-weight: 600;
-    color: #D6AF36;
+    color: var(--cnm-gold-text);
     margin-left: 2px;
 }
 .cnm-op-stat-subtext {
     font-size: 11px;
-    color: #71717A;
+    color: var(--cnm-ink-muted);
     margin-top: 4px;
 }
 .cnm-radar-period-switch {
     display: inline-flex;
-    background: #0A0A0A;
-    border: 1px solid #1A1A1A;
+    background: var(--cnm-surface-inset);
+    border: 1px solid var(--cnm-surface-border-subtle);
     border-radius: 8px;
     padding: 3px;
     gap: 2px;
@@ -192,7 +192,7 @@ if (typeof wpApiSettings === 'undefined') {
 .cnm-radar-period-btn {
     background: transparent;
     border: none;
-    color: #71717A;
+    color: var(--cnm-ink-muted);
     font-size: 12px;
     font-weight: 600;
     padding: 6px 12px;
@@ -201,8 +201,8 @@ if (typeof wpApiSettings === 'undefined') {
     transition: all 0.2s;
 }
 .cnm-radar-period-btn.active {
-    background: #1A1A1A;
-    color: #D6AF36;
+    background: var(--cnm-surface-elevated);
+    color: var(--cnm-gold-text);
     font-weight: 700;
 }
 .cnm-radar-trend-badge {
@@ -226,7 +226,7 @@ if (typeof wpApiSettings === 'undefined') {
     align-items: flex-end;
     margin-bottom: 24px;
     padding-bottom: 16px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid var(--cnm-surface-border-subtle);
 }
 
 .cnm-header-left {
@@ -245,25 +245,25 @@ if (typeof wpApiSettings === 'undefined') {
 .cnm-page-title {
     font-size: 28px;
     font-weight: 800;
-    color: #ffffff;
+    color: var(--cnm-ink-primary);
     margin: 0;
     line-height: 1.2;
 }
 
 .cnm-page-subtitle {
     font-size: 14px;
-    color: #94a3b8;
+    color: var(--cnm-ink-muted);
     margin: 0;
 }
 
 .cnm-header-badge {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--cnm-surface-subtle);
+    border: 1px solid var(--cnm-surface-border);
     padding: 6px 14px;
     border-radius: 99px;
     font-size: 12px;
     font-weight: 700;
-    color: #cbd5e1;
+    color: var(--cnm-ink-secondary);
 }
 
 /* Desktop Grid (70% Left Workspace / 30% Right Sidebar) */
@@ -282,19 +282,19 @@ if (typeof wpApiSettings === 'undefined') {
 
 /* Workspace Card */
 .cnm-workspace-card {
-    background: rgba(15, 23, 42, 0.6);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--cnm-surface-card);
+    border: 1px solid var(--cnm-surface-border-subtle);
     border-radius: 16px;
     padding: 24px;
     backdrop-filter: blur(12px);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    box-shadow: var(--cnm-shadow-card);
     margin-bottom: 24px;
 }
 
 .cnm-card-section-title {
     font-size: 11px;
     font-weight: 800;
-    color: #64748b;
+    color: var(--cnm-ink-muted);
     letter-spacing: 1.2px;
     text-transform: uppercase;
     margin-bottom: 16px;
@@ -314,16 +314,16 @@ if (typeof wpApiSettings === 'undefined') {
 .cnm-form-label {
     font-size: 13px;
     font-weight: 600;
-    color: #cbd5e1;
+    color: var(--cnm-ink-secondary);
 }
 
 .cnm-select-field, .cnm-text-input, .cnm-textarea-field {
     width: 100%;
     padding: 12px 16px;
-    background: rgba(15, 23, 42, 0.8);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: var(--cnm-surface-input);
+    border: 1px solid var(--cnm-surface-border);
     border-radius: 10px;
-    color: #ffffff;
+    color: var(--cnm-ink-primary);
     font-size: 14px;
     font-family: inherit;
     transition: all 0.2s ease;
@@ -332,13 +332,13 @@ if (typeof wpApiSettings === 'undefined') {
 
 .cnm-select-field:focus, .cnm-text-input:focus, .cnm-textarea-field:focus {
     outline: none;
-    border-color: #38bdf8;
-    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+    border-color: var(--cnm-status-info);
+    box-shadow: var(--cnm-focus-ring);
 }
 
 .cnm-select-field option {
-    background: #0f172a;
-    color: #ffffff;
+    background: var(--cnm-surface-card);
+    color: var(--cnm-ink-primary);
 }
 
 /* Sidebar Panel */
@@ -349,8 +349,8 @@ if (typeof wpApiSettings === 'undefined') {
 }
 
 .cnm-sidebar-card {
-    background: rgba(15, 23, 42, 0.6);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--cnm-surface-card);
+    border: 1px solid var(--cnm-surface-border-subtle);
     border-radius: 14px;
     padding: 20px;
 }
@@ -362,8 +362,8 @@ if (typeof wpApiSettings === 'undefined') {
 }
 
 .cnm-stat-box {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    background: var(--cnm-surface-inset);
+    border: 1px solid var(--cnm-surface-border-subtle);
     padding: 12px;
     border-radius: 10px;
     text-align: center;
@@ -372,12 +372,12 @@ if (typeof wpApiSettings === 'undefined') {
 .cnm-stat-number {
     font-size: 20px;
     font-weight: 800;
-    color: #ffffff;
+    color: var(--cnm-ink-primary);
 }
 
 .cnm-stat-label {
     font-size: 11px;
-    color: #94a3b8;
+    color: var(--cnm-ink-muted);
     margin-top: 4px;
     text-transform: uppercase;
     font-weight: 600;
@@ -404,16 +404,16 @@ if (typeof wpApiSettings === 'undefined') {
 .cnm-history-table th {
     font-size: 11px;
     font-weight: 700;
-    color: #64748b;
+    color: var(--cnm-ink-muted);
     text-transform: uppercase;
     text-align: left;
     padding: 8px 16px;
 }
 
 .cnm-history-table td {
-    background: rgba(255, 255, 255, 0.02);
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    background: var(--cnm-surface-inset);
+    border-top: 1px solid var(--cnm-surface-border-subtle);
+    border-bottom: 1px solid var(--cnm-surface-border-subtle);
     padding: 14px 16px;
     font-size: 13px;
 }
@@ -421,13 +421,13 @@ if (typeof wpApiSettings === 'undefined') {
 .cnm-history-table tr td:first-child {
     border-top-left-radius: 10px;
     border-bottom-left-radius: 10px;
-    border-left: 1px solid rgba(255, 255, 255, 0.05);
+    border-left: 1px solid var(--cnm-surface-border-subtle);
 }
 
 .cnm-history-table tr td:last-child {
     border-top-right-radius: 10px;
     border-bottom-right-radius: 10px;
-    border-right: 1px solid rgba(255, 255, 255, 0.05);
+    border-right: 1px solid var(--cnm-surface-border-subtle);
 }
 
 /* Primary Button */
@@ -448,7 +448,7 @@ if (typeof wpApiSettings === 'undefined') {
 
 .cnm-btn-primary-action:hover {
     transform: translateY(-1px);
-    box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    box-shadow: var(--cnm-shadow-card);
 }
 
 .cnm-btn-primary-action:active {

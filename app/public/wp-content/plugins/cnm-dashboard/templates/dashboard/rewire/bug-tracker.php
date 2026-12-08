@@ -155,7 +155,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
 ?>
 
 <div class="cnm-desktop-layout" id="rewireBugTrackerWrapper" data-student-id="<?php echo (int) $studentId; ?>">
-    <div id="bug-proof" style="display:none;" data-proof="production-bug-tracker-active"></div>
+    <div id="bug-proof" data-proof="production-bug-tracker-active" class="cnm-u-hidden"></div>
 
     <!-- 1. HEADER BAR -->
     <div class="cnm-bt-header">
@@ -246,11 +246,11 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
             <!-- Bugs Data Table -->
             <div class="cnm-card cnm-glass-card cnm-bt-table-card">
                 <?php if (empty($bugsList)): ?>
-                <div class="cnm-bt-empty-state" style="padding: 40px 20px; text-align: center;">
-                    <div class="cnm-bt-empty-icon" style="font-size: 32px; margin-bottom: 12px;">🎯</div>
-                    <div class="cnm-bt-empty-title" style="font-size: 16px; font-weight: 700; margin-bottom: 8px;">No study mistakes logged yet</div>
-                    <div class="cnm-bt-empty-sub" style="font-size: 13px; color: var(--text-secondary); max-width: 420px; margin: 0 auto 16px auto;">Logging mistakes helps you identify cognitive patterns, calculation traps, and question misreads.</div>
-                    <button type="button" class="cnm-bt-btn-primary" onclick="document.getElementById('btnLogNewBug').click();" style="display: inline-flex; align-items: center; gap: 6px; margin: 0 auto;">
+                <div class="cnm-bt-empty-state cnm-u-x09791d cnm-u-text-center">
+                    <div class="cnm-bt-empty-icon cnm-u-x425b32 cnm-u-mb-3">🎯</div>
+                    <div class="cnm-bt-empty-title cnm-u-xb87efa cnm-u-font-bold cnm-u-mb-2">No study mistakes logged yet</div>
+                    <div class="cnm-bt-empty-sub cnm-u-xeefff2 cnm-u-x0f6b1e cnm-u-xaf383d cnm-u-xa5a799">Logging mistakes helps you identify cognitive patterns, calculation traps, and question misreads.</div>
+                    <button type="button" class="cnm-bt-btn-primary cnm-u-iflex cnm-u-items-center cnm-u-x63af93 cnm-u-xce8ec9" onclick="document.getElementById('btnLogNewBug').click();">
                         <span>+</span> Log Your First Mistake
                     </button>
                 </div>
@@ -320,7 +320,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
             <!-- Mistake Insights Strip -->
             <div class="cnm-bt-insights-strip">
                 <div class="cnm-card cnm-glass-card cnm-bt-insights-banner">
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center">
                         <div class="cnm-bt-insights-title">Mistake Insights</div>
                         <span class="cnm-bt-chip" id="btHealthBadge" style="background:rgba(255,255,255,0.06); color:<?php echo esc_attr($healthColor); ?>; border:1px solid <?php echo esc_attr($healthColor); ?>;"><?php echo ($totalBugs === 0 ? 'Status: ' : 'Health: ') . esc_html($bugHealthScore); ?></span>
                     </div>
@@ -457,10 +457,10 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
                 </div>
             </div>
             <?php else: ?>
-            <div class="cnm-card cnm-glass-card cnm-bt-detail-card" style="text-align:center; padding:40px 20px;">
-                <div style="font-size:36px; margin-bottom:10px;">🐛</div>
-                <div style="font-size:14px; font-weight:800; color:#fff;">No Bug Selected</div>
-                <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">Click any bug in the list to view its complete analysis.</div>
+            <div class="cnm-card cnm-glass-card cnm-bt-detail-card cnm-u-text-center cnm-u-x09791d">
+                <div class="cnm-u-x2db830 cnm-u-x2d98ad">🐛</div>
+                <div class="cnm-u-xdf6710 cnm-u-x6b1af0 cnm-u-xbbd2b8">No Bug Selected</div>
+                <div class="cnm-u-x7a4594 cnm-u-xbf4b67 cnm-u-mt-1">Click any bug in the list to view its complete analysis.</div>
             </div>
             <?php endif; ?>
         </div>
@@ -469,7 +469,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
 </div>
 
 <!-- IMPROVED LOG / EDIT BUG MODAL -->
-<div id="cnmBugModal" class="cnm-bt-modal-backdrop" style="display:none;">
+<div id="cnmBugModal" class="cnm-bt-modal-backdrop cnm-u-hidden">
     <div class="cnm-bt-modal-content cnm-glass-card">
         <div class="cnm-bt-modal-header">
             <h3 class="cnm-bt-modal-title" id="bugModalHeading">🎯 Log Actionable Mistake</h3>
@@ -549,7 +549,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
                         <option value="Guesswork">Guesswork</option>
                         <option value="Other">Other</option>
                     </select>
-                    <input type="text" id="bugModalRootCauseOther" class="cnm-bt-input" style="display:none; margin-top:6px;" placeholder="Specify custom root cause..." />
+                    <input type="text" id="bugModalRootCauseOther" class="cnm-bt-input cnm-u-hidden cnm-u-x082f6e" placeholder="Specify custom root cause..." />
                 </div>
 
                 <!-- 5. Correct Approach Selectable Options + Custom Input -->
@@ -567,7 +567,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
                         <option value="Improve time management">Improve time management</option>
                         <option value="Other">Other</option>
                     </select>
-                    <input type="text" id="bugModalCorrectApproachOther" class="cnm-bt-input" style="display:none; margin-top:6px;" placeholder="Specify custom correct approach..." />
+                    <input type="text" id="bugModalCorrectApproachOther" class="cnm-bt-input cnm-u-hidden cnm-u-x082f6e" placeholder="Specify custom correct approach..." />
                 </div>
 
                 <!-- 6. What I Will Do Next Time (Checklist + Note) -->
@@ -584,7 +584,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
                         <label class="cnm-bt-cb-item"><input type="checkbox" class="cnm-bt-action-cb" value="Manage time better"> Manage time better</label>
                         <label class="cnm-bt-cb-item"><input type="checkbox" class="cnm-bt-action-cb" value="Attempt later instead of guessing"> Attempt later instead of guessing</label>
                     </div>
-                    <textarea id="bugModalNextActionNote" class="cnm-bt-input" rows="2" style="margin-top:8px;" placeholder="Optional custom note for next time..."></textarea>
+                    <textarea id="bugModalNextActionNote" class="cnm-bt-input cnm-u-mt-2" rows="2" placeholder="Optional custom note for next time..."></textarea>
                 </div>
 
                 <!-- 7. Status & Severity -->
@@ -832,7 +832,7 @@ function initCustomDropdowns() {
             Array.from(select.options).forEach(opt => {
                 const item = document.createElement('div');
                 item.className = 'cnm-dd-item' + (opt.selected ? ' selected' : '');
-                item.innerHTML = `<span>${opt.text}</span>` + (opt.selected ? `<span style="color:#F59E0B;">✓</span>` : '');
+                item.innerHTML = `<span>${opt.text}</span>` + (opt.selected ? `<span class="cnm-u-xce8662">✓</span>` : '');
                 item.addEventListener('click', (e) => {
                     e.stopPropagation();
                     select.value = opt.value;

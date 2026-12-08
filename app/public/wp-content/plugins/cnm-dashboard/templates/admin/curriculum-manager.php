@@ -421,7 +421,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
             <p class="cnm-cur-eyebrow">5R Academic Studio &middot; Five-Program LMS</p>
             <h1 class="cnm-cur-page-title">Curriculum &amp; Course Management</h1>
             <p class="cnm-cur-page-sub">Manage courses, chapters, lecture videos (.mp4 / Cloud HLS .m3u8), captions (.vtt), diagrams, formula charts, handbooks, and concept checks.</p>
-            <div style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+            <div class="cnm-u-mt-2 cnm-u-flex cnm-u-flex-wrap cnm-u-gap-2 cnm-u-items-center">
                 <span id="cnm-media-provider-status-pill"
                       class="cnm-media-status-pill <?php echo !empty($cnmMediaStatus['hls_enabled']) ? 'is-hls' : 'is-fallback'; ?>"
                       data-provider="<?php echo esc_attr($cnmMediaStatus['driver']); ?>"
@@ -435,7 +435,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
             </div>
         </div>
         <div class="cnm-cur-header-actions">
-            <button type="button" class="cnm-cur-btn-secondary" id="cnm-btn-open-bulk-import" style="min-height: 44px;">
+            <button type="button" class="cnm-cur-btn-secondary cnm-u-minh-44" id="cnm-btn-open-bulk-import">
                 Bulk CSV / JSON Importer
             </button>
             <button type="button" class="cnm-cur-btn-secondary" id="cnm-btn-toggle-inspector">
@@ -760,10 +760,10 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                 </p>
             </div>
             <div class="cnm-pr-actions">
-                <button type="button" id="cnm-btn-provision-pilot-packs" class="cnm-cur-btn-primary" style="min-height: 44px; font-size: 12.5px;">
+                <button type="button" id="cnm-btn-provision-pilot-packs" class="cnm-cur-btn-primary cnm-u-minh-44 cnm-u-xad2a2a">
                     Provision 35 Pilot Study PDFs &amp; Formulas
                 </button>
-                <button type="button" id="cnm-btn-refresh-pilot-readiness" class="cnm-cur-btn-secondary" style="min-height: 44px; font-size: 12px;">
+                <button type="button" id="cnm-btn-refresh-pilot-readiness" class="cnm-cur-btn-secondary cnm-u-minh-44 cnm-u-x7a4594">
                     Refresh Audit
                 </button>
             </div>
@@ -834,7 +834,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
 
             <div class="cnm-pr-hls-row">
                 <label for="cnm-pilot-hls-lesson-select" class="screen-reader-text">Select Pilot Chapter for Direct Cloud HLS Upload</label>
-                <select id="cnm-pilot-hls-lesson-select" class="cnm-adm-select" style="min-height: 44px; max-width: 260px; font-size: 12px;">
+                <select id="cnm-pilot-hls-lesson-select" class="cnm-adm-select cnm-u-minh-44 cnm-u-x28217b cnm-u-x7a4594">
                     <?php if (!empty($prLessons)): ?>
                         <?php foreach ($prLessons as $pl): ?>
                             <option value="<?php echo (int) ($pl['lesson_id'] ?? 0); ?>">
@@ -845,7 +845,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                         <option value="0">No pilot lessons loaded</option>
                     <?php endif; ?>
                 </select>
-                <button type="button" id="cnm-btn-pilot-cloud-hls-upload" class="cnm-cur-btn-secondary" style="min-height: 44px; font-size: 12.5px;">
+                <button type="button" id="cnm-btn-pilot-cloud-hls-upload" class="cnm-cur-btn-secondary cnm-u-minh-44 cnm-u-xad2a2a">
                     Direct Cloud HLS Upload
                 </button>
             </div>
@@ -857,7 +857,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
     <!-- Collapsible Server Upload & Delivery Capability Readout -->
     <details id="cnm-admin-upload-capabilities-banner" class="cnm-adm-limits-details">
         <summary class="cnm-adm-limits-summary">
-            <span style="display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span class="cnm-u-iflex cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap">
                 <strong class="cnm-adm-limits-title">Server Upload Limits &amp; Media Delivery</strong>
                 <span class="cnm-adm-limits-meta">(.mp4 up to <?php echo esc_html((string) $uploadLimits['max_video_mb']); ?>MB &middot; .vtt 5MB &middot; Visuals 10MB &middot; PDF 25MB)</span>
             </span>
@@ -875,7 +875,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
     </details>
 
     <!-- Student Progress Inspector Card (Toggleable) -->
-    <div id="cnm-student-inspector-card" class="cnm-cur-panel" style="display: none;">
+    <div id="cnm-student-inspector-card" class="cnm-cur-panel cnm-u-hidden">
         <div class="cnm-cur-panel-head">
             <div>
                 <h3 class="cnm-cur-panel-title">Student Progress Inspector</h3>
@@ -883,10 +883,10 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
             </div>
             <button type="button" id="cnm-btn-close-inspector" class="cnm-cur-modal-close" aria-label="Close Student Inspector">&times;</button>
         </div>
-        <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap;">
-            <input type="search" id="cnm-inspector-student-search" class="cnm-cur-input" placeholder="Search any student by name, email, or #ID..." aria-label="Filter students" style="flex: 1 1 220px; width: auto;">
-            <label for="cnm-inspector-student-select" class="cnm-cur-label" style="margin-bottom: 0;">Select Student:</label>
-            <select id="cnm-inspector-student-select" class="cnm-cur-select" style="flex: 1 1 260px; width: auto; max-width: 100%;">
+        <div class="cnm-u-flex cnm-u-xa6798b cnm-u-items-center cnm-u-mb-4 cnm-u-flex-wrap">
+            <input type="search" id="cnm-inspector-student-search" class="cnm-cur-input cnm-u-x83462a cnm-u-x0a8ca1" placeholder="Search any student by name, email, or #ID..." aria-label="Filter students">
+            <label for="cnm-inspector-student-select" class="cnm-cur-label cnm-u-mb-0">Select Student:</label>
+            <select id="cnm-inspector-student-select" class="cnm-cur-select cnm-u-x59b290 cnm-u-x0a8ca1 cnm-u-xeef7ea">
                 <option value="">-- Choose a student --</option>
                 <?php foreach ($students as $student): ?>
                     <option value="<?php echo esc_attr($student->ID); ?>">
@@ -898,16 +898,16 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                 Load Progress
             </button>
         </div>
-        <div id="cnm-inspector-results" class="cnm-cur-inspector-results" style="display: none;"></div>
+        <div id="cnm-inspector-results" class="cnm-cur-inspector-results cnm-u-hidden"></div>
     </div>
 
     <!-- Create / Edit Course Modal/Panel (Toggleable) -->
-    <div id="cnm-create-course-panel" class="cnm-cur-panel" style="display: none;">
+    <div id="cnm-create-course-panel" class="cnm-cur-panel cnm-u-hidden">
         <div class="cnm-cur-panel-head">
             <h3 id="cnm-course-form-title" class="cnm-cur-panel-title">Create New Course</h3>
             <button type="button" id="cnm-btn-close-create-course" class="cnm-cur-modal-close" aria-label="Close Course Form">&times;</button>
         </div>
-        <form id="cnm-create-course-form" class="cnm-cur-grid-3" style="margin-bottom: 0;">
+        <form id="cnm-create-course-form" class="cnm-cur-grid-3 cnm-u-mb-0">
             <input type="hidden" name="course_id" id="cnm-course-field-id" value="">
             <div class="cnm-cur-span-2">
                 <label class="cnm-cur-label" for="cnm-course-field-title">Course Title *</label>
@@ -968,7 +968,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                 <label class="cnm-cur-label" for="cnm-course-field-sort">Sort Order</label>
                 <input type="number" name="sort_order" id="cnm-course-field-sort" class="cnm-cur-input" value="1">
             </div>
-            <div class="cnm-cur-span-full" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px;">
+            <div class="cnm-cur-span-full cnm-u-flex cnm-u-justify-end cnm-u-xa6798b cnm-u-mt-1">
                 <button type="button" id="cnm-btn-cancel-create-course" class="cnm-cur-btn-secondary">Cancel</button>
                 <button type="submit" id="cnm-btn-save-course-submit" class="cnm-cur-btn-primary">Save Course</button>
             </div>
@@ -976,7 +976,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
     </div>
 
     <!-- Section / Chapter Modal/Panel (Toggleable) -->
-    <div id="cnm-section-modal" class="cnm-cur-modal-backdrop is-centered" role="dialog" aria-modal="true" aria-labelledby="cnm-section-modal-title" style="display: none;">
+    <div id="cnm-section-modal" class="cnm-cur-modal-backdrop is-centered cnm-u-hidden" role="dialog" aria-modal="true" aria-labelledby="cnm-section-modal-title">
         <div class="cnm-cur-modal-card">
             <div class="cnm-cur-modal-head">
                 <h3 id="cnm-section-modal-title" class="cnm-cur-panel-title">Add Chapter (Section)</h3>
@@ -1014,8 +1014,8 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                     </div>
                 </div>
                 <div class="cnm-cur-subpanel is-gold">
-                    <div style="font-size: 12px; color: var(--cnm-cur-accent); font-weight: 700; margin-bottom: 8px;">Canonical Chapter Taxonomy (Optional while drafting &mdash; shows "Mapping pending" if omitted)</div>
-                    <div class="cnm-cur-grid-2" style="margin-bottom: 0;">
+                    <div class="cnm-u-x7a4594 cnm-u-xa02a92 cnm-u-font-bold cnm-u-mb-2">Canonical Chapter Taxonomy (Optional while drafting &mdash; shows "Mapping pending" if omitted)</div>
+                    <div class="cnm-cur-grid-2 cnm-u-mb-0">
                         <div>
                             <label class="cnm-cur-label" for="cnm-section-subject-id">Subject</label>
                             <select id="cnm-section-subject-id" class="cnm-cur-select">
@@ -1034,8 +1034,8 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                     </div>
                 </div>
                 <div class="cnm-cur-subpanel is-sky">
-                    <div style="font-size: 12px; color: var(--cnm-cur-sky-fg); font-weight: 700; margin-bottom: 8px;">Guided Prerequisite Concept (Guides students without locking lessons)</div>
-                    <div style="margin-bottom: 10px;">
+                    <div class="cnm-u-x7a4594 cnm-u-x3032ba cnm-u-font-bold cnm-u-mb-2">Guided Prerequisite Concept (Guides students without locking lessons)</div>
+                    <div class="cnm-u-x2d98ad">
                         <label class="cnm-cur-label" for="cnm-section-prereq-lesson-id">Prerequisite Lesson</label>
                         <select id="cnm-section-prereq-lesson-id" class="cnm-cur-select">
                             <option value="">-- None --</option>
@@ -1049,7 +1049,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                         <input type="text" id="cnm-section-prereq-note" class="cnm-cur-input" placeholder="e.g. Before torque: review vectors and force components">
                     </div>
                 </div>
-                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px;">
+                <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b cnm-u-xfb3bd8">
                     <button type="button" id="cnm-btn-cancel-section" class="cnm-cur-btn-secondary">Cancel</button>
                     <button type="submit" id="cnm-btn-save-section-submit" class="cnm-cur-btn-info">Save Chapter</button>
                 </div>
@@ -1058,14 +1058,14 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
     </div>
 
     <!-- Comprehensive Lesson & RECONNECT Supplements Modal -->
-    <div id="cnm-lesson-modal" class="cnm-cur-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cnm-lesson-modal-title" style="display: none;">
+    <div id="cnm-lesson-modal" class="cnm-cur-modal-backdrop cnm-u-hidden" role="dialog" aria-modal="true" aria-labelledby="cnm-lesson-modal-title">
         <div class="cnm-cur-modal-card is-wide is-gold">
             <div class="cnm-cur-modal-head">
                 <div>
-                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b cnm-u-flex-wrap">
                         <h3 id="cnm-lesson-modal-title" class="cnm-cur-panel-title">Lesson &amp; Supplements Studio</h3>
                         <span id="cnm-lesson-tax-status-badge" class="cnm-badge-pending">Mapping pending</span>
-                        <a id="cnm-lesson-preview-link" href="#" target="_blank" class="cnm-adm-btn-ghost cnm-cur-link-btn" style="display: none;">Preview as Student (?preview=1) &nearr;</a>
+                        <a id="cnm-lesson-preview-link" href="#" target="_blank" class="cnm-adm-btn-ghost cnm-cur-link-btn cnm-u-hidden">Preview as Student (?preview=1) &nearr;</a>
                     </div>
                     <p class="cnm-cur-panel-sub">Configure lecture video (.mp4), captions (.vtt), academic taxonomy, concept visuals, formula chart, and handbook.</p>
                 </div>
@@ -1073,9 +1073,9 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
             </div>
 
             <!-- Error Banner in Modal -->
-            <div id="cnm-lesson-modal-error" class="cnm-cur-alert is-error" style="display: none;"></div>
+            <div id="cnm-lesson-modal-error" class="cnm-cur-alert is-error cnm-u-hidden"></div>
             <!-- Success Banner in Modal -->
-            <div id="cnm-lesson-modal-success" class="cnm-cur-alert is-success" style="display: none;"></div>
+            <div id="cnm-lesson-modal-success" class="cnm-cur-alert is-success cnm-u-hidden"></div>
 
             <form id="cnm-lesson-form">
                 <input type="hidden" name="course_id" id="cnm-lesson-course-id" value="">
@@ -1094,9 +1094,9 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
 
                 <div class="cnm-cur-grid-3">
                     <div>
-                        <label class="cnm-cur-label" for="cnm-lesson-duration" style="display: flex; justify-content: space-between; align-items: center;">
+                        <label class="cnm-cur-label cnm-u-flex cnm-u-justify-between cnm-u-items-center" for="cnm-lesson-duration">
                             <span>Duration (Seconds) *</span>
-                            <span id="cnm-lesson-duration-readout" class="cnm-adm-tabular" style="color: var(--cnm-cur-accent); font-weight: 700;">10:00</span>
+                            <span id="cnm-lesson-duration-readout" class="cnm-adm-tabular cnm-u-xa02a92 cnm-u-font-bold">10:00</span>
                         </label>
                         <input type="number" name="duration_seconds" id="cnm-lesson-duration" class="cnm-cur-input" required min="1" value="600">
                     </div>
@@ -1120,58 +1120,58 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                     </div>
                     <div>
                         <label class="cnm-cur-label" for="cnm-lesson-outline-text">Timestamped Lesson Outline (One per line: <code>mm:ss | Segment Title</code>)</label>
-                        <textarea id="cnm-lesson-outline-text" class="cnm-cur-textarea" rows="2" placeholder="00:00 | Why mass distribution matters&#10;03:15 | Discrete point masses vs continuous bodies" style="font-family: monospace;"></textarea>
+                        <textarea id="cnm-lesson-outline-text" class="cnm-cur-textarea cnm-u-xa93517" rows="2" placeholder="00:00 | Why mass distribution matters&#10;03:15 | Discrete point masses vs continuous bodies"></textarea>
                     </div>
                 </div>
 
                 <!-- Lecture Media (.mp4) & Captions (.vtt) Panel -->
                 <div class="cnm-cur-subpanel is-emerald">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
-                        <span style="color: var(--cnm-cur-emerald-fg); font-size: 13px; font-weight: 700;">Lecture Video (.mp4) &amp; WebVTT Captions (.vtt)</span>
-                        <span style="color: var(--cnm-cur-muted); font-size: 11.5px;">Author uploads are stored with <code>is_test_fixture = 0</code> in protected storage</span>
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x2d98ad cnm-u-flex-wrap cnm-u-gap-2">
+                        <span class="cnm-u-x7ceb61 cnm-u-xeefff2 cnm-u-font-bold">Lecture Video (.mp4) &amp; WebVTT Captions (.vtt)</span>
+                        <span class="cnm-u-x9aacd9 cnm-u-x556be5">Author uploads are stored with <code>is_test_fixture = 0</code> in protected storage</span>
                     </div>
-                    <div class="cnm-cur-grid-2" style="margin-bottom: 0; align-items: start;">
+                    <div class="cnm-cur-grid-2 cnm-u-mb-0 cnm-u-xc70a1f">
                         <div>
-                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; flex-wrap: wrap;">
-                                <label for="cnm-lesson-media-ref" class="cnm-cur-label" style="margin-bottom: 0;">Active Media Reference (Protected Storage)</label>
+                            <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x63af93 cnm-u-mb-1 cnm-u-flex-wrap">
+                                <label for="cnm-lesson-media-ref" class="cnm-cur-label cnm-u-mb-0">Active Media Reference (Protected Storage)</label>
                                 <button type="button" id="cnm-btn-use-sample-video" class="cnm-adm-btn-ghost">Use sample_lecture.mp4</button>
                             </div>
                             <input type="text" name="media_reference" id="cnm-lesson-media-ref" class="cnm-cur-input" value="" placeholder="Leave empty for draft or upload .mp4 below">
-                            <div style="margin-top: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                                <input type="file" id="cnm-upload-video-file" class="cnm-cur-input" accept="video/mp4,.mp4" style="flex: 1 1 180px; width: auto; padding: 6px 8px; font-size: 12px;">
-                                <button type="button" id="cnm-btn-upload-video" class="cnm-cur-btn-primary" style="white-space: nowrap;">Upload .mp4</button>
+                            <div class="cnm-u-mt-2 cnm-u-flex cnm-u-gap-2 cnm-u-items-center cnm-u-flex-wrap">
+                                <input type="file" id="cnm-upload-video-file" class="cnm-cur-input cnm-u-x35a3c6 cnm-u-x0a8ca1 cnm-u-x0029e4 cnm-u-x7a4594" accept="video/mp4,.mp4">
+                                <button type="button" id="cnm-btn-upload-video" class="cnm-cur-btn-primary cnm-u-x93c6e1">Upload .mp4</button>
                             </div>
-                            <div id="cnm-video-upload-progress-wrap" style="display: none; margin-top: 8px;">
-                                <div style="background: var(--cnm-cur-input-bg); height: 6px; border-radius: 3px; overflow: hidden; border: 1px solid var(--cnm-cur-border);">
-                                    <div id="cnm-video-upload-progress-bar" style="background: var(--cnm-cur-emerald-fg); width: 0%; height: 100%; transition: width 0.15s;"></div>
+                            <div id="cnm-video-upload-progress-wrap" class="cnm-u-hidden cnm-u-mt-2">
+                                <div class="cnm-u-xacffe9 cnm-u-x2cd242 cnm-u-xeeaa02 cnm-u-x9e7cc8 cnm-u-x4b4723">
+                                    <div id="cnm-video-upload-progress-bar" class="cnm-u-xae2c9a cnm-u-xa8a534 cnm-u-x5e11b4 cnm-u-x59962f"></div>
                                 </div>
-                                <div id="cnm-video-upload-status-text" style="font-size: 11.5px; color: var(--cnm-cur-emerald-fg); margin-top: 4px;">Uploading video...</div>
+                                <div id="cnm-video-upload-status-text" class="cnm-u-x556be5 cnm-u-x7ceb61 cnm-u-mt-1">Uploading video...</div>
                             </div>
                         </div>
                         <div>
                             <label class="cnm-cur-label" for="cnm-upload-captions-file">WebVTT Closed Captions (.vtt, optional, max 5MB)</label>
-                            <div id="cnm-attached-captions-box" class="cnm-cur-subpanel" style="display: none; padding: 6px 10px; margin-bottom: 8px; justify-content: space-between; align-items: center; font-size: 12px;">
-                                <span id="cnm-attached-captions-label" style="color: var(--cnm-cur-emerald-fg); font-weight: 600;">CC Attached</span>
+                            <div id="cnm-attached-captions-box" class="cnm-cur-subpanel cnm-u-hidden cnm-u-x5d9a1b cnm-u-mb-2 cnm-u-justify-between cnm-u-items-center cnm-u-x7a4594">
+                                <span id="cnm-attached-captions-label" class="cnm-u-x7ceb61 cnm-u-font-semi">CC Attached</span>
                                 <button type="button" id="cnm-btn-delete-captions" class="cnm-adm-btn-ghost">Remove .vtt</button>
                             </div>
-                            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                                <input type="file" id="cnm-upload-captions-file" class="cnm-cur-input" accept=".vtt,text/vtt" style="flex: 1 1 180px; width: auto; padding: 6px 8px; font-size: 12px;">
-                                <button type="button" id="cnm-btn-upload-captions" class="cnm-adm-btn-ghost" style="white-space: nowrap;">Upload .vtt</button>
+                            <div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center cnm-u-flex-wrap">
+                                <input type="file" id="cnm-upload-captions-file" class="cnm-cur-input cnm-u-x35a3c6 cnm-u-x0a8ca1 cnm-u-x0029e4 cnm-u-x7a4594" accept=".vtt,text/vtt">
+                                <button type="button" id="cnm-btn-upload-captions" class="cnm-adm-btn-ghost cnm-u-x93c6e1">Upload .vtt</button>
                             </div>
-                            <div id="cnm-captions-upload-status" style="display: none; font-size: 11.5px; color: var(--cnm-cur-sky-fg); margin-top: 4px;"></div>
+                            <div id="cnm-captions-upload-status" class="cnm-u-hidden cnm-u-x556be5 cnm-u-x3032ba cnm-u-mt-1"></div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Academic Taxonomy Group -->
                 <div class="cnm-cur-subpanel">
-                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-gap-2 cnm-u-x2d98ad cnm-u-flex-wrap">
                         <div>
-                            <span style="color: var(--cnm-cur-accent); font-size: 13px; font-weight: 700;">Shared Academic Taxonomy Mapping</span>
-                            <span style="color: var(--cnm-cur-muted); font-size: 11.5px; margin-left: 6px;">(Drafts may be saved unmapped as "Mapping pending"; required before publishing)</span>
+                            <span class="cnm-u-xa02a92 cnm-u-xeefff2 cnm-u-font-bold">Shared Academic Taxonomy Mapping</span>
+                            <span class="cnm-u-x9aacd9 cnm-u-x556be5 cnm-u-x09f9b3">(Drafts may be saved unmapped as "Mapping pending"; required before publishing)</span>
                         </div>
                     </div>
-                    <div class="cnm-cur-grid-3" style="margin-bottom: 0;">
+                    <div class="cnm-cur-grid-3 cnm-u-mb-0">
                         <div>
                             <label class="cnm-cur-label" for="cnm-lesson-tax-subject">1. Subject</label>
                             <select name="subject_id" id="cnm-lesson-tax-subject" class="cnm-cur-select">
@@ -1198,7 +1198,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
 
                 <!-- Concept <-> Practice Linking Group -->
                 <div class="cnm-cur-subpanel is-sky">
-                    <div style="color: var(--cnm-cur-sky-fg); font-size: 13px; font-weight: 700; margin-bottom: 8px;">Cross-Program Linking (Concept &harr; Practice)</div>
+                    <div class="cnm-u-x3032ba cnm-u-xeefff2 cnm-u-font-bold cnm-u-mb-2">Cross-Program Linking (Concept &harr; Practice)</div>
                     <div id="cnm-crosslink-container">
                         <label id="cnm-crosslink-label" class="cnm-cur-label" for="cnm-lesson-crosslink">Link to Complementary Lesson</label>
                         <select name="linked_lesson_id" id="cnm-lesson-crosslink" class="cnm-cur-select">
@@ -1213,115 +1213,115 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                 </div>
 
                 <!-- RECONNECT Contextual Learning Supplements (Visuals, Formula Chart, Handbook & PDF) -->
-                <div class="cnm-cur-subpanel is-gold" style="margin-bottom: 18px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-                        <span style="color: var(--cnm-cur-accent); font-size: 14px; font-weight: 700;">RECONNECT Contextual Supplements (Visuals, Formula Chart, Handbook &amp; PDF)</span>
-                        <span id="cnm-supplements-save-hint" style="font-size: 11.5px; color: var(--cnm-cur-muted);">Save lesson first to upload visuals, formula charts, or handbooks.</span>
+                <div class="cnm-cur-subpanel is-gold cnm-u-xeb7e85">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-3 cnm-u-flex-wrap cnm-u-gap-2">
+                        <span class="cnm-u-xa02a92 cnm-u-xdf6710 cnm-u-font-bold">RECONNECT Contextual Supplements (Visuals, Formula Chart, Handbook &amp; PDF)</span>
+                        <span id="cnm-supplements-save-hint" class="cnm-u-x556be5 cnm-u-x9aacd9">Save lesson first to upload visuals, formula charts, or handbooks.</span>
                     </div>
 
                     <!-- 1. Concept Visuals / Diagrams -->
-                    <div id="cnm-lesson-visuals-section" class="cnm-cur-subpanel" style="background: var(--cnm-cur-surface); margin-bottom: 12px;">
-                        <div style="font-size: 12.5px; font-weight: 700; color: var(--cnm-cur-text); margin-bottom: 8px;">1. Concept Visuals &amp; Diagrams (.svg, .png, .jpg, .webp &mdash; max 10MB)</div>
-                        <div id="cnm-attached-visuals-list" style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px;"></div>
-                        <div class="cnm-cur-grid-3" style="margin-bottom: 8px;">
+                    <div id="cnm-lesson-visuals-section" class="cnm-cur-subpanel cnm-u-xa7116a cnm-u-mb-3">
+                        <div class="cnm-u-xad2a2a cnm-u-font-bold cnm-u-x8db752 cnm-u-mb-2">1. Concept Visuals &amp; Diagrams (.svg, .png, .jpg, .webp &mdash; max 10MB)</div>
+                        <div id="cnm-attached-visuals-list" class="cnm-u-flex cnm-u-flex-col cnm-u-x63af93 cnm-u-x2d98ad"></div>
+                        <div class="cnm-cur-grid-3 cnm-u-mb-2">
                             <input type="text" id="cnm-visual-title" class="cnm-cur-input" placeholder="Visual Title (e.g. Moment of Inertia Axis Diagram)">
                             <input type="text" id="cnm-visual-label" class="cnm-cur-input" placeholder="Badge Label (e.g. Axis & Mass Distribution)">
                             <input type="text" id="cnm-visual-alt" class="cnm-cur-input" placeholder="Accessible Alt Text *">
                         </div>
-                        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                            <input type="text" id="cnm-visual-caption" class="cnm-cur-input" placeholder="Explanatory caption shown below diagram..." style="flex: 2 1 200px; width: auto;">
-                            <input type="file" id="cnm-upload-visual-file" class="cnm-cur-input" accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml,image/png,image/jpeg,image/webp" style="flex: 1 1 180px; width: auto; padding: 6px 8px; font-size: 12px;">
+                        <div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center cnm-u-flex-wrap">
+                            <input type="text" id="cnm-visual-caption" class="cnm-cur-input cnm-u-x063b04 cnm-u-x0a8ca1" placeholder="Explanatory caption shown below diagram...">
+                            <input type="file" id="cnm-upload-visual-file" class="cnm-cur-input cnm-u-x35a3c6 cnm-u-x0a8ca1 cnm-u-x0029e4 cnm-u-x7a4594" accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml,image/png,image/jpeg,image/webp">
                             <button type="button" id="cnm-btn-upload-visual" class="cnm-adm-btn-gold-outline">+ Attach Visual</button>
                         </div>
                     </div>
 
                     <!-- 2. Formula Chart -->
-                    <div id="cnm-lesson-formula-section" class="cnm-cur-subpanel" style="background: var(--cnm-cur-surface); margin-bottom: 12px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-                            <span style="font-size: 12.5px; font-weight: 700; color: var(--cnm-cur-text);">2. Formula Chart (Symbols, Units, Axis/Conditions &amp; Vector Notes)</span>
-                            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                    <div id="cnm-lesson-formula-section" class="cnm-cur-subpanel cnm-u-xa7116a cnm-u-mb-3">
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-2 cnm-u-flex-wrap cnm-u-gap-2">
+                            <span class="cnm-u-xad2a2a cnm-u-font-bold cnm-u-x8db752">2. Formula Chart (Symbols, Units, Axis/Conditions &amp; Vector Notes)</span>
+                            <div class="cnm-u-flex cnm-u-x63af93 cnm-u-flex-wrap">
                                 <button type="button" id="cnm-btn-save-formula-chart" class="cnm-adm-btn-ghost">Save Formula Chart</button>
-                                <button type="button" id="cnm-btn-delete-formula-chart" class="cnm-adm-btn-danger-quiet" style="display: none; width: auto; padding: 0 10px;">Clear</button>
+                                <button type="button" id="cnm-btn-delete-formula-chart" class="cnm-adm-btn-danger-quiet cnm-u-hidden cnm-u-x0a8ca1 cnm-u-xcadae4">Clear</button>
                             </div>
                         </div>
-                        <div class="cnm-cur-grid-2" style="margin-bottom: 8px;">
+                        <div class="cnm-cur-grid-2 cnm-u-mb-2">
                             <input type="text" id="cnm-formula-chart-title" class="cnm-cur-input" placeholder="Formula Chart Title (e.g. Rotational Inertia & Parallel-Axis Relations)">
                             <input type="text" id="cnm-formula-chart-overview" class="cnm-cur-input" placeholder="Axis & Reference Conditions (e.g. Rigid body about fixed axis OO')">
                         </div>
                         <div class="cnm-vbuilder-head">
-                            <span style="color: var(--cnm-cur-muted); font-size: 11px;">Visual Formula Builder (syncs automatically with JSON)</span>
-                            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                            <span class="cnm-u-x9aacd9 cnm-u-xe9e0e4">Visual Formula Builder (syncs automatically with JSON)</span>
+                            <div class="cnm-u-flex cnm-u-x63af93 cnm-u-flex-wrap">
                                 <button type="button" id="cnm-btn-add-formula-row" class="cnm-vbuilder-add-btn">+ Add Formula Row</button>
                                 <button type="button" id="cnm-btn-toggle-formula-json" class="cnm-vbuilder-toggle-btn">Toggle Raw JSON</button>
                             </div>
                         </div>
                         <div id="cnm-formula-visual-builder" class="cnm-vbuilder-list"></div>
-                        <div id="cnm-formula-json-wrap" style="display: none;">
+                        <div id="cnm-formula-json-wrap" class="cnm-u-hidden">
                             <label class="cnm-cur-label" for="cnm-formula-chart-entries">Formula Entries (JSON array of <code>{"name","expression","units","conditions","symbols":[{"symbol","meaning","unit"}]}</code>)</label>
-                            <textarea id="cnm-formula-chart-entries" class="cnm-cur-textarea" rows="3" placeholder='[{"name":"Moment of Inertia (Discrete)","expression":"I = Σ m_i r_i²","units":"kg·m²","conditions":"r_i is perpendicular distance from rotation axis","symbols":[{"symbol":"I","meaning":"Moment of inertia","unit":"kg·m²"}]}]' style="font-size: 11.5px; font-family: monospace;"></textarea>
+                            <textarea id="cnm-formula-chart-entries" class="cnm-cur-textarea cnm-u-x556be5 cnm-u-xa93517" rows="3" placeholder='[{"name":"Moment of Inertia (Discrete)","expression":"I = Σ m_i r_i²","units":"kg·m²","conditions":"r_i is perpendicular distance from rotation axis","symbols":[{"symbol":"I","meaning":"Moment of inertia","unit":"kg·m²"}]}]'></textarea>
                         </div>
                     </div>
 
                     <!-- 3. Structured Handbook & Protected PDF Study Notes -->
-                    <div id="cnm-lesson-handbook-section" class="cnm-cur-subpanel" style="background: var(--cnm-cur-surface); margin-bottom: 0;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-                            <span style="font-size: 12.5px; font-weight: 700; color: var(--cnm-cur-text);">3. Concept Handbook &amp; Protected PDF Study Notes / Worksheet</span>
-                            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                    <div id="cnm-lesson-handbook-section" class="cnm-cur-subpanel cnm-u-xa7116a cnm-u-mb-0">
+                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-2 cnm-u-flex-wrap cnm-u-gap-2">
+                            <span class="cnm-u-xad2a2a cnm-u-font-bold cnm-u-x8db752">3. Concept Handbook &amp; Protected PDF Study Notes / Worksheet</span>
+                            <div class="cnm-u-flex cnm-u-x63af93 cnm-u-flex-wrap">
                                 <button type="button" id="cnm-btn-save-handbook" class="cnm-adm-btn-ghost">Save Handbook Sections</button>
-                                <button type="button" id="cnm-btn-delete-handbook" class="cnm-adm-btn-danger-quiet" style="display: none; width: auto; padding: 0 10px;">Clear</button>
+                                <button type="button" id="cnm-btn-delete-handbook" class="cnm-adm-btn-danger-quiet cnm-u-hidden cnm-u-x0a8ca1 cnm-u-xcadae4">Clear</button>
                             </div>
                         </div>
-                        <div class="cnm-cur-grid-2" style="margin-bottom: 8px;">
+                        <div class="cnm-cur-grid-2 cnm-u-mb-2">
                             <input type="text" id="cnm-handbook-title" class="cnm-cur-input" placeholder="Handbook Title (e.g. Rotational Motion Concept Handbook)">
                             <input type="text" id="cnm-handbook-summary" class="cnm-cur-input" placeholder="Handbook Subtitle / Reading Guide">
                         </div>
                         <div class="cnm-vbuilder-head">
-                            <span style="color: var(--cnm-cur-muted); font-size: 11px;">Visual Handbook Builder (syncs automatically with JSON)</span>
-                            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                            <span class="cnm-u-x9aacd9 cnm-u-xe9e0e4">Visual Handbook Builder (syncs automatically with JSON)</span>
+                            <div class="cnm-u-flex cnm-u-x63af93 cnm-u-flex-wrap">
                                 <button type="button" id="cnm-btn-add-handbook-row" class="cnm-vbuilder-add-btn">+ Add Handbook Section</button>
                                 <button type="button" id="cnm-btn-toggle-handbook-json" class="cnm-vbuilder-toggle-btn">Toggle Raw JSON</button>
                             </div>
                         </div>
                         <div id="cnm-handbook-visual-builder" class="cnm-vbuilder-list"></div>
-                        <div id="cnm-handbook-json-wrap" style="display: none; margin-bottom: 10px;">
+                        <div id="cnm-handbook-json-wrap" class="cnm-u-hidden cnm-u-x2d98ad">
                             <label class="cnm-cur-label" for="cnm-handbook-sections">Handbook Sections (JSON array of <code>{"id","title","content","key_takeaway","formula_note"}</code>)</label>
-                            <textarea id="cnm-handbook-sections" class="cnm-cur-textarea" rows="3" placeholder='[{"id":"sec-1","title":"1. Physical Meaning of Moment of Inertia","content":"Moment of inertia measures rotational inertia about a chosen axis.","key_takeaway":"Same mass further from the axis increases I quadratically (r²).","formula_note":"I = Σ m_i r_i²"}]' style="font-size: 11.5px; font-family: monospace;"></textarea>
+                            <textarea id="cnm-handbook-sections" class="cnm-cur-textarea cnm-u-x556be5 cnm-u-xa93517" rows="3" placeholder='[{"id":"sec-1","title":"1. Physical Meaning of Moment of Inertia","content":"Moment of inertia measures rotational inertia about a chosen axis.","key_takeaway":"Same mass further from the axis increases I quadratically (r²).","formula_note":"I = Σ m_i r_i²"}]'></textarea>
                         </div>
 
                         <!-- Existing Attached PDF Card -->
-                        <div id="cnm-attached-resource-box" class="cnm-cur-subpanel" style="display: none; padding: 10px 14px; margin-bottom: 10px; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-                            <div style="display: flex; align-items: center; gap: 10px;">
+                        <div id="cnm-attached-resource-box" class="cnm-cur-subpanel cnm-u-hidden cnm-u-x8ebf6e cnm-u-x2d98ad cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-xa6798b">
+                            <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b">
                                 <div>
-                                    <div id="cnm-attached-resource-title" style="color: var(--cnm-cur-text); font-weight: 600; font-size: 13px;"></div>
-                                    <div id="cnm-attached-resource-meta" style="color: var(--cnm-cur-muted); font-size: 11.5px;"></div>
+                                    <div id="cnm-attached-resource-title" class="cnm-u-x8db752 cnm-u-font-semi cnm-u-xeefff2"></div>
+                                    <div id="cnm-attached-resource-meta" class="cnm-u-x9aacd9 cnm-u-x556be5"></div>
                                 </div>
                             </div>
-                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <div class="cnm-u-flex cnm-u-gap-2 cnm-u-flex-wrap">
                                 <a id="cnm-attached-resource-view" href="#" target="_blank" class="cnm-adm-btn-ghost cnm-cur-link-btn">View PDF</a>
-                                <button type="button" id="cnm-btn-delete-resource" class="cnm-adm-btn-danger-quiet" style="width: auto; padding: 0 12px;">Remove PDF</button>
+                                <button type="button" id="cnm-btn-delete-resource" class="cnm-adm-btn-danger-quiet cnm-u-x0a8ca1 cnm-u-x2de22f">Remove PDF</button>
                             </div>
                         </div>
 
                         <!-- Upload Form Controls -->
-                        <div class="cnm-cur-grid-2" style="margin-bottom: 0;">
+                        <div class="cnm-cur-grid-2 cnm-u-mb-0">
                             <div>
                                 <label class="cnm-cur-label" for="cnm-upload-resource-title">Optional Companion PDF Title</label>
                                 <input type="text" id="cnm-upload-resource-title" class="cnm-cur-input" placeholder="e.g. Rotational Motion Printable Handbook PDF">
                             </div>
                             <div>
                                 <label class="cnm-cur-label" for="cnm-upload-resource-file">Select PDF File (.pdf only, max 25MB)</label>
-                                <input type="file" id="cnm-upload-resource-file" class="cnm-cur-input" accept="application/pdf,.pdf" style="padding: 6px 8px; font-size: 12px;">
+                                <input type="file" id="cnm-upload-resource-file" class="cnm-cur-input cnm-u-x0029e4 cnm-u-x7a4594" accept="application/pdf,.pdf">
                             </div>
                         </div>
-                        <div id="cnm-upload-progress-text" style="display: none; color: var(--cnm-cur-sky-fg); font-size: 12px; margin-top: 8px;">Uploading protected PDF...</div>
+                        <div id="cnm-upload-progress-text" class="cnm-u-hidden cnm-u-x3032ba cnm-u-x7a4594 cnm-u-mt-2">Uploading protected PDF...</div>
                     </div>
                 </div>
 
                 <div class="cnm-cur-modal-foot">
-                    <div style="font-size: 12px; color: var(--cnm-cur-muted);">
+                    <div class="cnm-u-x7a4594 cnm-u-x9aacd9">
                         Drafts save even when taxonomy or video is pending. Publishing enforces media &amp; taxonomy readiness.
                     </div>
-                    <div style="display: flex; gap: 10px;">
+                    <div class="cnm-u-flex cnm-u-xa6798b">
                         <button type="button" id="cnm-btn-cancel-lesson" class="cnm-cur-btn-secondary">Cancel</button>
                         <button type="submit" id="cnm-btn-save-lesson-submit" class="cnm-cur-btn-primary">Save Lesson</button>
                     </div>
@@ -1331,24 +1331,24 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
     </div>
 
     <!-- Checkpoint Modal (Manage Lesson Checkpoint) -->
-    <div id="cnm-checkpoint-modal" class="cnm-cur-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cnm-chk-modal-heading" style="display: none;">
+    <div id="cnm-checkpoint-modal" class="cnm-cur-modal-backdrop cnm-u-hidden" role="dialog" aria-modal="true" aria-labelledby="cnm-chk-modal-heading">
         <div class="cnm-cur-modal-card is-wide is-gold">
             <div class="cnm-cur-modal-head">
                 <div>
                     <h3 id="cnm-chk-modal-heading" class="cnm-cur-panel-title">Manage Learning Checkpoint</h3>
-                    <div id="cnm-chk-lesson-subtitle" class="cnm-cur-panel-sub">Lesson: <strong id="cnm-chk-lesson-title-display" style="color: var(--cnm-cur-accent);"></strong></div>
+                    <div id="cnm-chk-lesson-subtitle" class="cnm-cur-panel-sub">Lesson: <strong id="cnm-chk-lesson-title-display" class="cnm-u-xa02a92"></strong></div>
                 </div>
                 <button type="button" id="cnm-btn-close-checkpoint-modal" class="cnm-cur-modal-close" aria-label="Close Checkpoint Modal">&times;</button>
             </div>
 
-            <div id="cnm-chk-alert-error" class="cnm-cur-alert is-error" style="display: none;"></div>
-            <div id="cnm-chk-alert-success" class="cnm-cur-alert is-success" style="display: none;"></div>
+            <div id="cnm-chk-alert-error" class="cnm-cur-alert is-error cnm-u-hidden"></div>
+            <div id="cnm-chk-alert-success" class="cnm-cur-alert is-success cnm-u-hidden"></div>
 
             <form id="cnm-checkpoint-form">
                 <input type="hidden" id="cnm-chk-lesson-id" value="">
                 <input type="hidden" id="cnm-chk-id" value="">
 
-                <div class="cnm-cur-grid-3" style="margin-bottom: 20px;">
+                <div class="cnm-cur-grid-3 cnm-u-mb-5">
                     <div>
                         <label class="cnm-cur-label" for="cnm-chk-title">Checkpoint Title *</label>
                         <input type="text" id="cnm-chk-title" class="cnm-cur-input" required placeholder="e.g. Real Gas Equations Concept Checkpoint">
@@ -1359,35 +1359,35 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                     </div>
                     <div>
                         <span class="cnm-cur-label">Status</span>
-                        <div id="cnm-chk-status-badge" class="cnm-status-toggle-btn is-draft" style="width: 100%; min-height: 44px;">Draft</div>
+                        <div id="cnm-chk-status-badge" class="cnm-status-toggle-btn is-draft cnm-u-w-full cnm-u-minh-44">Draft</div>
                     </div>
                 </div>
 
                 <!-- Questions Container -->
-                <div style="margin-bottom: 24px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; flex-wrap: wrap;">
-                        <h4 style="margin: 0; color: var(--cnm-cur-accent); font-size: 15px; font-weight: 700;">Multiple-Choice Questions</h4>
+                <div class="cnm-u-mb-6">
+                    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-3 cnm-u-xa6798b cnm-u-flex-wrap">
+                        <h4 class="cnm-u-m-0 cnm-u-xa02a92 cnm-u-xf11276 cnm-u-font-bold">Multiple-Choice Questions</h4>
                         <button type="button" id="cnm-btn-add-checkpoint-question" class="cnm-adm-btn-gold-outline">
                             + Add Question
                         </button>
                     </div>
 
-                    <div id="cnm-chk-questions-list" style="display: flex; flex-direction: column; gap: 16px;">
+                    <div id="cnm-chk-questions-list" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-4">
                         <!-- Dynamic Question Cards rendered here -->
                     </div>
                 </div>
 
                 <!-- Action Footer Controls -->
                 <div class="cnm-cur-modal-foot">
-                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                        <button type="button" id="cnm-btn-publish-checkpoint-submit" class="cnm-status-toggle-btn is-published" style="min-height: 44px; padding: 0 18px;">
+                    <div class="cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap">
+                        <button type="button" id="cnm-btn-publish-checkpoint-submit" class="cnm-status-toggle-btn is-published cnm-u-minh-44 cnm-u-x3565df">
                             ● Publish Checkpoint
                         </button>
-                        <button type="button" id="cnm-btn-unpublish-checkpoint-submit" class="cnm-status-toggle-btn is-draft" style="display: none; min-height: 44px; padding: 0 18px;">
+                        <button type="button" id="cnm-btn-unpublish-checkpoint-submit" class="cnm-status-toggle-btn is-draft cnm-u-hidden cnm-u-minh-44 cnm-u-x3565df">
                             ○ Revert to Draft
                         </button>
                     </div>
-                    <div style="display: flex; gap: 10px;">
+                    <div class="cnm-u-flex cnm-u-xa6798b">
                         <button type="button" id="cnm-btn-cancel-checkpoint" class="cnm-cur-btn-secondary">Cancel</button>
                         <button type="submit" id="cnm-btn-save-checkpoint-submit" class="cnm-cur-btn-primary">Save Checkpoint</button>
                     </div>
@@ -1397,7 +1397,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
     </div>
 
     <!-- Udemy-Style 4-Tab Direct Chapter Content Uploader Modal / Drawer -->
-    <div id="cnm-chapter-content-uploader-modal" class="cnm-cur-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cnm-uc-modal-title" style="display: none;">
+    <div id="cnm-chapter-content-uploader-modal" class="cnm-cur-modal-backdrop cnm-u-hidden" role="dialog" aria-modal="true" aria-labelledby="cnm-uc-modal-title">
         <div class="cnm-cur-modal-card is-wide is-gold cnm-uc-modal-card">
             <div class="cnm-cur-modal-head cnm-uc-modal-head">
                 <div class="cnm-uc-head-info">
@@ -1412,8 +1412,8 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                 <button type="button" id="cnm-btn-close-chapter-uploader" class="cnm-cur-modal-close" aria-label="Close Chapter Content Uploader">&times;</button>
             </div>
 
-            <div id="cnm-uc-alert-error" class="cnm-cur-alert is-error" style="display: none;"></div>
-            <div id="cnm-uc-alert-success" class="cnm-cur-alert is-success" style="display: none;"></div>
+            <div id="cnm-uc-alert-error" class="cnm-cur-alert is-error cnm-u-hidden"></div>
+            <div id="cnm-uc-alert-success" class="cnm-cur-alert is-success cnm-u-hidden"></div>
 
             <!-- 4-Tab Bar -->
             <div class="cnm-uc-tabs" role="tablist" aria-label="Chapter Content Upload Tabs">
@@ -1441,8 +1441,8 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                     <div class="cnm-cur-subpanel is-emerald">
                         <div class="cnm-uc-pane-head">
                             <div>
-                                <strong style="color: var(--cnm-cur-emerald-fg); font-size: 13.5px;">Lecture Video (.mp4) &amp; Duration</strong>
-                                <div style="color: var(--cnm-cur-muted); font-size: 12px;">Upload an H.264 `.mp4` lecture file directly into protected byte-range storage or use a reference filename.</div>
+                                <strong class="cnm-u-x7ceb61 cnm-u-x309466">Lecture Video (.mp4) &amp; Duration</strong>
+                                <div class="cnm-u-x9aacd9 cnm-u-x7a4594">Upload an H.264 `.mp4` lecture file directly into protected byte-range storage or use a reference filename.</div>
                             </div>
                             <button type="button" id="cnm-uc-btn-sample-video" class="cnm-adm-btn-ghost">Use sample_lecture.mp4</button>
                         </div>
@@ -1458,22 +1458,22 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                             </div>
                         </div>
 
-                        <div id="cnm-uc-video-progress-wrap" style="display: none; margin: 10px 0;">
-                            <div style="background: var(--cnm-cur-input-bg); height: 7px; border-radius: 4px; overflow: hidden; border: 1px solid var(--cnm-cur-border);">
-                                <div id="cnm-uc-video-progress-bar" style="background: var(--cnm-cur-emerald-fg); width: 0%; height: 100%; transition: width 0.15s;"></div>
+                        <div id="cnm-uc-video-progress-wrap" class="cnm-u-hidden cnm-u-x21ed36">
+                            <div class="cnm-u-xacffe9 cnm-u-x327a0c cnm-u-x903ce3 cnm-u-x9e7cc8 cnm-u-x4b4723">
+                                <div id="cnm-uc-video-progress-bar" class="cnm-u-xae2c9a cnm-u-xa8a534 cnm-u-x5e11b4 cnm-u-x59962f"></div>
                             </div>
-                            <div id="cnm-uc-video-progress-text" style="font-size: 12px; color: var(--cnm-cur-emerald-fg); margin-top: 4px;">Uploading video...</div>
+                            <div id="cnm-uc-video-progress-text" class="cnm-u-x7a4594 cnm-u-x7ceb61 cnm-u-mt-1">Uploading video...</div>
                         </div>
 
-                        <div class="cnm-cur-grid-2" style="margin-top: 12px; margin-bottom: 0;">
+                        <div class="cnm-cur-grid-2 cnm-u-mt-3 cnm-u-mb-0">
                             <div>
                                 <label class="cnm-cur-label" for="cnm-uc-video-ref">Video Reference / Protected Filename (.mp4)</label>
                                 <input type="text" id="cnm-uc-video-ref" name="video_reference" class="cnm-cur-input" placeholder="e.g. sample_lecture.mp4 or uploaded .mp4 reference">
                             </div>
                             <div>
-                                <label class="cnm-cur-label" for="cnm-uc-duration-seconds" style="display: flex; justify-content: space-between; align-items: center;">
+                                <label class="cnm-cur-label cnm-u-flex cnm-u-justify-between cnm-u-items-center" for="cnm-uc-duration-seconds">
                                     <span>Lecture Duration (Seconds)</span>
-                                    <span id="cnm-uc-duration-readout" class="cnm-adm-tabular" style="color: var(--cnm-cur-accent); font-weight: 700;">15:00</span>
+                                    <span id="cnm-uc-duration-readout" class="cnm-adm-tabular cnm-u-xa02a92 cnm-u-font-bold">15:00</span>
                                 </label>
                                 <input type="number" id="cnm-uc-duration-seconds" name="duration_seconds" class="cnm-cur-input" min="1" value="900">
                                 <div class="cnm-uc-preset-row">
@@ -1486,35 +1486,35 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                         </div>
                     </div>
 
-                    <div class="cnm-cur-subpanel is-sky" style="margin-bottom: 0;">
+                    <div class="cnm-cur-subpanel is-sky cnm-u-mb-0">
                         <div class="cnm-uc-pane-head">
                             <div>
-                                <strong style="color: var(--cnm-cur-sky-fg); font-size: 13.5px;">Closed Captions &amp; Transcript (.vtt)</strong>
-                                <div style="color: var(--cnm-cur-muted); font-size: 12px;">Attach WebVTT closed captions for student accessibility and keyword search.</div>
+                                <strong class="cnm-u-x3032ba cnm-u-x309466">Closed Captions &amp; Transcript (.vtt)</strong>
+                                <div class="cnm-u-x9aacd9 cnm-u-x7a4594">Attach WebVTT closed captions for student accessibility and keyword search.</div>
                             </div>
                             <button type="button" id="cnm-uc-btn-sample-captions" class="cnm-adm-btn-ghost">Use sample_captions.vtt</button>
                         </div>
-                        <div class="cnm-cur-grid-2" style="margin-bottom: 0; align-items: end;">
+                        <div class="cnm-cur-grid-2 cnm-u-mb-0 cnm-u-x0eac6a">
                             <div>
                                 <label class="cnm-cur-label" for="cnm-uc-captions-url">Captions Filename / URL (.vtt)</label>
                                 <input type="text" id="cnm-uc-captions-url" name="captions_url" class="cnm-cur-input" placeholder="e.g. sample_captions.vtt">
                             </div>
-                            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                                <input type="file" id="cnm-uc-captions-file" class="cnm-cur-input" accept=".vtt,text/vtt" aria-label="Select chapter captions file" style="flex: 1 1 180px; width: auto;">
+                            <div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center cnm-u-flex-wrap">
+                                <input type="file" id="cnm-uc-captions-file" class="cnm-cur-input cnm-u-x35a3c6 cnm-u-x0a8ca1" accept=".vtt,text/vtt" aria-label="Select chapter captions file">
                                 <button type="button" id="cnm-uc-btn-upload-captions" class="cnm-adm-btn-ghost">Upload .vtt</button>
                             </div>
                         </div>
-                        <div id="cnm-uc-captions-status" style="display: none; font-size: 12px; color: var(--cnm-cur-sky-fg); margin-top: 6px;"></div>
+                        <div id="cnm-uc-captions-status" class="cnm-u-hidden cnm-u-x7a4594 cnm-u-x3032ba cnm-u-x082f6e"></div>
                     </div>
                 </div>
 
                 <!-- Tab 2: Chapter PDF, Notes & Formula Sheet (.pdf) -->
-                <div id="cnm-uc-pane-pdf" class="cnm-uc-tab-pane" role="tabpanel" aria-labelledby="cnm-uc-tab-pdf" style="display: none;">
+                <div id="cnm-uc-pane-pdf" class="cnm-uc-tab-pane cnm-u-hidden" role="tabpanel" aria-labelledby="cnm-uc-tab-pdf">
                     <div class="cnm-cur-subpanel is-sky">
                         <div class="cnm-uc-pane-head">
                             <div>
-                                <strong style="color: var(--cnm-cur-sky-fg); font-size: 13.5px;">Chapter PDF Study Notes &amp; Printable Worksheet (.pdf)</strong>
-                                <div style="color: var(--cnm-cur-muted); font-size: 12px;">Upload a protected `.pdf` supplement or enter the chapter study guide title and summary.</div>
+                                <strong class="cnm-u-x3032ba cnm-u-x309466">Chapter PDF Study Notes &amp; Printable Worksheet (.pdf)</strong>
+                                <div class="cnm-u-x9aacd9 cnm-u-x7a4594">Upload a protected `.pdf` supplement or enter the chapter study guide title and summary.</div>
                             </div>
                         </div>
                         <div id="cnm-uc-pdf-dropzone" class="cnm-uc-dropzone">
@@ -1527,9 +1527,9 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                                 <button type="button" id="cnm-uc-btn-upload-pdf" class="cnm-cur-btn-primary">Upload .pdf Now</button>
                             </div>
                         </div>
-                        <div id="cnm-uc-pdf-status" style="display: none; font-size: 12px; color: var(--cnm-cur-emerald-fg); margin-top: 6px;"></div>
+                        <div id="cnm-uc-pdf-status" class="cnm-u-hidden cnm-u-x7a4594 cnm-u-x7ceb61 cnm-u-x082f6e"></div>
 
-                        <div class="cnm-cur-grid-2" style="margin-top: 12px; margin-bottom: 10px;">
+                        <div class="cnm-cur-grid-2 cnm-u-mt-3 cnm-u-x2d98ad">
                             <div>
                                 <label class="cnm-cur-label" for="cnm-uc-pdf-title">PDF / Study Material Title</label>
                                 <input type="text" id="cnm-uc-pdf-title" name="pdf_title" class="cnm-cur-input" placeholder="e.g. Complete Chapter Derivation &amp; Revision Sheet (PDF)">
@@ -1545,14 +1545,14 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                         </div>
                     </div>
 
-                    <div class="cnm-cur-subpanel is-gold" style="margin-bottom: 0;">
+                    <div class="cnm-cur-subpanel is-gold cnm-u-mb-0">
                         <div class="cnm-uc-pane-head">
                             <div>
-                                <strong style="color: var(--cnm-cur-accent); font-size: 13.5px;">High-Yield Formula Card &amp; Exam Trap Validity Conditions</strong>
-                                <div style="color: var(--cnm-cur-muted); font-size: 12px;">Every JEE/NEET formula card pairs the mathematical expression with explicit validity conditions.</div>
+                                <strong class="cnm-u-xa02a92 cnm-u-x309466">High-Yield Formula Card &amp; Exam Trap Validity Conditions</strong>
+                                <div class="cnm-u-x9aacd9 cnm-u-x7a4594">Every JEE/NEET formula card pairs the mathematical expression with explicit validity conditions.</div>
                             </div>
                         </div>
-                        <div class="cnm-cur-grid-2" style="margin-bottom: 0;">
+                        <div class="cnm-cur-grid-2 cnm-u-mb-0">
                             <div>
                                 <label class="cnm-cur-label" for="cnm-uc-formula-expression">Formula Expression</label>
                                 <input type="text" id="cnm-uc-formula-expression" name="formula_expression" class="cnm-cur-input" placeholder="e.g. τ_net = I α  |  L = I ω  |  ΔG = ΔH - TΔS">
@@ -1566,20 +1566,20 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                 </div>
 
                 <!-- Tab 3: Chapter Test (MCQ) & Practice Exercise -->
-                <div id="cnm-uc-pane-test" class="cnm-uc-tab-pane" role="tabpanel" aria-labelledby="cnm-uc-tab-test" style="display: none;">
+                <div id="cnm-uc-pane-test" class="cnm-uc-tab-pane cnm-u-hidden" role="tabpanel" aria-labelledby="cnm-uc-tab-test">
                     <div class="cnm-cur-subpanel is-gold">
                         <div class="cnm-uc-pane-head">
                             <div>
-                                <strong style="color: var(--cnm-cur-accent); font-size: 13.5px;">Chapter Concept Test (4-Option Single-Correct MCQ)</strong>
-                                <div style="color: var(--cnm-cur-muted); font-size: 12px;">Appends or updates a concept checkpoint question on this chapter's primary lesson.</div>
+                                <strong class="cnm-u-xa02a92 cnm-u-x309466">Chapter Concept Test (4-Option Single-Correct MCQ)</strong>
+                                <div class="cnm-u-x9aacd9 cnm-u-x7a4594">Appends or updates a concept checkpoint question on this chapter's primary lesson.</div>
                             </div>
                             <button type="button" id="cnm-uc-btn-fill-sample-mcq" class="cnm-adm-btn-gold-outline">+ Fill Sample JEE/NEET MCQ</button>
                         </div>
-                        <div style="margin-bottom: 10px;">
+                        <div class="cnm-u-x2d98ad">
                             <label class="cnm-cur-label" for="cnm-uc-mcq-prompt">Question Prompt</label>
                             <textarea id="cnm-uc-mcq-prompt" class="cnm-cur-textarea" rows="2" placeholder="Enter a conceptual JEE/NEET multiple-choice question for this chapter..."></textarea>
                         </div>
-                        <div class="cnm-cur-grid-2" style="margin-bottom: 10px;">
+                        <div class="cnm-cur-grid-2 cnm-u-x2d98ad">
                             <div>
                                 <label class="cnm-cur-label" for="cnm-uc-mcq-choice-a">Choice A</label>
                                 <input type="text" id="cnm-uc-mcq-choice-a" class="cnm-cur-input" placeholder="Option A">
@@ -1597,7 +1597,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                                 <input type="text" id="cnm-uc-mcq-choice-d" class="cnm-cur-input" placeholder="Option D">
                             </div>
                         </div>
-                        <div class="cnm-cur-grid-2-1" style="margin-bottom: 0;">
+                        <div class="cnm-cur-grid-2-1 cnm-u-mb-0">
                             <div>
                                 <label class="cnm-cur-label" for="cnm-uc-mcq-explanation">Step-by-Step Solution &amp; Explanation</label>
                                 <input type="text" id="cnm-uc-mcq-explanation" class="cnm-cur-input" placeholder="Explain why the correct choice holds and why common traps fail...">
@@ -1614,14 +1614,14 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                         </div>
                     </div>
 
-                    <div class="cnm-cur-subpanel is-emerald" style="margin-bottom: 0;">
+                    <div class="cnm-cur-subpanel is-emerald cnm-u-mb-0">
                         <div class="cnm-uc-pane-head">
                             <div>
-                                <strong style="color: var(--cnm-cur-emerald-fg); font-size: 13.5px;">Chapter Practice Exercise / Application Drill</strong>
-                                <div style="color: var(--cnm-cur-muted); font-size: 12px;">Add a structured problem-solving exercise with a worked hint/solution for students.</div>
+                                <strong class="cnm-u-x7ceb61 cnm-u-x309466">Chapter Practice Exercise / Application Drill</strong>
+                                <div class="cnm-u-x9aacd9 cnm-u-x7a4594">Add a structured problem-solving exercise with a worked hint/solution for students.</div>
                             </div>
                         </div>
-                        <div class="cnm-cur-grid-2" style="margin-bottom: 10px;">
+                        <div class="cnm-cur-grid-2 cnm-u-x2d98ad">
                             <div>
                                 <label class="cnm-cur-label" for="cnm-uc-exercise-title">Exercise Title</label>
                                 <input type="text" id="cnm-uc-exercise-title" name="exercise_title" class="cnm-cur-input" placeholder="e.g. Application Drill 1: Conservation &amp; Boundary Analysis">
@@ -1639,15 +1639,15 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                 </div>
 
                 <!-- Tab 4: Sequencing & Student Options (Bookmarks & Doubts) -->
-                <div id="cnm-uc-pane-options" class="cnm-uc-tab-pane" role="tabpanel" aria-labelledby="cnm-uc-tab-options" style="display: none;">
-                    <div class="cnm-cur-subpanel is-gold" style="margin-bottom: 0;">
+                <div id="cnm-uc-pane-options" class="cnm-uc-tab-pane cnm-u-hidden" role="tabpanel" aria-labelledby="cnm-uc-tab-options">
+                    <div class="cnm-cur-subpanel is-gold cnm-u-mb-0">
                         <div class="cnm-uc-pane-head">
                             <div>
-                                <strong style="color: var(--cnm-cur-accent); font-size: 13.5px;">Chapter Sequencing &amp; Student Engagement Controls</strong>
-                                <div style="color: var(--cnm-cur-muted); font-size: 12px;">Configure chapter sequence number (`01..N`), student bookmarking, Ask-a-Doubt Q&amp;A thread, and publication status.</div>
+                                <strong class="cnm-u-xa02a92 cnm-u-x309466">Chapter Sequencing &amp; Student Engagement Controls</strong>
+                                <div class="cnm-u-x9aacd9 cnm-u-x7a4594">Configure chapter sequence number (`01..N`), student bookmarking, Ask-a-Doubt Q&amp;A thread, and publication status.</div>
                             </div>
                         </div>
-                        <div class="cnm-cur-grid-2" style="margin-bottom: 14px;">
+                        <div class="cnm-cur-grid-2 cnm-u-x390758">
                             <div>
                                 <label class="cnm-cur-label" for="cnm-uc-sort-order">Chapter Sequence Number (`sort_order`)</label>
                                 <input type="number" id="cnm-uc-sort-order" name="sort_order" class="cnm-cur-input" min="1" max="200" value="1">
@@ -1680,11 +1680,11 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                     </div>
                 </div>
 
-                <div class="cnm-cur-modal-foot" style="margin-top: 18px;">
-                    <div style="font-size: 12px; color: var(--cnm-cur-muted);">
+                <div class="cnm-cur-modal-foot cnm-u-xfb3bd8">
+                    <div class="cnm-u-x7a4594 cnm-u-x9aacd9">
                         Saves directly to this pre-built chapter slot without creating duplicate chapters or manual lessons.
                     </div>
-                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <div class="cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap">
                         <button type="button" id="cnm-btn-cancel-chapter-uploader" class="cnm-cur-btn-secondary">Cancel</button>
                         <button type="submit" id="cnm-btn-save-chapter-uploader" class="cnm-cur-btn-primary">Save &amp; Upload to Chapter</button>
                     </div>
@@ -1805,7 +1805,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
 
     $adminSvgIcon = static function (string $name, int $size = 13): string {
         $s = max(10, min(20, $size));
-        $base = 'width="' . $s . '" height="' . $s . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="flex-shrink:0;"';
+        $base = 'width="' . $s . '" height="' . $s . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="cnm-u-shrink-0"';
         return match ($name) {
             'folder' => '<svg ' . $base . '><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>',
             'book-open' => '<svg ' . $base . '><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
@@ -1916,10 +1916,10 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                     <?php endif; ?>
 
                     <?php if (!empty($les['linked_practice_lesson_id'])): ?>
-                        <span class="cnm-adm-inline-badge" style="color: var(--cnm-cur-sky-fg);">&bull; <?php echo $adminSvgIcon('link-2', 12); ?><span>Linked Practice: Lesson #<?php echo esc_html($les['linked_practice_lesson_id']); ?></span></span>
+                        <span class="cnm-adm-inline-badge cnm-u-x3032ba">&bull; <?php echo $adminSvgIcon('link-2', 12); ?><span>Linked Practice: Lesson #<?php echo esc_html($les['linked_practice_lesson_id']); ?></span></span>
                     <?php endif; ?>
                     <?php if (!empty($les['linked_concept_lesson_id'])): ?>
-                        <span class="cnm-adm-inline-badge" style="color: var(--cnm-cur-accent);">&bull; <?php echo $adminSvgIcon('link-2', 12); ?><span>Linked Concept: Lesson #<?php echo esc_html($les['linked_concept_lesson_id']); ?></span></span>
+                        <span class="cnm-adm-inline-badge cnm-u-xa02a92">&bull; <?php echo $adminSvgIcon('link-2', 12); ?><span>Linked Concept: Lesson #<?php echo esc_html($les['linked_concept_lesson_id']); ?></span></span>
                     <?php endif; ?>
                 </div>
             </div>
@@ -1954,11 +1954,11 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
     ?>
 
     <!-- Course Tree List -->
-    <div id="cnm-courses-admin-list" style="display: flex; flex-direction: column; gap: 16px;">
+    <div id="cnm-courses-admin-list" class="cnm-u-flex cnm-u-flex-col cnm-u-gap-4">
         <?php if (empty($courses)): ?>
             <div class="cnm-courses-empty-state">
                 <p class="cnm-courses-empty-title">No courses created yet.</p>
-                <p style="margin: 0; font-size: 13.5px;">Click "+ Create Course" above to build the curriculum hierarchy.</p>
+                <p class="cnm-u-m-0 cnm-u-x309466">Click "+ Create Course" above to build the curriculum hierarchy.</p>
             </div>
         <?php else: ?>
             <?php
@@ -2175,7 +2175,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                                 </button>
                             </div>
                         <?php else: ?>
-                            <div style="display: flex; flex-direction: column; gap: 14px;">
+                            <div class="cnm-u-flex cnm-u-flex-col cnm-u-x1e4e71">
                                 <?php foreach ($sections as $secIdx => $sec):
                                     $lessons = $sec['lessons'] ?? [];
                                     $secLesCount = count($lessons);
@@ -2290,14 +2290,14 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                                 <?php if (!empty($unsectioned)): ?>
                                     <!-- Unassigned Lessons Recovery Bucket -->
                                     <div class="cnm-unsectioned-card">
-                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
-                                            <div style="display: flex; align-items: center; gap: 8px;">
-                                                <span class="cnm-adm-inline-badge" style="color: var(--cnm-cur-amber-fg); font-weight: 800; font-size: 13.5px;"><?php echo $adminSvgIcon('alert-triangle', 14); ?><span>Unassigned Lessons &mdash; Assign to a Chapter</span></span>
+                                        <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x2d98ad cnm-u-flex-wrap cnm-u-gap-2">
+                                            <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2">
+                                                <span class="cnm-adm-inline-badge cnm-u-xd54634 cnm-u-x6b1af0 cnm-u-x309466"><?php echo $adminSvgIcon('alert-triangle', 14); ?><span>Unassigned Lessons &mdash; Assign to a Chapter</span></span>
                                                 <span class="cnm-badge-pending"><?php echo count($unsectioned); ?> lesson<?php echo count($unsectioned) === 1 ? '' : 's'; ?></span>
                                             </div>
-                                            <span style="font-size: 11.5px; color: var(--cnm-cur-muted);">Click "Quick Edit &amp; PDF" on any lesson below to assign it to a chapter.</span>
+                                            <span class="cnm-u-x556be5 cnm-u-x9aacd9">Click "Quick Edit &amp; PDF" on any lesson below to assign it to a chapter.</span>
                                         </div>
-                                        <div style="display: flex; flex-direction: column; gap: 8px;">
+                                        <div class="cnm-u-flex cnm-u-flex-col cnm-u-gap-2">
                                             <?php $unsecTotal = count($unsectioned); foreach ($unsectioned as $uIdx => $uLes) { $renderAdminLessonRow($uLes, $c, (int) $uIdx, $unsecTotal, false); } ?>
                                         </div>
                                     </div>
@@ -2315,25 +2315,25 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
         <div class="cnm-confirm-modal-card">
             <h3 id="cnm-confirm-modal-title" class="cnm-confirm-modal-title">Confirm Action</h3>
             <p id="cnm-confirm-modal-msg" class="cnm-confirm-modal-msg"></p>
-            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+            <div class="cnm-u-flex cnm-u-justify-end cnm-u-xa6798b">
                 <button type="button" id="cnm-confirm-cancel-btn" class="cnm-cur-btn-secondary">Cancel</button>
-                <button type="button" id="cnm-confirm-ok-btn" style="background: #DC2626; color: #FFFFFF; border: none; font-weight: 700; padding: 0 18px; border-radius: 8px; font-size: 13px; cursor: pointer;">Delete</button>
+                <button type="button" id="cnm-confirm-ok-btn" class="cnm-u-xe51076 cnm-u-xbbd2b8 cnm-u-x067d8a cnm-u-font-bold cnm-u-x3565df cnm-u-x76ed9a cnm-u-xeefff2 cnm-u-x8410c9">Delete</button>
             </div>
         </div>
     </div>
 
     <!-- Bulk CSV/JSON MCQ & Multi-Lecture Importer Modal -->
-    <div id="cnm-bulk-import-modal" class="cnm-cur-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cnm-bulk-import-modal-title" style="display: none;">
-        <div class="cnm-cur-modal-card is-wide is-gold" style="max-width: 860px; width: 95%;">
+    <div id="cnm-bulk-import-modal" class="cnm-cur-modal-backdrop cnm-u-hidden" role="dialog" aria-modal="true" aria-labelledby="cnm-bulk-import-modal-title">
+        <div class="cnm-cur-modal-card is-wide is-gold cnm-u-x843341 cnm-u-xa77731">
             <div class="cnm-cur-modal-head">
                 <div>
                     <h3 id="cnm-bulk-import-modal-title" class="cnm-cur-panel-title">Bulk CSV / JSON Curriculum Importer</h3>
-                    <p style="margin: 4px 0 0; font-size: 12px; color: var(--cnm-text-muted, #9FB0C7);">Validate balanced LaTeX ($...$), preview row-by-row errors, and idempotently commit MCQs or multi-lecture playlists.</p>
+                    <p class="cnm-u-x6c63b4 cnm-u-x7a4594 cnm-u-x9f4ac9">Validate balanced LaTeX ($...$), preview row-by-row errors, and idempotently commit MCQs or multi-lecture playlists.</p>
                 </div>
-                <button type="button" id="cnm-btn-close-bulk-import" class="cnm-cur-modal-close" aria-label="Close Bulk Importer" style="min-width: 44px; min-height: 44px;">&times;</button>
+                <button type="button" id="cnm-btn-close-bulk-import" class="cnm-cur-modal-close cnm-u-x121dd7 cnm-u-minh-44" aria-label="Close Bulk Importer">&times;</button>
             </div>
 
-            <div id="cnm-bulk-import-alert" class="cnm-cur-alert" role="alert" style="display: none;"></div>
+            <div id="cnm-bulk-import-alert" class="cnm-cur-alert cnm-u-hidden" role="alert"></div>
 
             <?php
             $cnmStarterPackCsvUrl  = function_exists('plugins_url')
@@ -2343,30 +2343,30 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                 ? plugins_url('assets/templates/cnm-bulk-mcq-starter-pack.json', CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
                 : '/wp-content/plugins/cnm-dashboard/assets/templates/cnm-bulk-mcq-starter-pack.json';
             ?>
-            <div id="cnm-starter-pyq-pack-card" style="margin-top: 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--cnm-border-subtle, rgba(255,255,255,0.14)); background: var(--cnm-surface-elevated, rgba(255,255,255,0.04)); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;">
-                <div style="flex: 1 1 280px;">
-                    <strong style="font-size: 13px; display: block;">Vetted 64-Question High-Yield PYQ Starter Pack (2025/2026 Syllabus)</strong>
-                    <span style="font-size: 12px; color: var(--cnm-text-muted, #9FB0C7);">Idempotently populates CBT Mocks (JEE Main &amp; NEET UG, 36 Qs each) + 34 canonical High-Yield chapter checkpoints across Physics, Chemistry, Maths &amp; Biology.</span>
+            <div id="cnm-starter-pyq-pack-card" class="cnm-u-mt-3 cnm-u-x3ba727 cnm-u-x420aab cnm-u-xfd0373 cnm-u-xa2e2bc cnm-u-flex cnm-u-flex-wrap cnm-u-items-center cnm-u-justify-between cnm-u-xa6798b">
+                <div class="cnm-u-xaa878b">
+                    <strong class="cnm-u-xeefff2 cnm-u-block">Vetted 64-Question High-Yield PYQ Starter Pack (2025/2026 Syllabus)</strong>
+                    <span class="cnm-u-x7a4594 cnm-u-x9f4ac9">Idempotently populates CBT Mocks (JEE Main &amp; NEET UG, 36 Qs each) + 34 canonical High-Yield chapter checkpoints across Physics, Chemistry, Maths &amp; Biology.</span>
                 </div>
-                <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
-                    <button type="button" id="cnm-btn-seed-starter-pyq-pack" class="cnm-cur-btn-primary" style="min-height: 44px; font-size: 12.5px;">Load 64-Question High-Yield PYQ Starter Pack</button>
-                    <a href="<?php echo esc_url($cnmStarterPackCsvUrl); ?>" download="cnm-bulk-mcq-starter-pack.csv" class="cnm-cur-btn-secondary" style="min-height: 44px; font-size: 12px; display: inline-flex; align-items: center; text-decoration: none;">Download 64-Q CSV</a>
-                    <a href="<?php echo esc_url($cnmStarterPackJsonUrl); ?>" download="cnm-bulk-mcq-starter-pack.json" class="cnm-cur-btn-secondary" style="min-height: 44px; font-size: 12px; display: inline-flex; align-items: center; text-decoration: none;">Download 64-Q JSON</a>
+                <div class="cnm-u-flex cnm-u-flex-wrap cnm-u-gap-2 cnm-u-items-center">
+                    <button type="button" id="cnm-btn-seed-starter-pyq-pack" class="cnm-cur-btn-primary cnm-u-minh-44 cnm-u-xad2a2a">Load 64-Question High-Yield PYQ Starter Pack</button>
+                    <a href="<?php echo esc_url($cnmStarterPackCsvUrl); ?>" download="cnm-bulk-mcq-starter-pack.csv" class="cnm-cur-btn-secondary cnm-u-minh-44 cnm-u-x7a4594 cnm-u-iflex cnm-u-items-center cnm-u-xbc605c">Download 64-Q CSV</a>
+                    <a href="<?php echo esc_url($cnmStarterPackJsonUrl); ?>" download="cnm-bulk-mcq-starter-pack.json" class="cnm-cur-btn-secondary cnm-u-minh-44 cnm-u-x7a4594 cnm-u-iflex cnm-u-items-center cnm-u-xbc605c">Download 64-Q JSON</a>
                 </div>
             </div>
 
-            <form id="cnm-bulk-import-form" style="display: flex; flex-direction: column; gap: 14px; margin-top: 12px;">
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
+            <form id="cnm-bulk-import-form" class="cnm-u-flex cnm-u-flex-col cnm-u-x1e4e71 cnm-u-mt-3">
+                <div class="cnm-u-grid cnm-u-xa393f4 cnm-u-gap-3">
                     <div>
                         <label for="cnm-bulk-import-type" class="cnm-cur-label">Import Mode</label>
-                        <select id="cnm-bulk-import-type" class="cnm-cur-input" style="min-height: 44px;">
+                        <select id="cnm-bulk-import-type" class="cnm-cur-input cnm-u-minh-44">
                             <option value="mcq">Bulk MCQs / Numerical / PYQs</option>
                             <option value="lectures">Bulk Multi-Lecture Chapter Playlist</option>
                         </select>
                     </div>
                     <div>
                         <label for="cnm-bulk-import-format" class="cnm-cur-label">Payload Format</label>
-                        <select id="cnm-bulk-import-format" class="cnm-cur-input" style="min-height: 44px;">
+                        <select id="cnm-bulk-import-format" class="cnm-cur-input cnm-u-minh-44">
                             <option value="auto">Auto-detect (CSV / JSON)</option>
                             <option value="csv">CSV (.csv)</option>
                             <option value="json">JSON (.json)</option>
@@ -2374,7 +2374,7 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                     </div>
                     <div>
                         <label for="cnm-bulk-import-course-id" class="cnm-cur-label">Default Course (Optional)</label>
-                        <select id="cnm-bulk-import-course-id" class="cnm-cur-input" style="min-height: 44px;">
+                        <select id="cnm-bulk-import-course-id" class="cnm-cur-input cnm-u-minh-44">
                             <option value="">Auto-resolve from payload</option>
                             <?php foreach (($courses ?? []) as $cItem): ?>
                                 <option value="<?php echo (int) ($cItem['id'] ?? 0); ?>">
@@ -2385,52 +2385,52 @@ cnm_enqueue_print_style('css/admin-curriculum.css', 'cnm-admin-curriculum');
                     </div>
                     <div>
                         <label for="cnm-bulk-import-lesson-id" class="cnm-cur-label">Target Lesson ID (MCQ Optional)</label>
-                        <input type="number" id="cnm-bulk-import-lesson-id" class="cnm-cur-input" min="0" placeholder="e.g. 1204" style="min-height: 44px;">
+                        <input type="number" id="cnm-bulk-import-lesson-id" class="cnm-cur-input cnm-u-minh-44" min="0" placeholder="e.g. 1204">
                     </div>
                 </div>
 
-                <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;">
-                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                        <label for="cnm-bulk-import-file" class="cnm-cur-label" style="margin: 0;">Load File (.csv / .json)</label>
-                        <input type="file" id="cnm-bulk-import-file" accept=".csv,.json,text/csv,application/json" style="font-size: 12px;">
+                <div class="cnm-u-flex cnm-u-flex-wrap cnm-u-xa6798b cnm-u-items-center cnm-u-justify-between">
+                    <div class="cnm-u-flex cnm-u-items-center cnm-u-xa6798b cnm-u-flex-wrap">
+                        <label for="cnm-bulk-import-file" class="cnm-cur-label cnm-u-m-0">Load File (.csv / .json)</label>
+                        <input type="file" id="cnm-bulk-import-file" accept=".csv,.json,text/csv,application/json" class="cnm-u-x7a4594">
                     </div>
-                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                        <button type="button" id="cnm-btn-dl-template-csv" class="cnm-cur-btn-secondary" style="min-height: 44px; font-size: 12px;">Download CSV Template</button>
-                        <button type="button" id="cnm-btn-dl-template-json" class="cnm-cur-btn-secondary" style="min-height: 44px; font-size: 12px;">Download JSON Template</button>
+                    <div class="cnm-u-flex cnm-u-gap-2 cnm-u-flex-wrap">
+                        <button type="button" id="cnm-btn-dl-template-csv" class="cnm-cur-btn-secondary cnm-u-minh-44 cnm-u-x7a4594">Download CSV Template</button>
+                        <button type="button" id="cnm-btn-dl-template-json" class="cnm-cur-btn-secondary cnm-u-minh-44 cnm-u-x7a4594">Download JSON Template</button>
                     </div>
                 </div>
 
                 <div>
                     <label for="cnm-bulk-import-payload" class="cnm-cur-label">CSV or JSON Payload</label>
-                    <textarea id="cnm-bulk-import-payload" class="cnm-cur-input" rows="7" placeholder="Paste CSV rows or JSON array here, or load a file / sample template..." style="font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px;"></textarea>
+                    <textarea id="cnm-bulk-import-payload" class="cnm-cur-input cnm-u-x55025f cnm-u-x7a4594" rows="7" placeholder="Paste CSV rows or JSON array here, or load a file / sample template..."></textarea>
                 </div>
 
-                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
-                    <label for="cnm-bulk-import-skip-invalid" style="display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer;">
+                <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-flex-wrap cnm-u-xa6798b">
+                    <label for="cnm-bulk-import-skip-invalid" class="cnm-u-iflex cnm-u-items-center cnm-u-gap-2 cnm-u-xad2a2a cnm-u-x8410c9">
                         <input type="checkbox" id="cnm-bulk-import-skip-invalid" value="1">
                         <span>Skip invalid rows on commit (commit valid rows only)</span>
                     </label>
-                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                        <button type="button" id="cnm-btn-bulk-preview" class="cnm-cur-btn-secondary" style="min-height: 44px;">Run Dry-Run Preview</button>
-                        <button type="submit" id="cnm-btn-bulk-commit" class="cnm-cur-btn-primary" disabled style="min-height: 44px;">Commit Validated Import</button>
+                    <div class="cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap">
+                        <button type="button" id="cnm-btn-bulk-preview" class="cnm-cur-btn-secondary cnm-u-minh-44">Run Dry-Run Preview</button>
+                        <button type="submit" id="cnm-btn-bulk-commit" class="cnm-cur-btn-primary cnm-u-minh-44" disabled>Commit Validated Import</button>
                     </div>
                 </div>
             </form>
 
             <!-- Dry-Run Preview Table -->
-            <div id="cnm-bulk-preview-panel" style="display: none; margin-top: 16px; border-top: 1px solid var(--cnm-border-subtle, rgba(255,255,255,0.12)); padding-top: 14px;">
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
-                    <strong style="font-size: 13px;">Dry-Run Validation Report</strong>
-                    <span id="cnm-bulk-preview-summary" style="font-size: 12px; font-weight: 700;"></span>
+            <div id="cnm-bulk-preview-panel" class="cnm-u-hidden cnm-u-mt-4 cnm-u-x4b9e68 cnm-u-xcd6488">
+                <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-x2d98ad cnm-u-flex-wrap cnm-u-gap-2">
+                    <strong class="cnm-u-xeefff2">Dry-Run Validation Report</strong>
+                    <span id="cnm-bulk-preview-summary" class="cnm-u-x7a4594 cnm-u-font-bold"></span>
                 </div>
-                <div style="max-height: 240px; overflow-y: auto; border: 1px solid var(--cnm-border-subtle, rgba(255,255,255,0.12)); border-radius: 8px;">
-                    <table style="width: 100%; border-collapse: collapse; font-size: 12px; text-align: left;">
+                <div class="cnm-u-x06f7f1 cnm-u-xdb6e0e cnm-u-x34b9ad cnm-u-x76ed9a">
+                    <table class="cnm-u-w-full cnm-u-x57b942 cnm-u-x7a4594 cnm-u-x26cef2">
                         <thead>
-                            <tr style="border-bottom: 1px solid var(--cnm-border-subtle, rgba(255,255,255,0.12));">
-                                <th style="padding: 8px 10px;">Row</th>
-                                <th style="padding: 8px 10px;">Status</th>
-                                <th style="padding: 8px 10px;">Summary</th>
-                                <th style="padding: 8px 10px;">Validation / LaTeX Notes</th>
+                            <tr class="cnm-u-xc83611">
+                                <th class="cnm-u-x24a4ec">Row</th>
+                                <th class="cnm-u-x24a4ec">Status</th>
+                                <th class="cnm-u-x24a4ec">Summary</th>
+                                <th class="cnm-u-x24a4ec">Validation / LaTeX Notes</th>
                             </tr>
                         </thead>
                         <tbody id="cnm-bulk-preview-tbody"></tbody>
@@ -4411,23 +4411,23 @@ document.addEventListener('DOMContentLoaded', function() {
                     resultsBox.style.display = 'block';
                     var sum = d.summary || {};
                     var courses = d.courses || [];
-                    var html = '<div style="color: var(--cnm-cur-text); font-size: 14px; margin-bottom: 12px;"><strong>Student #' + escapeHtml(studentId) + ' Summary:</strong></div>';
-                    html += '<div style="display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;">';
-                    html += '<div class="cnm-cur-subpanel" style="margin-bottom: 0; padding: 8px 14px;"><span style="color: var(--cnm-cur-muted); font-size: 11px;">Enrolled Courses:</span> <strong style="color: var(--cnm-cur-accent);">' + escapeHtml(sum.enrolled_courses_count || courses.length) + '</strong></div>';
-                    html += '<div class="cnm-cur-subpanel" style="margin-bottom: 0; padding: 8px 14px;"><span style="color: var(--cnm-cur-muted); font-size: 11px;">Completed Lectures:</span> <strong style="color: var(--cnm-cur-emerald-fg);">' + escapeHtml(sum.completed_lectures_count || 0) + '</strong></div>';
+                    var html = '<div class="cnm-u-x8db752 cnm-u-xdf6710 cnm-u-mb-3"><strong>Student #' + escapeHtml(studentId) + ' Summary:</strong></div>';
+                    html += '<div class="cnm-u-flex cnm-u-gap-3 cnm-u-mb-4 cnm-u-flex-wrap">';
+                    html += '<div class="cnm-cur-subpanel cnm-u-mb-0 cnm-u-x4d580a"><span class="cnm-u-x9aacd9 cnm-u-xe9e0e4">Enrolled Courses:</span> <strong class="cnm-u-xa02a92">' + escapeHtml(sum.enrolled_courses_count || courses.length) + '</strong></div>';
+                    html += '<div class="cnm-cur-subpanel cnm-u-mb-0 cnm-u-x4d580a"><span class="cnm-u-x9aacd9 cnm-u-xe9e0e4">Completed Lectures:</span> <strong class="cnm-u-x7ceb61">' + escapeHtml(sum.completed_lectures_count || 0) + '</strong></div>';
                     html += '</div>';
 
                     if (courses.length === 0) {
-                        html += '<p style="color: var(--cnm-cur-muted); font-size: 12.5px; margin: 0;">No active accessible courses for this student.</p>';
+                        html += '<p class="cnm-u-x9aacd9 cnm-u-xad2a2a cnm-u-m-0">No active accessible courses for this student.</p>';
                     } else {
-                        html += '<table style="width: 100%; border-collapse: collapse; font-size: 12.5px; color: var(--cnm-cur-text-2);">';
-                        html += '<tr style="border-bottom: 1px solid var(--cnm-cur-border-strong); text-align: left;"><th style="padding: 8px 6px;">Course</th><th style="padding: 8px 6px;">Program</th><th style="padding: 8px 6px;">Lessons</th><th style="padding: 8px 6px;">Progress</th></tr>';
+                        html += '<table class="cnm-u-w-full cnm-u-x57b942 cnm-u-xad2a2a cnm-u-x017f4b">';
+                        html += '<tr class="cnm-u-x39ed49 cnm-u-x26cef2"><th class="cnm-u-xf14342">Course</th><th class="cnm-u-xf14342">Program</th><th class="cnm-u-xf14342">Lessons</th><th class="cnm-u-xf14342">Progress</th></tr>';
                         courses.forEach(function(c) {
-                            html += '<tr style="border-bottom: 1px solid var(--cnm-cur-border-soft);">';
-                            html += '<td style="padding: 8px 6px; color: var(--cnm-cur-text); font-weight: 600;">' + escapeHtml(c.title) + '</td>';
-                            html += '<td style="padding: 8px 6px;">' + escapeHtml((c.product_code || '').toUpperCase()) + '</td>';
-                            html += '<td style="padding: 8px 6px;">' + escapeHtml(c.completed_lessons) + ' / ' + escapeHtml(c.total_lessons) + '</td>';
-                            html += '<td style="padding: 8px 6px; color: var(--cnm-cur-emerald-fg); font-weight: 700;">' + escapeHtml(c.progress_percent) + '%</td>';
+                            html += '<tr class="cnm-u-xef133c">';
+                            html += '<td class="cnm-u-xf14342 cnm-u-x8db752 cnm-u-font-semi">' + escapeHtml(c.title) + '</td>';
+                            html += '<td class="cnm-u-xf14342">' + escapeHtml((c.product_code || '').toUpperCase()) + '</td>';
+                            html += '<td class="cnm-u-xf14342">' + escapeHtml(c.completed_lessons) + ' / ' + escapeHtml(c.total_lessons) + '</td>';
+                            html += '<td class="cnm-u-xf14342 cnm-u-x7ceb61 cnm-u-font-bold">' + escapeHtml(c.progress_percent) + '%</td>';
                             html += '</tr>';
                         });
                         html += '</table>';
@@ -4491,26 +4491,26 @@ document.addEventListener('DOMContentLoaded', function() {
         var explanation = q.explanation || '';
 
         var html = '<div class="cnm-chk-q-card cnm-cur-chk-card" data-q-index="' + qIndex + '">';
-        html += '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">';
-        html += '<strong style="color: var(--cnm-cur-accent); font-size: 13.5px;">Question #' + num + '</strong>';
-        html += '<button type="button" class="cnm-btn-remove-q cnm-adm-btn-danger-quiet" style="width: auto; padding: 0 12px;">Remove</button>';
+        html += '<div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-mb-3">';
+        html += '<strong class="cnm-u-xa02a92 cnm-u-x309466">Question #' + num + '</strong>';
+        html += '<button type="button" class="cnm-btn-remove-q cnm-adm-btn-danger-quiet cnm-u-x0a8ca1 cnm-u-x2de22f">Remove</button>';
         html += '</div>';
 
         html += '<input type="hidden" class="cnm-q-id" value="' + escapeHtml(qId) + '">';
 
-        html += '<div style="margin-bottom: 12px;">';
+        html += '<div class="cnm-u-mb-3">';
         html += '<label class="cnm-cur-label">Question Prompt Text *</label>';
         html += '<textarea class="cnm-q-prompt cnm-cur-textarea" required rows="2">' + escapeHtml(promptText) + '</textarea>';
         html += '</div>';
 
-        html += '<div class="cnm-cur-grid-2" style="margin-bottom: 12px; gap: 10px;">';
+        html += '<div class="cnm-cur-grid-2 cnm-u-mb-3 cnm-u-xa6798b">';
         ['A', 'B', 'C', 'D'].forEach(function(letter, idx) {
             var chVal = (choices[idx] && choices[idx].text) ? choices[idx].text : '';
             var isChecked = correctChoice === letter ? 'checked' : '';
             html += '<div class="cnm-cur-chk-choice">';
             html += '<input type="radio" name="chk_correct_choice_' + qIndex + '" value="' + letter + '" ' + isChecked + ' class="cnm-q-correct-radio" title="Mark as correct answer">';
-            html += '<strong style="color: var(--cnm-cur-accent); font-size: 12px; width: 14px;">' + letter + '</strong>';
-            html += '<input type="text" class="cnm-q-choice-text" data-choice-id="' + letter + '" value="' + escapeHtml(chVal) + '" placeholder="Choice ' + letter + '" required style="flex: 1; background: transparent; color: var(--cnm-cur-text); border: none; font-size: 12.5px;">';
+            html += '<strong class="cnm-u-xa02a92 cnm-u-x7a4594 cnm-u-x9b6556">' + letter + '</strong>';
+            html += '<input type="text" class="cnm-q-choice-text cnm-u-xee3d55 cnm-u-x6572da cnm-u-x8db752 cnm-u-x067d8a cnm-u-xad2a2a" data-choice-id="' + letter + '" value="' + escapeHtml(chVal) + '" placeholder="Choice ' + letter + '" required>';
             html += '</div>';
         });
         html += '</div>';
@@ -4537,7 +4537,7 @@ document.addEventListener('DOMContentLoaded', function() {
         chkIdInput.value = '';
         chkTitleInput.value = 'Checkpoint: ' + lessonTitle;
         document.getElementById('cnm-chk-lesson-title-display').textContent = lessonTitle;
-        chkQuestionsList.innerHTML = '<div style="color: var(--cnm-cur-muted); font-size: 13px;">Loading checkpoint...</div>';
+        chkQuestionsList.innerHTML = '<div class="cnm-u-x9aacd9 cnm-u-xeefff2">Loading checkpoint...</div>';
         checkpointModal.style.display = 'block';
 
         fetch('/wp-json/cnm-dashboard/v1/courses/lessons/' + lessonId + '/checkpoint', { headers: restHeaders })

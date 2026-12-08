@@ -41,7 +41,7 @@ $deepDiveUrl  = site_url('/dashboard/upgrade/' . rawurlencode($deepDiveSlug));
 if (!empty($opts['is_readonly_banner'])): ?>
     <div class="cnm-trial-ro-banner" id="cnmTrialExpiredReadonlyBanner" data-cnm-trial-readonly="1" role="status">
         <div class="cnm-trial-ro-banner-copy">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F2B84B" stroke-width="2" aria-hidden="true" style="flex-shrink: 0;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F2B84B" stroke-width="2" aria-hidden="true" class="cnm-u-xc2bafe">
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                 <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
             </svg>
@@ -100,19 +100,19 @@ $legacyMsg = trim((string) ($opts['legacy_error_message'] ?? ''));
 $bullets = is_array($persuasion['bullets'] ?? null) ? $persuasion['bullets'] : [];
 ?>
 <section class="cnm-pro-gate-card" id="<?php echo esc_attr($cardId); ?>" role="region" aria-label="<?php echo esc_attr($subtoolTitle); ?>">
-    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
-        <div class="cnm-upg-eyebrow" style="margin-bottom: 0;"><?php echo esc_html($programUpper); ?> &middot; PRO ACCESS</div>
+    <div class="cnm-u-flex cnm-u-items-center cnm-u-gap-2 cnm-u-flex-wrap cnm-u-mb-2">
+        <div class="cnm-upg-eyebrow cnm-u-mb-0"><?php echo esc_html($programUpper); ?> &middot; PRO ACCESS</div>
         <span class="cnm-upg-daily-tag">~&#8377;14 / day &middot; 365 Days Access</span>
     </div>
 
-    <h2 class="cnm-upg-title" style="font-size: 22px;"><?php echo esc_html($subtoolTitle); ?></h2>
-    <p class="cnm-upg-sub" style="margin-bottom: 14px;"><?php echo esc_html($leadCopy); ?></p>
+    <h2 class="cnm-upg-title cnm-u-x253abc"><?php echo esc_html($subtoolTitle); ?></h2>
+    <p class="cnm-upg-sub cnm-u-x390758"><?php echo esc_html($leadCopy); ?></p>
 
     <?php if (!empty($bullets)): ?>
-        <ul class="cnm-upg-feat-list" style="margin-bottom: 16px;">
+        <ul class="cnm-upg-feat-list cnm-u-mb-4">
             <?php foreach ($bullets as $bItem): ?>
                 <li>
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2.4" aria-hidden="true" style="margin-top: 2px; flex-shrink: 0;"><polyline points="20 6 9 17 4 12"/></svg>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2.4" aria-hidden="true" class="cnm-u-xaeb83f cnm-u-xc2bafe"><polyline points="20 6 9 17 4 12"/></svg>
                     <span><?php echo esc_html((string) $bItem); ?></span>
                 </li>
             <?php endforeach; ?>
@@ -120,12 +120,12 @@ $bullets = is_array($persuasion['bullets'] ?? null) ? $persuasion['bullets'] : [
     <?php endif; ?>
 
     <?php if ($legacyMsg !== ''): ?>
-        <p style="font-size: 12.5px; color: var(--cnm-refocus-text-subtle, #9FB0C7); margin: 0 0 18px;">
+        <p class="cnm-u-xad2a2a cnm-u-xbc1a44 cnm-u-xf56b89">
             <?php echo esc_html($legacyMsg); ?>
         </p>
     <?php endif; ?>
 
-    <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+    <div class="cnm-u-flex cnm-u-xa6798b cnm-u-flex-wrap cnm-u-items-center">
         <?php if ($canStartTrial): ?>
             <button type="button" class="cnm-upg-btn-primary" data-cnm-start-trial="tool_gate">
                 Start 7-Day Free Trial

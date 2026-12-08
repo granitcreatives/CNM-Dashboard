@@ -131,24 +131,24 @@ if (!defined('CNM_UI_PRIMITIVES_RENDERED')) {
         }
         $sidebarStreakLabel = $sidebarStreakDays . 'd Streak';
     ?>
-    <div class="cnm-rh-sidebar-hud" style="padding: 0 14px 12px; display: flex; flex-direction: column; gap: 8px;">
-        <button type="button" class="cnm-header-search-btn" id="cnmOpenCommandPalette" title="Search" aria-label="Search" style="width: 100%; display: inline-flex; align-items: center; justify-content: flex-start; gap: 8px; padding: 8px 12px; min-height: 44px; background: rgba(17, 26, 43, 0.85); border: 1px solid #23354E; border-radius: 8px; color: #8E9EB5; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: all 0.15s ease;">
-            <span style="display: inline-flex; align-items: center; gap: 6px;">
+    <div class="cnm-rh-sidebar-hud cnm-u-x146f6e cnm-u-flex cnm-u-flex-col cnm-u-gap-2">
+        <button type="button" class="cnm-header-search-btn cnm-u-w-full cnm-u-iflex cnm-u-items-center cnm-u-x7eb60b cnm-u-gap-2 cnm-u-x966836 cnm-u-minh-44 cnm-u-xad3f45 cnm-u-xa6c68f cnm-u-x76ed9a cnm-u-x648508 cnm-u-xad2a2a cnm-u-xaf5bb0 cnm-u-x8410c9 cnm-u-x3de000" id="cnmOpenCommandPalette" title="Search">
+            <span class="cnm-u-iflex cnm-u-items-center cnm-u-x63af93">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                 <span>Search</span>
             </span>
         </button>
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+        <div class="cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-u-gap-2">
             <a href="<?php echo esc_url(site_url('/dashboard/refocus/progress-wins')); ?>"
                id="cnmShellStreakPill"
-               class="cnm-shell-streak-pill<?php echo $sidebarStreakDays >= 3 ? ' is-hot' : ''; ?>"
+               class="cnm-shell-streak-pill<?php echo $sidebarStreakDays >= 3 ? ' is-hot' : ''; ?> cnm-u-xee3d55 cnm-u-minh-44 cnm-u-x7a4594 cnm-u-iflex cnm-u-items-center cnm-u-justify-center cnm-u-x63af93 cnm-u-x5d9a1b cnm-u-x12116b cnm-u-x1f3c95 cnm-u-x76ed9a cnm-u-xce8662 cnm-u-xbc605c cnm-u-font-bold"
                aria-label="<?php echo esc_attr($sidebarStreakLabel . ' — view progress'); ?>"
                title="<?php echo esc_attr($sidebarStreakLabel); ?>"
-               style="flex: 1; min-height: 44px; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 10px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 8px; color: #F59E0B; text-decoration: none; font-weight: 700;">
+              >
                 <span class="cnm-shell-streak-flame" aria-hidden="true">🔥</span>
                 <span class="cnm-shell-streak-days" id="cnmShellStreakDays"><?php echo esc_html($sidebarStreakLabel); ?></span>
             </a>
-            <a href="<?php echo esc_url(site_url('/dashboard#programs')); ?>" class="cnm-header-programs-btn" style="min-height: 44px; display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; background: #111A2B; border: 1px solid #2B3B52; border-radius: 8px; color: #BBC7D8; font-size: 12px; font-weight: 600; text-decoration: none;">
+            <a href="<?php echo esc_url(site_url('/dashboard#programs')); ?>" class="cnm-header-programs-btn cnm-u-minh-44 cnm-u-iflex cnm-u-items-center cnm-u-gap-1 cnm-u-x5d9a1b cnm-u-x3e542b cnm-u-xe0a50d cnm-u-x76ed9a cnm-u-x5aa9fd cnm-u-x7a4594 cnm-u-font-semi cnm-u-xbc605c">
                 Programs
             </a>
         </div>
@@ -484,7 +484,7 @@ if (!defined('CNM_UI_PRIMITIVES_RENDERED')) {
 </script>
 
 <!-- Mobile Bottom Navigation Bar (Gen-Z Thumb Zone) -->
-<nav class="cnm-mobile-bottom-nav" aria-label="Mobile Navigation" style="overflow-x: clip;">
+<nav class="cnm-mobile-bottom-nav cnm-u-xaa7091" aria-label="Mobile Navigation">
     <a href="<?php echo esc_url(site_url('/dashboard#today')); ?>" class="cnm-mob-nav-item" aria-label="Today">
         <span class="cnm-mob-nav-icon">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>

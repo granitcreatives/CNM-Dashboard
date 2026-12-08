@@ -48,38 +48,38 @@ cnm_enqueue_print_style('css/refocus-zen.css', 'cnm-refocus-zen');
 <a href="#main-content" class="cnm-skip-link">Skip to main content</a>
 <main id="main-content" class="cnm-auth-stage" tabindex="-1">
     <div class="cnm-auth-shell">
-        <div class="cnm-card cnm-glass-card cnm-auth-card" style="width: 100%; max-width: 420px; padding: 40px; border-radius: 16px;">
+        <div class="cnm-card cnm-glass-card cnm-auth-card cnm-u-w-full cnm-u-xaf383d cnm-u-x73fc9c cnm-u-x96e646">
             <?php if (function_exists('cnm_render_lang_toggle_html')): ?>
                 <div class="cnm-auth-lang-bar cnm-auth-card-topbar">
                     <?php echo cnm_render_lang_toggle_html($cnmAuthLang, 'auth'); ?>
                 </div>
             <?php endif; ?>
-            <div style="text-align: center; margin-bottom: 28px;">
-                <h1 class="cnm-title-page cnm-text-gradient" style="font-size: 32px; margin-bottom: 8px;">Reset Your Password</h1>
-                <p class="cnm-text-body" style="color: var(--text-secondary);">Enter your email address to receive a password reset link</p>
+            <div class="cnm-u-text-center cnm-u-x3e43f6">
+                <h1 class="cnm-title-page cnm-text-gradient cnm-u-x425b32 cnm-u-mb-2">Reset Your Password</h1>
+                <p class="cnm-text-body cnm-u-x0f6b1e">Enter your email address to receive a password reset link</p>
             </div>
 
             <?php if (!empty($error)): ?>
-                <div role="alert" aria-live="assertive" style="background: rgba(220, 53, 69, 0.1); border: 1px solid var(--color-danger); color: var(--color-danger); padding: 12px; border-radius: 8px; font-size: 14px; margin-bottom: 20px;">
+                <div role="alert" aria-live="assertive" class="cnm-u-xf77bdb cnm-u-xeaf0d2 cnm-u-x1f6293 cnm-u-xe850a7 cnm-u-x76ed9a cnm-u-xdf6710 cnm-u-mb-5">
                     <?php echo esc_html($error); ?>
                 </div>
             <?php endif; ?>
 
             <?php if (!empty($success)): ?>
-                <div role="status" aria-live="polite" style="background: rgba(40, 167, 69, 0.1); border: 1px solid var(--primary-emerald); color: var(--primary-emerald); padding: 12px; border-radius: 8px; font-size: 14px; margin-bottom: 20px;">
+                <div role="status" aria-live="polite" class="cnm-u-xde9f2a cnm-u-xd17585 cnm-u-x08c79a cnm-u-xe850a7 cnm-u-x76ed9a cnm-u-xdf6710 cnm-u-mb-5">
                     <?php echo esc_html($success); ?>
                 </div>
             <?php endif; ?>
 
-            <form method="POST" action="<?php echo esc_url(home_url('/forgot-password')); ?>" style="display: flex; flex-direction: column; gap: 20px;" onsubmit="return validateForgotPasswordForm(this);" novalidate>
+            <form method="POST" action="<?php echo esc_url(home_url('/forgot-password')); ?>" onsubmit="return validateForgotPasswordForm(this);" novalidate class="cnm-u-flex cnm-u-flex-col cnm-u-gap-5">
                 <?php wp_nonce_field('cnm_forgot_password_action', 'cnm_forgot_password_nonce'); ?>
                 <div>
-                    <label for="forgot-email" class="cnm-label-small" style="display: block; margin-bottom: 8px;">Email Address</label>
-                    <input type="email" name="user_login" id="forgot-email" autocomplete="email" class="cnm-input" placeholder="e.g. rahul@domain.com" required style="width: 100%;">
-                    <div class="cnm-inline-error" id="error-forgot-email" role="alert" aria-live="assertive" style="color: var(--color-danger); font-size: 12px; margin-top: 4px; display: none;"></div>
+                    <label for="forgot-email" class="cnm-label-small cnm-u-block cnm-u-mb-2">Email Address</label>
+                    <input type="email" name="user_login" id="forgot-email" autocomplete="email" class="cnm-input cnm-u-w-full" placeholder="e.g. rahul@domain.com" required>
+                    <div class="cnm-inline-error cnm-u-x1f6293 cnm-u-x7a4594 cnm-u-mt-1 cnm-u-hidden" id="error-forgot-email" role="alert" aria-live="assertive"></div>
                 </div>
 
-                <button type="submit" class="cnm-btn cnm-btn-primary" style="width: 100%; height: 46px; font-size: 15px; margin-top: 8px;">Send Reset Link</button>
+                <button type="submit" class="cnm-btn cnm-btn-primary cnm-u-w-full cnm-u-x74d961 cnm-u-xf11276 cnm-u-mt-2">Send Reset Link</button>
             </form>
 
             <script>
@@ -115,8 +115,8 @@ cnm_enqueue_print_style('css/refocus-zen.css', 'cnm-refocus-zen');
             }
             </script>
 
-            <div style="text-align: center; margin-top: 28px; border-top: 1px solid var(--border-color); padding-top: 24px;">
-                <p class="cnm-text-body" style="font-size: 14px;"><a href="<?php echo esc_url(home_url('/login')); ?>" class="cnm-auth-link-hit" style="color: var(--primary-gold); text-decoration: none; font-weight: 600;">Return to Sign In</a></p>
+            <div class="cnm-u-text-center cnm-u-x59caaa cnm-u-x882a3e cnm-u-x8322aa">
+                <p class="cnm-text-body cnm-u-xdf6710"><a href="<?php echo esc_url(home_url('/login')); ?>" class="cnm-auth-link-hit cnm-u-x38ae72 cnm-u-xbc605c cnm-u-font-semi">Return to Sign In</a></p>
             </div>
         </div>
 

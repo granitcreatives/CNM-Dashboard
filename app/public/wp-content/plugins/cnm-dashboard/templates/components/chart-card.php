@@ -4,7 +4,7 @@
         'badge' => $badge ?? null
     ]); ?>
     
-    <div style="margin: 16px 0; width: 100%;">
+    <div class="cnm-u-xee3746 cnm-u-w-full">
         <?php 
             use CNM\Dashboard\Services\Charts\ChartConfig;
             use CNM\Dashboard\Services\Charts\ChartRenderer;
@@ -15,7 +15,7 @@
             $datasetsList = $datasets ?? [];
 
             if (empty($datasetsList)) {
-                echo '<p class="cnm-text-muted" style="font-size: 13px; text-align: center; padding: 20px 0; margin: 0;">No performance data recorded yet.</p>';
+                echo '<p class="cnm-text-muted cnm-u-x7a4594 cnm-u-text-center cnm-u-py-5 cnm-u-m-0">No performance data recorded yet.</p>';
             } else {
                 $config = new ChartConfig($chartType, $labelsList, $datasetsList);
                 $renderer = cnm_app(ChartRenderer::class);
@@ -25,6 +25,6 @@
     </div>
     
     <?php if (isset($footer_text)): ?>
-        <p class="cnm-text-body" style="font-size: 13px; color: var(--text-secondary);"><?php echo esc_html($footer_text); ?></p>
+        <p class="cnm-text-body cnm-u-xeefff2 cnm-u-x0f6b1e"><?php echo esc_html($footer_text); ?></p>
     <?php endif; ?>
 </div>
