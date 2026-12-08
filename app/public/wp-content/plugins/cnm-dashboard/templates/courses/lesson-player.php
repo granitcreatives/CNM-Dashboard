@@ -291,7 +291,7 @@ $playerConfig = [
     ],
 ];
 ?>
-<link rel="stylesheet" href="<?php echo esc_url($lpAssetUrl('assets/css/lesson-player.css')); ?>">
+<?php cnm_enqueue_print_style('css/lesson-player.css', 'cnm-lesson-player-css'); ?>
 <div class="cnm-lms-player-container"
      data-lesson-id="<?php echo esc_attr($lesson['id']); ?>"
      data-course-id="<?php echo esc_attr($courseIdForReturn); ?>"
@@ -356,6 +356,8 @@ window.CNM_PRACTICE = <?php echo wp_json_encode([
 ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 <?php endif; ?>
 </script>
-<script src="<?php echo esc_url($lpAssetUrl('assets/js/lesson-player-core.js')); ?>"></script>
-<script src="<?php echo esc_url($lpAssetUrl('assets/js/lesson-player-tabs.js')); ?>"></script>
-<script src="<?php echo esc_url($lpAssetUrl('assets/js/lesson-player-checkpoint.js')); ?>"></script>
+<?php
+cnm_enqueue_print_script('js/lesson-player-core.js', 'cnm-lp-core');
+cnm_enqueue_print_script('js/lesson-player-tabs.js', 'cnm-lp-tabs', ['cnm-lp-core']);
+cnm_enqueue_print_script('js/lesson-player-checkpoint.js', 'cnm-lp-checkpoint', ['cnm-lp-core']);
+?>

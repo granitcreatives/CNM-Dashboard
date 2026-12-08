@@ -116,12 +116,147 @@ if (!function_exists('cnm_get_lang_client_config')) {
      * @return array
      */
     function cnm_get_lang_client_config(int $targetStudentId = 0): array {
+        $hiDictUrl = class_exists(\CNM\Dashboard\Services\Assets\AssetManifest::class)
+            ? \CNM\Dashboard\Services\Assets\AssetManifest::url('js/cnm-i18n-dict.js', '1.0.0')
+            : (function_exists('plugins_url')
+                ? plugins_url('assets/js/cnm-i18n-dict.js', dirname(__DIR__) . '/cnm-dashboard.php')
+                : '/wp-content/plugins/cnm-dashboard/assets/js/cnm-i18n-dict.js');
+
         return [
             'lang'       => cnm_get_student_ui_lang($targetStudentId),
             'restUrl'    => function_exists('rest_url') ? esc_url_raw(rest_url('cnm-dashboard/v1/student/preferences/lang')) : '/wp-json/cnm-dashboard/v1/student/preferences/lang',
             'nonce'      => function_exists('wp_create_nonce') ? wp_create_nonce('wp_rest') : '',
             'isReadOnly' => cnm_is_lang_observer_mode($targetStudentId),
+            'dictUrl'    => $hiDictUrl,
+            'dictUrls'   => [
+                'hi' => $hiDictUrl,
+            ],
         ];
+    }
+}
+
+if (!function_exists('cnm_load_i18n_dict')) {
+    /**
+     * Lazily load and statically cache per-language server-side i18n dictionary.
+     * Returns empty array for 'en' without touching disk.
+     *
+     * @param string $lang 'en' or 'hi'
+     * @return array{exact: array<string, string>, exactLower: array<string, string>, phrases: array<string, string>, words: array<string, string>}
+     */
+    function cnm_load_i18n_dict(string $lang = 'en'): array {
+        static $cache = [];
+
+        $normLang = strtolower(trim($lang)) === 'hi' ? 'hi' : 'en';
+        if ($normLang === 'en') {
+            return ['exact' => [], 'exactLower' => [], 'phrases' => [], 'words' => []];
+        }
+        if (isset($cache[$normLang])) {
+            return $cache[$normLang];
+        }
+
+        $dictFile = __DIR__ . '/i18n/' . $normLang . '.php';
+        if (!is_file($dictFile)) {
+            $cache[$normLang] = ['exact' => [], 'exactLower' => [], 'phrases' => [], 'words' => []];
+            return $cache[$normLang];
+        }
+
+        $raw = include $dictFile;
+        if (!is_array($raw)) {
+            $raw = [];
+        }
+
+        $exact = is_array($raw['exact'] ?? null) ? $raw['exact'] : [];
+        $exactLower = [];
+        foreach ($exact as $k => $v) {
+            $nk = strtolower(trim((string) preg_replace('/\s+/', ' ', str_replace(["\u{2018}", "\u{2019}", "\u{201C}", "\u{201D}"], ["'", "'", '"', '"'], (string) $k))));
+            $exactLower[$nk] = (string) $v;
+        }
+
+        $phrases = is_array($raw['phrases'] ?? null) ? $raw['phrases'] : [];
+        if (!empty($phrases)) {
+            uksort($phrases, static fn(string $a, string $b): int => strlen($b) <=> strlen($a));
+        }
+
+        $wordsRaw = is_array($raw['words'] ?? null) ? $raw['words'] : [];
+        $words = [];
+        foreach ($wordsRaw as $k => $v) {
+            $words[strtolower((string) $k)] = (string) $v;
+        }
+
+        $cache[$normLang] = [
+            'exact'      => $exact,
+            'exactLower' => $exactLower,
+            'phrases'    => $phrases,
+            'words'      => $words,
+        ];
+        return $cache[$normLang];
+    }
+}
+
+if (!function_exists('cnm_t')) {
+    /**
+     * Server-side i18n translation helper using per-language lazily loaded dictionaries.
+     *
+     * @param string      $text Source English string (supports `{key}` placeholder interpolation).
+     * @param string|null $lang Optional explicit language ('en' or 'hi'); defaults to active cnm_get_student_ui_lang().
+     * @param array       $vars Optional key => value interpolation pairs.
+     * @return string
+     */
+    function cnm_t(string $text, ?string $lang = null, array $vars = []): string {
+        $resolvedLang = $lang !== null
+            ? (strtolower(trim($lang)) === 'hi' ? 'hi' : 'en')
+            : cnm_get_student_ui_lang();
+
+        $out = $text;
+        if ($resolvedLang === 'hi' && $text !== '') {
+            $dict = cnm_load_i18n_dict('hi');
+            $norm = (string) preg_replace('/\s+/', ' ', trim(str_replace(["\u{2018}", "\u{2019}", "\u{201C}", "\u{201D}"], ["'", "'", '"', '"'], $text)));
+
+            if (isset($dict['exact'][$text])) {
+                $out = $dict['exact'][$text];
+            } elseif (isset($dict['exact'][$norm])) {
+                $out = $dict['exact'][$norm];
+            } else {
+                $lower = strtolower($norm);
+                if (isset($dict['exactLower'][$lower])) {
+                    $out = $dict['exactLower'][$lower];
+                } else {
+                    $candidate = $text;
+                    foreach ($dict['phrases'] as $phrase => $hiPhrase) {
+                        $pattern = '/(?<![A-Za-z0-9_])' . preg_quote((string) $phrase, '/') . '(?![A-Za-z0-9_])/iu';
+                        $replaced = preg_replace($pattern, $hiPhrase, $candidate);
+                        if (is_string($replaced)) {
+                            $candidate = $replaced;
+                        }
+                    }
+                    $candidate = (string) preg_replace_callback('/\b([A-Za-z]+)\b/', static function (array $m) use ($dict): string {
+                        $lw = strtolower($m[1]);
+                        return $dict['words'][$lw] ?? $m[0];
+                    }, $candidate);
+                    $out = $candidate;
+                }
+            }
+        }
+
+        if (!empty($vars)) {
+            $replace = [];
+            foreach ($vars as $k => $v) {
+                $replace['{' . (string) $k . '}'] = (string) $v;
+            }
+            $out = strtr($out, $replace);
+        }
+
+        return $out;
+    }
+}
+
+if (!function_exists('cnm_esc_t')) {
+    /**
+     * Escaped server-side i18n translation helper (`esc_html(cnm_t(...))`).
+     */
+    function cnm_esc_t(string $text, ?string $lang = null, array $vars = []): string {
+        $translated = cnm_t($text, $lang, $vars);
+        return function_exists('esc_html') ? esc_html($translated) : htmlspecialchars($translated, ENT_QUOTES, 'UTF-8');
     }
 }
 

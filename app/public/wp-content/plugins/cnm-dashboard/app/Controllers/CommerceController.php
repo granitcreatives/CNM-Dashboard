@@ -44,37 +44,19 @@ class CommerceController {
     }
 
     /**
-     * Verify strict parent-to-student relationship in wp_cnm_parent_student_mappings.
+     * Verify strict parent-to-student relationship via AuthorizationService.
      */
     protected function isLinkedParentOf(int $parentId, int $studentId): bool {
-        if ($parentId <= 0 || $studentId <= 0) {
-            return false;
-        }
-        global $wpdb;
-        $table = $wpdb->prefix . 'cnm_parent_student_mappings';
-        $row = $wpdb->get_var($wpdb->prepare(
-            "SELECT mapping_id FROM `{$table}` WHERE parent_id = %d AND student_id = %d LIMIT 1",
-            $parentId,
-            $studentId
-        ));
-        return !empty($row);
+        return \CNM\Dashboard\Services\Auth\AuthorizationService::checkParentMapping($parentId, $studentId);
     }
 
     /**
      * List all linked student accounts for a logged-in parent.
      */
     protected function getLinkedStudentsForParent(int $parentId): array {
-        if ($parentId <= 0) {
-            return [];
-        }
-        global $wpdb;
-        $table = $wpdb->prefix . 'cnm_parent_student_mappings';
-        $ids = $wpdb->get_col($wpdb->prepare(
-            "SELECT student_id FROM `{$table}` WHERE parent_id = %d ORDER BY mapping_id ASC",
-            $parentId
-        ));
+        $ids = \CNM\Dashboard\Services\Auth\AuthorizationService::fetchLinkedStudentIdsForParent($parentId);
         $students = [];
-        foreach ((array) $ids as $sid) {
+        foreach ($ids as $sid) {
             $u = get_userdata((int) $sid);
             if ($u) {
                 $students[] = [

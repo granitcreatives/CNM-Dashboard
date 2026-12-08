@@ -94,10 +94,11 @@ $renderNavIcon = static function (string $key): string {
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>REFOCUS · Daily Missions — CNM Student Workspace</title>
-    <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($dmCssUrl); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($zenCssUrl); ?>">
+    <?php cnm_print_font_preload('fonts/inter/Inter-VariableFont_slnt,wght.woff2'); ?>
+    <?php cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens'); ?>
+<?php cnm_enqueue_print_style('css/refocus-theme.css', 'cnm-refocus-theme'); ?>
+    <?php cnm_enqueue_print_style('css/refocus-daily-missions.css', 'cnm-refocus-daily-missions'); ?>
+    <?php cnm_enqueue_print_style('css/refocus-zen.css', 'cnm-refocus-zen'); ?>
 </head>
 <body class="cnm-refocus-theme">
 <a class="cnm-rh-skip-link" href="#cnmDmMainContent">Skip to Daily Missions</a>
@@ -816,7 +817,7 @@ $renderNavIcon = static function (string $key): string {
 </div>
 
 <script id="cnmDmInitialEnvelope" type="application/json"><?php echo wp_json_encode($missions_envelope, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
-<script src="<?php echo esc_url($dmJsUrl); ?>" defer></script>
+<?php cnm_enqueue_print_script('js/refocus-daily-missions.js', 'cnm-refocus-daily-missions', [], true); ?>
 <script>
 (function () {
     'use strict';

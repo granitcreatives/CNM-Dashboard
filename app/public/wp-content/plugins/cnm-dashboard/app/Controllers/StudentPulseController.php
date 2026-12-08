@@ -106,12 +106,9 @@ class StudentPulseController {
         }
 
         if ($requestedStudentId <= 0 && $isParentRole) {
-            global $wpdb;
-            $mapTable = $wpdb->prefix . 'cnm_parent_student_mappings';
-            $mappedIds = $wpdb->get_col($wpdb->prepare(
-                "SELECT student_id FROM {$mapTable} WHERE parent_id = %d",
-                $currentUserId
-            )) ?: [];
+            $mappedIds = ($authz && method_exists($authz, 'getLinkedStudentIdsForParent'))
+                ? $authz->getLinkedStudentIdsForParent($currentUserId)
+                : \CNM\Dashboard\Services\Auth\AuthorizationService::fetchLinkedStudentIdsForParent($currentUserId);
             if (count($mappedIds) === 1) {
                 $requestedStudentId = (int) $mappedIds[0];
             } else {
@@ -173,18 +170,9 @@ class StudentPulseController {
             }
 
             if ($isParentRole) {
-                $isLinked = false;
-                if ($authz && method_exists($authz, 'isParentOf')) {
-                    $isLinked = (bool) $authz->isParentOf($currentUserId, $targetStudentId);
-                } else {
-                    global $wpdb;
-                    $mapTable = $wpdb->prefix . 'cnm_parent_student_mappings';
-                    $isLinked = ((int) $wpdb->get_var($wpdb->prepare(
-                        "SELECT COUNT(*) FROM {$mapTable} WHERE parent_id = %d AND student_id = %d",
-                        $currentUserId,
-                        $targetStudentId
-                    ))) > 0;
-                }
+                $isLinked = ($authz && method_exists($authz, 'isParentOf'))
+                    ? (bool) $authz->isParentOf($currentUserId, $targetStudentId)
+                    : \CNM\Dashboard\Services\Auth\AuthorizationService::checkParentMapping($currentUserId, $targetStudentId);
                 if ($isLinked) {
                     $isParentViewer = true;
                 } else {

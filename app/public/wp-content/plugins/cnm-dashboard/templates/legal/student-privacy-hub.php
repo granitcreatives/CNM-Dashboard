@@ -29,7 +29,7 @@ $privacyRequests = is_array($privacyRequests ?? null) ? $privacyRequests : [];
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Privacy &amp; DPDP Data Hub — CNM Student Dashboard</title>
-    <link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/cnm-design-tokens.css', $pluginFile) . '?ver=' . rawurlencode($tokensVer)); ?>">
+    <?php cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens'); ?>
     <style>
         body { margin: 0; font-family: var(--cnm-font-sans); background: var(--cnm-surface-page); color: var(--cnm-ink-primary); line-height: 1.6; }
         .cnm-priv-wrap { max-width: 1020px; margin: 0 auto; padding: 28px 20px 64px; }
@@ -207,7 +207,7 @@ $privacyRequests = is_array($privacyRequests ?? null) ? $privacyRequests : [];
         </main>
     </div>
 
-    <script src="<?php echo esc_url(plugins_url('assets/js/cnm-ui-primitives.js', $pluginFile) . '?ver=' . rawurlencode($uiVer)); ?>"></script>
+    <?php cnm_enqueue_print_script('js/cnm-ui-primitives.js', 'cnm-ui-primitives', [], false, false); ?>
     <script>
         (function () {
             const restBase = <?php echo wp_json_encode((string) ($restBaseUrl ?? ''), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;

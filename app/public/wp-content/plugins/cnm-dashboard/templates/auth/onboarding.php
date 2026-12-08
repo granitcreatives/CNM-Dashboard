@@ -15,7 +15,6 @@ if (!defined('ABSPATH')) {
 $cnmPluginFile = dirname(__DIR__, 2) . '/cnm-dashboard.php';
 $cnmZenCssPath = dirname(__DIR__, 2) . '/assets/css/refocus-zen.css';
 $cnmZenCssVer  = file_exists($cnmZenCssPath) ? (string) filemtime($cnmZenCssPath) : '1.0.0';
-$cnmDictVer    = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js') : '1.0.0';
 $cnmI18nVer    = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') : '1.0.0';
 
 $obExam       = in_array(strtoupper((string) ($selectedExam ?? 'JEE')), ['JEE', 'NEET'], true) ? strtoupper((string) ($selectedExam ?? 'JEE')) : 'JEE';
@@ -49,7 +48,10 @@ $obDreamPresetsJee  = ['IIT Bombay', 'IIT Delhi', 'IIT Madras', 'NIT Trichy'];
 $obDreamPresetsNeet = ['AIIMS New Delhi', 'JIPMER Puducherry', 'AFMC Pune', 'MAMC New Delhi'];
 $obInitialDreamChips = ($obExam === 'NEET') ? $obDreamPresetsNeet : $obDreamPresetsJee;
 ?>
-<link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/refocus-zen.css', $cnmPluginFile) . '?ver=' . rawurlencode($cnmZenCssVer)); ?>">
+<?php
+cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens');
+cnm_enqueue_print_style('css/refocus-zen.css', 'cnm-refocus-zen');
+?>
 <style>
 .cnm-sr-only {
     position: absolute;

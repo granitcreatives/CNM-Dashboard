@@ -20,7 +20,7 @@ $tokensVer = is_file(dirname(__DIR__, 2) . '/assets/css/cnm-design-tokens.css') 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Contact Us &amp; Grievance Officer — CNM Student Dashboard</title>
-    <link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/cnm-design-tokens.css', $pluginFile) . '?ver=' . rawurlencode($tokensVer)); ?>">
+    <?php cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens'); ?>
     <style>
         body { margin: 0; font-family: var(--cnm-font-sans); background: var(--cnm-surface-page); color: var(--cnm-ink-primary); line-height: 1.65; }
         .cnm-legal-wrap { max-width: 880px; margin: 0 auto; padding: 32px 20px 64px; }

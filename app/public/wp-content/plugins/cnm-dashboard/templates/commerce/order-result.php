@@ -20,7 +20,6 @@ $cnmOrdUid = get_current_user_id();
 $cnmOrdLang = function_exists('cnm_get_student_ui_lang') ? cnm_get_student_ui_lang($cnmOrdUid) : 'en';
 $cnmOrdHtmlAttrs = function_exists('cnm_get_student_html_attrs') ? cnm_get_student_html_attrs($cnmOrdUid) : ('lang="' . esc_attr($cnmOrdLang) . '" data-cnm-lang="' . esc_attr($cnmOrdLang) . '"');
 $cnmOrdPluginFile = dirname(__DIR__, 2) . '/cnm-dashboard.php';
-$cnmOrdDictVer = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js') : '1.0.0';
 $cnmOrdI18nVer = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') : '1.0.0';
 
 $launchMap = [
@@ -38,6 +37,11 @@ $launchMap = [
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CNM LMS — Enrolment Status</title>
+<?php cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens'); ?>
+<script>
+window.CNM_LANG_CONFIG = <?php echo wp_json_encode(function_exists('cnm_get_lang_client_config') ? cnm_get_lang_client_config($cnmOrdUid) : ['lang' => $cnmOrdLang]); ?>;
+window.CNM_I18N_CONFIG = window.CNM_LANG_CONFIG;
+</script>
     <style>
         :root {
             --bg-main: #0b1120;
@@ -304,7 +308,6 @@ $launchMap = [
             <?php endif; ?>
         <?php endif; ?>
     </div>
-    <script src="<?php echo esc_url(plugins_url('assets/js/cnm-i18n-dict.js', $cnmOrdPluginFile) . '?ver=' . rawurlencode($cnmOrdDictVer)); ?>" defer></script>
-    <script src="<?php echo esc_url(plugins_url('assets/js/cnm-i18n.js', $cnmOrdPluginFile) . '?ver=' . rawurlencode($cnmOrdI18nVer)); ?>" defer></script>
+    <?php cnm_enqueue_print_script('js/cnm-i18n.js', 'cnm-i18n', [], true); ?>
 </body>
 </html>

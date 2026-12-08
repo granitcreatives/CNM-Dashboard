@@ -3068,11 +3068,6 @@ window.cnmCoursesWithLessons = <?php echo json_encode($coursesWithLessonsData); 
 $dopamineHudJsDisk = defined('CNM_DASHBOARD_DIR')
     ? (CNM_DASHBOARD_DIR . 'assets/js/dopamine-hud.js')
     : (dirname(__DIR__, 2) . '/assets/js/dopamine-hud.js');
-$dopamineHudJsVer = is_file($dopamineHudJsDisk) ? (string) filemtime($dopamineHudJsDisk) : '1.0.0';
-$dopamineHudPluginFile = defined('CNM_DASHBOARD_DIR')
-    ? (CNM_DASHBOARD_DIR . 'cnm-dashboard.php')
-    : (dirname(__DIR__, 2) . '/cnm-dashboard.php');
-$dopamineHudJsUrl = add_query_arg('ver', $dopamineHudJsVer, plugins_url('assets/js/dopamine-hud.js', $dopamineHudPluginFile));
 ?>
 <script>
 window.CNM_PULSE_CONFIG = <?php echo wp_json_encode([
@@ -3083,7 +3078,7 @@ window.CNM_PULSE_CONFIG = <?php echo wp_json_encode([
     'currentUserId'   => (int) get_current_user_id(),
 ]); ?>;
 </script>
-<script src="<?php echo esc_url($dopamineHudJsUrl); ?>" defer></script>
+<?php cnm_enqueue_print_script('js/dopamine-hud.js', 'cnm-dopamine-hud', [], true); ?>
 
 <script>
 (function() {

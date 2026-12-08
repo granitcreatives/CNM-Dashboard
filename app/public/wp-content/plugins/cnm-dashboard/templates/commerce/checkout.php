@@ -23,7 +23,6 @@ $cnmChkUid = !empty($currentUser->ID) ? (int) $currentUser->ID : 0;
 $cnmChkLang = function_exists('cnm_get_student_ui_lang') ? cnm_get_student_ui_lang($cnmChkUid) : 'en';
 $cnmChkHtmlAttrs = function_exists('cnm_get_student_html_attrs') ? cnm_get_student_html_attrs($cnmChkUid) : ('lang="' . esc_attr($cnmChkLang) . '" data-cnm-lang="' . esc_attr($cnmChkLang) . '"');
 $cnmChkPluginFile = dirname(__DIR__, 2) . '/cnm-dashboard.php';
-$cnmChkDictVer = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js') : '1.0.0';
 $cnmChkI18nVer = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') : '1.0.0';
 $cnmChkTokensVer = is_file(dirname(__DIR__, 2) . '/assets/css/cnm-design-tokens.css') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/css/cnm-design-tokens.css') : '1.0.0';
 $cnmChkUiVer = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-ui-primitives.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-ui-primitives.js') : '1.0.0';
@@ -39,7 +38,11 @@ $gstBreakdown = is_array($gstBreakdown ?? null) ? $gstBreakdown : \CNM\Dashboard
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CNM LMS — Enrolment & Checkout</title>
-    <link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/cnm-design-tokens.css', $cnmChkPluginFile) . '?ver=' . rawurlencode($cnmChkTokensVer)); ?>">
+    <?php cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens'); ?>
+<script>
+window.CNM_LANG_CONFIG = <?php echo wp_json_encode(function_exists('cnm_get_lang_client_config') ? cnm_get_lang_client_config($cnmChkUid) : ['lang' => $cnmChkLang]); ?>;
+window.CNM_I18N_CONFIG = window.CNM_LANG_CONFIG;
+</script>
     <style>
         :root {
             --bg-main: #0b1120;
@@ -380,8 +383,10 @@ $gstBreakdown = is_array($gstBreakdown ?? null) ? $gstBreakdown : \CNM\Dashboard
     </main>
 
     <!-- Razorpay Checkout & CNMUI Integration -->
-    <script src="<?php echo esc_url(plugins_url('assets/js/cnm-ui-primitives.js', $cnmChkPluginFile) . '?ver=' . rawurlencode($cnmChkUiVer)); ?>"></script>
-    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <?php
+    cnm_enqueue_print_script('js/cnm-ui-primitives.js', 'cnm-ui-primitives', [], false, false);
+    cnm_enqueue_print_script('https://checkout.razorpay.com/v1/checkout.js', 'razorpay-checkout', [], false, false);
+    ?>
     <script>
         const offerCode = <?php echo wp_json_encode($offer['offer_code'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
         const offerAmountPaise = <?php echo (int) $offer['amount']; ?>;
@@ -576,7 +581,6 @@ $gstBreakdown = is_array($gstBreakdown ?? null) ? $gstBreakdown : \CNM\Dashboard
             }
         }
     </script>
-<script src="<?php echo esc_url(plugins_url('assets/js/cnm-i18n-dict.js', $cnmChkPluginFile) . '?ver=' . rawurlencode($cnmChkDictVer)); ?>" defer></script>
-<script src="<?php echo esc_url(plugins_url('assets/js/cnm-i18n.js', $cnmChkPluginFile) . '?ver=' . rawurlencode($cnmChkI18nVer)); ?>" defer></script>
+<?php cnm_enqueue_print_script('js/cnm-i18n.js', 'cnm-i18n', [], true); ?>
 </body>
 </html>

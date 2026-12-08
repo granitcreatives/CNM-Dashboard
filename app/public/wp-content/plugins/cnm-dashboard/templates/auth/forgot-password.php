@@ -3,10 +3,12 @@ $cnmZenCssPath = dirname(__DIR__, 2) . '/assets/css/refocus-zen.css';
 $cnmZenCssVer  = file_exists($cnmZenCssPath) ? (string) filemtime($cnmZenCssPath) : '1.0.0';
 $cnmAuthLang   = function_exists('cnm_get_student_ui_lang') ? cnm_get_student_ui_lang(0) : 'en';
 $cnmPluginFile = dirname(__DIR__, 2) . '/cnm-dashboard.php';
-$cnmDictVer    = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-i18n-dict.js') : '1.0.0';
 $cnmI18nVer    = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') ? (string) filemtime(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') : '1.0.0';
 ?>
-<link rel="stylesheet" href="<?php echo esc_url(plugins_url('assets/css/refocus-zen.css', $cnmPluginFile) . '?ver=' . rawurlencode($cnmZenCssVer)); ?>">
+<?php
+cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens');
+cnm_enqueue_print_style('css/refocus-zen.css', 'cnm-refocus-zen');
+?>
 <style>
 .cnm-skip-link {
     position: absolute;

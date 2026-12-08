@@ -127,10 +127,11 @@ $renderNavIcon = static function (string $key): string {
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>REFOCUS · Weekly Power Planner — CNM Student Workspace</title>
-    <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($wpCssUrl); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($zenCssUrl); ?>">
+    <?php cnm_print_font_preload('fonts/inter/Inter-VariableFont_slnt,wght.woff2'); ?>
+    <?php cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens'); ?>
+<?php cnm_enqueue_print_style('css/refocus-theme.css', 'cnm-refocus-theme'); ?>
+    <?php cnm_enqueue_print_style('css/refocus-weekly-planner.css', 'cnm-refocus-weekly-planner'); ?>
+    <?php cnm_enqueue_print_style('css/refocus-zen.css', 'cnm-refocus-zen'); ?>
 </head>
 <body class="cnm-refocus-theme">
 <a class="cnm-rh-skip-link" href="#cnmWpMainContent">Skip to Weekly Power Planner</a>
@@ -1465,7 +1466,7 @@ $renderNavIcon = static function (string $key): string {
     </div>
 </div>
 
-<script src="<?php echo esc_url($wpJsUrl); ?>" defer></script>
+<?php cnm_enqueue_print_script('js/refocus-weekly-planner.js', 'cnm-refocus-weekly-planner', [], true); ?>
 <script>
 (function () {
     'use strict';

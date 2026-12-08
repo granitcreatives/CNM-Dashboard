@@ -69,8 +69,8 @@ class RiseRehearsalService
 
         $user = get_userdata($currentUserId);
         $roles = $user ? (array)$user->roles : [];
-        $isAdmin = user_can($currentUserId, 'manage_options') || in_array('administrator', $roles, true);
-        $isParent = in_array('parent', $roles, true);
+        $isAdmin = \CNM\Dashboard\Services\Auth\AuthorizationService::isAdminUser($user);
+        $isParent = \CNM\Dashboard\Services\Auth\AuthorizationService::isParentUser($user);
 
         // Strict parent write protection
         if ($action === 'write' && $isParent && !$isAdmin) {
@@ -80,15 +80,7 @@ class RiseRehearsalService
         // Cross-student privacy protection
         if (!$isAdmin) {
             if ($isParent) {
-                // Verify linked mapping
-                global $wpdb;
-                $mapTable = $wpdb->prefix . 'cnm_parent_student_mappings';
-                $isLinked = (int)$wpdb->get_var($wpdb->prepare(
-                    "SELECT COUNT(*) FROM {$mapTable} WHERE parent_id = %d AND student_id = %d",
-                    $currentUserId,
-                    $targetStudentId
-                ));
-                if ($isLinked <= 0) {
+                if (!\CNM\Dashboard\Services\Auth\AuthorizationService::checkParentMapping($currentUserId, $targetStudentId)) {
                     throw new RuntimeException('Access denied: You are not authorized to view this student.', 403);
                 }
             } else {

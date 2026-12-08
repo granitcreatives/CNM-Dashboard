@@ -35,7 +35,7 @@ class RefocusPlanController {
         }
 
         $user = wp_get_current_user();
-        $isParentRole = $user && in_array('parent', (array)$user->roles, true);
+        $isParentRole = \CNM\Dashboard\Services\Auth\AuthorizationService::isParentUser($user);
 
         // Parents are strictly read-only across all student planning workflows
         if ($isParentRole && $actionType === 'write') {
@@ -49,35 +49,24 @@ class RefocusPlanController {
 
         // If parent didn't explicitly specify target_student_id on read, resolve from mapping
         if ($targetStudentId <= 0 && $isParentRole) {
-            global $wpdb;
-            $table = $wpdb->prefix . 'cnm_parent_student_mappings';
-            $targetStudentId = (int)$wpdb->get_var($wpdb->prepare(
-                "SELECT student_id FROM {$table} WHERE parent_id = %d LIMIT 1",
-                $currentUserId
-            ));
+            $linkedIds = $this->auth
+                ? $this->auth->getLinkedStudentIdsForParent($currentUserId)
+                : \CNM\Dashboard\Services\Auth\AuthorizationService::fetchLinkedStudentIdsForParent($currentUserId);
+            $targetStudentId = (int) ($linkedIds[0] ?? 0);
         }
 
         if ($targetStudentId <= 0) {
             $targetStudentId = $currentUserId;
         }
 
-        $isAdmin = user_can($currentUserId, 'manage_options') || current_user_can('manage_options') || ($this->auth && $this->auth->hasRole('administrator'));
+        $isAdmin = \CNM\Dashboard\Services\Auth\AuthorizationService::isAdminUser($user) || ($this->auth && $this->auth->hasRole('administrator'));
         $isSelf = ($currentUserId === $targetStudentId);
         $isParent = $isParentRole;
 
         if (!$isAdmin && !$isSelf) {
-            if ($this->auth && method_exists($this->auth, 'isParentOf')) {
-                $isParent = $this->auth->isParentOf($currentUserId, $targetStudentId);
-            } else {
-                global $wpdb;
-                $table = $wpdb->prefix . 'cnm_parent_student_mappings';
-                $row = $wpdb->get_row($wpdb->prepare(
-                    "SELECT mapping_id FROM {$table} WHERE parent_id = %d AND student_id = %d LIMIT 1",
-                    $currentUserId,
-                    $targetStudentId
-                ));
-                $isParent = !empty($row);
-            }
+            $isParent = $this->auth
+                ? $this->auth->isParentOf($currentUserId, $targetStudentId)
+                : \CNM\Dashboard\Services\Auth\AuthorizationService::checkParentMapping($currentUserId, $targetStudentId);
 
             if (!$isParent) {
                 return [0, new WP_REST_Response(['error' => 'Access denied.'], 403), false];

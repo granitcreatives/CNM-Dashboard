@@ -120,10 +120,11 @@ $bootPayload = [
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>REFOCUS &middot; Strategy Sessions &mdash; CNM Student Workspace</title>
-    <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($ssCssUrl); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($zenCssUrl); ?>">
+    <?php cnm_print_font_preload('fonts/inter/Inter-VariableFont_slnt,wght.woff2'); ?>
+    <?php cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens'); ?>
+<?php cnm_enqueue_print_style('css/refocus-theme.css', 'cnm-refocus-theme'); ?>
+    <?php cnm_enqueue_print_style('css/refocus-strategy-sessions.css', 'cnm-refocus-strategy-sessions'); ?>
+    <?php cnm_enqueue_print_style('css/refocus-zen.css', 'cnm-refocus-zen'); ?>
 </head>
 <body class="cnm-refocus-theme">
 <a class="cnm-rh-skip-link" href="#cnmSsMainContent">Skip to Strategy Sessions</a>
@@ -289,7 +290,7 @@ $bootPayload = [
 </div>
 
 <script id="cnmStrategySessionsBootData" type="application/json"><?php echo wp_json_encode($bootPayload); ?></script>
-<script src="<?php echo esc_url($ssJsUrl); ?>" defer></script>
+<?php cnm_enqueue_print_script('js/refocus-strategy-sessions.js', 'cnm-refocus-strategy-sessions', [], true); ?>
 <script>
 (function () {
     'use strict';

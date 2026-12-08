@@ -70,7 +70,7 @@ class ReinforceWorkspaceController {
         $user = wp_get_current_user();
         $roles = $user ? (array) $user->roles : [];
         $isAdmin = user_can($currentUserId, 'manage_options') || current_user_can('manage_options');
-        $isParentRole = in_array('parent', $roles, true);
+        $isParentRole = \CNM\Dashboard\Services\Auth\AuthorizationService::isParentUser($user);
 
         // Strict parent write protection
         if ($requireWrite && $isParentRole && !$isAdmin) {
@@ -101,12 +101,7 @@ class ReinforceWorkspaceController {
         }
 
         if ($requestedStudentId <= 0 && $isParentRole && !$isAdmin) {
-            global $wpdb;
-            $mapTable = $wpdb->prefix . 'cnm_parent_student_mappings';
-            $mappedIds = $wpdb->get_col($wpdb->prepare(
-                "SELECT student_id FROM {$mapTable} WHERE parent_id = %d",
-                $currentUserId
-            )) ?: [];
+            $mappedIds = \CNM\Dashboard\Services\Auth\AuthorizationService::fetchLinkedStudentIdsForParent($currentUserId);
             if (count($mappedIds) === 1) {
                 $requestedStudentId = (int) $mappedIds[0];
             } else {
@@ -155,14 +150,7 @@ class ReinforceWorkspaceController {
                 ];
             }
             if ($isParentRole) {
-                global $wpdb;
-                $mapTable = $wpdb->prefix . 'cnm_parent_student_mappings';
-                $isLinked = (int) $wpdb->get_var($wpdb->prepare(
-                    "SELECT COUNT(*) FROM {$mapTable} WHERE parent_id = %d AND student_id = %d",
-                    $currentUserId,
-                    $targetStudentId
-                ));
-                if ($isLinked > 0) {
+                if (\CNM\Dashboard\Services\Auth\AuthorizationService::checkParentMapping($currentUserId, $targetStudentId)) {
                     $isParentViewer = true;
                 } else {
                     return [

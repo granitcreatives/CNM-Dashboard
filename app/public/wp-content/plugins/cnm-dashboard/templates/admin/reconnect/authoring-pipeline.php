@@ -11,12 +11,7 @@
  * - $title: string
  */
 
-$pluginRootFile = dirname(__DIR__, 3) . '/cnm-dashboard.php';
 $version = function_exists('cnm_config') ? cnm_config('app.version', '1.1.0') : '1.1.0';
-$themeCssVer = @filemtime(dirname(__DIR__, 3) . '/assets/css/refocus-theme.css') ?: $version;
-$authCssVer  = @filemtime(dirname(__DIR__, 3) . '/assets/css/reconnect-authoring.css') ?: $version;
-$themeCssUrl = plugins_url('assets/css/refocus-theme.css', $pluginRootFile);
-$authCssUrl  = plugins_url('assets/css/reconnect-authoring.css', $pluginRootFile);
 
 $currentLessonId = isset($_GET['lesson_id']) ? (int) $_GET['lesson_id'] : (isset($activeLesson['id']) ? (int) $activeLesson['id'] : 0);
 
@@ -77,8 +72,11 @@ foreach (($tree ?? []) as $cItem) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo esc_html($title ?? 'RECONNECT — 7-Tab Authoring Studio'); ?></title>
-    <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>?ver=<?php echo esc_attr((string) $themeCssVer); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($authCssUrl); ?>?ver=<?php echo esc_attr((string) $authCssVer); ?>">
+    <?php
+    cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens');
+    cnm_enqueue_print_style('css/refocus-theme.css', 'cnm-refocus-theme');
+    cnm_enqueue_print_style('css/reconnect-authoring.css', 'cnm-reconnect-authoring');
+    ?>
     <script>
         window.wpApiSettings = window.wpApiSettings || {};
         window.wpApiSettings.root = '<?php echo esc_url_raw(rest_url()); ?>';

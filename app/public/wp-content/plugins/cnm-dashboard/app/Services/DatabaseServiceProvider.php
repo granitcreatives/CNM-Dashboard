@@ -739,28 +739,96 @@ class DatabaseServiceProvider extends ServiceProvider {
                 $controller = $this->container->make(\CNM\Dashboard\Journey\JourneyController::class);
                 $namespace  = 'cnm-dashboard/v2';
 
+                $journeyPermission = function(\WP_REST_Request $request) {
+                    $uid = (int) get_current_user_id();
+                    if ($uid <= 0 || !is_user_logged_in()) {
+                        return false;
+                    }
+                    if (get_user_meta($uid, 'cnm_account_disabled', true)) {
+                        return new \WP_Error('cnm_account_disabled', 'Your account has been disabled.', ['status' => 403]);
+                    }
+                    $user = wp_get_current_user();
+                    if (\CNM\Dashboard\Services\Auth\AuthorizationService::isAdminUser($user)) {
+                        return true;
+                    }
+                    $requestedId = (int) ($request->get_param('student_id') ?: 0);
+                    $isParent    = \CNM\Dashboard\Services\Auth\AuthorizationService::isParentUser($user);
+                    $isMentor    = \CNM\Dashboard\Services\Auth\AuthorizationService::isMentorUser($user);
+                    $isStudent   = \CNM\Dashboard\Services\Auth\AuthorizationService::isStudentUser($user)
+                        || in_array('subscriber', (array) ($user ? $user->roles : []), true);
+
+                    if ($requestedId > 0 && $requestedId !== $uid) {
+                        if ($isParent && \CNM\Dashboard\Services\Auth\AuthorizationService::checkParentMapping($uid, $requestedId)) {
+                            return true;
+                        }
+                        if ($isMentor && (int) get_user_meta($requestedId, 'cnm_assigned_mentor_id', true) === $uid) {
+                            return true;
+                        }
+                        return false;
+                    }
+
+                    if ($isParent && $requestedId <= 0) {
+                        return !empty(\CNM\Dashboard\Services\Auth\AuthorizationService::fetchLinkedStudentIdsForParent($uid));
+                    }
+
+                    return $isStudent || $isMentor;
+                };
+
+                $studentOrAdminPermission = function(\WP_REST_Request $request) {
+                    $uid = (int) get_current_user_id();
+                    if ($uid <= 0 || !is_user_logged_in()) {
+                        return false;
+                    }
+                    if (get_user_meta($uid, 'cnm_account_disabled', true)) {
+                        return new \WP_Error('cnm_account_disabled', 'Your account has been disabled.', ['status' => 403]);
+                    }
+                    $user = wp_get_current_user();
+                    if (\CNM\Dashboard\Services\Auth\AuthorizationService::isAdminUser($user)) {
+                        return true;
+                    }
+                    $requestedId = (int) ($request->get_param('student_id') ?: 0);
+                    $isParent  = \CNM\Dashboard\Services\Auth\AuthorizationService::isParentUser($user);
+                    $isStudent = \CNM\Dashboard\Services\Auth\AuthorizationService::isStudentUser($user)
+                        || in_array('subscriber', (array) ($user ? $user->roles : []), true);
+                    $isMentor  = \CNM\Dashboard\Services\Auth\AuthorizationService::isMentorUser($user);
+                    $method    = strtoupper((string) $request->get_method());
+                    if ($isParent && $method !== 'GET') {
+                        return false;
+                    }
+                    if ($requestedId > 0 && $requestedId !== $uid) {
+                        if ($method === 'GET' && $isParent && \CNM\Dashboard\Services\Auth\AuthorizationService::checkParentMapping($uid, $requestedId)) {
+                            return true;
+                        }
+                        if ($method === 'GET' && $isMentor && (int) get_user_meta($requestedId, 'cnm_assigned_mentor_id', true) === $uid) {
+                            return true;
+                        }
+                        return false;
+                    }
+                    return $isStudent || $isParent || $isMentor;
+                };
+
                 register_rest_route($namespace, '/journey', [
                     'methods'             => 'GET',
                     'callback'            => [$controller, 'getTimeline'],
-                    'permission_callback' => 'is_user_logged_in',
+                    'permission_callback' => $journeyPermission,
                 ]);
 
                 register_rest_route($namespace, '/journey/recent', [
                     'methods'             => 'GET',
                     'callback'            => [$controller, 'getRecentEvents'],
-                    'permission_callback' => 'is_user_logged_in',
+                    'permission_callback' => $journeyPermission,
                 ]);
 
                 register_rest_route($namespace, '/journey/summary', [
                     'methods'             => 'GET',
                     'callback'            => [$controller, 'getSummary'],
-                    'permission_callback' => 'is_user_logged_in',
+                    'permission_callback' => $journeyPermission,
                 ]);
 
                 register_rest_route($namespace, '/journey/correlation/(?P<id>[a-f0-9\-]{36})', [
                     'methods'             => 'GET',
                     'callback'            => [$controller, 'getCorrelation'],
-                    'permission_callback' => 'is_user_logged_in',
+                    'permission_callback' => $journeyPermission,
                 ]);
 
                 // AI Coach Intelligence Endpoint
@@ -783,7 +851,7 @@ class DatabaseServiceProvider extends ServiceProvider {
 
                         return new \WP_REST_Response(['success' => true, 'advice' => $advice], 200);
                     },
-                    'permission_callback' => 'is_user_logged_in',
+                    'permission_callback' => $journeyPermission,
                 ]);
 
                 // Refocus Chapter Priority Engine Endpoint
@@ -842,7 +910,7 @@ class DatabaseServiceProvider extends ServiceProvider {
                             'priorities'        => $allPriorities
                         ], 200);
                     },
-                    'permission_callback' => 'is_user_logged_in',
+                    'permission_callback' => $studentOrAdminPermission,
                 ]);
 
                 // Beta Telemetry Endpoint
@@ -863,7 +931,7 @@ class DatabaseServiceProvider extends ServiceProvider {
 
                         return new \WP_REST_Response(['success' => $success], 200);
                     },
-                    'permission_callback' => 'is_user_logged_in',
+                    'permission_callback' => $studentOrAdminPermission,
                 ]);
 
                 // Beta Operations & Feedback Endpoints
@@ -872,13 +940,13 @@ class DatabaseServiceProvider extends ServiceProvider {
                 register_rest_route($namespace, '/feedback', [
                     'methods'             => 'POST',
                     'callback'            => [$betaCtrl, 'submitFeedback'],
-                    'permission_callback' => 'is_user_logged_in',
+                    'permission_callback' => $studentOrAdminPermission,
                 ]);
 
                 register_rest_route($namespace, '/error-log', [
                     'methods'             => 'POST',
                     'callback'            => [$betaCtrl, 'logError'],
-                    'permission_callback' => 'is_user_logged_in',
+                    'permission_callback' => $studentOrAdminPermission,
                 ]);
 
                 register_rest_route($namespace, '/admin/beta-stats', [

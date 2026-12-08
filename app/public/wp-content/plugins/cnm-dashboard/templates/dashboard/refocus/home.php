@@ -104,9 +104,10 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>REFOCUS · Overview — CNM Student Workspace</title>
-    <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($zenCssUrl); ?>">
+    <?php cnm_print_font_preload('fonts/inter/Inter-VariableFont_slnt,wght.woff2'); ?>
+    <?php cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens'); ?>
+<?php cnm_enqueue_print_style('css/refocus-theme.css', 'cnm-refocus-theme'); ?>
+    <?php cnm_enqueue_print_style('css/refocus-zen.css', 'cnm-refocus-zen'); ?>
     <style>
         .cnm-refocus-theme {
             --rh-bg: var(--cnm-refocus-bg);

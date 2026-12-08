@@ -117,10 +117,11 @@ $bootPayload = [
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>REFOCUS · Mock Autopsy — CNM Student Workspace</title>
-    <link rel="preload" href="<?php echo esc_url($interFontUrl); ?>" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="<?php echo esc_url($themeCssUrl); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($maCssUrl); ?>">
-    <link rel="stylesheet" href="<?php echo esc_url($zenCssUrl); ?>">
+    <?php cnm_print_font_preload('fonts/inter/Inter-VariableFont_slnt,wght.woff2'); ?>
+    <?php cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens'); ?>
+<?php cnm_enqueue_print_style('css/refocus-theme.css', 'cnm-refocus-theme'); ?>
+    <?php cnm_enqueue_print_style('css/refocus-mock-autopsy.css', 'cnm-refocus-mock-autopsy'); ?>
+    <?php cnm_enqueue_print_style('css/refocus-zen.css', 'cnm-refocus-zen'); ?>
 </head>
 <body class="cnm-refocus-theme">
 <a class="cnm-rh-skip-link" href="#cnmMaMainContent">Skip to Mock Autopsy</a>
@@ -486,7 +487,7 @@ $bootPayload = [
 </div>
 
 <script id="cnmMockAutopsyBootData" type="application/json"><?php echo wp_json_encode($bootPayload); ?></script>
-<script src="<?php echo esc_url($maJsUrl); ?>" defer></script>
+<?php cnm_enqueue_print_script('js/refocus-mock-autopsy.js', 'cnm-refocus-mock-autopsy', [], true); ?>
 <script>
 (function () {
     'use strict';
@@ -577,6 +578,6 @@ $maMicroRewardsVer  = is_file($maMicroRewardsDisk) ? (string) filemtime($maMicro
 $maPluginMainFile   = dirname(__DIR__, 3) . '/cnm-dashboard.php';
 $maMicroRewardsUrl  = add_query_arg('ver', $maMicroRewardsVer, plugins_url('assets/js/cnm-micro-rewards.js', $maPluginMainFile));
 ?>
-<script src="<?php echo esc_url($maMicroRewardsUrl); ?>" defer></script>
+<?php cnm_enqueue_print_script('js/cnm-micro-rewards.js', 'cnm-micro-rewards', [], true); ?>
 </body>
 </html>
