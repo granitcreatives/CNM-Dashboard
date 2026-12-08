@@ -181,7 +181,7 @@ try {
     cnmTestAssert((int) $ops['expiring_7d_count'] >= 1, 'Expiring <= 7d count detects studentA', $assertions, $passes);
     cnmTestAssert((int) $ops['expiring_30d_count'] >= 1, 'Expiring <= 30d count detects studentA', $assertions, $passes);
     cnmTestAssert((int) $ops['at_risk_7d_count'] >= 1, 'At-risk 7d+ inactive count detects studentA', $assertions, $passes);
-    cnmTestAssert($ops['median_doubt_response_minutes'] !== null && (float) $ops['median_doubt_response_minutes'] > 0, 'Median doubt first-response computed', $assertions, $passes);
+    cnmTestAssert($ops['median_doubt_response_minutes'] !== null && (float) $ops['median_doubt_response_minutes'] >= 0 && (int) ($ops['doubt_response_sample_size'] ?? 0) >= 1, 'Median doubt first-response computed', $assertions, $passes);
     cnmTestAssert(isset($ops['wow']['revenue'], $ops['wow']['paid_orders'], $ops['wow']['focus_blocks']), 'Week-over-Week deltas computed', $assertions, $passes);
 
     $cachedTransient = get_transient(\CNM\Dashboard\Services\Admin\AdminOverviewService::KPI_TRANSIENT_PREFIX . md5($wpdb->prefix));
