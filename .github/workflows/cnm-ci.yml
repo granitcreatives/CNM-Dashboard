@@ -80,6 +80,9 @@ jobs:
       - name: Run StudentCopySafetyGuardrailTest
         run: php tests/Sprint1/StudentCopySafetyGuardrailTest.php
 
+      - name: Run Student Honesty Static Scan (S05/S06/S14)
+        run: php tests/metrics/honesty-scan.php
+
   js-and-ui-guardrails:
     name: Node JS Syntax & Zero Native Dialogs Gate
     runs-on: ubuntu-latest
@@ -97,6 +100,9 @@ jobs:
 
       - name: Enforce zero native alert/confirm/prompt dialogs
         run: npm run guard:native-dialogs
+
+      - name: Run Design Token & Inline Style Lint (S03/A11/P08)
+        run: node tests/metrics/token-lint.mjs
 
   phpunit-unit-suite:
     name: PHPUnit Pure Unit Suite (tests/Unit)
@@ -139,12 +145,16 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Install Playwright runtime
+      - name: Install Playwright & axe-core runtime
         run: |
-          npm install --no-save playwright
+          npm install --no-save playwright axe-core
           npx playwright install chromium
 
-      - name: Execute Playwright / CDP smoke check
+      - name: Execute Playwright / CDP smoke, size-budget & axe-core audits
         env:
           CNM_SMOKE_BASE_URL: ${{ inputs.smoke_base_url || vars.CNM_SMOKE_BASE_URL }}
-        run: npm run test:smoke
+          CNM_BASE_URL: ${{ inputs.smoke_base_url || vars.CNM_SMOKE_BASE_URL }}
+        run: |
+          npm run test:smoke
+          node tests/metrics/size-budget.mjs
+          node tests/metrics/axe-all-routes.js
