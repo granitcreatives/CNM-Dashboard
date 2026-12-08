@@ -1,9 +1,8 @@
 <?php
 /**
- * Admin Doubt Resolution & Discussion Manager Template
+ * Admin Doubt Resolution & Discussion Manager Template (A05 SLA & Escalation)
  *
  * Route: /admin/doubts
- * Provides administrative oversight, tutor assignment, response handling, and lifecycle tracking.
  *
  * @var string $title
  * @var WP_User $current_user
@@ -11,6 +10,10 @@
 
 $restNonce = wp_create_nonce('wp_rest');
 $tutors = get_users(['role__in' => ['administrator', 'tutor', 'cnm_tutor', 'mentor']]);
+$tutorList = array_values(array_map(static fn($t): array => [
+    'id'   => (int) $t->ID,
+    'name' => (string) $t->display_name,
+], $tutors));
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -38,220 +41,55 @@ $tutors = get_users(['role__in' => ['administrator', 'tutor', 'cnm_tutor', 'ment
             --purple: var(--cnm-purple-text);
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            background-color: var(--bg-dark);
-            color: var(--text-light);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            padding: 24px 20px;
-        }
+        body { background-color: var(--bg-dark); color: var(--text-light); font-family: var(--cnm-font-sans); padding: 24px 20px; }
         .container { max-width: 1320px; margin: 0 auto; }
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 24px;
-            padding-bottom: 16px;
-            border-bottom: 1px solid var(--border);
-            flex-wrap: wrap;
-            gap: 16px;
-        }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 16px; }
         .header-left { display: flex; align-items: center; gap: 16px; }
         .header-title { font-size: 22px; font-weight: 700; color: var(--text-light); }
-        .header-actions { display: flex; gap: 10px; align-items: center; }
-        .btn {
-            background: var(--bg-card-alt);
-            color: var(--text-light);
-            border: 1px solid var(--border);
-            padding: 8px 16px;
-            border-radius: 6px;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            transition: all 0.2s;
-        }
+        .header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .btn { background: var(--bg-card-alt); color: var(--text-light); border: 1px solid var(--border); padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
         .btn:hover { background: var(--cnm-surface-hover); }
-        .btn-gold {
-            background: var(--cnm-gold);
-            color: var(--cnm-gold-ink);
-            border: none;
-            font-weight: 700;
-        }
+        .btn-gold { background: var(--cnm-gold); color: var(--cnm-gold-ink); border: none; font-weight: 700; }
         .btn-gold:hover { background: var(--cnm-gold-hover); }
-        .btn-sm { padding: 5px 10px; font-size: 12px; }
-
-        /* KPI cards */
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 16px;
-            margin-bottom: 24px;
-        }
-        .stat-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 16px 20px;
-        }
-        .stat-label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; font-weight: 600; margin-bottom: 6px; }
-        .stat-value { font-size: 26px; font-weight: 700; color: var(--text-light); }
-
-        /* Filters */
-        .controls-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 16px 20px;
-            margin-bottom: 24px;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 16px;
-            align-items: center;
-            justify-content: space-between;
-        }
-        .tab-group { display: flex; gap: 8px; flex-wrap: wrap; }
-        .tab-btn {
-            background: transparent;
-            border: 1px solid var(--border);
-            color: var(--text-muted);
-            padding: 6px 14px;
-            border-radius: 6px;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        .tab-btn.active {
-            background: var(--cnm-gold-bg-soft);
-            border-color: var(--cnm-gold-border);
-            color: var(--gold);
-        }
-        .filter-inputs { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-        .search-input, .select-input {
-            background: var(--cnm-surface-input);
-            border: 1px solid var(--border);
-            color: var(--text-light);
-            padding: 7px 12px;
-            border-radius: 6px;
-            font-size: 13px;
-        }
-        .search-input { min-width: 220px; }
-
-        /* Doubts list */
+        .btn-sm { padding: 5px 10px; font-size: 12px; min-height: 36px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+        .stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; text-align: left; }
+        .stat-card.is-clickable { cursor: pointer; }
+        .stat-card.is-clickable:hover, .stat-card.is-active { border-color: var(--cnm-gold-border); }
+        .stat-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px; }
+        .stat-value { font-size: 24px; font-weight: 700; color: var(--text-light); font-variant-numeric: tabular-nums; }
+        .controls-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 14px 18px; margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+        .tab-group, .filter-inputs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .tab-btn { background: transparent; border: 1px solid var(--border); color: var(--text-muted); padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 44px; }
+        .tab-btn.active { background: var(--cnm-gold); color: var(--cnm-gold-ink); border-color: var(--cnm-gold); }
+        .search-input, .select-input { background: var(--cnm-surface-input); border: 1px solid var(--border); color: var(--text-light); padding: 8px 12px; border-radius: 6px; font-size: 13px; min-height: 44px; }
         .doubts-container { display: flex; flex-direction: column; gap: 16px; }
-        .doubt-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 20px;
-            transition: border-color 0.2s;
-        }
-        .doubt-card:hover { border-color: rgba(214, 175, 54, 0.4); }
-        .doubt-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            margin-bottom: 12px;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
+        .doubt-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 18px; }
+        .doubt-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; gap: 12px; flex-wrap: wrap; }
         .doubt-title { font-size: 16px; font-weight: 700; color: var(--text-light); margin-bottom: 4px; }
         .doubt-meta { font-size: 12.5px; color: var(--text-muted); display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
-        .badge {
-            padding: 3px 8px;
-            border-radius: 4px;
-            font-size: 11.5px;
-            font-weight: 700;
-            text-transform: uppercase;
-        }
+        .badge { padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
         .badge-open { background: var(--cnm-gold-bg-soft); color: var(--cnm-gold-text); border: 1px solid var(--cnm-gold-border); }
         .badge-answered { background: var(--cnm-status-info-bg); color: var(--cnm-status-info-text); border: 1px solid var(--cnm-status-info-border); }
         .badge-resolved { background: var(--cnm-status-success-bg); color: var(--cnm-emerald-text); border: 1px solid var(--cnm-status-success-border); }
         .badge-reopened { background: var(--cnm-purple-bg); color: var(--cnm-purple-text); border: 1px solid var(--cnm-purple-border); }
+        .badge-breach { background: var(--cnm-status-error-bg); color: var(--cnm-error-text); border: 1px solid var(--cnm-status-error-border); }
         .badge-ref { background: var(--bg-card-alt); color: var(--cnm-ink-secondary); border: 1px solid var(--border); }
-
-        .doubt-content {
-            background: var(--bg-card-alt);
-            border-radius: 6px;
-            padding: 12px 16px;
-            margin-bottom: 16px;
-            font-size: 13.5px;
-            line-height: 1.5;
-            color: var(--cnm-ink-secondary);
-        }
-
-        /* Reply thread */
-        .replies-thread {
-            margin-top: 14px;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
-            padding-top: 14px;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-        .reply-item {
-            padding: 10px 14px;
-            border-radius: 6px;
-            font-size: 13px;
-            line-height: 1.4;
-        }
-        .reply-tutor {
-            background: rgba(59, 130, 246, 0.08);
-            border-left: 3px solid #3b82f6;
-        }
-        .reply-student {
-            background: rgba(255, 255, 255, 0.03);
-            border-left: 3px solid rgba(255, 255, 255, 0.2);
-        }
-        .reply-meta {
-            font-size: 11.5px;
-            color: var(--text-muted);
-            margin-bottom: 4px;
-            display: flex;
-            justify-content: space-between;
-        }
-
-        /* Reply form */
-        .reply-form {
-            margin-top: 14px;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-        .reply-textarea {
-            width: 100%;
-            background: var(--cnm-surface-input);
-            border: 1px solid var(--border);
-            color: var(--text-light);
-            padding: 10px 12px;
-            border-radius: 6px;
-            font-size: 13px;
-            resize: vertical;
-            min-height: 70px;
-        }
-        .reply-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-
-        .empty-state {
-            text-align: center;
-            padding: 48px 20px;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            color: var(--text-muted);
-        }
-        .empty-state h4 { color: var(--text-light); font-size: 16px; margin-bottom: 8px; }
-
-        .banner {
-            padding: 12px 16px;
-            border-radius: 6px;
-            font-size: 13px;
-            margin-bottom: 16px;
-            display: none;
-        }
-        .banner-success { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; }
-        .banner-error { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); color: #f87171; }
+        .doubt-content { background: var(--bg-card-alt); border-radius: 6px; padding: 12px 16px; margin-bottom: 14px; font-size: 13.5px; line-height: 1.5; color: var(--cnm-ink-secondary); }
+        .replies-thread { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+        .reply-item { padding: 10px 14px; border-radius: 6px; font-size: 13px; line-height: 1.4; }
+        .reply-tutor { background: var(--cnm-status-info-bg); border-left: 3px solid var(--cnm-status-info); }
+        .reply-student { background: var(--bg-card-alt); border-left: 3px solid var(--border); }
+        .reply-meta { font-size: 11.5px; color: var(--text-muted); margin-bottom: 4px; display: flex; justify-content: space-between; }
+        .reply-form { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+        .reply-textarea { width: 100%; background: var(--cnm-surface-input); border: 1px solid var(--border); color: var(--text-light); padding: 10px 12px; border-radius: 6px; font-size: 13px; resize: vertical; min-height: 70px; }
+        .empty-state { text-align: center; padding: 48px 20px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; color: var(--text-muted); }
+        .banner { padding: 12px 16px; border-radius: 6px; font-size: 13px; margin-bottom: 16px; display: none; }
+        .banner-success { background: var(--cnm-status-success-bg); border: 1px solid var(--cnm-status-success-border); color: var(--cnm-emerald-text); }
+        .banner-error { background: var(--cnm-status-error-bg); border: 1px solid var(--cnm-status-error-border); color: var(--cnm-error-text); }
+        .sla-modal-backdrop { position: fixed; inset: 0; background: var(--cnm-backdrop-modal); display: none; align-items: center; justify-content: center; z-index: 9999; padding: 16px; }
+        .sla-modal-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; width: min(680px, 100%); max-height: 85vh; overflow-y: auto; }
+        .sla-modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     </style>
 </head>
 <body>
@@ -262,50 +100,74 @@ include __DIR__ . '/nav-header.php';
 <div class="container">
     <div class="header">
         <div class="header-left">
-            <h1 class="header-title">🎓 Academic Doubt Resolution Inbox</h1>
+            <h1 class="header-title">Academic Doubt Resolution &amp; SLA Inbox</h1>
         </div>
         <div class="header-actions">
-            <a href="<?php echo esc_url(site_url('/admin/courses')); ?>" class="btn">📚 Curriculum Manager</a>
-            <a href="<?php echo esc_url(site_url('/admin')); ?>" class="btn">⚙️ Admin Switchboard</a>
-            <button id="btn-refresh" class="btn btn-gold">🔄 Refresh</button>
+            <button type="button" id="btn-routing-rules" class="btn">Auto-Routing Rules</button>
+            <button type="button" id="btn-run-sla-escalation" class="btn">Run Auto-Escalation</button>
+            <a href="<?php echo esc_url(site_url('/admin/courses')); ?>" class="btn">Curriculum Manager</a>
+            <button type="button" id="btn-refresh" class="btn btn-gold">Refresh</button>
         </div>
     </div>
 
-    <div id="status-banner" class="banner"></div>
+    <div id="status-banner" class="banner" role="status" aria-live="polite"></div>
 
     <div class="stats-grid">
         <div class="stat-card">
-            <div class="stat-label">Total Doubts</div>
+            <div class="stat-label">Total Inbox</div>
             <div id="stat-total" class="stat-value">0</div>
         </div>
         <div class="stat-card">
-            <div class="stat-label">Open / Unanswered</div>
-            <div id="stat-open" class="stat-value cnm-u-xb2467b">0</div>
+            <div class="stat-label">Open</div>
+            <div id="stat-open" class="stat-value">0</div>
         </div>
         <div class="stat-card">
             <div class="stat-label">Answered</div>
-            <div id="stat-answered" class="stat-value cnm-u-xc5021f">0</div>
+            <div id="stat-answered" class="stat-value">0</div>
         </div>
         <div class="stat-card">
             <div class="stat-label">Resolved</div>
-            <div id="stat-resolved" class="stat-value cnm-u-x254d0c">0</div>
+            <div id="stat-resolved" class="stat-value">0</div>
         </div>
         <div class="stat-card">
             <div class="stat-label">Reopened</div>
-            <div id="stat-reopened" class="stat-value cnm-u-x21b55e">0</div>
+            <div id="stat-reopened" class="stat-value">0</div>
         </div>
+        <button type="button" class="stat-card is-clickable" data-ageing-filter="lt_4h">
+            <div class="stat-label">Ageing &lt;4h</div>
+            <div id="stat-age-lt4h" class="stat-value">0</div>
+        </button>
+        <button type="button" class="stat-card is-clickable" data-ageing-filter="lt_24h">
+            <div class="stat-label">Ageing &lt;24h</div>
+            <div id="stat-age-lt24h" class="stat-value">0</div>
+        </button>
+        <button type="button" class="stat-card is-clickable" data-ageing-filter="overdue_24h">
+            <div class="stat-label">&gt;24h Overdue</div>
+            <div id="stat-age-overdue24h" class="stat-value">0</div>
+        </button>
+        <button type="button" class="stat-card is-clickable" id="btn-filter-sla-breached">
+            <div class="stat-label">SLA Breached</div>
+            <div id="stat-sla-breached" class="stat-value">0</div>
+        </button>
     </div>
 
     <div class="controls-card">
         <div class="tab-group" id="status-tabs">
-            <button class="tab-btn active" data-status="">All Doubts</button>
-            <button class="tab-btn" data-status="open">Open</button>
-            <button class="tab-btn" data-status="answered">Answered</button>
-            <button class="tab-btn" data-status="resolved">Resolved</button>
-            <button class="tab-btn" data-status="reopened">Reopened</button>
+            <button type="button" class="tab-btn active" data-status="">All Doubts</button>
+            <button type="button" class="tab-btn" data-status="open">Open</button>
+            <button type="button" class="tab-btn" data-status="answered">Answered</button>
+            <button type="button" class="tab-btn" data-status="resolved">Resolved</button>
+            <button type="button" class="tab-btn" data-status="reopened">Reopened</button>
         </div>
         <div class="filter-inputs">
-            <input type="text" id="filter-search" class="search-input" placeholder="🔍 Search doubts, students, topics...">
+            <input type="search" id="filter-search" class="search-input" placeholder="Search doubts, students, topics..." aria-label="Search doubts">
+            <select id="filter-priority" aria-label="Filter by Priority" class="select-input">
+                <option value="">All Priorities</option>
+                <option value="urgent">Urgent (4h SLA)</option>
+                <option value="high">High (8h SLA)</option>
+                <option value="normal">Normal (24h SLA)</option>
+                <option value="low">Low (48h SLA)</option>
+            </select>
             <select id="filter-tutor" aria-label="Filter by Tutor" class="select-input">
                 <option value="">All Tutors</option>
                 <?php foreach ($tutors as $tut): ?>
@@ -323,352 +185,55 @@ include __DIR__ . '/nav-header.php';
     </div>
 </div>
 
-<script>
-window.cnm_doubt_admin = {
-    nonce: '<?php echo esc_js($restNonce); ?>',
-    currentUserId: <?php echo (int) get_current_user_id(); ?>,
-    tutors: <?php echo wp_json_encode(array_map(fn($t) => ['id' => $t->ID, 'name' => $t->display_name], $tutors), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>
-};
+<!-- Routing Rules Modal -->
+<div id="routing-rules-modal" class="sla-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="routing-modal-title">
+    <div class="sla-modal-card">
+        <div class="sla-modal-head">
+            <h2 id="routing-modal-title">Subject Auto-Routing &amp; SLA Rules</h2>
+            <button type="button" id="btn-close-routing-modal" class="btn btn-sm" aria-label="Close Routing Rules">Close</button>
+        </div>
+        <form id="routing-rule-form" class="filter-inputs">
+            <input type="text" id="rule-subject" class="search-input" placeholder="Subject (e.g. Physics)" required>
+            <select id="rule-default-tutor" class="select-input" aria-label="Default Tutor">
+                <option value="">Default Tutor</option>
+                <?php foreach ($tutors as $tut): ?>
+                    <option value="<?php echo esc_attr($tut->ID); ?>"><?php echo esc_html($tut->display_name); ?></option>
+                <?php endforeach; ?>
+            </select>
+            <select id="rule-esc-tutor" class="select-input" aria-label="Escalation Tutor">
+                <option value="">Escalation Tutor</option>
+                <?php foreach ($tutors as $tut): ?>
+                    <option value="<?php echo esc_attr($tut->ID); ?>"><?php echo esc_html($tut->display_name); ?></option>
+                <?php endforeach; ?>
+            </select>
+            <input type="number" id="rule-sla-hours" class="search-input" value="24" min="1" max="168" aria-label="SLA Hours">
+            <button type="submit" class="btn btn-gold btn-sm">Save Rule</button>
+        </form>
+        <div id="routing-rules-list" class="doubts-container"></div>
+    </div>
+</div>
 
-(function() {
-    var activeStatus = '';
-    var currentDoubts = [];
+<!-- Assignment Audit Modal -->
+<div id="audit-trail-modal" class="sla-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="audit-modal-title">
+    <div class="sla-modal-card">
+        <div class="sla-modal-head">
+            <h2 id="audit-modal-title">Doubt Assignment &amp; Escalation Audit</h2>
+            <button type="button" id="btn-close-audit-modal" class="btn btn-sm" aria-label="Close Audit Modal">Close</button>
+        </div>
+        <div id="audit-trail-body" class="doubts-container"></div>
+    </div>
+</div>
 
-    function showBanner(msg, isError) {
-        var b = document.getElementById('status-banner');
-        b.className = 'banner ' + (isError ? 'banner-error' : 'banner-success');
-        b.textContent = msg;
-        b.style.display = 'block';
-        setTimeout(function() { b.style.display = 'none'; }, 5000);
-    }
+<div id="cnm-doubts-bootstrap"
+     hidden
+     data-nonce="<?php echo esc_attr($restNonce); ?>"
+     data-current-user="<?php echo (int) get_current_user_id(); ?>"
+     data-tutors="<?php echo esc_attr(wp_json_encode($tutorList, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)); ?>"></div>
 
-    function formatTime(sec) {
-        if (!sec && sec !== 0) return '';
-        var m = Math.floor(sec / 60);
-        var s = sec % 60;
-        return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
-    }
-
-    function fetchDoubts() {
-        var list = document.getElementById('doubts-list');
-        list.innerHTML = '<div class="empty-state"><h4>Loading doubt inquiries...</h4></div>';
-
-        var search = document.getElementById('filter-search').value.trim();
-        var tutorId = document.getElementById('filter-tutor').value;
-
-        var url = '/wp-json/cnm-dashboard/v1/courses/admin/doubts/inbox?limit=100';
-        if (activeStatus) url += '&status=' + encodeURIComponent(activeStatus);
-        if (search) url += '&search=' + encodeURIComponent(search);
-        if (tutorId) url += '&assigned_tutor_id=' + encodeURIComponent(tutorId);
-
-        fetch(url, {
-            headers: {
-                'X-WP-Nonce': window.cnm_doubt_admin.nonce,
-                'Content-Type': 'application/json'
-            }
-        })
-        .then(function(res) {
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            return res.json();
-        })
-        .then(function(data) {
-            currentDoubts = data.doubts || [];
-            updateStats(currentDoubts);
-            renderDoubts(currentDoubts);
-        })
-        .catch(function(err) {
-            var errMsg = (err && err.message) ? err.message : 'Unknown error';
-            list.innerHTML = '<div class="empty-state"><h4 class="cnm-u-xe8f3aa">Failed to load doubts</h4><p>' + escapeHtml(errMsg) + '</p></div>';
-            showBanner('Error loading doubts: ' + errMsg, true);
-        });
-    }
-
-    function updateStats(doubts) {
-        var total = doubts.length;
-        var open = 0, answered = 0, resolved = 0, reopened = 0;
-        doubts.forEach(function(d) {
-            if (d.status === 'open') open++;
-            else if (d.status === 'answered') answered++;
-            else if (d.status === 'resolved') resolved++;
-            else if (d.status === 'reopened') reopened++;
-        });
-        document.getElementById('stat-total').textContent = total;
-        document.getElementById('stat-open').textContent = open;
-        document.getElementById('stat-answered').textContent = answered;
-        document.getElementById('stat-resolved').textContent = resolved;
-        document.getElementById('stat-reopened').textContent = reopened;
-    }
-
-    function renderDoubts(doubts) {
-        var list = document.getElementById('doubts-list');
-        if (!doubts || doubts.length === 0) {
-            list.innerHTML = '<div class="empty-state"><h4>No doubts found</h4><p>All student inquiries for this filter are resolved or none have been submitted.</p></div>';
-            return;
-        }
-
-        var html = '';
-        doubts.forEach(function(d) {
-            var safeId = parseInt(d.id, 10) || 0;
-            var safeStatusClass = String(d.status || '').replace(/[^a-z0-9_-]/gi, '');
-            var statusBadge = '<span class="badge badge-' + escapeHtml(safeStatusClass) + '">' + escapeHtml(d.status || '') + '</span>';
-            var refBadge = '';
-            if (d.reference_type === 'video_timestamp' && d.video_timestamp_seconds !== null) {
-                refBadge = '<span class="badge badge-ref">⏱️ Video: ' + escapeHtml(formatTime(d.video_timestamp_seconds)) + '</span>';
-            } else if (d.reference_type === 'checkpoint_question' && d.question_id) {
-                refBadge = '<span class="badge badge-ref">❓ Checkpoint Question #' + escapeHtml(d.question_id) + '</span>';
-            } else {
-                refBadge = '<span class="badge badge-ref">📖 General Discussion</span>';
-            }
-
-            var tutorOptions = '<option value="">-- Unassigned --</option>';
-            window.cnm_doubt_admin.tutors.forEach(function(t) {
-                var sel = (d.assigned_tutor_id === t.id) ? 'selected' : '';
-                tutorOptions += '<option value="' + escapeHtml(t.id) + '" ' + sel + '>' + escapeHtml(t.name) + '</option>';
-            });
-
-            html += '<div class="doubt-card" id="doubt-card-' + safeId + '">';
-            html += '  <div class="doubt-header">';
-            html += '    <div>';
-            html += '      <div class="doubt-title">' + escapeHtml(d.title) + '</div>';
-            html += '      <div class="doubt-meta">';
-            html += '        <span>👤 <strong>' + escapeHtml(d.student_name) + '</strong> (ID: ' + escapeHtml(d.student_id) + ')</span>';
-            html += '        <span>📚 ' + escapeHtml(d.subject_name) + ' &bull; ' + escapeHtml(d.topic_name) + '</span>';
-            html += '        <span>🗓️ ' + escapeHtml(d.created_at) + '</span>';
-            html += '      </div>';
-            html += '    </div>';
-            html += '    <div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center">';
-            html += '      ' + refBadge;
-            html += '      ' + statusBadge;
-            html += '    </div>';
-            html += '  </div>';
-
-            html += '  <div class="doubt-content">' + nl2br(escapeHtml(d.content)) + '</div>';
-
-            // Thread container placeholder
-            html += '  <div id="thread-' + safeId + '" class="replies-thread cnm-u-hidden"></div>';
-
-            // Actions & reply row
-            html += '  <div class="reply-form">';
-            html += '    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-xa6798b">';
-            html += '      <div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center">';
-            html += '        <label class="cnm-u-x7a4594 cnm-u-xbf4b67">Assigned Tutor:</label>';
-            html += '        <select aria-label="Assign Tutor" class="select-input cnm-u-xc19378 cnm-u-x7a4594" id="tutor-select-' + safeId + '">' + tutorOptions + '</select>';
-            html += '        <button class="btn btn-sm" onclick="assignTutor(' + safeId + ')">Save</button>';
-            html += '        <button class="btn btn-sm" onclick="toggleThread(' + safeId + ')">💬 View Thread (' + (parseInt(d.replies_count, 10) || 0) + ')</button>';
-            html += '      </div>';
-            html += '      <div class="cnm-u-flex cnm-u-gap-2">';
-            if (d.status !== 'resolved') {
-                html += '        <button class="btn btn-sm cnm-u-x254d0c cnm-u-xd699b9" onclick="resolveDoubt(' + safeId + ')">✅ Mark Resolved</button>';
-            } else {
-                html += '        <button class="btn btn-sm cnm-u-x21b55e cnm-u-xe5145a" onclick="reopenDoubt(' + safeId + ')">🔄 Reopen</button>';
-            }
-            html += '      </div>';
-            html += '    </div>';
-
-            html += '    <div class="cnm-u-x54d32d">';
-            html += '      <textarea id="reply-text-' + safeId + '" class="reply-textarea" placeholder="Type tutor clarification / reply to student..."></textarea>';
-            html += '      <div class="cnm-u-flex cnm-u-justify-end cnm-u-x082f6e">';
-            html += '        <button class="btn btn-gold btn-sm" onclick="sendReply(' + safeId + ')">📨 Send Reply as Staff</button>';
-            html += '      </div>';
-            html += '    </div>';
-            html += '  </div>';
-
-            html += '</div>';
-        });
-
-        list.innerHTML = html;
-    }
-
-    window.toggleThread = function(doubtId) {
-        var threadEl = document.getElementById('thread-' + doubtId);
-        if (!threadEl) return;
-        if (threadEl.style.display === 'block') {
-            threadEl.style.display = 'none';
-            return;
-        }
-
-        threadEl.style.display = 'block';
-        threadEl.innerHTML = '<div class="cnm-u-x7a4594 cnm-u-xbf4b67">Loading thread history...</div>';
-
-        fetch('/wp-json/cnm-dashboard/v1/courses/doubts/' + doubtId, {
-            headers: {
-                'X-WP-Nonce': window.cnm_doubt_admin.nonce,
-                'Content-Type': 'application/json'
-            }
-        })
-        .then(function(res) { return res.json(); })
-        .then(function(data) {
-            var replies = data.replies || [];
-            if (replies.length === 0) {
-                threadEl.innerHTML = '<div class="cnm-u-x7a4594 cnm-u-xbf4b67">No replies yet in this thread.</div>';
-                return;
-            }
-            var thHtml = '';
-            replies.forEach(function(r) {
-                var isTutor = (r.author_role === 'tutor' || r.author_role === 'admin');
-                thHtml += '<div class="reply-item ' + (isTutor ? 'reply-tutor' : 'reply-student') + '">';
-                thHtml += '  <div class="reply-meta">';
-                thHtml += '    <span><strong>' + (isTutor ? '👨‍🏫 ' : '👤 ') + escapeHtml(r.author_name) + '</strong> (' + escapeHtml(r.author_role) + ')</span>';
-                thHtml += '    <span>' + escapeHtml(r.created_at) + '</span>';
-                thHtml += '  </div>';
-                thHtml += '  <div>' + nl2br(escapeHtml(r.content)) + '</div>';
-                thHtml += '</div>';
-            });
-            threadEl.innerHTML = thHtml;
-        })
-        .catch(function(err) {
-            threadEl.innerHTML = '<div class="cnm-u-x7a4594 cnm-u-xe8f3aa">Failed to load thread: ' + escapeHtml((err && err.message) ? err.message : 'Unknown error') + '</div>';
-        });
-    };
-
-    window.sendReply = function(doubtId) {
-        var textEl = document.getElementById('reply-text-' + doubtId);
-        var content = textEl.value.trim();
-        if (!content) {
-            if (window.CNMUI) window.CNMUI.toast('Please enter reply text.', 'warning');
-            else showBanner('Please enter reply text.', true);
-            return;
-        }
-
-        var actionId = 'rpl_act_' + doubtId + '_' + Date.now();
-        fetch('/wp-json/cnm-dashboard/v1/courses/doubts/' + doubtId + '/reply', {
-            method: 'POST',
-            headers: {
-                'X-WP-Nonce': window.cnm_doubt_admin.nonce,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ content: content, action_id: actionId })
-        })
-        .then(function(res) {
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            return res.json();
-        })
-        .then(function(data) {
-            showBanner('Reply dispatched successfully. Doubt status updated to Answered.');
-            textEl.value = '';
-            fetchDoubts();
-        })
-        .catch(function(err) {
-            showBanner('Error sending reply: ' + err.message, true);
-        });
-    };
-
-    window.resolveDoubt = async function(doubtId) {
-        var ok = window.CNMUI
-            ? await window.CNMUI.confirm('Mark this doubt as resolved?', {
-                title: 'Resolve Doubt',
-                confirmText: 'Mark Resolved',
-                cancelText: 'Cancel'
-            })
-            : false;
-        if (!ok) return;
-        var actionId = 'res_adm_' + doubtId + '_' + Date.now();
-        fetch('/wp-json/cnm-dashboard/v1/courses/doubts/' + doubtId + '/resolve', {
-            method: 'POST',
-            headers: {
-                'X-WP-Nonce': window.cnm_doubt_admin.nonce,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ action_id: actionId })
-        })
-        .then(function(res) { return res.json(); })
-        .then(function() {
-            showBanner('Doubt marked as resolved.');
-            fetchDoubts();
-        })
-        .catch(function(err) {
-            showBanner('Error: ' + err.message, true);
-        });
-    };
-
-    window.reopenDoubt = function(doubtId) {
-        var actionId = 'reop_adm_' + doubtId + '_' + Date.now();
-        fetch('/wp-json/cnm-dashboard/v1/courses/doubts/' + doubtId + '/reopen', {
-            method: 'POST',
-            headers: {
-                'X-WP-Nonce': window.cnm_doubt_admin.nonce,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ action_id: actionId })
-        })
-        .then(function(res) { return res.json(); })
-        .then(function() {
-            showBanner('Doubt reopened.');
-            fetchDoubts();
-        })
-        .catch(function(err) {
-            showBanner('Error: ' + err.message, true);
-        });
-    };
-
-    window.assignTutor = function(doubtId) {
-        var tutorId = document.getElementById('tutor-select-' + doubtId).value;
-        fetch('/wp-json/cnm-dashboard/v1/courses/admin/doubts/' + doubtId + '/assign', {
-            method: 'POST',
-            headers: {
-                'X-WP-Nonce': window.cnm_doubt_admin.nonce,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ tutor_id: tutorId })
-        })
-        .then(function(res) { return res.json(); })
-        .then(function() {
-            showBanner('Tutor assigned.');
-        })
-        .catch(function(err) {
-            showBanner('Error: ' + err.message, true);
-        });
-    };
-
-    function escapeHtml(str) {
-        if (str === null || str === undefined) return '';
-        return String(str)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#039;');
-    }
-
-    function nl2br(str) {
-        if (!str) return '';
-        return str.replace(/\n/g, '<br>');
-    }
-
-    // Tab clicks
-    document.querySelectorAll('#status-tabs .tab-btn').forEach(function(btn) {
-        btn.addEventListener('click', function() {
-            document.querySelectorAll('#status-tabs .tab-btn').forEach(function(b) { b.classList.remove('active'); });
-            btn.classList.add('active');
-            activeStatus = btn.getAttribute('data-status') || '';
-            fetchDoubts();
-        });
-    });
-
-    document.getElementById('btn-refresh').addEventListener('click', fetchDoubts);
-    document.getElementById('filter-search').addEventListener('input', debounce(fetchDoubts, 300));
-    document.getElementById('filter-tutor').addEventListener('change', fetchDoubts);
-
-    function debounce(fn, ms) {
-        var t;
-        return function() {
-            clearTimeout(t);
-            t = setTimeout(fn, ms);
-        };
-    }
-
-    // Prefill search filter when deep-linked from Mentoring Workspace
-    try {
-        var qsSearch = new URLSearchParams(window.location.search).get('search');
-        if (qsSearch) {
-            var searchEl = document.getElementById('filter-search');
-            if (searchEl) searchEl.value = qsSearch;
-        }
-    } catch (e) {}
-
-    // Initial load
-    fetchDoubts();
-})();
-</script>
+<?php
+if (function_exists('cnm_enqueue_print_script')) {
+    cnm_enqueue_print_script('js/admin-doubts.js', 'cnm-admin-doubts');
+}
+?>
 </body>
 </html>

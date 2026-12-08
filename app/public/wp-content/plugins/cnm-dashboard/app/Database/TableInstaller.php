@@ -7,7 +7,7 @@ use CNM\Dashboard\App\Container;
  * Database Table Installer orchestrating plugin activation setup.
  */
 class TableInstaller {
-    public const TARGET_SCHEMA_VERSION = '8.31.0';
+    public const TARGET_SCHEMA_VERSION = '8.34.5';
 
     public static function getTargetVersion(): string {
         return self::TARGET_SCHEMA_VERSION;
@@ -120,6 +120,12 @@ class TableInstaller {
             $migrator->registerMigration($commsMigration);
             $entityMetaMigration = new \CNM\Dashboard\Database\Migrations\AddEntityMetaTableMigration();
             $migrator->registerMigration($entityMetaMigration);
+            $doubtSlaMigration = new \CNM\Dashboard\Database\Migrations\AddDoubtSlaAndEscalationMigration();
+            $migrator->registerMigration($doubtSlaMigration);
+            $commerceCommsMigration = new \CNM\Dashboard\Database\Migrations\AddCommerceCouponsInstalmentsAndCommsMigration();
+            $migrator->registerMigration($commerceCommsMigration);
+            $revisionsBatchesMigration = new \CNM\Dashboard\Database\Migrations\AddContentRevisionsAndBatchesMigration();
+            $migrator->registerMigration($revisionsBatchesMigration);
 
             // Run migrations to target version
             $targetVersion = self::TARGET_SCHEMA_VERSION;
@@ -146,6 +152,15 @@ class TableInstaller {
             }
             if (!$entityMetaMigration->isInstalled()) {
                 $entityMetaMigration->up();
+            }
+            if (!$doubtSlaMigration->isInstalled()) {
+                $doubtSlaMigration->up();
+            }
+            if (!$commerceCommsMigration->isInstalled()) {
+                $commerceCommsMigration->up();
+            }
+            if (!$revisionsBatchesMigration->isInstalled()) {
+                $revisionsBatchesMigration->up();
             }
         } catch (\Throwable $e) {
             error_log('CNM Database Installer Error: ' . $e->getMessage());

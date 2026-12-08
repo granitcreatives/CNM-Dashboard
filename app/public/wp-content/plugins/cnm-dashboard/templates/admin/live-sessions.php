@@ -30,9 +30,14 @@ include __DIR__ . '/nav-header.php';
                 Schedule cohorts, manage external meeting links, monitor capacity, enforce program entitlements and record verified attendance.
             </p>
         </div>
-        <button type="button" id="btnToggleCreateForm" onclick="toggleCreateForm()" class="cnm-u-xb4ce68 cnm-u-xbbd2b8 cnm-u-x067d8a cnm-u-x3c4a19 cnm-u-xb08f71 cnm-u-font-bold cnm-u-x8410c9 cnm-u-xeefff2">
-            + Schedule New Session
-        </button>
+        <div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center">
+            <a href="<?php echo esc_url(site_url('/admin/batches')); ?>" class="cnm-u-xb575e9 cnm-u-xd5f978 cnm-u-x067d8a cnm-u-x398bc3 cnm-u-xb08f71 cnm-u-font-semi cnm-u-x8410c9 cnm-u-xbc605c">
+                Manage Batches &amp; Timetables
+            </a>
+            <button type="button" id="btnToggleCreateForm" onclick="toggleCreateForm()" class="cnm-u-xb4ce68 cnm-u-xbbd2b8 cnm-u-x067d8a cnm-u-x3c4a19 cnm-u-xb08f71 cnm-u-font-bold cnm-u-x8410c9 cnm-u-xeefff2">
+                + Schedule New Session
+            </button>
+        </div>
     </div>
 
     <!-- Provider Infrastructure & Capabilities Notice -->
@@ -72,8 +77,18 @@ include __DIR__ . '/nav-header.php';
                     </select>
                 </div>
                 <div>
-                    <label class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Cohort / Batch (Optional)</label>
-                    <input type="text" id="cs_batch" placeholder="e.g. batch_neet_2026_a" class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                    <label for="cs_batch" class="cnm-u-block cnm-u-x7a4594 cnm-u-font-bold cnm-u-x4feedf cnm-u-xd5f978">Cohort / Batch (Optional)</label>
+                    <input type="text" id="cs_batch" list="cnmBatchesDatalist" placeholder="e.g. batch_neet_2026_a" class="cnm-u-w-full cnm-u-x966836 cnm-u-xb38aea cnm-u-xb08f71 cnm-u-xeefff2 cnm-u-x9da40e">
+                    <datalist id="cnmBatchesDatalist">
+                        <?php
+                        $lsBatches = class_exists(\CNM\Dashboard\Services\Batch\BatchManagementService::class)
+                            ? (new \CNM\Dashboard\Services\Batch\BatchManagementService())->listBatches()
+                            : [];
+                        foreach ($lsBatches as $bRow):
+                        ?>
+                            <option value="<?php echo esc_attr((string) ($bRow['batch_code'] ?? '')); ?>"><?php echo esc_html((string) ($bRow['title'] ?? '')); ?></option>
+                        <?php endforeach; ?>
+                    </datalist>
                 </div>
             </div>
 
@@ -184,6 +199,35 @@ include __DIR__ . '/nav-header.php';
                     <tr><td colspan="7" class="cnm-u-x0acd09 cnm-u-text-center cnm-u-x648508">Loading live sessions...</td></tr>
                 </tbody>
             </table>
+        </div>
+    </div>
+
+    <!-- Cohort Batches Quick Overview -->
+    <div class="cnm-u-x3e542b cnm-u-x6d6765 cnm-u-x76ed9a cnm-u-x9e7cc8 cnm-u-xe5ebf0 cnm-u-mt-4">
+        <div class="cnm-u-x401e6d cnm-u-xfe8036 cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-x92acff">
+            <h3 class="cnm-u-m-0 cnm-u-xf11276 cnm-u-font-bold cnm-u-xfbd013">
+                Active Cohort Batches &amp; Faculty Allocation (<?php echo count($lsBatches ?? []); ?>)
+            </h3>
+            <a href="<?php echo esc_url(site_url('/admin/batches')); ?>" class="cnm-u-x92acff cnm-u-xb38aea cnm-u-xd11d5c cnm-u-x903ce3 cnm-u-x7a4594 cnm-u-x8410c9 cnm-u-font-semi cnm-u-color-primary">
+                Open Full Batch &amp; Timetable Studio &rarr;
+            </a>
+        </div>
+        <div class="cnm-u-x401e6d">
+            <?php if (empty($lsBatches)): ?>
+                <p class="cnm-u-m-0 cnm-u-x7a4594 cnm-u-x648508">No cohort batches configured yet. Use <a href="<?php echo esc_url(site_url('/admin/batches')); ?>">Batches &amp; Timetables</a> to create cohorts, assign faculty, and set weekly timetable slots.</p>
+            <?php else: ?>
+                <div class="cnm-u-flex cnm-u-flex-wrap cnm-u-gap-2">
+                    <?php foreach (array_slice($lsBatches, 0, 8) as $bItem): ?>
+                        <div class="cnm-u-xb5edc1 cnm-u-xb08f71 cnm-u-x7a4594 cnm-u-x6d6765">
+                            <strong><?php echo esc_html((string) ($bItem['batch_code'] ?? '')); ?></strong> &middot;
+                            <?php echo esc_html((string) ($bItem['title'] ?? '')); ?>
+                            (<?php echo (int) ($bItem['enrolled_count'] ?? 0); ?>/<?php echo (int) ($bItem['capacity'] ?? 0); ?> students &middot;
+                            Faculty: <?php echo esc_html((string) ($bItem['lead_faculty_name'] ?? 'Unassigned')); ?> &middot;
+                            <?php echo (int) ($bItem['slot_count'] ?? 0); ?> slots)
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
         </div>
     </div>
 </div>

@@ -1071,12 +1071,12 @@ window.CNM_MENTORING_BOOT = {
         var asstMetrics = el('div', { className: 'metric-row' });
         var am1 = el('div', { className: 'metric-box' });
         am1.appendChild(el('div', { className: 'metric-label' }, 'Hint-Assisted Questions'));
-        am1.appendChild(el('div', { className: 'metric-val', id: 'metric-hint-assisted', style: 'color:#F59E0B;' }, asst.hint_assisted_questions || 0));
+        am1.appendChild(el('div', { className: 'metric-val', id: 'metric-hint-assisted', style: 'color:var(--cnm-status-warning, #B45309);' }, asst.hint_assisted_questions || 0));
         asstMetrics.appendChild(am1);
 
         var am2 = el('div', { className: 'metric-box' });
         am2.appendChild(el('div', { className: 'metric-label' }, 'Solution Viewed'));
-        am2.appendChild(el('div', { className: 'metric-val', id: 'metric-solution-viewed', style: 'color:#F59E0B;' }, asst.solution_viewed_questions || 0));
+        am2.appendChild(el('div', { className: 'metric-val', id: 'metric-solution-viewed', style: 'color:var(--cnm-status-warning, #B45309);' }, asst.solution_viewed_questions || 0));
         asstMetrics.appendChild(am2);
         asstHost.appendChild(asstMetrics);
 
@@ -1089,7 +1089,7 @@ window.CNM_MENTORING_BOOT = {
         var srMetrics = el('div', { className: 'metric-row' });
         var sm1 = el('div', { className: 'metric-box' });
         sm1.appendChild(el('div', { className: 'metric-label' }, 'Completed (Self-Reported)'));
-        sm1.appendChild(el('div', { className: 'metric-val', id: 'metric-self-reported-done', style: 'color:#38BDF8;' },
+        sm1.appendChild(el('div', { className: 'metric-val', id: 'metric-self-reported-done', style: 'color:var(--cnm-status-info, #0369A1);' },
             (srExec.self_reported_completed_tasks || 0) + ' / ' + (srExec.scheduled_tasks || 0)));
         srMetrics.appendChild(sm1);
 

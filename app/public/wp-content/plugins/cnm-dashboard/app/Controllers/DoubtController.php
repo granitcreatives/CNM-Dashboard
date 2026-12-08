@@ -11,6 +11,7 @@ use CNM\Dashboard\Database\EntitlementRepository;
 use CNM\Dashboard\Database\LearningLedgerRepository;
 use CNM\Dashboard\Exceptions\ActionConflictException;
 use CNM\Dashboard\Services\Auth\AuthorizationService;
+use CNM\Dashboard\Services\Doubt\DoubtSlaService;
 use CNM\Dashboard\Services\OutboxWorkerService;
 use InvalidArgumentException;
 use Throwable;
@@ -340,6 +341,16 @@ class DoubtController {
             );
 
             $this->entitlementRepo->commitTransaction();
+
+            try {
+                $slaService = new DoubtSlaService();
+                $priority = sanitize_text_field((string) ($params['priority'] ?? 'normal'));
+                $slaService->onDoubtSubmitted((int) $doubt['id'], $subjectName, $priority);
+                $doubt = $this->doubtRepo->getDoubtById((int) $doubt['id']) ?: $doubt;
+                $doubt['lesson_title'] = $lesson['title'] ?? '';
+            } catch (Throwable $slaErr) {
+                error_log('CNM Doubt SLA init notice: ' . $slaErr->getMessage());
+            }
 
             return new WP_REST_Response([
                 'success'           => true,
@@ -900,6 +911,14 @@ class DoubtController {
 
             $this->entitlementRepo->commitTransaction();
 
+            if ($isStaff) {
+                try {
+                    (new DoubtSlaService())->recordFirstResponseIfUnset($doubtId);
+                } catch (Throwable $slaErr) {
+                    error_log('CNM Doubt SLA first response notice: ' . $slaErr->getMessage());
+                }
+            }
+
             return new WP_REST_Response([
                 'success' => true,
                 'reply'   => $reply,
@@ -1151,7 +1170,7 @@ class DoubtController {
     }
 
     /**
-     * Staff/Admin inbox list.
+     * Staff/Admin inbox list with SLA stats, ageing buckets & total count.
      * Enforces explicit staff authorization.
      */
     public function adminInbox(WP_REST_Request $request): WP_REST_Response {
@@ -1170,6 +1189,15 @@ class DoubtController {
         if ($request->get_param('subject_name')) {
             $filters['subject_name'] = sanitize_text_field((string) $request->get_param('subject_name'));
         }
+        if ($request->get_param('priority')) {
+            $filters['priority'] = sanitize_text_field((string) $request->get_param('priority'));
+        }
+        if ($request->get_param('sla_breached') !== null && $request->get_param('sla_breached') !== '') {
+            $filters['sla_breached'] = (int) $request->get_param('sla_breached');
+        }
+        if ($request->get_param('ageing')) {
+            $filters['ageing'] = sanitize_text_field((string) $request->get_param('ageing'));
+        }
         if ($request->get_param('search')) {
             $filters['search'] = sanitize_text_field((string) $request->get_param('search'));
         }
@@ -1178,15 +1206,21 @@ class DoubtController {
         $offset = max(0, (int) ($request->get_param('offset') ?: 0));
 
         $doubts = $this->doubtRepo->getDoubtsInbox($filters, $limit, $offset);
+        $total = $this->doubtRepo->countDoubtsInbox($filters);
+        $slaService = new DoubtSlaService();
 
         return new WP_REST_Response([
             'success' => true,
             'doubts'  => $doubts,
+            'total'   => $total,
+            'limit'   => $limit,
+            'offset'  => $offset,
+            'stats'   => $slaService->getInboxSummaryStats($filters),
         ], 200);
     }
 
     /**
-     * Staff assign tutor.
+     * Staff assign tutor with assignment audit trail (`assigned_by`).
      * Enforces permissions and validates assigned tutor has tutor/admin privileges.
      */
     public function adminAssign(WP_REST_Request $request): WP_REST_Response {
@@ -1198,6 +1232,7 @@ class DoubtController {
         $doubtId = (int) $request->get_param('id');
         $params = $this->extractParams($request);
         $tutorId = (int) ($params['tutor_id'] ?? $currentUserId);
+        $reason = sanitize_text_field((string) ($params['reason'] ?? 'Staff assignment'));
 
         // Validate assigned user has tutor or administrative privileges
         if ($tutorId <= 0 || !$this->isStaff($tutorId)) {
@@ -1206,9 +1241,18 @@ class DoubtController {
             ], 400);
         }
 
-        $assigned = $this->doubtRepo->assignTutor($doubtId, $tutorId);
+        $slaService = new DoubtSlaService();
+        $assigned = $slaService->assignWithAudit($doubtId, $tutorId, $currentUserId, 'manual_assign', $reason);
         if (!$assigned) {
             return new WP_REST_Response(['error' => 'Failed to assign tutor.'], 500);
+        }
+
+        if (function_exists('do_action')) {
+            do_action('cnm_admin_audit', 'doubt_assigned', [
+                'doubt_id'    => $doubtId,
+                'tutor_id'    => $tutorId,
+                'assigned_by' => $currentUserId,
+            ]);
         }
 
         $doubt = $this->doubtRepo->getDoubtById($doubtId);
@@ -1216,6 +1260,124 @@ class DoubtController {
             'success' => true,
             'doubt'   => $doubt,
         ], 200);
+    }
+
+    /**
+     * POST /courses/admin/doubts/{id}/priority
+     */
+    public function adminUpdatePriority(WP_REST_Request $request): WP_REST_Response {
+        $currentUserId = get_current_user_id();
+        if (!$this->isStaff($currentUserId)) {
+            return new WP_REST_Response(['error' => 'Forbidden: Staff access required.'], 403);
+        }
+        $doubtId = (int) $request->get_param('id');
+        $params = $this->extractParams($request);
+        $priority = sanitize_key((string) ($params['priority'] ?? 'normal'));
+
+        $res = (new DoubtSlaService())->updatePriority($doubtId, $priority, $currentUserId);
+        if (!$res) {
+            return new WP_REST_Response(['error' => 'Doubt not found or invalid priority.'], 400);
+        }
+        return new WP_REST_Response(['success' => true, 'sla' => $res, 'doubt' => $this->doubtRepo->getDoubtById($doubtId)], 200);
+    }
+
+    /**
+     * POST /courses/admin/doubts/{id}/escalate
+     */
+    public function adminEscalate(WP_REST_Request $request): WP_REST_Response {
+        $currentUserId = get_current_user_id();
+        if (!$this->isStaff($currentUserId)) {
+            return new WP_REST_Response(['error' => 'Forbidden: Staff access required.'], 403);
+        }
+        $doubtId = (int) $request->get_param('id');
+        $params = $this->extractParams($request);
+        $reason = sanitize_text_field((string) ($params['reason'] ?? 'Manual SLA escalation'));
+
+        $escalated = (new DoubtSlaService())->escalateDoubt($doubtId, $currentUserId, $reason);
+        if (!$escalated) {
+            return new WP_REST_Response(['error' => 'Doubt not found.'], 404);
+        }
+
+        if (function_exists('do_action')) {
+            do_action('cnm_admin_audit', 'doubt_escalated', [
+                'doubt_id' => $doubtId,
+                'actor_id' => $currentUserId,
+                'reason'   => $reason,
+            ]);
+        }
+
+        return new WP_REST_Response([
+            'success' => true,
+            'doubt'   => $this->doubtRepo->getDoubtById($doubtId),
+        ], 200);
+    }
+
+    /**
+     * POST /courses/admin/doubts/run-sla-escalation
+     */
+    public function adminRunSlaEscalation(WP_REST_Request $request): WP_REST_Response {
+        $currentUserId = get_current_user_id();
+        if (!$this->isStaff($currentUserId)) {
+            return new WP_REST_Response(['error' => 'Forbidden: Staff access required.'], 403);
+        }
+        $summary = (new DoubtSlaService())->runAutoEscalation($currentUserId);
+        if (function_exists('do_action')) {
+            do_action('cnm_admin_audit', 'doubt_sla_sweep', [
+                'actor_id'        => $currentUserId,
+                'escalated_count' => $summary['escalated_count'] ?? 0,
+            ]);
+        }
+        return new WP_REST_Response(array_merge(['success' => true], $summary), 200);
+    }
+
+    /**
+     * GET /courses/admin/doubts/{id}/audit
+     */
+    public function adminGetDoubtAudit(WP_REST_Request $request): WP_REST_Response {
+        $currentUserId = get_current_user_id();
+        if (!$this->isStaff($currentUserId)) {
+            return new WP_REST_Response(['error' => 'Forbidden: Staff access required.'], 403);
+        }
+        $doubtId = (int) $request->get_param('id');
+        return new WP_REST_Response([
+            'success' => true,
+            'audit'   => (new DoubtSlaService())->getAuditTrail($doubtId),
+        ], 200);
+    }
+
+    /**
+     * GET /courses/admin/doubts/routing-rules
+     */
+    public function adminListRoutingRules(WP_REST_Request $request): WP_REST_Response {
+        $currentUserId = get_current_user_id();
+        if (!$this->isStaff($currentUserId)) {
+            return new WP_REST_Response(['error' => 'Forbidden: Staff access required.'], 403);
+        }
+        return new WP_REST_Response([
+            'success' => true,
+            'rules'   => (new DoubtSlaService())->getRoutingRules(),
+        ], 200);
+    }
+
+    /**
+     * POST /courses/admin/doubts/routing-rules
+     */
+    public function adminSaveRoutingRule(WP_REST_Request $request): WP_REST_Response {
+        $currentUserId = get_current_user_id();
+        if (!$this->isStaff($currentUserId)) {
+            return new WP_REST_Response(['error' => 'Forbidden: Staff access required.'], 403);
+        }
+        $params = $this->extractParams($request);
+        $subject = sanitize_text_field((string) ($params['subject_name'] ?? ''));
+        $defaultTutor = !empty($params['default_tutor_id']) ? (int) $params['default_tutor_id'] : null;
+        $escTutor = !empty($params['escalation_tutor_id']) ? (int) $params['escalation_tutor_id'] : null;
+        $slaHours = max(1, (int) ($params['sla_target_hours'] ?? 24));
+
+        $res = (new DoubtSlaService())->saveRoutingRule($subject, $defaultTutor, $escTutor, $slaHours, $currentUserId);
+        if (empty($res['success'])) {
+            return new WP_REST_Response(['error' => 'Subject name is required.'], 400);
+        }
+        return new WP_REST_Response($res, 200);
     }
 
     /**

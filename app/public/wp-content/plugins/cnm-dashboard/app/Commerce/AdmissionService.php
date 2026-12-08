@@ -286,36 +286,51 @@ class AdmissionService {
 
             $nowUtc = gmdate('Y-m-d H:i:s');
             $revoked = false;
+            $priorRefundedPaise = (int) ($metadata['total_refunded_paise'] ?? 0);
+            if ($priorRefundedPaise === 0 && !empty($history)) {
+                foreach ($history as $hItem) {
+                    $priorRefundedPaise += (int) ($hItem['refund_paise'] ?? 0);
+                }
+            }
+            $orderTotalPaise = max(1, (int) $order['amount']);
+            $cumulativeRefundedPaise = min($orderTotalPaise, $priorRefundedPaise + $effectiveRefundPaise);
+            $isFullRefundOrDispute = $isDispute || ($cumulativeRefundedPaise >= $orderTotalPaise);
 
             $this->entitlementRepo->beginTransaction();
             try {
-                // Revoke entitlement granted by this order (with audit log entry in wp_cnm_entitlement_audit_log)
-                $revoked = $this->entitlementRepo->revokeEntitlement(
-                    $studentId,
-                    $productCode,
-                    $actorId,
-                    sprintf('[%s] Order %s: %s', strtoupper($cleanEvent ?: $targetPaymentStatus), $orderNumber, $cleanReason),
-                    [
-                        'source'       => 'order_purchase',
-                        'reference_id' => $orderNumber,
-                    ]
-                );
+                if ($isFullRefundOrDispute) {
+                    // Full refund or payment dispute: revoke student entitlement atomically
+                    $revoked = $this->entitlementRepo->revokeEntitlement(
+                        $studentId,
+                        $productCode,
+                        $actorId,
+                        sprintf('[%s] Order %s: %s', strtoupper($cleanEvent ?: $targetPaymentStatus), $orderNumber, $cleanReason),
+                        [
+                            'source'       => 'order_purchase',
+                            'reference_id' => $orderNumber,
+                        ]
+                    );
 
-                // Transition order payment & admission states atomically
-                $this->orderRepo->updatePaymentStatus($orderId, $targetPaymentStatus);
-                $this->orderRepo->updateAdmissionStatus($orderId, 'revoked', $cleanReason);
+                    $this->orderRepo->updatePaymentStatus($orderId, $targetPaymentStatus);
+                    $this->orderRepo->updateAdmissionStatus($orderId, 'revoked', $cleanReason);
+                    $metadata['revoked_at_utc'] = $nowUtc;
+                } else {
+                    // Partial refund: preserve active entitlement and mark payment_status as partially_refunded
+                    $this->orderRepo->updatePaymentStatus($orderId, 'partially_refunded');
+                }
 
                 $history[] = [
-                    'event_type'       => $cleanEvent ?: $targetPaymentStatus,
-                    'refund_paise'     => $effectiveRefundPaise,
-                    'refund_reference' => $refundReference,
-                    'reason'           => $cleanReason,
-                    'actor_id'         => $actorId,
+                    'event_type'          => $cleanEvent ?: $targetPaymentStatus,
+                    'refund_paise'        => $effectiveRefundPaise,
+                    'is_partial'          => !$isFullRefundOrDispute,
+                    'refund_reference'    => $refundReference,
+                    'reason'              => $cleanReason,
+                    'actor_id'            => $actorId,
                     'entitlement_revoked' => $revoked,
-                    'revoked_at_utc'   => $nowUtc,
+                    'revoked_at_utc'      => $nowUtc,
                 ];
                 $metadata['refund_dispute_history'] = $history;
-                $metadata['revoked_at_utc'] = $nowUtc;
+                $metadata['total_refunded_paise'] = $cumulativeRefundedPaise;
                 $this->orderRepo->updateMetadata($orderId, $metadata);
 
                 $this->entitlementRepo->commitTransaction();
@@ -345,18 +360,20 @@ class AdmissionService {
             }
 
             return [
-                'success'             => true,
-                'already_processed'   => false,
-                'order_id'            => $orderId,
-                'order_number'        => $orderNumber,
-                'student_id'          => $studentId,
-                'product_code'        => $productCode,
-                'payment_status'      => $targetPaymentStatus,
-                'admission_status'    => 'revoked',
-                'refund_paise'        => $effectiveRefundPaise,
-                'entitlement_revoked' => $revoked,
-                'credit_note'         => $creditNote,
-                'credit_note_number'  => $creditNote['invoice_number'] ?? null,
+                'success'                  => true,
+                'already_processed'        => false,
+                'order_id'                 => $orderId,
+                'order_number'             => $orderNumber,
+                'student_id'               => $studentId,
+                'product_code'             => $productCode,
+                'payment_status'           => $isFullRefundOrDispute ? $targetPaymentStatus : 'partially_refunded',
+                'admission_status'         => $isFullRefundOrDispute ? 'revoked' : (string) $order['admission_status'],
+                'refund_paise'             => $effectiveRefundPaise,
+                'total_refunded_paise'     => $cumulativeRefundedPaise,
+                'is_partial_refund'        => !$isFullRefundOrDispute,
+                'entitlement_revoked'      => $revoked,
+                'credit_note'              => $creditNote,
+                'credit_note_number'       => $creditNote['invoice_number'] ?? null,
             ];
         });
     }

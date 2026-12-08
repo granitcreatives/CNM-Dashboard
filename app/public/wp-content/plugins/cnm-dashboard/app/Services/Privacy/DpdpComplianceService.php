@@ -773,6 +773,7 @@ class DpdpComplianceService
             'cnm_rise_rehearsal_attempts'       => ['mode' => 'delete', 'columns' => ['student_id']],
 
             // Learning, curriculum, practice, assessments & planning tables (DELETE)
+            'cnm_batch_enrollments'             => ['mode' => 'delete', 'columns' => ['student_id']],
             'cnm_cbt_responses'                 => ['mode' => 'cbt_responses', 'columns' => ['attempt_id']],
             'cnm_cbt_attempts'                  => ['mode' => 'delete', 'columns' => ['student_id']],
             'cnm_checkpoint_attempts'           => ['mode' => 'delete', 'columns' => ['student_id']],
@@ -787,6 +788,7 @@ class DpdpComplianceService
             'cnm_error_logs'                    => ['mode' => 'delete', 'columns' => ['student_id']],
             'cnm_events'                        => ['mode' => 'delete', 'columns' => ['student_id']],
             'cnm_exam_readiness'                => ['mode' => 'delete', 'columns' => ['student_id']],
+            'cnm_fee_instalments'               => ['mode' => 'delete', 'columns' => ['student_id']],
             'cnm_focus_session_tracking'        => ['mode' => 'delete', 'columns' => ['student_id']],
             'cnm_focus_sessions'                => ['mode' => 'delete', 'columns' => ['student_id']],
             'cnm_focus_sessions_active'         => ['mode' => 'delete', 'columns' => ['student_id']],

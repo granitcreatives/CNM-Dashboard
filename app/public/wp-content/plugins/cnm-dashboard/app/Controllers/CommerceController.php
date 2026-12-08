@@ -4,12 +4,16 @@ declare(strict_types=1);
 namespace CNM\Dashboard\App\Controllers;
 
 use CNM\Dashboard\Commerce\AdmissionService;
+use CNM\Dashboard\Commerce\CouponService;
+use CNM\Dashboard\Commerce\FeeInstalmentService;
 use CNM\Dashboard\Commerce\Gateway\PaymentGatewayInterface;
 use CNM\Dashboard\Commerce\Gateway\RazorpayGateway;
 use CNM\Dashboard\Commerce\GstInvoiceService;
+use CNM\Dashboard\Commerce\GstReportService;
 use CNM\Dashboard\Commerce\OfferCatalog;
 use CNM\Dashboard\Commerce\PaymentVerificationService;
 use CNM\Dashboard\Database\CommerceOrderRepository;
+use CNM\Dashboard\Services\Auth\AuthorizationService;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_User;
@@ -41,6 +45,16 @@ class CommerceController {
         $this->orderRepo = $orderRepo;
         $this->admissionService = $admissionService;
         $this->gateway = $gateway;
+    }
+
+    /**
+     * Granular admin/finance authorization check.
+     */
+    protected function canManageCommerceAdmin(): bool {
+        if (method_exists(AuthorizationService::class, 'canManageCommerce')) {
+            return AuthorizationService::canManageCommerce();
+        }
+        return current_user_can('manage_options') || current_user_can('manage_cnm_commerce');
     }
 
     /**
@@ -718,25 +732,45 @@ class CommerceController {
 
     /**
      * GET /commerce/admin/orders
-     * List orders for administrative review.
+     * List orders for administrative review with SQL pagination & total count.
      */
     public function adminListOrders(WP_REST_Request $request): WP_REST_Response {
-        if (!current_user_can('manage_options')) {
+        if (!$this->canManageCommerceAdmin()) {
             return new WP_REST_Response(['success' => false, 'error' => 'Forbidden: Administrator privileges required.'], 403);
         }
         $studentId = (int) $request->get_param('student_id');
-        $paymentStatus = sanitize_text_field((string)$request->get_param('payment_status'));
-        $admissionStatus = sanitize_text_field((string)$request->get_param('admission_status'));
+        $paymentStatus = sanitize_text_field((string) $request->get_param('payment_status'));
+        $admissionStatus = sanitize_text_field((string) $request->get_param('admission_status'));
+        $productCode = sanitize_text_field((string) $request->get_param('product_code'));
+        $search = sanitize_text_field((string) $request->get_param('search'));
+        $hideTest = !empty($request->get_param('hide_test'));
 
         $criteria = [];
         if ($studentId > 0) $criteria['student_id'] = $studentId;
-        if (!empty($paymentStatus)) $criteria['payment_status'] = $paymentStatus;
-        if (!empty($admissionStatus)) $criteria['admission_status'] = $admissionStatus;
+        if (!empty($paymentStatus) && $paymentStatus !== 'all') $criteria['payment_status'] = $paymentStatus;
+        if (!empty($admissionStatus) && $admissionStatus !== 'all') $criteria['admission_status'] = $admissionStatus;
+        if (!empty($productCode) && $productCode !== 'all') $criteria['product_code'] = $productCode;
+        if ($search !== '') $criteria['search'] = $search;
+        if ($hideTest) $criteria['hide_test'] = true;
 
-        $orders = $this->orderRepo->listOrders($criteria);
+        $perPage = max(1, min(200, (int) ($request->get_param('per_page') ?: $request->get_param('limit') ?: 50)));
+        $page = max(1, (int) ($request->get_param('page') ?: 1));
+        $offset = $request->get_param('offset') !== null
+            ? max(0, (int) $request->get_param('offset'))
+            : (($page - 1) * $perPage);
+
+        $total = $this->orderRepo->countOrders($criteria);
+        $orders = $this->orderRepo->listOrdersEnriched($criteria, $perPage, $offset);
+        $totalPages = max(1, (int) ceil($total / $perPage));
+
         return new WP_REST_Response([
-            'success' => true,
-            'orders'  => $orders,
+            'success'     => true,
+            'orders'      => $orders,
+            'total'       => $total,
+            'page'        => $page,
+            'per_page'    => $perPage,
+            'offset'      => $offset,
+            'total_pages' => $totalPages,
         ], 200);
     }
 
@@ -745,7 +779,7 @@ class CommerceController {
      * Retry failed post-processing without duplicating access.
      */
     public function adminRetryAdmission(WP_REST_Request $request): WP_REST_Response {
-        if (!current_user_can('manage_options')) {
+        if (!$this->canManageCommerceAdmin()) {
             return new WP_REST_Response(['success' => false, 'error' => 'Forbidden: Administrator privileges required.'], 403);
         }
         $orderId = (int) $request->get_param('id');
@@ -766,7 +800,7 @@ class CommerceController {
      * Retries the existing job safely, preserving successful receipts and avoiding active-worker races.
      */
     public function adminRetryPostProcessing(WP_REST_Request $request): WP_REST_Response {
-        if (!current_user_can('manage_options')) {
+        if (!$this->canManageCommerceAdmin()) {
             return new WP_REST_Response(['success' => false, 'error' => 'Forbidden: Administrator privileges required.'], 403);
         }
         $orderId = (int) $request->get_param('id');
@@ -783,11 +817,11 @@ class CommerceController {
 
     /**
      * POST /commerce/admin/orders/{id}/refund
-     * Admin action: Issue gateway refund (if applicable), atomically revoke entitlement,
-     * and issue an Indian GST Credit Note.
+     * Admin action: Issue full or partial refund, create GST Credit Note,
+     * and revoke student entitlement on full refund.
      */
     public function adminRefundOrder(WP_REST_Request $request): WP_REST_Response {
-        if (!current_user_can('manage_options')) {
+        if (!$this->canManageCommerceAdmin()) {
             return new WP_REST_Response(['success' => false, 'error' => 'Forbidden: Administrator privileges required.'], 403);
         }
 
@@ -801,22 +835,29 @@ class CommerceController {
             return new WP_REST_Response(['success' => false, 'error' => 'Order has already been refunded and revoked.'], 409);
         }
 
-        if (!in_array((string) $order['payment_status'], ['captured', 'disputed'], true)) {
+        if (!in_array((string) $order['payment_status'], ['captured', 'partially_refunded', 'disputed'], true)) {
             return new WP_REST_Response([
                 'success' => false,
                 'error'   => "Cannot refund order with payment status '{$order['payment_status']}'.",
             ], 400);
         }
 
+        $meta = !empty($order['metadata_json']) ? json_decode((string) $order['metadata_json'], true) : [];
+        $alreadyRefunded = is_array($meta) ? (int) ($meta['total_refunded_paise'] ?? 0) : 0;
+        $remainingPaise = max(0, (int) $order['amount'] - $alreadyRefunded);
+        if ($remainingPaise <= 0) {
+            return new WP_REST_Response(['success' => false, 'error' => 'Order has no remaining refundable balance.'], 409);
+        }
+
         $requestedAmount = (int) $request->get_param('amount_paise');
-        $refundPaise = ($requestedAmount > 0 && $requestedAmount <= (int) $order['amount'])
-            ? $requestedAmount
-            : (int) $order['amount'];
+        $refundPaise = ($requestedAmount > 0)
+            ? min($requestedAmount, $remainingPaise)
+            : $remainingPaise;
         $reason = sanitize_textarea_field((string) ($request->get_param('reason') ?: 'Admin-initiated refund'));
         $isOffline = str_starts_with((string) $order['gateway_provider'], 'offline_');
 
         $gatewayRefund = null;
-        $refundRef = 'admin_rfnd_' . $order['order_number'] . '_' . time();
+        $refundRef = 'admin_rfnd_' . $order['order_number'] . '_' . time() . '_' . substr(md5(uniqid('', true)), 0, 6);
 
         if (!$isOffline && !empty($order['gateway_payment_id']) && $this->gateway instanceof RazorpayGateway) {
             try {
@@ -850,6 +891,17 @@ class CommerceController {
                 $refundRef
             );
             $result['gateway_refund'] = $gatewayRefund;
+
+            if (function_exists('do_action')) {
+                do_action('cnm_admin_audit', 'commerce_refund', [
+                    'order_id'          => $orderId,
+                    'order_number'      => (string) $order['order_number'],
+                    'refund_paise'      => $refundPaise,
+                    'is_partial_refund' => !empty($result['is_partial_refund']),
+                    'actor_id'          => (int) get_current_user_id(),
+                ]);
+            }
+
             return new WP_REST_Response($result, 200);
         } catch (Throwable $e) {
             return cnm_server_error_response($e, __METHOD__, [
@@ -864,7 +916,7 @@ class CommerceController {
      * Admin action: Record verified manual UPI / NEFT / Cash admission + issue GST Tax Invoice.
      */
     public function adminRecordOfflineAdmission(WP_REST_Request $request): WP_REST_Response {
-        if (!current_user_can('manage_options')) {
+        if (!$this->canManageCommerceAdmin()) {
             return new WP_REST_Response(['success' => false, 'error' => 'Forbidden: Administrator privileges required.'], 403);
         }
 
@@ -1073,25 +1125,170 @@ class CommerceController {
     }
 
     /**
+     * GET /commerce/admin/coupons
+     */
+    public function adminListCoupons(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->canManageCommerceAdmin()) {
+            return new WP_REST_Response(['success' => false, 'error' => 'Forbidden: Administrator privileges required.'], 403);
+        }
+        return new WP_REST_Response([
+            'success' => true,
+            'coupons' => (new CouponService())->listCoupons(),
+        ], 200);
+    }
+
+    /**
+     * POST /commerce/admin/coupons
+     */
+    public function adminSaveCoupon(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->canManageCommerceAdmin()) {
+            return new WP_REST_Response(['success' => false, 'error' => 'Forbidden: Administrator privileges required.'], 403);
+        }
+        $params = $request->get_json_params() ?: $request->get_body_params();
+        try {
+            $coupon = (new CouponService())->saveCoupon((array) $params, (int) get_current_user_id());
+            if (function_exists('do_action')) {
+                do_action('cnm_admin_audit', 'coupon_saved', ['code' => $coupon['code'] ?? '', 'actor_id' => (int) get_current_user_id()]);
+            }
+            return new WP_REST_Response(['success' => true, 'coupon' => $coupon], 201);
+        } catch (\InvalidArgumentException $e) {
+            return new WP_REST_Response(['success' => false, 'error' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
+     * POST /commerce/admin/coupons/{id}/toggle
+     */
+    public function adminToggleCoupon(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->canManageCommerceAdmin()) {
+            return new WP_REST_Response(['success' => false, 'error' => 'Forbidden: Administrator privileges required.'], 403);
+        }
+        $id = (int) $request->get_param('id');
+        $params = $request->get_json_params() ?: $request->get_body_params();
+        $active = !empty($params['is_active']);
+        $coupon = (new CouponService())->toggleCoupon($id, $active);
+        if (!$coupon) {
+            return new WP_REST_Response(['success' => false, 'error' => 'Coupon not found.'], 404);
+        }
+        return new WP_REST_Response(['success' => true, 'coupon' => $coupon], 200);
+    }
+
+    /**
+     * GET /commerce/admin/instalments
+     */
+    public function adminListInstalments(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->canManageCommerceAdmin()) {
+            return new WP_REST_Response(['success' => false, 'error' => 'Forbidden: Administrator privileges required.'], 403);
+        }
+        $filters = [
+            'student_id' => (int) $request->get_param('student_id'),
+            'status'     => sanitize_key((string) $request->get_param('status')),
+        ];
+        $limit = max(1, min(200, (int) ($request->get_param('limit') ?: 50)));
+        $offset = max(0, (int) ($request->get_param('offset') ?: 0));
+
+        $res = (new FeeInstalmentService())->listInstalments($filters, $limit, $offset);
+        return new WP_REST_Response(array_merge(['success' => true], $res), 200);
+    }
+
+    /**
+     * POST /commerce/admin/instalments
+     */
+    public function adminCreateInstalmentPlan(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->canManageCommerceAdmin()) {
+            return new WP_REST_Response(['success' => false, 'error' => 'Forbidden: Administrator privileges required.'], 403);
+        }
+        $params = $request->get_json_params() ?: $request->get_body_params();
+        try {
+            $created = (new FeeInstalmentService())->createInstalmentSchedule((array) $params, (int) get_current_user_id());
+            return new WP_REST_Response(['success' => true, 'instalments' => $created], 201);
+        } catch (\InvalidArgumentException $e) {
+            return new WP_REST_Response(['success' => false, 'error' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
+     * POST /commerce/admin/instalments/{id}/mark-paid
+     */
+    public function adminMarkInstalmentPaid(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->canManageCommerceAdmin()) {
+            return new WP_REST_Response(['success' => false, 'error' => 'Forbidden: Administrator privileges required.'], 403);
+        }
+        $id = (int) $request->get_param('id');
+        $params = $request->get_json_params() ?: $request->get_body_params();
+        $ref = sanitize_text_field((string) ($params['payment_reference'] ?? ''));
+        $updated = (new FeeInstalmentService())->markInstalmentPaid($id, $ref, (int) get_current_user_id());
+        if (!$updated) {
+            return new WP_REST_Response(['success' => false, 'error' => 'Instalment not found.'], 404);
+        }
+        return new WP_REST_Response(['success' => true, 'instalment' => $updated], 200);
+    }
+
+    /**
+     * GET /commerce/admin/gst-report
+     * Returns GSTR-1/3B ready report in JSON or downloadable CSV format.
+     */
+    public function adminGstReport(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->canManageCommerceAdmin()) {
+            return new WP_REST_Response(['success' => false, 'error' => 'Forbidden: Administrator privileges required.'], 403);
+        }
+        $from = sanitize_text_field((string) ($request->get_param('from') ?: ''));
+        $to = sanitize_text_field((string) ($request->get_param('to') ?: ''));
+        $format = strtolower(sanitize_key((string) ($request->get_param('format') ?: 'json')));
+
+        $svc = new GstReportService();
+        $report = $svc->generateReport($from, $to);
+
+        if ($format === 'csv') {
+            $csv = $svc->renderCsv($report);
+            return new WP_REST_Response([
+                'success'  => true,
+                'format'   => 'csv',
+                'filename' => 'cnm-gstr-report-' . gmdate('Y-m-d') . '.csv',
+                'csv'      => $csv,
+                'summary'  => $report['summary'],
+            ], 200);
+        }
+
+        return new WP_REST_Response(array_merge(['success' => true], $report), 200);
+    }
+
+    /**
      * Web Page: Admin Orders Management
      * Route: /admin/orders
      */
     public function showAdminOrdersWeb(array $params = []): void {
-        if (!current_user_can('manage_options')) {
+        if (!$this->canManageCommerceAdmin()) {
             wp_die('Unauthorized: Administrator access required.', 'Forbidden', ['response' => 403]);
         }
 
-        $orders = $this->orderRepo->listOrdersEnriched([], 500);
+        $page = max(1, (int) ($_GET['page'] ?? 1));
+        $perPage = 50;
+        $offset = ($page - 1) * $perPage;
+        $totalOrdersCount = $this->orderRepo->countOrders([]);
+        $orders = $this->orderRepo->listOrdersEnriched([], $perPage, $offset);
         $orderStats = $this->orderRepo->getAdminOrderSummaryStats();
+        $coupons = (new CouponService())->listCoupons();
+        $instalmentRes = (new FeeInstalmentService())->listInstalments([], 50, 0);
+
         echo cnm_view('admin/orders-manager', [
-            'orders'        => $orders,
-            'orderStats'    => $orderStats,
-            'order_stats'   => $orderStats,
-            'activeOffers'  => OfferCatalog::getActiveOffers(),
-            'indianStates'  => array_keys(GstInvoiceService::INDIAN_STATES),
-            'supplierState' => GstInvoiceService::getSupplierState(),
-            'restNonce'     => wp_create_nonce('wp_rest'),
-            'adminOrderUrl' => rest_url('cnm-dashboard/v1/commerce/admin/orders'),
+            'orders'             => $orders,
+            'orderStats'         => $orderStats,
+            'order_stats'        => $orderStats,
+            'pagination'         => [
+                'page'        => $page,
+                'per_page'    => $perPage,
+                'total'       => $totalOrdersCount,
+                'total_pages' => max(1, (int) ceil($totalOrdersCount / $perPage)),
+            ],
+            'coupons'            => $coupons,
+            'instalments'        => $instalmentRes['instalments'],
+            'instalmentSummary'  => $instalmentRes['summary'],
+            'activeOffers'       => OfferCatalog::getActiveOffers(),
+            'indianStates'       => array_keys(GstInvoiceService::INDIAN_STATES),
+            'supplierState'      => GstInvoiceService::getSupplierState(),
+            'restNonce'          => wp_create_nonce('wp_rest'),
+            'adminOrderUrl'      => rest_url('cnm-dashboard/v1/commerce/admin/orders'),
         ]);
     }
 }
