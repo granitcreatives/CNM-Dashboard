@@ -285,11 +285,15 @@ assertHinglish(strpos($studentShell, 'cnm_render_lang_toggle_html') !== false, "
 assertHinglish(strpos($studentShell, 'cnm-i18n.js') !== false, "Shell 2: layouts/student-shell.php enqueues cnm-i18n.js");
 
 $overviewTpl = (string)file_get_contents($pluginDir . '/templates/dashboard/overview.php');
+foreach ((array) glob($pluginDir . '/templates/dashboard/partials/overview-*.php') as $ovPartialFile) {
+    $overviewTpl .= "\n" . (string) file_get_contents($ovPartialFile);
+}
 $settingsHubTpl = file_exists($pluginDir . '/templates/components/settings-hub.php') ? (string)file_get_contents($pluginDir . '/templates/components/settings-hub.php') : '';
 assertHinglish(strpos($overviewTpl, 'cnm_render_lang_toggle_html') !== false || strpos($settingsHubTpl, 'cnm_render_lang_toggle_html') !== false, "Shell 1: overview.php renders header language toggle");
 assertHinglish(strpos($overviewTpl, 'cnmSettingsLangPrefCard') !== false || strpos($settingsHubTpl, 'cnmSettingsLangPrefCard') !== false, "Shell 1: overview.php / settings-hub.php contains settings language preference card");
 
-$refocusSidebar = (string)file_get_contents($pluginDir . '/templates/components/refocus-sidebar.php');
+$refocusSidebar = (string)file_get_contents($pluginDir . '/templates/components/refocus-sidebar.php')
+    . (string)file_get_contents($pluginDir . '/templates/components/partials/sidebar-refocus-nav.php');
 assertHinglish(strpos($refocusSidebar, 'cnm_render_lang_toggle_html') !== false, "Shell 3: refocus-sidebar.php renders language toggle");
 
 // -------------------------------------------------------------------------
