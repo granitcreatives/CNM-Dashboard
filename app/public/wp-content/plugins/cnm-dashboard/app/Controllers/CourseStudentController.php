@@ -1170,7 +1170,7 @@ class CourseStudentController {
         $assets = function_exists('cnm_app') ? cnm_app(\CNM\Dashboard\App\AssetManager::class) : null;
         $pilotReadiness = [];
         try {
-            $pilotReadiness = (new \CNM\Dashboard\App\Services\Curriculum\PilotReadinessService())->getReadinessReport();
+            $pilotReadiness = (new \CNM\Dashboard\Services\Curriculum\PilotReadinessService())->getReadinessReport();
         } catch (\Throwable $e) {
             $pilotReadiness = [];
         }
