@@ -248,65 +248,7 @@ $isParentReadOnly = !empty($isParentReadOnly)
     </div>
 </div>
 
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    document.querySelectorAll('.cnm-add-to-plan-btn').forEach(function(btn) {
-        btn.addEventListener('click', async function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            if (btn.disabled || btn.dataset.added === '1') return;
-            var title = btn.getAttribute('data-task-title') || 'Study Session';
-            var subject = btn.getAttribute('data-task-subject') || 'physics';
-            var duration = Math.max(10, parseInt(btn.getAttribute('data-task-duration'), 10) || 30);
-            var sourceId = btn.getAttribute('data-source-id') || '';
-            var sourceUrl = btn.getAttribute('data-source-url') || '';
-            var completionCriterion = btn.getAttribute('data-completion-criterion') || ('Complete ' + title);
-            if (!btn.dataset.actionId) {
-                btn.dataset.actionId = 'plan_lesson_' + (sourceId || subject) + '_' + duration;
-            }
-            var actionId = btn.dataset.actionId;
-            var originalText = btn.textContent;
-            btn.disabled = true;
-            btn.textContent = 'Adding...';
-
-            var root = (window.wpApiSettings && window.wpApiSettings.root) ? window.wpApiSettings.root : '/wp-json/';
-            var nonce = (window.wpApiSettings && window.wpApiSettings.nonce) ? window.wpApiSettings.nonce : '';
-
-            try {
-                var res = await fetch(root + 'cnm-dashboard/v1/plan/task/create', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-WP-Nonce': nonce
-                    },
-                    body: JSON.stringify({
-                        title: title,
-                        subject: subject,
-                        duration: duration,
-                        action_id: actionId,
-                        source: 'lesson',
-                        source_id: sourceId,
-                        source_url: sourceUrl,
-                        completion_criterion: completionCriterion
-                    })
-                });
-                if (res.ok) {
-                    btn.dataset.added = '1';
-                    btn.textContent = '✓ Added to Plan';
-                    btn.style.color = '#34d399';
-                    btn.style.borderColor = 'rgba(52, 211, 153, 0.4)';
-                    btn.disabled = true;
-                } else {
-                    btn.textContent = originalText;
-                    btn.disabled = false;
-                    window.location.href = '<?php echo esc_url(site_url("/dashboard/refocus/weekly-planner")); ?>?add_title=' + encodeURIComponent(title) + '&subject=' + encodeURIComponent(subject);
-                }
-            } catch (err) {
-                btn.textContent = originalText;
-                btn.disabled = false;
-                window.location.href = '<?php echo esc_url(site_url("/dashboard/refocus/weekly-planner")); ?>?add_title=' + encodeURIComponent(title) + '&subject=' + encodeURIComponent(subject);
-            }
-        });
-    });
-});
-</script>
+<script id="cnmCourseOutlineBoot" type="application/json"><?php echo wp_json_encode([
+    'plannerUrl' => site_url('/dashboard/refocus/weekly-planner'),
+], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
+<?php cnm_enqueue_print_script('js/courses-page-widgets.js', 'cnm-courses-page-widgets', [], true, true); ?>

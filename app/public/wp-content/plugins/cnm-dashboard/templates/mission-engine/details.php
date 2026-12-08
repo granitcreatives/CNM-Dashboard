@@ -62,44 +62,11 @@
     </div>
 </div>
 
-<script>
-function startMissionSlot(slot) {
-    const studentId = <?php echo (int) $student_id; ?>;
-    const date = '<?php echo esc_js($date); ?>';
-    
-    fetch(`<?php echo esc_url(site_url('/wp-json/cnm-dashboard/v1/missions/')); ?>${slot}/start?student_id=${studentId}&date=${date}`, {
-        method: 'POST',
-        headers: {
-            'X-WP-Nonce': '<?php echo esc_js(wp_create_nonce('wp_rest')); ?>'
-        }
-    })
-    .then(res => res.json())
-    .then(data => {
-        if (data.error) {
-            if (window.CNMUI) window.CNMUI.toast(data.error, 'error');
-        } else {
-            window.location.reload();
-        }
-    });
-}
-
-function completeMissionSlot(slot) {
-    const studentId = <?php echo (int) $student_id; ?>;
-    const date = '<?php echo esc_js($date); ?>';
-    
-    fetch(`<?php echo esc_url(site_url('/wp-json/cnm-dashboard/v1/missions/')); ?>${slot}/complete?student_id=${studentId}&date=${date}`, {
-        method: 'POST',
-        headers: {
-            'X-WP-Nonce': '<?php echo esc_js(wp_create_nonce('wp_rest')); ?>'
-        }
-    })
-    .then(res => res.json())
-    .then(data => {
-        if (data.error) {
-            if (window.CNMUI) window.CNMUI.toast(data.error, 'error');
-        } else {
-            window.location.reload();
-        }
-    });
-}
-</script>
+<script id="cnmMissionEngineBoot" type="application/json"><?php echo wp_json_encode([
+    'studentId'        => (int) $student_id,
+    'date'             => (string) $date,
+    'nonce'            => wp_create_nonce('wp_rest'),
+    'missionsBase'     => site_url('/wp-json/cnm-dashboard/v1/missions/'),
+    'generateBonusUrl' => site_url('/wp-json/cnm-dashboard/v1/missions/generate-bonus'),
+], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
+<?php cnm_enqueue_print_script('js/mission-engine-widgets.js', 'cnm-mission-engine-widgets', [], true, true); ?>

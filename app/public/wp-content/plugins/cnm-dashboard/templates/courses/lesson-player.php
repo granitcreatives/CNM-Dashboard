@@ -339,24 +339,28 @@ $playerConfig = [
     <?php require __DIR__ . '/partials/player-modals.php'; ?>
 </div>
 
-<script>
-window.cnm_rest = { nonce: <?php echo wp_json_encode($lpRestNonce, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?> };
-window.CNM_LESSON_PLAYER_CONFIG = <?php echo wp_json_encode($playerConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
-<?php if ($isReinforce): ?>
-window.CNM_PRACTICE = <?php echo wp_json_encode([
-    'enabled'             => true,
-    'checkpointId'        => (int) ($checkpoint['checkpoint_id'] ?? 0),
-    'attemptNumber'       => $practice['attempt_number'] ?? null,
-    'completed'           => !empty($practice['completed']),
-    'summary'             => $practice['summary'] ?? null,
-    'firstAttemptSummary' => $practice['first_attempt_summary'] ?? null,
-    'capturePending'      => (int) ($practice['capture_pending'] ?? 0),
-    'reassessments'       => $practice['reassessments'] ?? [],
-    'mediaMissing'        => $mediaMissing,
-], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
-<?php endif; ?>
-</script>
 <?php
+$lpBootData = [
+    'restNonce'    => $lpRestNonce,
+    'playerConfig' => $playerConfig,
+];
+if ($isReinforce) {
+    $lpBootData['practice'] = [
+        'enabled'             => true,
+        'checkpointId'        => (int) ($checkpoint['checkpoint_id'] ?? 0),
+        'attemptNumber'       => $practice['attempt_number'] ?? null,
+        'completed'           => !empty($practice['completed']),
+        'summary'             => $practice['summary'] ?? null,
+        'firstAttemptSummary' => $practice['first_attempt_summary'] ?? null,
+        'capturePending'      => (int) ($practice['capture_pending'] ?? 0),
+        'reassessments'       => $practice['reassessments'] ?? [],
+        'mediaMissing'        => $mediaMissing,
+    ];
+}
+?>
+<script id="cnmLessonPlayerBootJson" type="application/json"><?php echo wp_json_encode($lpBootData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
+<?php
+cnm_enqueue_print_script('js/cnm-shell-boot.js', 'cnm-lp-boot', [], false, true);
 cnm_enqueue_print_script('js/lesson-player-core.js', 'cnm-lp-core');
 cnm_enqueue_print_script('js/lesson-player-tabs.js', 'cnm-lp-tabs', ['cnm-lp-core']);
 cnm_enqueue_print_script('js/lesson-player-checkpoint.js', 'cnm-lp-checkpoint', ['cnm-lp-core']);

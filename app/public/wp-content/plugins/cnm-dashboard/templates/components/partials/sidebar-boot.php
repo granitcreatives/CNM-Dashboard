@@ -23,19 +23,15 @@ if (!defined('CNM_I18N_ASSETS_RENDERED')) {
     if (function_exists('cnm_render_dual_mode_head_assets')) {
         echo cnm_render_dual_mode_head_assets($bootStudentId, '1.0.0');
     }
+    $cnmBootMode = function_exists('cnm_get_student_dashboard_mode') ? cnm_get_student_dashboard_mode($bootStudentId) : 'simple';
     ?>
-    <script>
-        (function(){
-            var m = <?php echo wp_json_encode(function_exists('cnm_get_student_dashboard_mode') ? cnm_get_student_dashboard_mode($bootStudentId) : 'simple'); ?>;
-            if (document.documentElement && !document.documentElement.getAttribute('data-cnm-mode')) {
-                document.documentElement.setAttribute('data-cnm-mode', m);
-            }
-        })();
-        window.CNM_LANG_CONFIG = window.CNM_LANG_CONFIG || <?php echo wp_json_encode($cnmRfLangCfg); ?>;
-        window.CNM_I18N_CONFIG = window.CNM_I18N_CONFIG || window.CNM_LANG_CONFIG;
-        window.CNM_STUDENT_PREFS = window.CNM_STUDENT_PREFS || <?php echo wp_json_encode($cnmRfPrefsPayload); ?>;
-    </script>
+    <script id="cnmShellBootConfig" type="application/json"><?php echo wp_json_encode([
+        'mode'         => $cnmBootMode,
+        'langConfig'   => $cnmRfLangCfg,
+        'studentPrefs' => $cnmRfPrefsPayload,
+    ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
     <?php
+    cnm_enqueue_print_script('js/cnm-shell-boot.js', 'cnm-shell-boot', [], false, false);
     cnm_enqueue_print_script('js/cnm-i18n.js', 'cnm-i18n', [], true);
     if (function_exists('cnm_render_dual_mode_footer_assets')) {
         echo cnm_render_dual_mode_footer_assets($bootStudentId, '1.0.0');

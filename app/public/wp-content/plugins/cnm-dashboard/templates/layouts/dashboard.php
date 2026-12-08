@@ -47,19 +47,24 @@ $cnmPrefsPayload = function_exists('cnm_get_student_prefs_client_payload')
     ?>
     <?php if (function_exists('cnm_render_dual_mode_head_assets')) { echo cnm_render_dual_mode_head_assets($cnmLangStudentId, (string) $version); } ?>
     <?php endif; ?>
-    <script>
-        window.wpApiSettings = window.wpApiSettings || {};
-        window.wpApiSettings.root = '<?php echo esc_url_raw(rest_url()); ?>';
-        window.wpApiSettings.nonce = '<?php echo esc_js(wp_create_nonce("wp_rest")); ?>';
-        <?php if (!empty($dto->studentId)): ?>
-        window.wpApiSettings.student_id = <?php echo (int) $dto->studentId; ?>;
-        <?php endif; ?>
-        window.CNM_LANG_CONFIG = <?php echo wp_json_encode($cnmLangCfg); ?>;
-        window.CNM_I18N_CONFIG = window.CNM_LANG_CONFIG;
-        <?php if (!$isAuthPage): ?>
-        window.CNM_STUDENT_PREFS = <?php echo wp_json_encode($cnmPrefsPayload); ?>;
-        <?php endif; ?>
-    </script>
+    <?php
+    $cnmWpApi = [
+        'root'  => esc_url_raw(rest_url()),
+        'nonce' => wp_create_nonce('wp_rest'),
+    ];
+    if (!empty($dto->studentId)) {
+        $cnmWpApi['student_id'] = (int) $dto->studentId;
+    }
+    $cnmDashBoot = [
+        'wpApiSettings' => $cnmWpApi,
+        'langConfig'    => $cnmLangCfg,
+    ];
+    if (!$isAuthPage) {
+        $cnmDashBoot['studentPrefs'] = $cnmPrefsPayload;
+    }
+    ?>
+    <script id="cnmShellBootConfig" type="application/json"><?php echo wp_json_encode($cnmDashBoot, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
+    <?php cnm_enqueue_print_script('js/cnm-shell-boot.js', 'cnm-shell-boot', [], false, false); ?>
     <?php if (!defined('CNM_UI_PRIMITIVES_RENDERED')) { define('CNM_UI_PRIMITIVES_RENDERED', true); cnm_enqueue_print_script('js/cnm-ui-primitives.js', 'cnm-ui-primitives', [], false, false); } ?>
 </head>
 <body class="cnm-dashboard-theme cnm-refocus-theme">
