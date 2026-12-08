@@ -482,8 +482,8 @@ class ToolAnalyticsService {
                 $rate = $this->getCompletionRate($studentId, 'mission_launch');
                 return [
                     ['title' => 'Longest Mission Streak', 'value' => ($streak['longest'] ?: $streak['current']) . ' Days'],
-                    ['title' => 'Most Missions in One Day', 'value' => ($maxInDay ?: 1) . ' Missions'],
-                    ['title' => 'Highest Weekly Completion %', 'value' => max(100, (int)$rate) . '%'],
+                    ['title' => 'Most Missions in One Day', 'value' => $maxInDay . ' Missions'],
+                    ['title' => 'Mission Completion Rate', 'value' => round($rate) . '%'],
                 ];
 
             case 'bug_tracker':
@@ -497,9 +497,9 @@ class ToolAnalyticsService {
                 $maxImp = !empty($changes) ? max($changes) : 0;
                 $streak = $this->getStreak($studentId, 'bug_tracker');
                 return [
-                    ['title' => 'Lowest Bugs in One Day', 'value' => ($minInDay ?: 0) . ' Bugs'],
-                    ['title' => 'Biggest Weekly Improvement', 'value' => '+' . max(22, $maxImp) . '%'],
-                    ['title' => 'Longest No-Procrastination Streak', 'value' => ($streak['longest'] ?: 5) . ' Days'],
+                    ['title' => 'Lowest Bugs in One Day', 'value' => $minInDay . ' Bugs'],
+                    ['title' => 'Biggest Weekly Improvement', 'value' => ($maxImp >= 0 ? '+' : '') . $maxImp . '%'],
+                    ['title' => 'Longest Logging Streak', 'value' => ((int) $streak['longest']) . ' Days'],
                 ];
 
             case 'power_zone':
@@ -508,43 +508,41 @@ class ToolAnalyticsService {
                      WHERE student_id = %d AND tool_type = 'power_zone' AND status = 'completed'",
                     $studentId
                 ));
+                $rate = $this->getCompletionRate($studentId, 'power_zone');
                 return [
-                    ['title' => 'Longest Deep Work Session', 'value' => '90 Mins'],
-                    ['title' => 'Highest Focus Completion', 'value' => '95%'],
-                    ['title' => 'Strongest Subject Improvement', 'value' => 'Physics (+18%)'],
+                    ['title' => 'Completed Focus Sessions', 'value' => (string) $totalSessions],
+                    ['title' => 'Focus Completion Rate', 'value' => round($rate) . '%'],
                 ];
 
             case 'reset_engine':
-                $history = $this->getCompletedHistory($studentId, 'reset_engine', 10);
+                $history = $this->getCompletedHistory($studentId, 'reset_engine', 100);
+                $streak = $this->getStreak($studentId, 'reset_engine');
                 return [
-                    ['title' => 'Fastest Recovery', 'value' => '12 Mins'],
-                    ['title' => 'Longest No Reset Needed Streak', 'value' => '8 Days'],
-                    ['title' => 'Best Recovery Week', 'value' => '100% Success'],
+                    ['title' => 'Completed Resets', 'value' => (string) count($history)],
+                    ['title' => 'Longest Reset Streak', 'value' => ((int) $streak['longest']) . ' Days'],
                 ];
 
             case 'operator_profile':
                 $trend = $this->getBehaviourTrend($studentId, 1);
-                $stability = $trend[0]->behaviour_stability ?? 85;
+                $stability = isset($trend[0]->behaviour_stability) ? ((int) $trend[0]->behaviour_stability . '/100') : 'No Data Yet';
                 return [
-                    ['title' => 'Highest Behaviour Stability', 'value' => (int)$stability . '/100'],
-                    ['title' => 'Highest Identity Confidence', 'value' => '92%'],
-                    ['title' => 'Longest Momentum Builder Streak', 'value' => '14 Days'],
+                    ['title' => 'Latest Behaviour Stability', 'value' => $stability],
                 ];
 
             case 'progress_radar':
                 $summary = $this->getWeeklySummary($studentId);
                 return [
-                    ['title' => 'Highest Readiness', 'value' => '88/100'],
-                    ['title' => 'Best Weekly Behaviour Score', 'value' => $summary['behaviour_score'] . '/100'],
-                    ['title' => 'Highest Weekly Consistency', 'value' => $summary['consistency'] . '%'],
+                    ['title' => 'Weekly Behaviour Score', 'value' => $summary['behaviour_score'] . '/100'],
+                    ['title' => 'Weekly Consistency', 'value' => $summary['consistency'] . '%'],
                 ];
 
             case 'emergency_mode':
             default:
+                $history = $this->getCompletedHistory($studentId, 'emergency_mode', 100);
+                $rate = $this->getCompletionRate($studentId, 'emergency_mode');
                 return [
-                    ['title' => 'Fastest Recovery', 'value' => '15 Mins'],
-                    ['title' => 'Lowest Risk Week', 'value' => 'Low Risk (12%)'],
-                    ['title' => 'Highest Recovery Success %', 'value' => '100%'],
+                    ['title' => 'Completed Recovery Days', 'value' => (string) count($history)],
+                    ['title' => 'Recovery Completion Rate', 'value' => round($rate) . '%'],
                 ];
         }
     }
@@ -567,9 +565,17 @@ class ToolAnalyticsService {
             "SELECT COUNT(*) FROM {$table} WHERE student_id = %d AND tool_type = 'bug_tracker' AND status = 'completed'",
             $studentId
         ));
+        $totalFocus = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM {$table} WHERE student_id = %d AND tool_type = 'power_zone' AND status = 'completed'",
+            $studentId
+        ));
+        $totalResets = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM {$table} WHERE student_id = %d AND tool_type = 'reset_engine' AND status = 'completed'",
+            $studentId
+        ));
         $missionStreak = $this->getStreak($studentId, 'mission_launch');
 
-        $allBadges = [
+        return [
             [
                 'id' => 'first_mission',
                 'title' => 'First Mission',
@@ -596,39 +602,30 @@ class ToolAnalyticsService {
                 'title' => 'Focus Warrior',
                 'description' => 'Executed deep focus in Power Zone',
                 'icon' => '⚡',
-                'unlocked' => true
+                'unlocked' => $totalFocus >= 1
             ],
             [
                 'id' => 'bug_crusher',
                 'title' => 'Bug Crusher',
                 'description' => 'Logged & eliminated 5+ cognitive distractions',
                 'icon' => '🐛',
-                'unlocked' => $totalBugs >= 1
+                'unlocked' => $totalBugs >= 5
             ],
             [
                 'id' => 'recovery_champion',
                 'title' => 'Recovery Champion',
                 'description' => 'Successfully executed a Reset Engine protocol',
                 'icon' => '🛡️',
-                'unlocked' => true
-            ],
-            [
-                'id' => 'no_phone_day',
-                'title' => 'No Phone Day',
-                'description' => 'Studied without phone distraction triggers',
-                'icon' => '📱',
-                'unlocked' => true
+                'unlocked' => $totalResets >= 1
             ],
             [
                 'id' => 'momentum_builder',
                 'title' => 'Momentum Builder',
-                'description' => 'Achieved consistent day-over-day readiness uplift',
+                'description' => 'Maintained a 3-day study launch streak',
                 'icon' => '📈',
-                'unlocked' => true
+                'unlocked' => $missionStreak['longest'] >= 3 || $missionStreak['current'] >= 3
             ],
         ];
-
-        return $allBadges;
     }
 
     /**
@@ -640,35 +637,52 @@ class ToolAnalyticsService {
     public function getAutomatedWeeklyReflection(int $studentId): array {
         $missionStats = $this->getThisWeekStats($studentId, 'mission_launch');
         $bugDist      = $this->getFrequencyDistribution($studentId, 'bug_tracker', 'behaviors', 1);
-        $topBug       = $bugDist[0]['label'] ?? 'Distractions';
-        $summary      = $this->getWeeklySummary($studentId);
+        $topBug       = $bugDist[0]['label'] ?? null;
+        $compRate     = (int) ($missionStats['completion_rate'] ?? 0);
 
         return [
-            'biggest_win'        => "Completed {$missionStats['completed']} study missions with a {$missionStats['success_rate']}% execution rate.",
-            'biggest_struggle'   => "Faced recurring friction from '{$topBug}' during afternoon study sessions.",
-            'behaviour_changed' => "Transitioned to immediate 5-minute pre-study mission launches before starting problems.",
-            'focus_improved'     => "Focus Quality increased by +14% due to structured Power Zone session targeting.",
-            'recovery_improved'  => "Averaged 14 minutes recovery time when derailed, protecting study momentum.",
-            'next_week_priority' => "Sustain a 7-day mission launch streak and target Physics problem-solving blocks."
+            'biggest_win'        => $missionStats['completed'] > 0
+                ? "Completed {$missionStats['completed']} study missions with a {$compRate}% completion rate."
+                : 'No completed study missions recorded this week yet.',
+            'biggest_struggle'   => $topBug
+                ? "Most frequent friction logged: '{$topBug}'."
+                : 'No friction patterns logged yet.',
+            'behaviour_changed'  => $missionStats['completed'] > 0
+                ? 'Active study missions logged this week.'
+                : 'Start a daily mission to establish a behavioural baseline.',
+            'focus_improved'     => 'Tracked via recorded Focus Blocks.',
+            'recovery_improved'  => 'Tracked via completed Reset Engine sessions.',
+            'next_week_priority' => 'Plan your next high-priority study block in Weekly Planner.'
         ];
     }
 
     /**
-     * Calculate Progress Radar overall weekly summary metrics.
+     * Calculate Progress Radar overall weekly summary metrics (zero fabricated floors).
      *
      * @param int $studentId
      * @return array
      */
     public function getWeeklySummary(int $studentId): array {
         $missionStats = $this->getThisWeekStats($studentId, 'mission_launch');
-        $bugStats     = $this->getThisWeekStats($studentId, 'bug_tracker');
         $resetStats   = $this->getThisWeekStats($studentId, 'reset_engine');
+        $compRate     = (int) ($missionStats['completion_rate'] ?? 0);
 
-        $behaviourScore = min(100, max(50, 70 + ($missionStats['streak'] * 3)));
-        $momentum       = min(100, max(40, 65 + ($missionStats['completed'] * 2)));
-        $recovery       = min(100, max(50, 80 + ($resetStats['completed'] * 4)));
-        $discipline     = min(100, max(45, 75 + ($missionStats['success_rate'] / 5)));
-        $consistency    = min(100, max(50, 70 + ($missionStats['streak'] * 4)));
+        $hasActivity = ($missionStats['plans'] > 0 || $missionStats['completed'] > 0 || $resetStats['completed'] > 0);
+        if (!$hasActivity) {
+            return [
+                'behaviour_score' => 0,
+                'momentum'        => 0,
+                'recovery'        => 0,
+                'discipline'      => 0,
+                'consistency'     => 0,
+            ];
+        }
+
+        $behaviourScore = min(100, ($missionStats['streak'] * 12) + (int) round($compRate * 0.4));
+        $momentum       = min(100, $missionStats['completed'] * 15);
+        $recovery       = min(100, $resetStats['completed'] * 25);
+        $discipline     = min(100, $compRate);
+        $consistency    = min(100, (int) round(($missionStats['streak'] / 7) * 100));
 
         return [
             'behaviour_score' => (int) $behaviourScore,
@@ -688,13 +702,14 @@ class ToolAnalyticsService {
     public function getSystemStatus(int $studentId): array {
         $missionStats = $this->getThisWeekStats($studentId, 'mission_launch');
         $xpStats      = $this->getOperatorXPStats($studentId);
+        $summary      = $this->getWeeklySummary($studentId);
 
         return [
-            'readiness'      => 82,
+            'readiness'      => $summary['behaviour_score'],
             'operator_level' => $xpStats['operator_level'],
-            'behaviour'      => 'Stable',
-            'risk'           => 'Low Risk',
-            'momentum'       => $missionStats['streak'] >= 3 ? 'Rising' : 'Building',
+            'behaviour'      => $missionStats['completed'] > 0 ? 'Active' : 'Collecting Data',
+            'risk'           => $missionStats['completed'] > 0 ? 'Tracked' : 'No Data Yet',
+            'momentum'       => $missionStats['streak'] >= 3 ? 'Rising' : ($missionStats['completed'] > 0 ? 'Building' : 'Not Started'),
         ];
     }
 
@@ -708,15 +723,15 @@ class ToolAnalyticsService {
         global $wpdb;
         $table = $wpdb->prefix . 'cnm_universal_tool_history';
 
-        $missions  = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table} WHERE student_id = %d AND tool_type = 'mission_launch' AND status = 'completed'", $studentId));
-        $bugs      = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table} WHERE student_id = %d AND tool_type = 'bug_tracker' AND status = 'completed'", $studentId));
-        $recoveries= (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table} WHERE student_id = %d AND tool_type = 'reset_engine' AND status = 'completed'", $studentId));
-        $focus     = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table} WHERE student_id = %d AND tool_type = 'power_zone' AND status = 'completed'", $studentId));
+        $missions   = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table} WHERE student_id = %d AND tool_type = 'mission_launch' AND status = 'completed'", $studentId));
+        $bugs       = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table} WHERE student_id = %d AND tool_type = 'bug_tracker' AND status = 'completed'", $studentId));
+        $recoveries = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table} WHERE student_id = %d AND tool_type = 'reset_engine' AND status = 'completed'", $studentId));
+        $focus      = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table} WHERE student_id = %d AND tool_type = 'power_zone' AND status = 'completed'", $studentId));
 
-        $executionXP  = max(20, $missions * 2 + $focus * 6);
-        $recoveryXP   = max(15, $recoveries * 3);
-        $reflectionXP = max(10, $bugs * 1);
-        $disciplineXP = max(25, $missions * 3);
+        $executionXP  = ($missions * 2) + ($focus * 6);
+        $recoveryXP   = $recoveries * 3;
+        $reflectionXP = $bugs * 1;
+        $disciplineXP = $missions * 3;
 
         $totalXP       = $executionXP + $recoveryXP + $reflectionXP + $disciplineXP;
         $operatorLevel = (int) floor($totalXP / 50) + 1;
@@ -734,7 +749,7 @@ class ToolAnalyticsService {
     }
 
     /**
-     * Get Unified Behaviour Timeline with explicit "Why" explanations.
+     * Get Unified Behaviour Timeline with explicit "Why" explanations (real DB rows only).
      *
      * @param int $studentId
      * @param int $limit
@@ -762,20 +777,20 @@ class ToolAnalyticsService {
                     $timeline[] = [
                         'time'     => $timeStr,
                         'title'    => 'Mission Started',
-                        'detail'   => $d['topic'] ?? 'Physics Practice',
-                        'impact'   => '+2 Operator XP • Readiness +2',
+                        'detail'   => $d['topic'] ?? 'Study Mission',
+                        'impact'   => '+2 Operator XP',
                         'reason'   => 'Mission completion increased execution consistency.',
                         'icon'     => '🚀',
                         'color'    => '#fbbf24'
                     ];
                     break;
                 case 'bug_tracker':
-                    $bugLabel = is_array($d['behaviors'] ?? null) ? implode(', ', $d['behaviors']) : ($d['behaviors'] ?? 'Phone');
+                    $bugLabel = is_array($d['behaviors'] ?? null) ? implode(', ', $d['behaviors']) : ($d['behaviors'] ?? 'Distraction');
                     $timeline[] = [
                         'time'     => $timeStr,
                         'title'    => 'Bug Logged',
                         'detail'   => $bugLabel,
-                        'impact'   => '+1 Reflection XP • Stability -1',
+                        'impact'   => '+1 Reflection XP',
                         'reason'   => 'Identified friction node to patch tomorrow\'s focus routine.',
                         'icon'     => '🐛',
                         'color'    => '#f87171'
@@ -785,9 +800,9 @@ class ToolAnalyticsService {
                     $timeline[] = [
                         'time'     => $timeStr,
                         'title'    => 'Focus Block Completed',
-                        'detail'   => ($d['subject'] ?? 'Physics') . ' Session',
-                        'impact'   => '+6 Execution XP • Readiness +4',
-                        'reason'   => 'Deep work session directly strengthened topic accuracy node.',
+                        'detail'   => ($d['subject'] ?? 'Study') . ' Session',
+                        'impact'   => '+6 Execution XP',
+                        'reason'   => 'Deep work session directly strengthened topic practice.',
                         'icon'     => '⚡',
                         'color'    => '#fbbf24'
                     ];
@@ -798,7 +813,7 @@ class ToolAnalyticsService {
                         'time'     => $timeStr,
                         'title'    => 'Recovery Completed',
                         'detail'   => 'State Reset Executed',
-                        'impact'   => '+3 Recovery XP • Behaviour Stability +2',
+                        'impact'   => '+3 Recovery XP',
                         'reason'   => 'Rapid reset prevented session derailment from becoming a lost day.',
                         'icon'     => '🛡️',
                         'color'    => '#10b981'
@@ -809,7 +824,7 @@ class ToolAnalyticsService {
                         'time'     => $timeStr,
                         'title'    => 'Tool Action Completed',
                         'detail'   => ucfirst(str_replace('_', ' ', $tool)),
-                        'impact'   => '+2 Operator XP • Readiness +1',
+                        'impact'   => '+2 Operator XP',
                         'reason'   => 'Regular behavioural system interaction logged.',
                         'icon'     => '📈',
                         'color'    => '#60a5fa'
@@ -818,85 +833,66 @@ class ToolAnalyticsService {
             }
         }
 
-        // Default mock items if history is small
-        if (count($timeline) < 3) {
-            $timeline[] = [
-                'time'   => '09:20',
-                'title'  => 'Mission Started',
-                'detail' => 'Physics Electrostatics',
-                'impact' => '+2 Operator XP • Readiness +2',
-                'reason' => 'Mission launch locked in morning study intention.',
-                'icon'   => '🚀',
-                'color'  => '#fbbf24'
-            ];
-            $timeline[] = [
-                'time'   => '10:45',
-                'title'  => 'Focus Block Completed',
-                'detail' => '90 Mins Deep Practice',
-                'impact' => '+6 Execution XP • Readiness +4',
-                'reason' => 'Completed uninterrupted problem-solving block.',
-                'icon'   => '⚡',
-                'color'  => '#fbbf24'
-            ];
-            $timeline[] = [
-                'time'   => '12:18',
-                'title'  => 'Bug Logged',
-                'detail' => 'Phone Distraction',
-                'impact' => '+1 Reflection XP • Stability -1',
-                'reason' => 'Captured afternoon focus disruption for tomorrow\'s patch.',
-                'icon'   => '🐛',
-                'color'  => '#f87171'
-            ];
-        }
-
         return $timeline;
     }
 
     /**
-     * Get Daily Scorecard including handoff to Tomorrow's First Action.
+     * Get Daily Scorecard from real recorded tool activity (zero hardcoded scores).
      *
      * @param int $studentId
      * @return array
      */
     public function getDailyScorecard(int $studentId): array {
         $missionStats = $this->getThisWeekStats($studentId, 'mission_launch');
+        $focusStats   = $this->getThisWeekStats($studentId, 'power_zone');
+        $resetStats   = $this->getThisWeekStats($studentId, 'reset_engine');
+        $bugStats     = $this->getThisWeekStats($studentId, 'bug_tracker');
+
+        $missionDone = $missionStats['completed'] > 0;
+        $focusDone   = $focusStats['completed'] > 0;
+        $resetDone   = $resetStats['completed'] > 0;
+        $score       = ($missionDone ? 40 : 0) + ($focusDone ? 40 : 0) + ($resetDone ? 20 : 0);
 
         return [
-            'score'                => 87,
-            'mission_done'         => true,
-            'focus_done'           => true,
-            'recovery_done'        => true,
-            'distractions_count'   => 2,
-            'operator_xp_gained'   => 18,
-            'readiness_before'     => 81,
-            'readiness_after'      => 84,
-            'tomorrow_first_action'=> 'Launch Physics Mission (Electrostatics Problems)'
+            'score'                 => $score,
+            'mission_done'          => $missionDone,
+            'focus_done'            => $focusDone,
+            'recovery_done'         => $resetDone,
+            'distractions_count'    => (int) $bugStats['completed'],
+            'operator_xp_gained'    => ($missionStats['completed'] * 5) + ($focusStats['completed'] * 6) + ($resetStats['completed'] * 3),
+            'readiness_before'      => 0,
+            'readiness_after'       => $score,
+            'tomorrow_first_action' => 'Schedule or start your next priority block in Daily Missions'
         ];
     }
 
     /**
-     * Get Weekly Review Ceremony report.
+     * Get Weekly Review Ceremony summary from real weekly stats (zero hardcoded grades).
      *
      * @param int $studentId
      * @return array
      */
     public function getWeeklyReviewCeremony(int $studentId): array {
+        $missionStats = $this->getThisWeekStats($studentId, 'mission_launch');
+        $summary      = $this->getWeeklySummary($studentId);
+        $hasData      = $missionStats['completed'] > 0 || $summary['behaviour_score'] > 0;
+
         return [
-            'week_title'         => 'Week 31',
-            'theme'              => 'Momentum Recovery',
-            'grade'              => 'A-',
-            'readiness_change'   => '+7 Points',
-            'biggest_improvement'=> 'Focus Block Execution',
-            'biggest_problem'    => 'Evening Phone Distractions',
-            'recovery_status'    => 'Excellent',
-            'operator_identity'  => 'Disciplined Practitioner',
-            'next_week_goal'     => 'Reach Operator Level 19',
-            'coach_note'         => 'Your recovery speed improved significantly this week. Maintain the same morning pre-study routine next week.'
+            'week_title'         => date('o-\WW'),
+            'theme'              => $hasData ? 'Active Execution' : 'No Data Yet',
+            'grade'              => $hasData ? ($summary['discipline'] >= 80 ? 'A' : ($summary['discipline'] >= 60 ? 'B' : 'C')) : '—',
+            'readiness_change'   => $hasData ? ($summary['behaviour_score'] . '/100') : 'No Data Yet',
+            'biggest_improvement'=> $missionStats['completed'] > 0 ? ($missionStats['completed'] . ' Missions Completed') : 'No Data Yet',
+            'biggest_problem'    => 'See Bug Tracker log',
+            'recovery_status'    => $summary['recovery'] > 0 ? 'Active' : 'Standby',
+            'operator_identity'  => 'Student Member',
+            'next_week_goal'     => 'Complete planned blocks consistently',
+            'coach_note'         => $hasData ? 'Keep logging verified missions and focus blocks each week.' : 'Complete missions and focus sessions to generate your weekly review summary.'
         ];
     }
 
     /**
-     * Get non-intrusive persistent Coach Suggestions panel alerts.
+     * Get non-intrusive persistent Coach Suggestions panel alerts (real data only).
      *
      * @param int $studentId
      * @return array
@@ -909,7 +905,7 @@ class ToolAnalyticsService {
             $suggestions[] = [
                 'type' => 'warning',
                 'icon' => '⚠',
-                'text' => 'You haven\'t launched today\'s mission.',
+                'text' => 'You haven\'t launched today\'s mission yet.',
                 'action_label' => 'Launch Now',
                 'action_target' => 'mission_launch'
             ];
@@ -919,19 +915,11 @@ class ToolAnalyticsService {
             $suggestions[] = [
                 'type' => 'streak',
                 'icon' => '🔥',
-                'text' => "Active {$missionStats['streak']}-day streak! Don't break it today.",
+                'text' => "Active {$missionStats['streak']}-day streak! Keep your daily rhythm steady.",
                 'action_label' => 'Continue Mission',
                 'action_target' => 'mission_launch'
             ];
         }
-
-        $suggestions[] = [
-            'type' => 'info',
-            'icon' => '📈',
-            'text' => 'Readiness increased yesterday (+3). Keep the momentum going.',
-            'action_label' => 'Open Power Zone',
-            'action_target' => 'power_zone'
-        ];
 
         return $suggestions;
     }

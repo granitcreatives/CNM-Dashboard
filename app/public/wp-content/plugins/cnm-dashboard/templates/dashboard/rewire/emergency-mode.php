@@ -15,56 +15,25 @@ $repo      = cnm_app(\CNM\Dashboard\Database\UniversalToolRepository::class);
 $emStateRow = $repo->getCurrentState($studentId, 'emergency_mode', 'default');
 $emData     = $emStateRow ? ($emStateRow->data_decoded ?? []) : [];
 
-// Default MVD Tasks (Includes Box Breathing in the checklist)
+// Default MVD Tasks (All start PENDING until the student completes them)
 $defaultMvdTasks = [
-    ['id' => 'mvd-1', 'title' => 'Formula Revision', 'subject' => 'Physics', 'topic' => 'Formulas', 'dur' => '45 Minutes', 'time' => '45 min', 'priority' => 'High', 'status' => 'DONE'],
-    ['id' => 'mvd-2', 'title' => 'Learning Ledger Review', 'subject' => 'General', 'topic' => 'Mistake Review', 'dur' => '30 Minutes', 'time' => '30 min', 'priority' => 'Medium', 'status' => 'IN PROGRESS'],
+    ['id' => 'mvd-1', 'title' => 'Formula Revision', 'subject' => 'Physics', 'topic' => 'Formulas', 'dur' => '45 Minutes', 'time' => '45 min', 'priority' => 'High', 'status' => 'PENDING'],
+    ['id' => 'mvd-2', 'title' => 'Learning Ledger Review', 'subject' => 'General', 'topic' => 'Mistake Review', 'dur' => '30 Minutes', 'time' => '30 min', 'priority' => 'Medium', 'status' => 'PENDING'],
     ['id' => 'mvd-3', 'title' => 'Solve 5 Easy Questions', 'subject' => 'Mathematics', 'topic' => 'Algebra', 'dur' => '15 Minutes', 'time' => '15 min', 'priority' => 'High', 'status' => 'PENDING'],
     ['id' => 'mvd-4', 'title' => 'Box Breathing', 'subject' => 'General', 'topic' => 'Mindfulness', 'dur' => '3 Minutes', 'time' => '3 min', 'priority' => 'Low', 'status' => 'PENDING'],
 ];
 
-// Streak calculation (Zero PHP Warnings)
+// Streak calculation (Zero PHP Warnings, zero fabricated fallback)
 $streakData = $analytics->getStreak($studentId, 'emergency_mode');
-$calcStreak = is_array($streakData) ? ($streakData['current'] ?? 0) : (int)$streakData;
-$streak     = (int) ($emData['streak'] ?? ($calcStreak > 0 ? $calcStreak : 18));
+$calcStreak = is_array($streakData) ? (int) ($streakData['current'] ?? 0) : (int) $streakData;
+$streak     = (int) ($emData['streak'] ?? $calcStreak);
 
-$consistency     = (int) ($emData['consistency'] ?? 82);
+$consistency     = (int) ($emData['consistency'] ?? 0);
 $energyLevel     = esc_html($emData['energy_level'] ?? 'Low');
 $motivationLevel = esc_html($emData['motivation_level'] ?? 'Low');
 
-// History initialization & Default Baseline
-$sampleDoneTasks = [
-    ['id' => 's-1', 'title' => 'Formula Revision', 'dur' => '45 min', 'priority' => 'High', 'status' => 'DONE'],
-    ['id' => 's-2', 'title' => 'Ledger Review', 'dur' => '30 min', 'priority' => 'Medium', 'status' => 'DONE'],
-    ['id' => 's-3', 'title' => 'PYQ Solving', 'dur' => '15 min', 'priority' => 'High', 'status' => 'DONE'],
-    ['id' => 's-4', 'title' => 'Box Breathing', 'dur' => '3 min', 'priority' => 'Low', 'status' => 'DONE'],
-];
-
-$defaultHistory = [
-    ['id' => 'emh-1', 'date_key' => date('Y-m-d', strtotime('-1 days')), 'date' => date('d M Y', strtotime('-1 days')), 'recovery_type' => 'Minimum Viable Day', 'recovery_time' => '18:30', 'duration' => '90 min', 'mvd_tasks' => $sampleDoneTasks, 'breathing_cycles' => 3, 'breathing_completed' => true, 'mvd_completed' => true, 'status' => 'Completed', 'score' => 100, 'task_score' => 65, 'breathing_score' => 20, 'completion_score' => 15, 'meaningful_session' => true, 'timestamp' => strtotime('-1 days'), 'student_id' => $studentId],
-    ['id' => 'emh-2', 'date_key' => date('Y-m-d', strtotime('-3 days')), 'date' => date('d M Y', strtotime('-3 days')), 'recovery_type' => 'Minimum Viable Day', 'recovery_time' => '19:15', 'duration' => '90 min', 'mvd_tasks' => $sampleDoneTasks, 'breathing_cycles' => 3, 'breathing_completed' => true, 'mvd_completed' => true, 'status' => 'Completed', 'score' => 100, 'task_score' => 65, 'breathing_score' => 20, 'completion_score' => 15, 'meaningful_session' => true, 'timestamp' => strtotime('-3 days'), 'student_id' => $studentId],
-    ['id' => 'emh-3', 'date_key' => date('Y-m-d', strtotime('-7 days')), 'date' => date('d M Y', strtotime('-7 days')), 'recovery_type' => 'Minimum Viable Day', 'recovery_time' => '20:00', 'duration' => '90 min', 'mvd_tasks' => $sampleDoneTasks, 'breathing_cycles' => 2, 'breathing_completed' => false, 'mvd_completed' => false, 'status' => 'Incomplete', 'score' => 78, 'task_score' => 65, 'breathing_score' => 13, 'completion_score' => 0, 'meaningful_session' => true, 'timestamp' => strtotime('-7 days'), 'student_id' => $studentId],
-];
-
-// Permanent Append-Only History Load & Baseline Merge Engine (Never overwrites or drops prior records)
-$rawDbHistory = (!empty($emData['history']) && is_array($emData['history'])) ? $emData['history'] : [];
-if (empty($rawDbHistory)) {
-    $history = $defaultHistory;
-} else {
-    $history = $rawDbHistory;
-    foreach ($defaultHistory as $defH) {
-        $exists = false;
-        foreach ($history as $h) {
-            if ((!empty($h['date_key']) && !empty($defH['date_key']) && $h['date_key'] === $defH['date_key']) || (!empty($h['id']) && $h['id'] === $defH['id'])) {
-                $exists = true;
-                break;
-            }
-        }
-        if (!$exists) {
-            $history[] = $defH;
-        }
-    }
-}
+// Read-only history load from persisted records only (zero fabricated baseline entries)
+$history = (!empty($emData['history']) && is_array($emData['history'])) ? $emData['history'] : [];
 usort($history, fn($a, $b) => ($b['timestamp'] ?? 0) <=> ($a['timestamp'] ?? 0));
 
 // ── REUSABLE PRODUCTION CALCULATION HELPERS (PHP) ─────────────────────────
@@ -335,7 +304,7 @@ $momentumProtectedStr = ($mvdCompleted || $progressData['completedWeight'] > 0) 
 $rawName = isset($dto->studentName) ? $dto->studentName : '';
 if (empty($rawName)) {
     $user = wp_get_current_user();
-    $rawName = ($user && $user->exists()) ? ($user->display_name ?: $user->user_login) : 'Aryan';
+    $rawName = ($user && $user->exists()) ? ($user->display_name ?: $user->user_login) : 'Student';
 }
 $studentName = esc_html($rawName);
 ?>
@@ -458,7 +427,7 @@ $studentName = esc_html($rawName);
                 <div class="cnm-em-donut-wrap">
                     <svg width="90" height="90" viewBox="0 0 90 90">
                         <circle cx="45" cy="45" r="36" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="7"/>
-                        <circle id="emDonutCircle" cx="45" cy="45" r="36" fill="none" stroke="#10B981" stroke-width="7" stroke-dasharray="226" stroke-dashoffset="63" transform="rotate(-90 45 45)"/>
+                        <circle id="emDonutCircle" cx="45" cy="45" r="36" fill="none" stroke="#10B981" stroke-width="7" stroke-dasharray="226" stroke-dashoffset="<?php echo 226 - (int) round((226 * max(0, min(100, $recoveryScore))) / 100); ?>" transform="rotate(-90 45 45)"/>
                     </svg>
                     <div class="cnm-em-donut-digits" id="emRecoveryScoreVal"><?php echo $recoveryScore; ?>%</div>
                 </div>
@@ -1194,18 +1163,30 @@ function render() {
         }).join('');
     }
 
-    // Render 7 Days Momentum
+    // Render 7 Days Momentum from real persisted history + today's state
     const daysGrid = document.getElementById('emDaysGrid');
     if (daysGrid) {
         const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-        const todayIdx = (new Date().getDay() + 6) % 7;
+        const now = new Date();
+        const todayIdx = (now.getDay() + 6) % 7;
+        const historyByDate = {};
+        (state.history || []).forEach(h => {
+            if (h && h.date_key) {
+                historyByDate[h.date_key] = h;
+            }
+        });
         daysGrid.innerHTML = days.map((d, i) => {
+            const cellDate = new Date(now);
+            cellDate.setDate(now.getDate() - (todayIdx - i));
+            const cellKey = cellDate.getFullYear() + '-' + String(cellDate.getMonth() + 1).padStart(2, '0') + '-' + String(cellDate.getDate()).padStart(2, '0');
+            const rec = historyByDate[cellKey] || null;
             const isActive = (i === todayIdx);
-            const isDone = i < todayIdx || (isActive && isProtected);
+            const isPast = (i < todayIdx);
+            const isDone = isActive ? isProtected : !!(rec && (rec.mvd_completed || rec.meaningful_session));
             const cls = isActive ? 'cnm-em-day-box active-mvd' : 'cnm-em-day-box';
             const icon = isDone ? (isActive ? '⚡' : '✓') : '◯';
             const iconCls = isActive ? 'font-gold' : (isDone ? 'font-green' : '');
-            const lbl = isActive ? 'MVD Day' : (isDone ? 'Hero Day' : 'Upcoming');
+            const lbl = isActive ? 'MVD Day' : (isDone ? 'Hero Day' : (isPast ? 'No Log' : 'Upcoming'));
             const lblCls = isActive ? 'font-gold' : (isDone ? 'font-green' : '');
             return `
                 <div class="${cls}">

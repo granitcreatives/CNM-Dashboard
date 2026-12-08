@@ -63,17 +63,20 @@ foreach ($subRows as $sr) {
     }
 }
 
-$simIsCalibration = ($totalCompleted === 0 && $simTestScoreCount === 0 && $simAutopsySlipCount === 0);
+$simMockCount = $totalCompleted + $simTestScoreCount;
+$simIsCalibration = ($simMockCount === 0 && $simAutopsySlipCount === 0);
 if ($simIsCalibration || $simMaxScore <= 0) {
     $simMaxScore = $simDefaultMax;
-    $simBaseScore = ($simExamType === 'NEET') ? 480.0 : 148.0;
-    $simIncorrectCount = ($simExamType === 'NEET') ? 14 : 9;
-    $simUnattemptedCount = ($simExamType === 'NEET') ? 22 : 16;
+    $simBaseScore = 0.0;
+    $simIncorrectCount = 0;
+    $simUnattemptedCount = 0;
 }
 $simBaseScore = max(0.0, min($simMaxScore, $simBaseScore));
-$simSlipPoolMarks = $simAutopsySlipMarks > 0 ? (int)round($simAutopsySlipMarks) : max(15, (int)($simIncorrectCount * 5));
-$simSlipPoolMarks = (int)min(max(10, $simMaxScore - $simBaseScore), max(15, $simSlipPoolMarks));
-$simBasePct = $simMaxScore > 0 ? round(($simBaseScore / $simMaxScore) * 100, 1) : 0.0;
+$simSlipPoolMarks = $simAutopsySlipMarks > 0 ? (int)round($simAutopsySlipMarks) : max(0, (int)($simIncorrectCount * 5));
+$simSlipPoolMarks = (int)min(max(0, $simMaxScore - $simBaseScore), max(0, $simSlipPoolMarks));
+$simBasePct = ($simMaxScore > 0 && $simBaseScore > 0) ? round(($simBaseScore / $simMaxScore) * 100, 1) : 0.0;
+$simConfidenceLabel = $simMockCount >= 7 ? 'High Confidence' : ($simMockCount >= 3 ? 'Medium Confidence' : ($simMockCount >= 1 ? 'Low Confidence' : 'Uncalibrated'));
+$simSampleLabel = sprintf('Estimate · based on %d %s', $simMockCount, $simMockCount === 1 ? 'mock' : 'mocks');
 
 // Build 4-Quadrant Nodes (Subject/Section scatter points)
 $paceMin = ($simExamType === 'NEET') ? 15 : 20;
@@ -165,30 +168,22 @@ if ($latestScoreRow && ((float)$latestScoreRow['physics_marks'] > 0 || (float)$l
         $quadNodes[] = $buildQuadNode('reb_' . ($dIdx + 1), $shortLbl ?: ('Attempt #' . ($dIdx + 1)), $dPace, $dAcc, false);
     }
 }
-if (empty($quadNodes)) {
-    $quadNodes = [
-        $buildQuadNode('chemistry', 'Chemistry', ($simExamType === 'NEET') ? 36 : 58, 82.0, true),
-        $buildQuadNode('physics', 'Physics', ($simExamType === 'NEET') ? 68 : 112, 74.0, true),
-        $buildQuadNode('third', $thirdSubject, ($simExamType === 'NEET') ? 48 : 124, 52.0, true),
-        $buildQuadNode('mixed', 'Mixed Sprint', ($simExamType === 'NEET') ? 32 : 52, 48.0, true),
-    ];
-}
-$quadIsCalibration = !empty($quadNodes[0]['is_calibration']);
+$quadIsCalibration = empty($quadNodes);
 $quadThresholdX = round(64 + (($paceThreshold - $paceMin) / max(1, ($paceMax - $paceMin))) * (596 - 64), 1);
 $quadThresholdY = round(290 - ($accThreshold / 100.0) * (290 - 34), 1);
 
-$debriefPrimaryNode = $quadNodes[0] ?? [];
+$debriefPrimaryNode = $quadNodes[0] ?? null;
 $debriefCardPayload = [
     'title'            => $totalCompleted > 0 ? 'Performance Debrief Snapshot' : 'Rehearsal Readiness Snapshot',
     'exam_type'        => $simExamType,
     'score_text'       => $totalCompleted > 0
         ? sprintf('%.0f / %.0f (%.1f%%)', (float)($analytics['total_score_obtained'] ?? 0), max(1.0, (float)($analytics['total_max_score'] ?? $simMaxScore)), $scorePct)
-        : ($simTestScoreCount > 0 ? sprintf('%.0f / %.0f (%.1f%%)', $simBaseScore, $simMaxScore, $simBasePct) : 'Calibration Mode'),
+        : ($simTestScoreCount > 0 ? sprintf('%.0f / %.0f (%.1f%%)', $simBaseScore, $simMaxScore, $simBasePct) : 'No Mocks Recorded'),
     'accuracy_text'    => $totalCompleted > 0 ? sprintf('%.1f%%', $accuracyPct) : ($simTestScoreCount > 0 ? sprintf('%.1f%%', $simBasePct) : 'Pending Attempt'),
-    'pace_text'        => $avgSecPerQ > 0 ? ($avgSecPerQ . 's/Q avg') : 'Calibrating',
-    'quadrant_zone'    => (string)($debriefPrimaryNode['zone_label'] ?? 'Mastery Baseline'),
-    'recoverable_text' => '+' . max(0, (int)round($simSlipPoolMarks)) . ' Marks',
-    'attempts_label'   => $totalCompleted > 0 ? ($totalCompleted . ' Completed Rehearsal(s)') : 'Recorded Results Baseline',
+    'pace_text'        => $avgSecPerQ > 0 ? ($avgSecPerQ . 's/Q avg') : 'No Timing Data',
+    'quadrant_zone'    => (string)(is_array($debriefPrimaryNode) ? ($debriefPrimaryNode['zone_label'] ?? 'Recorded Baseline') : 'No Data Yet'),
+    'recoverable_text' => $simSlipPoolMarks > 0 ? ('+' . (int)round($simSlipPoolMarks) . ' Marks') : '0 Marks',
+    'attempts_label'   => $totalCompleted > 0 ? ($totalCompleted . ' Completed Rehearsal(s)') : '0 Rehearsals Recorded',
 ];
 ?>
 
@@ -312,10 +307,17 @@ $debriefCardPayload = [
                 <span class="cnm-rise-subtle-hint">X = Avg Seconds / Question &middot; Y = Accuracy % &middot; Tap any plotted node for a tactical prescription</span>
             </div>
             <span class="cnm-rise-telemetry-pill <?php echo $quadIsCalibration ? 'is-calibration' : ''; ?>">
-                <?php echo $quadIsCalibration ? esc_html('Example Reference Plot · 0 Rehearsals Yet') : esc_html('Recorded Student Results'); ?>
+                <?php echo $quadIsCalibration ? esc_html('0 Rehearsals Recorded Yet') : esc_html('Recorded Student Results'); ?>
             </span>
         </div>
 
+        <?php if ($quadIsCalibration): ?>
+        <div class="cnm-rise-empty-state" style="padding: 28px 20px;">
+            <h3>Pace &amp; Accuracy Quadrant Unlocks After Your First Rehearsal</h3>
+            <p>Complete 1 timed rehearsal in RISE or log a subject-wise test score to plot your real Physics, Chemistry, and <?php echo esc_html($thirdSubject); ?> pace vs. accuracy nodes.</p>
+            <a href="<?php echo esc_url(site_url('/dashboard/rise')); ?>" class="cnm-rise-btn cnm-rise-btn-primary">Start First Timed Rehearsal &rarr;</a>
+        </div>
+        <?php else: ?>
         <div class="cnm-rise-quadrant-grid">
             <div>
                 <div class="cnm-rise-svg-stage">
@@ -414,6 +416,7 @@ $debriefCardPayload = [
                 </div>
             </div>
         </div>
+        <?php endif; ?>
     </div>
 
     <!-- Interactive "Marks Left on the Table" & What-If Rank-Jump Simulator -->
@@ -421,18 +424,27 @@ $debriefCardPayload = [
          data-base-score="<?php echo esc_attr((string)$simBaseScore); ?>"
          data-max-score="<?php echo esc_attr((string)$simMaxScore); ?>"
          data-slip-pool="<?php echo esc_attr((string)$simSlipPoolMarks); ?>"
-         data-exam-type="<?php echo esc_attr($simExamType); ?>">
+         data-exam-type="<?php echo esc_attr($simExamType); ?>"
+         data-mock-count="<?php echo esc_attr((string)$simMockCount); ?>"
+         data-confidence-label="<?php echo esc_attr($simConfidenceLabel); ?>">
         <div class="cnm-rise-card-header">
             <div>
-                <div class="cnm-rise-badge" style="margin-bottom: 6px;">Projected Rehearsal Impact · What-If Simulator</div>
+                <div class="cnm-rise-badge" style="margin-bottom: 6px;">Projected Rehearsal Impact · Heuristic Estimator</div>
                 <h2 class="cnm-rise-section-title">Marks Left on the Table &amp; Rank-Jump Simulator</h2>
-                <span class="cnm-rise-subtle-hint">Simulate how recovering avoidable errors &amp; medium skips moves your score ceiling.</span>
+                <span class="cnm-rise-subtle-hint">Simulate how recovering avoidable errors &amp; medium skips moves your heuristic rank band.</span>
             </div>
             <span class="cnm-rise-telemetry-pill <?php echo $simIsCalibration ? 'is-calibration' : ''; ?>">
-                <?php echo $simIsCalibration ? esc_html('Example Reference Model · 0 Rehearsals Yet (' . $simExamType . ')') : esc_html('Recorded Results · ' . $simExamType); ?>
+                <?php echo esc_html($simSampleLabel . ' · ' . $simConfidenceLabel); ?>
             </span>
         </div>
 
+        <?php if ($simIsCalibration): ?>
+        <div class="cnm-rise-empty-state" style="padding: 24px 18px;">
+            <h3><?php echo esc_html($simSampleLabel); ?> &middot; Heuristic Rank Band Uncalibrated</h3>
+            <p>Complete at least 1 timed rehearsal or log a mock test score to unlock your personal baseline, avoidable slip pool, and confidence-labeled heuristic rank band.</p>
+            <a href="<?php echo esc_url(site_url('/dashboard/rise')); ?>" class="cnm-rise-btn cnm-rise-btn-primary">Launch Exam Rehearsal &rarr;</a>
+        </div>
+        <?php else: ?>
         <div class="cnm-rise-sim-grid">
             <div class="cnm-rise-sim-controls">
                 <div class="cnm-rise-slider-block">
@@ -471,7 +483,7 @@ $debriefCardPayload = [
                     </div>
                 </div>
                 <div class="cnm-rise-rank-shift-box">
-                    <div class="cnm-rise-sim-kpi-label">Simulated Percentile &amp; Rank Band Shift</div>
+                    <div class="cnm-rise-sim-kpi-label">Heuristic Percentile &amp; Rank Band Range (<?php echo esc_html($simSampleLabel . ' · ' . $simConfidenceLabel); ?>)</div>
                     <div style="font-size: 14.5px; font-weight: 800; color: #F4F7FC; margin-top: 3px;" id="cnmSimRankShiftText">Calibrating...</div>
                 </div>
                 <div class="cnm-rise-sim-ctas">
@@ -480,6 +492,7 @@ $debriefCardPayload = [
                 </div>
             </div>
         </div>
+        <?php endif; ?>
     </div>
 
     <!-- Pacing & Pressure Diagnostics Section -->
@@ -778,6 +791,9 @@ $debriefCardPayload = [
         const maxScore  = Math.max(1, parseFloat(simRoot.dataset.maxScore || '300'));
         const slipPool  = parseFloat(simRoot.dataset.slipPool || '0');
         const examType  = (simRoot.dataset.examType || 'JEE').toUpperCase();
+        const mockCount = parseInt(simRoot.dataset.mockCount || '0', 10) || 0;
+        const confLabel = simRoot.dataset.confidenceLabel || (mockCount >= 7 ? 'High Confidence' : (mockCount >= 3 ? 'Medium Confidence' : 'Low Confidence'));
+        const sampleTxt = 'Estimate · based on ' + mockCount + ' ' + (mockCount === 1 ? 'mock' : 'mocks');
 
         const slipReadout = document.getElementById('cnmSimSlipReadout');
         const skipReadout = document.getElementById('cnmSimSkipReadout');
@@ -799,10 +815,12 @@ $debriefCardPayload = [
             else percentile = Math.max(25, (p / 33) * 90.0);
             const poolSize = ex === 'NEET' ? 2200000 : 1200000;
             const estRank = Math.max(10, Math.round(((100 - percentile) / 100) * poolSize));
-            const bandTxt = estRank < 1000 ? 'Top 1K Band' :
-                (estRank < 5000 ? '~AIR 1K–5K' :
-                (estRank < 15000 ? '~AIR 5K–15K' :
-                (estRank < 40000 ? '~AIR 15K–40K' : '~AIR ' + Math.round(estRank / 1000) + 'K')));
+            const bandTxt = estRank < 1000 ? 'AIR < 1,000 Band' :
+                (estRank < 5000 ? 'AIR 1,000–5,000 Band' :
+                (estRank < 15000 ? 'AIR 5,000–15,000 Band' :
+                (estRank < 40000 ? 'AIR 15,000–40,000 Band' :
+                (estRank < 100000 ? 'AIR 40,000–1,00,000 Band' :
+                (estRank < 250000 ? 'AIR 1,00,000–2,50,000 Band' : 'AIR 2,50,000+ Band')))));
             return { percentile: percentile.toFixed(1), band: bandTxt };
         }
 
@@ -829,7 +847,7 @@ $debriefCardPayload = [
             if (rankShiftEl) {
                 const curB = estimateBracket(basePct, examType);
                 const newB = estimateBracket(potPct, examType);
-                rankShiftEl.textContent = curB.percentile + '%ile (' + curB.band + ') → ' + newB.percentile + '%ile (' + newB.band + ')';
+                rankShiftEl.textContent = curB.band + ' (' + curB.percentile + '%ile) → ' + newB.band + ' (' + newB.percentile + '%ile) · ' + confLabel + ' · ' + sampleTxt;
             }
         }
 

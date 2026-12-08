@@ -35,12 +35,6 @@ $defaultChecklist = [
     ['id' => 'qr-5', 'label' => 'Return to your mission',        'done' => false],
 ];
 
-$defaultHistory = [
-    ['id' => 'h-1', 'date' => date('d M Y', strtotime('-1 days')), 'cause' => 'Before Physics Test',   'mins' => 5, 'type' => 'Box Breathing',  'note' => '3 cycles completed', 'timestamp' => strtotime('-1 days')],
-    ['id' => 'h-2', 'date' => date('d M Y', strtotime('-2 days')), 'cause' => 'Feeling Overwhelmed', 'mins' => 5, 'type' => 'Mental Reset Scene', 'note' => 'Morning Birds', 'timestamp' => strtotime('-2 days')],
-    ['id' => 'h-3', 'date' => date('d M Y', strtotime('-4 days')), 'cause' => 'Low Energy Day',      'mins' => 4, 'type' => 'Thought Dump',   'note' => 'Released mock anxiety', 'timestamp' => strtotime('-4 days')],
-];
-
 // Read-only history load: Pure GET view rendering without side effects.
 // Real session logs are persisted only upon user completion via POST /tools/state.
 $history = (!empty($reData['history']) && is_array($reData['history'])) ? $reData['history'] : [];
@@ -59,10 +53,10 @@ $breathingCompleted      = !empty($reData['breathing_completed']);
 $lastBreathingTime       = $reData['last_breathing_time'] ?? null;
 $totalBreathingSessions  = (int) ($reData['total_breathing_sessions'] ?? 0);
 $todayResetCompleted     = !empty($reData['today_reset_completed']);
-$focusMinutes            = (int) ($reData['focus_minutes'] ?? 185);
-$recoveryMinutes         = (int) ($reData['recovery_minutes'] ?? 35);
-$streakCount             = (int) ($reData['streak'] ?? 18);
-$totalXp                 = (int) ($reData['total_xp'] ?? 2360);
+$focusMinutes            = (int) ($reData['focus_minutes'] ?? 0);
+$recoveryMinutes         = (int) ($reData['recovery_minutes'] ?? 0);
+$streakCount             = (int) ($reData['streak'] ?? 0);
+$totalXp                 = (int) ($reData['total_xp'] ?? 0);
 
 // Independent Library of 200 Unique Positive Reminders for Daily Rotation (NEVER reused in Thought Dump)
 $reminders200 = [
@@ -234,7 +228,7 @@ for ($i = 0; $i < 7; $i++) {
     $calendarDays[] = [
         'label' => $daysOfWeek[$i],
         'date'  => date('j', $dayTs),
-        'done'  => $hasReset || ($i < $todayIdx && ($i % 2 === 0)),
+        'done'  => $hasReset,
         'is_today' => ($i === $todayIdx)
     ];
 }
@@ -1005,8 +999,10 @@ async function flushSave(status = 'active', progress = null) {
 }
 
 function calcScore() {
+    const total = (state.checklist || []).length;
+    if (total <= 0) return 0;
     const chkDone = (state.checklist || []).filter(c => c.done).length;
-    return Math.min(100, 60 + (chkDone * 8));
+    return Math.min(100, Math.round((chkDone / total) * 100));
 }
 
 // ═══════════════════════════════════════════════════════════

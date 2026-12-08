@@ -1791,7 +1791,7 @@ class StudentPulseService {
              {$sectionJoin}
              WHERE LOWER(c.product_code) = 'reinforce'
                AND c.status = 'published'
-               AND COALESCE(c.is_test_fixture, 0) = 0
+               " . ltrim(\CNM\Dashboard\Database\CourseRepository::studentVisibleCourseSqlFilter('c')) . "
                AND l.status = 'published'
              ORDER BY c.sort_order ASC, l.sort_order ASC, l.id ASC
              LIMIT 36",

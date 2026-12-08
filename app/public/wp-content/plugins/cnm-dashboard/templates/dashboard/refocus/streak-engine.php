@@ -16,12 +16,87 @@
  * - $dto: DashboardDTO
  */
 $targetExam = get_user_meta($dto->studentId, 'cnm_target_exam', true) ?: 'JEE';
+$studentId = (int) ($dto->studentId ?? 0);
 $streak = (int) ($dto->streakCount ?? 0);
+$bestStreak = $streak;
+$freezeTokens = 0;
+$streakBreaks = 0;
 $weeklyActiveHrs = ($dto->weeklyActiveMinutes ?? 0) > 0 ? round($dto->weeklyActiveMinutes / 60, 1) : 0;
 $dailyAvgHrs = $weeklyActiveHrs > 0 ? round($weeklyActiveHrs / 7, 1) : 0;
 $consistency = (int) ($dto->consistencyRate ?? 0);
 
+$focusHoursByDate = [];
+$slotCounts = [
+    'Morning (06-12)'   => array_fill_keys(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], 0),
+    'Afternoon (12-17)' => array_fill_keys(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], 0),
+    'Evening (17-21)'   => array_fill_keys(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], 0),
+    'Night (21-00)'     => array_fill_keys(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], 0),
+];
+$hasSlotData = false;
+$weekdaySeconds = [];
+$peakStudyHours = 0.0;
+$peakStudyWeekday = null;
+
+global $wpdb;
+if ($studentId > 0 && !empty($wpdb)) {
+    $streaksTable = $wpdb->prefix . 'cnm_streaks';
+    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $streaksTable)) === $streaksTable) {
+        $sRow = $wpdb->get_row($wpdb->prepare(
+            "SELECT current_streak, longest_streak, freeze_tokens, total_breaks
+             FROM {$streaksTable} WHERE student_id = %d LIMIT 1",
+            $studentId
+        ), ARRAY_A);
+        if (is_array($sRow)) {
+            $bestStreak = max($streak, (int) ($sRow['longest_streak'] ?? 0));
+            $freezeTokens = max(0, (int) ($sRow['freeze_tokens'] ?? 0));
+            $streakBreaks = max(0, (int) ($sRow['total_breaks'] ?? 0));
+        }
+    }
+
+    $focusTable = $wpdb->prefix . 'cnm_focus_sessions';
+    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $focusTable)) === $focusTable) {
+        $since14 = date('Y-m-d 00:00:00', strtotime('-14 days'));
+        $fRows = $wpdb->get_results($wpdb->prepare(
+            "SELECT completed_at, duration_seconds
+             FROM {$focusTable}
+             WHERE student_id = %d AND completed_at IS NOT NULL AND duration_seconds > 0 AND completed_at >= %s
+             ORDER BY completed_at DESC",
+            $studentId,
+            $since14
+        ), ARRAY_A) ?: [];
+        foreach ($fRows as $fr) {
+            $ts = strtotime((string) ($fr['completed_at'] ?? ''));
+            $secs = max(0, (int) ($fr['duration_seconds'] ?? 0));
+            if ($ts === false || $secs <= 0) {
+                continue;
+            }
+            $dKey = date('Y-m-d', $ts);
+            $focusHoursByDate[$dKey] = ($focusHoursByDate[$dKey] ?? 0.0) + ($secs / 3600.0);
+
+            $wDay = date('D', $ts);
+            $fullWDay = date('l', $ts);
+            $weekdaySeconds[$fullWDay] = ($weekdaySeconds[$fullWDay] ?? 0) + $secs;
+
+            $hr = (int) date('G', $ts);
+            $slotKey = ($hr >= 6 && $hr < 12) ? 'Morning (06-12)'
+                : (($hr >= 12 && $hr < 17) ? 'Afternoon (12-17)'
+                : (($hr >= 17 && $hr < 21) ? 'Evening (17-21)' : 'Night (21-00)'));
+            if (isset($slotCounts[$slotKey][$wDay])) {
+                $slotCounts[$slotKey][$wDay] += $secs;
+                $hasSlotData = true;
+            }
+        }
+    }
+}
+
+if (!empty($weekdaySeconds)) {
+    arsort($weekdaySeconds);
+    $peakStudyWeekday = (string) array_key_first($weekdaySeconds);
+    $peakStudyHours = round(((int) reset($weekdaySeconds)) / 3600.0, 1);
+}
+
 $daysInMonth = 30;
+$milestoneStreak = max($streak, $bestStreak);
 ?>
 <div class="cnm-streak-wrapper" id="refocusStreakWrapper">
 
@@ -70,7 +145,7 @@ $daysInMonth = 30;
         <div class="cnm-streak-stat-card">
             <span class="cnm-streak-stat-label">Personal Best Streak</span>
             <div class="cnm-streak-stat-val" style="color: var(--primary-emerald);">
-                🏆 <?php echo $streak > 0 ? max($streak, 14) . ' Days' : 'No Data Yet'; ?>
+                🏆 <?php echo $bestStreak > 0 ? $bestStreak . ' Days' : 'No Data Yet'; ?>
             </div>
             <span class="cnm-streak-stat-sub">Record streak benchmark</span>
         </div>
@@ -121,9 +196,6 @@ $daysInMonth = 30;
                     } elseif ($d == $streak + 1) {
                         $stateClass = 'current';
                         $icon = '🔥';
-                    } elseif ($d <= $streak + 3) {
-                        $stateClass = 'partial';
-                        $icon = '•';
                     } else {
                         $stateClass = 'future';
                         $icon = $d;
@@ -152,7 +224,27 @@ $daysInMonth = 30;
             </div>
 
             <div style="margin-top: 16px;">
-                <?php if ($weeklyActiveHrs <= 0): ?>
+                <?php
+                $trendPoints = [];
+                $trendTotalHrs = 0.0;
+                $trendPeakHrs = 0.0;
+                $trendPeakDay = 'None yet';
+                for ($i = 13; $i >= 0; $i--) {
+                    $dateKey = date('Y-m-d', strtotime("-{$i} days"));
+                    $val = round((float) ($dto->weeklyMissionsHistory[$dateKey] ?? ($focusHoursByDate[$dateKey] ?? 0.0)), 1);
+                    $trendTotalHrs += $val;
+                    if ($val > $trendPeakHrs) {
+                        $trendPeakHrs = $val;
+                        $trendPeakDay = date('l', strtotime("-{$i} days"));
+                    }
+                    $trendPoints[] = [
+                        'dayNum' => 14 - $i,
+                        'dayLbl' => date('d', strtotime("-{$i} days")),
+                        'val'    => $val,
+                    ];
+                }
+                ?>
+                <?php if ($weeklyActiveHrs <= 0 && $trendTotalHrs <= 0): ?>
                 <div style="padding: 36px; text-align: center; color: var(--text-muted); font-size: 13px;">
                     <div style="font-size: 32px; margin-bottom: 8px;">📉</div>
                     <p style="margin: 0; font-weight: 600; color: var(--text-secondary);">No Study Hours Trend Recorded Yet</p>
@@ -160,21 +252,22 @@ $daysInMonth = 30;
                 </div>
                 <?php else: ?>
                 <div style="display: flex; justify-content: space-between; align-items: flex-end; height: 110px; padding: 0 10px;">
-                    <?php for ($i = 13; $i >= 0; $i--):
-                        $dateKey = date('Y-m-d', strtotime("-{$i} days"));
-                        $val = $dto->weeklyMissionsHistory[$dateKey] ?? ($i < $streak ? rand(2, 4) : 0);
-                        $height = min(100, max(12, $val * 24));
+                    <?php
+                    $barCeil = max(1.0, $trendPeakHrs);
+                    foreach ($trendPoints as $tp):
+                        $val = $tp['val'];
+                        $height = $val > 0 ? min(100, max(12, (int) round(($val / $barCeil) * 100))) : 8;
                         $barColor = $val > 0 ? 'linear-gradient(180deg, var(--primary-gold) 0%, rgba(245,158,11,0.3) 100%)' : 'rgba(255,255,255,0.04)';
                     ?>
                     <div style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
-                        <div style="height: <?php echo $height; ?>px; width: 14px; background: <?php echo $barColor; ?>; border-radius: 4px; transition: height 0.3s;" title="Day <?php echo 14 - $i; ?>: <?php echo $val; ?> hrs"></div>
-                        <span style="font-size: 9px; color: var(--text-muted);"><?php echo date('d', strtotime("-{$i} days")); ?></span>
+                        <div style="height: <?php echo $height; ?>px; width: 14px; background: <?php echo $barColor; ?>; border-radius: 4px; transition: height 0.3s;" title="Day <?php echo (int) $tp['dayNum']; ?>: <?php echo esc_attr((string) $val); ?> hrs"></div>
+                        <span style="font-size: 9px; color: var(--text-muted);"><?php echo esc_html($tp['dayLbl']); ?></span>
                     </div>
-                    <?php endfor; ?>
+                    <?php endforeach; ?>
                 </div>
                 <div style="display: flex; justify-content: space-between; margin-top: 12px; font-size: 12px; font-weight: 600;">
-                    <span>14-Day Average: <strong style="color: var(--primary-gold);"><?php echo $dailyAvgHrs; ?> hrs/day</strong></span>
-                    <span>Peak Day: <strong style="color: var(--primary-emerald);">Wednesday (4.5 hrs)</strong></span>
+                    <span>14-Day Average: <strong style="color: var(--primary-gold);"><?php echo round($trendTotalHrs / 14, 1); ?> hrs/day</strong></span>
+                    <span>Peak Day: <strong style="color: var(--primary-emerald);"><?php echo $trendPeakHrs > 0 ? esc_html($trendPeakDay . ' (' . $trendPeakHrs . ' hrs)') : 'None yet'; ?></strong></span>
                 </div>
                 <?php endif; ?>
             </div>
@@ -195,6 +288,12 @@ $daysInMonth = 30;
                     <span class="cnm-label-small cnm-badge-gold">Slot Intensity</span>
                 </div>
 
+                <?php if (!$hasSlotData): ?>
+                <div style="padding: 28px; text-align: center; color: var(--text-muted); font-size: 13px;">
+                    <p style="margin: 0; font-weight: 600; color: var(--text-secondary);">No Time-Slot Activity Recorded Yet</p>
+                    <p style="margin: 4px 0 0 0; font-size: 11.5px;">Complete Focus Blocks across the week to reveal your highest-intensity study time slots.</p>
+                </div>
+                <?php else: ?>
                 <div style="overflow-x: auto; margin-top: 16px;">
                     <table class="cnm-heatmap-table">
                         <thead>
@@ -210,77 +309,54 @@ $daysInMonth = 30;
                             </tr>
                         </thead>
                         <tbody>
+                            <?php foreach ($slotCounts as $slotLabel => $daySecs): ?>
                             <tr>
-                                <td><strong>Morning (06-12)</strong></td>
-                                <td class="heat-lvl-3">High</td>
-                                <td class="heat-lvl-3">High</td>
-                                <td class="heat-lvl-4">Peak</td>
-                                <td class="heat-lvl-2">Med</td>
-                                <td class="heat-lvl-3">High</td>
-                                <td class="heat-lvl-2">Med</td>
-                                <td class="heat-lvl-1">Low</td>
+                                <td><strong><?php echo esc_html($slotLabel); ?></strong></td>
+                                <?php foreach ($daySecs as $secVal):
+                                    $mins = (int) round($secVal / 60);
+                                    if ($mins >= 120) {
+                                        $lvl = 4; $txt = 'Peak';
+                                    } elseif ($mins >= 60) {
+                                        $lvl = 3; $txt = 'High';
+                                    } elseif ($mins >= 25) {
+                                        $lvl = 2; $txt = 'Med';
+                                    } elseif ($mins > 0) {
+                                        $lvl = 1; $txt = 'Low';
+                                    } else {
+                                        $lvl = 0; $txt = '—';
+                                    }
+                                ?>
+                                <td class="heat-lvl-<?php echo $lvl; ?>"><?php echo esc_html($txt); ?></td>
+                                <?php endforeach; ?>
                             </tr>
-                            <tr>
-                                <td><strong>Afternoon (12-17)</strong></td>
-                                <td class="heat-lvl-2">Med</td>
-                                <td class="heat-lvl-3">High</td>
-                                <td class="heat-lvl-3">High</td>
-                                <td class="heat-lvl-4">Peak</td>
-                                <td class="heat-lvl-2">Med</td>
-                                <td class="heat-lvl-3">High</td>
-                                <td class="heat-lvl-2">Med</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Evening (17-21)</strong></td>
-                                <td class="heat-lvl-4">Peak</td>
-                                <td class="heat-lvl-4">Peak</td>
-                                <td class="heat-lvl-4">Peak</td>
-                                <td class="heat-lvl-3">High</td>
-                                <td class="heat-lvl-4">Peak</td>
-                                <td class="heat-lvl-3">High</td>
-                                <td class="heat-lvl-3">High</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Night (21-00)</strong></td>
-                                <td class="heat-lvl-1">Low</td>
-                                <td class="heat-lvl-2">Med</td>
-                                <td class="heat-lvl-2">Med</td>
-                                <td class="heat-lvl-1">Low</td>
-                                <td class="heat-lvl-2">Med</td>
-                                <td class="heat-lvl-1">Low</td>
-                                <td class="heat-lvl-0">Off</td>
-                            </tr>
+                            <?php endforeach; ?>
                         </tbody>
                     </table>
                 </div>
+                <?php endif; ?>
             </div>
 
             <!-- 7. Streak Protection Shield Card -->
             <div class="cnm-card cnm-glass-card" style="padding: 22px; border-left: 4px solid var(--primary-emerald);">
                 <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
                     <h3 class="cnm-title-section" style="color: var(--primary-emerald);">🛡️ Streak Protection Shield Status</h3>
-                    <span class="cnm-label-small cnm-badge-emerald">Active Shield</span>
+                    <span class="cnm-label-small cnm-badge-emerald"><?php echo $streak > 0 ? 'Active' : 'Standby'; ?></span>
                 </div>
 
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; margin-top: 14px;">
                     <div style="padding: 12px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 8px;">
-                        <span class="cnm-label-small">Streak Risk Level</span>
-                        <div style="font-size: 16px; font-weight: 800; color: var(--primary-emerald); margin-top: 2px;">Low Risk</div>
-                    </div>
-
-                    <div style="padding: 12px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 8px;">
-                        <span class="cnm-label-small">Tomorrow Risk</span>
-                        <div style="font-size: 16px; font-weight: 800; color: var(--primary-gold); margin-top: 2px;">Low (Safe)</div>
+                        <span class="cnm-label-small">Streak Status</span>
+                        <div style="font-size: 16px; font-weight: 800; color: var(--primary-emerald); margin-top: 2px;"><?php echo $streak > 0 ? ($streak . 'd Active') : 'Not Started'; ?></div>
                     </div>
 
                     <div style="padding: 12px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 8px;">
                         <span class="cnm-label-small">Shield Status</span>
-                        <div style="font-size: 16px; font-weight: 800; color: var(--primary-emerald); margin-top: 2px;">1 Freeze Left</div>
+                        <div style="font-size: 16px; font-weight: 800; color: var(--primary-emerald); margin-top: 2px;"><?php echo $freezeTokens; ?> Freeze<?php echo $freezeTokens === 1 ? '' : 's'; ?> Left</div>
                     </div>
 
                     <div style="padding: 12px; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 8px;">
-                        <span class="cnm-label-small">Recovery Needed</span>
-                        <div style="font-size: 16px; font-weight: 800; color: var(--text-primary); margin-top: 2px;">0 Days</div>
+                        <span class="cnm-label-small">Streak Breaks</span>
+                        <div style="font-size: 16px; font-weight: 800; color: var(--text-primary); margin-top: 2px;"><?php echo $streakBreaks; ?> Recorded</div>
                     </div>
                 </div>
             </div>
@@ -296,20 +372,16 @@ $daysInMonth = 30;
 
                     <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px; font-size: 13px;">
                         <div style="display: flex; justify-content: space-between;">
-                            <span style="color: var(--text-secondary);">Peak Productivity Day:</span>
-                            <strong style="color: var(--primary-gold);"><?php echo $streak > 0 ? 'Wednesday' : 'No Data Yet'; ?></strong>
-                        </div>
-                        <div style="display: flex; justify-content: space-between;">
-                            <span style="color: var(--text-secondary);">Subjects Studied:</span>
-                            <strong><?php echo $streak > 0 ? 'Physics & Chemistry' : 'No Data Yet'; ?></strong>
+                            <span style="color: var(--text-secondary);">Peak Study Day (14d):</span>
+                            <strong style="color: var(--primary-gold);"><?php echo $peakStudyWeekday ? esc_html($peakStudyWeekday) : 'No Data Yet'; ?></strong>
                         </div>
                         <div style="display: flex; justify-content: space-between;">
                             <span style="color: var(--text-secondary);">Hours Logged:</span>
-                            <strong style="color: var(--primary-emerald);"><?php echo $streak > 0 ? '4.5 Hours' : 'No Data Yet'; ?></strong>
+                            <strong style="color: var(--primary-emerald);"><?php echo $peakStudyHours > 0 ? esc_html($peakStudyHours . ' Hours') : 'No Data Yet'; ?></strong>
                         </div>
                         <div style="display: flex; justify-content: space-between;">
-                            <span style="color: var(--text-secondary);">Mission Completion:</span>
-                            <strong style="color: var(--primary-emerald);"><?php echo $streak > 0 ? '100% Completed' : 'No Data Yet'; ?></strong>
+                            <span style="color: var(--text-secondary);">Consistency Rating:</span>
+                            <strong style="color: var(--primary-emerald);"><?php echo $consistency > 0 ? $consistency . '%' : 'No Data Yet'; ?></strong>
                         </div>
                     </div>
                 </div>
@@ -357,11 +429,11 @@ $daysInMonth = 30;
                     </div>
                     <div style="display: flex; justify-content: space-between;">
                         <span style="color: var(--text-secondary);">Best Streak Record:</span>
-                        <strong style="color: var(--primary-emerald);"><?php echo $streak > 0 ? max($streak, 14) . ' Days' : 'No Data Yet'; ?></strong>
+                        <strong style="color: var(--primary-emerald);"><?php echo $bestStreak > 0 ? $bestStreak . ' Days' : 'No Data Yet'; ?></strong>
                     </div>
                     <div style="display: flex; justify-content: space-between;">
                         <span style="color: var(--text-secondary);">Streak Breaks:</span>
-                        <strong style="color: var(--text-primary);">0 Breaks</strong>
+                        <strong style="color: var(--text-primary);"><?php echo $streakBreaks; ?> Breaks</strong>
                     </div>
                     <div style="display: flex; justify-content: space-between;">
                         <span style="color: var(--text-secondary);">Consistency Ratio:</span>
@@ -378,61 +450,28 @@ $daysInMonth = 30;
                 </div>
 
                 <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px;">
-                    <!-- 7 Day -->
-                    <div class="cnm-milestone-item unlocked">
+                    <?php
+                    $milestones = [
+                        ['days' => 7,  'icon' => '🏆', 'label' => '7-Day Igniter'],
+                        ['days' => 14, 'icon' => '⚡', 'label' => '14-Day Momentum'],
+                        ['days' => 21, 'icon' => '🔥', 'label' => '21-Day Habit Master'],
+                        ['days' => 30, 'icon' => '🛡️', 'label' => '30-Day Ironclad'],
+                        ['days' => 60, 'icon' => '💎', 'label' => '60-Day Titan'],
+                        ['days' => 90, 'icon' => '👑', 'label' => '90-Day Gold Standard'],
+                    ];
+                    foreach ($milestones as $ms):
+                        $unlocked = ($milestoneStreak >= $ms['days']);
+                    ?>
+                    <div class="cnm-milestone-item <?php echo $unlocked ? 'unlocked' : 'locked'; ?>">
                         <div style="display: flex; align-items: center; gap: 8px;">
-                            <span>🏆</span>
-                            <span style="font-size: 12.5px; font-weight: 700;">7-Day Igniter</span>
+                            <span><?php echo $unlocked ? $ms['icon'] : '🔒'; ?></span>
+                            <span style="font-size: 12.5px; font-weight: 700;"><?php echo esc_html($ms['label']); ?></span>
                         </div>
-                        <span class="cnm-badge-emerald" style="font-size: 10px; padding: 2px 6px;">UNLOCKED</span>
-                    </div>
-
-                    <!-- 14 Day -->
-                    <div class="cnm-milestone-item <?php echo $streak >= 14 ? 'unlocked' : 'locked'; ?>">
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <span>⚡</span>
-                            <span style="font-size: 12.5px; font-weight: 700;">14-Day Momentum</span>
-                        </div>
-                        <span class="<?php echo $streak >= 14 ? 'cnm-badge-emerald' : 'cnm-badge-purple'; ?>" style="font-size: 10px; padding: 2px 6px;">
-                            <?php echo $streak >= 14 ? 'UNLOCKED' : 'LOCKED'; ?>
+                        <span class="<?php echo $unlocked ? 'cnm-badge-emerald' : 'cnm-badge-purple'; ?>" style="font-size: 10px; padding: 2px 6px;<?php echo $unlocked ? '' : ' opacity: 0.6;'; ?>">
+                            <?php echo $unlocked ? 'UNLOCKED' : 'LOCKED'; ?>
                         </span>
                     </div>
-
-                    <!-- 21 Day -->
-                    <div class="cnm-milestone-item locked">
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <span>🔒</span>
-                            <span style="font-size: 12.5px; font-weight: 700;">21-Day Habit Master</span>
-                        </div>
-                        <span style="font-size: 10px; opacity: 0.6;">LOCKED</span>
-                    </div>
-
-                    <!-- 30 Day -->
-                    <div class="cnm-milestone-item locked">
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <span>🔒</span>
-                            <span style="font-size: 12.5px; font-weight: 700;">30-Day Ironclad</span>
-                        </div>
-                        <span style="font-size: 10px; opacity: 0.6;">LOCKED</span>
-                    </div>
-
-                    <!-- 60 Day -->
-                    <div class="cnm-milestone-item locked">
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <span>🔒</span>
-                            <span style="font-size: 12.5px; font-weight: 700;">60-Day Titan</span>
-                        </div>
-                        <span style="font-size: 10px; opacity: 0.6;">LOCKED</span>
-                    </div>
-
-                    <!-- 90 Day -->
-                    <div class="cnm-milestone-item locked">
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <span>👑</span>
-                            <span style="font-size: 12.5px; font-weight: 700;">90-Day Gold Standard</span>
-                        </div>
-                        <span style="font-size: 10px; opacity: 0.6;">LOCKED</span>
-                    </div>
+                    <?php endforeach; ?>
                 </div>
             </div>
 

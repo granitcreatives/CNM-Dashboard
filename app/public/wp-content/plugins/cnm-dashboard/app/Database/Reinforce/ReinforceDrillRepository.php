@@ -301,7 +301,7 @@ class ReinforceDrillRepository {
             $lesson = $this->wpdb->get_row($this->wpdb->prepare(
                 "SELECT l.id, l.course_id, l.title, c.product_code FROM {$this->wpdb->prefix}cnm_course_lessons l
                  INNER JOIN {$this->wpdb->prefix}cnm_courses c ON c.id = l.course_id
-                 WHERE l.id = %d AND l.status = 'published' AND c.status = 'published' AND COALESCE(c.is_test_fixture, 0) = 0 LIMIT 1",
+                 WHERE l.id = %d AND l.status = 'published' AND c.status = 'published'" . \CNM\Dashboard\Database\CourseRepository::studentVisibleCourseSqlFilter('c') . " LIMIT 1",
                 $lessonId
             ), ARRAY_A);
             if (!$lesson || strtolower((string) $lesson['product_code']) !== 'reinforce') {

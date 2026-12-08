@@ -156,14 +156,15 @@ class ReinforceResourceController extends ReinforceWorkspaceController {
         if ($targetStudentId > 0) {
             global $wpdb;
             if (!empty($wpdb)) {
-                $reinforceLessons = $wpdb->get_results("SELECT l.id, l.title, l.course_id, c.title as course_title FROM {$wpdb->prefix}cnm_course_lessons l JOIN {$wpdb->prefix}cnm_courses c ON c.id = l.course_id WHERE c.product_code = 'reinforce' AND c.status = 'published' AND l.status = 'published' ORDER BY c.id ASC, l.sort_order ASC, l.id ASC", ARRAY_A);
+                $courseFilter = \CNM\Dashboard\Database\CourseRepository::studentVisibleCourseSqlFilter('c');
+                $reinforceLessons = $wpdb->get_results("SELECT l.id, l.title, l.course_id, c.title as course_title FROM {$wpdb->prefix}cnm_course_lessons l JOIN {$wpdb->prefix}cnm_courses c ON c.id = l.course_id WHERE c.product_code = 'reinforce' AND c.status = 'published' AND l.status = 'published'{$courseFilter} ORDER BY c.id ASC, l.sort_order ASC, l.id ASC", ARRAY_A);
                 if (!empty($reinforceLessons)) {
                     foreach ($reinforceLessons as $rl) {
                         $selectableLessons[] = [
                             'course_id'    => (int) $rl['course_id'],
-                            'course_title' => preg_replace('/\s*\[Founder Demo\]/i', '', (string) $rl['course_title']),
+                            'course_title' => (string) $rl['course_title'],
                             'lesson_id'    => (int) $rl['id'],
-                            'lesson_title' => preg_replace('/\s*\[Founder Demo\]/i', '', (string) $rl['title']),
+                            'lesson_title' => (string) $rl['title'],
                         ];
                     }
                 }

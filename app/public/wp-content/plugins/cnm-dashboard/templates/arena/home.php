@@ -368,18 +368,24 @@ html[data-cnm-theme="light"] .cnm-quest-btn:disabled { background: #E2E8F0; colo
         <!-- Left Column: Live Weekly Cohort Leaderboard Pod -->
         <div>
             <section class="cnm-arena-card" aria-label="Weekly League Pod">
+                <?php
+                $arenaCohortUnlocked = !empty($lb['cohort_unlocked']);
+                $arenaCohortActive   = (int) ($lb['active_cohort_size'] ?? 0);
+                $arenaCohortMin      = (int) ($lb['min_cohort_size'] ?? 30);
+                $arenaThresholdNotice = (string) ($lb['threshold_notice'] ?? sprintf('Cohort rankings unlock once %d active %s students participate this week (%d / %d active).', $arenaCohortMin, strtoupper((string) ($lb['exam_label'] ?? 'JEE')), $arenaCohortActive, $arenaCohortMin));
+                ?>
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
                     <div>
                         <h2 id="cnmArenaBoardHeading"><?php echo esc_html((string) ($lb['league_label'] ?? 'Bronze League')); ?> · <?php echo esc_html((string) ($lb['exam_label'] ?? 'JEE')); ?> Pod</h2>
                         <p class="cnm-arena-desc" style="margin-bottom: 0;">Top 5 advance to the next league Monday 00:00 IST. Fresh weekly pods keep competition fair for everyone.</p>
                     </div>
-                    <?php if (!empty($lb['rival_gap'])): ?>
+                    <?php if ($arenaCohortUnlocked && !empty($lb['rival_gap'])): ?>
                         <span class="cnm-xp-badge-pill">+<?php echo (int) $lb['rival_gap']['delta_needed']; ?> to pass <?php echo esc_html((string) $lb['rival_gap']['target_callsign']); ?></span>
                     <?php endif; ?>
                 </div>
 
-                <!-- Weekly League Rival Race Track (Strictly Gamified Mode Only) -->
-                <div class="cnm-gchart-card cnm-gamified-only cnm-arena-inline-chart" id="cnmArenaRivalRaceCard">
+                <!-- Weekly League Rival Race Track (Strictly Gamified Mode Only, shown when cohort >= 30) -->
+                <div class="cnm-gchart-card cnm-gamified-only cnm-arena-inline-chart" id="cnmArenaRivalRaceCard" <?php echo $arenaCohortUnlocked ? '' : 'hidden'; ?>>
                     <div class="cnm-gchart-head">
                         <span class="cnm-gchart-eyebrow">WEEKLY LEAGUE RIVAL RACE TRACK</span>
                         <span class="cnm-gchart-badge" id="cnmArenaRaceBadge"><?php echo esc_html($arenaRaceBadge); ?></span>
@@ -393,7 +399,12 @@ html[data-cnm-theme="light"] .cnm-quest-btn:disabled { background: #E2E8F0; colo
                 </div>
 
                 <div id="cnmArenaLeaderboardList">
-                    <?php if (empty($lb['entries'])): ?>
+                    <?php if (!$arenaCohortUnlocked): ?>
+                        <div class="cnm-arena-threshold-notice" style="padding: 20px; border: 1px dashed rgba(148,163,184,0.3); border-radius: 10px; text-align: center; color: #CBD5E1; font-size: 13.5px; line-height: 1.5;">
+                            <div style="font-weight: 700; color: #F4F7FC; margin-bottom: 4px;">Cohort Leaderboard Locked (&lt; <?php echo $arenaCohortMin; ?> Active Students)</div>
+                            <div><?php echo esc_html($arenaThresholdNotice); ?></div>
+                        </div>
+                    <?php elseif (empty($lb['entries'])): ?>
                         <div style="padding: 20px; text-align: center; color: #94A3B8; font-size: 13.5px;">
                             Complete your first Focus Reactor block, Lesson Mission, or Bug Squash this week to enter your live <?php echo esc_html((string) ($lb['exam_label'] ?? 'JEE')); ?> Pod!
                         </div>
@@ -560,11 +571,26 @@ html[data-cnm-theme="light"] .cnm-quest-btn:disabled { background: #E2E8F0; colo
         return ' XP';
     }
 
-    function renderBoardRows(entries, board) {
+    function renderBoardRows(lb, board) {
         var list = document.getElementById('cnmArenaLeaderboardList');
         if (!list) return;
         list.textContent = '';
-        if (!entries || !entries.length) {
+        var entries = (lb && Array.isArray(lb.entries)) ? lb.entries : [];
+        if (lb && !lb.cohort_unlocked) {
+            var noticeWrap = document.createElement('div');
+            noticeWrap.className = 'cnm-arena-threshold-notice';
+            noticeWrap.style.cssText = 'padding:20px;border:1px dashed rgba(148,163,184,0.3);border-radius:10px;text-align:center;color:#CBD5E1;font-size:13.5px;line-height:1.5;';
+            var titleEl = document.createElement('div');
+            titleEl.style.cssText = 'font-weight:700;color:#F4F7FC;margin-bottom:4px;';
+            titleEl.textContent = 'Cohort Leaderboard Locked (< ' + Number(lb.min_cohort_size || 30) + ' Active Students)';
+            var bodyEl = document.createElement('div');
+            bodyEl.textContent = lb.threshold_notice || 'Cohort rankings unlock once 30 active students participate this week.';
+            noticeWrap.appendChild(titleEl);
+            noticeWrap.appendChild(bodyEl);
+            list.appendChild(noticeWrap);
+            return;
+        }
+        if (!entries.length) {
             var empty = document.createElement('div');
             empty.style.cssText = 'padding:20px;text-align:center;color:#94A3B8;font-size:13.5px;';
             empty.textContent = 'Complete your first verified action this week to appear on this board.';
@@ -614,8 +640,14 @@ html[data-cnm-theme="light"] .cnm-quest-btn:disabled { background: #E2E8F0; colo
     }
 
     function updateRaceTrack(lb, board) {
+        var card = document.getElementById('cnmArenaRivalRaceCard');
         var mount = document.getElementById('cnmArenaRaceTrackMount');
-        if (!mount || !lb) return;
+        if (!lb || !lb.cohort_unlocked) {
+            if (card) card.hidden = true;
+            return;
+        }
+        if (card) card.hidden = false;
+        if (!mount) return;
         var entries = Array.isArray(lb.entries) ? lb.entries : [];
         var unit = unitShort(board);
         var myScore = Math.max(0, Number(lb.my_metric || 0));
@@ -681,7 +713,7 @@ html[data-cnm-theme="light"] .cnm-quest-btn:disabled { background: #E2E8F0; colo
                 headers: { 'X-WP-Nonce': nonce }
             }).then(function (r) { return r.json(); }).then(function (json) {
                 if (json && json.leaderboard) {
-                    renderBoardRows(json.leaderboard.entries || [], board);
+                    renderBoardRows(json.leaderboard, board);
                     updateRaceTrack(json.leaderboard, board);
                 }
             }).catch(function () {});

@@ -203,22 +203,20 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 : 'Calibrating — complete 1 mock or 3 study days to unlock trajectory';
             $readinessPct = (int) ($dto->readinessScore > 0 ? $dto->readinessScore : ($accuracyPct > 0 ? $accuracyPct : 0));
 
-            if ($isCalibrating) {
-                $velocityPace = 'Building baseline';
+            $rankSampleCount = max(0, (int) $testsCompleted);
+            $rankConfidenceLabel = $rankSampleCount >= 5 ? 'Moderate Confidence' : ($rankSampleCount >= 2 ? 'Low-Moderate Confidence' : 'Low Confidence');
+            if ($isCalibrating || $rankSampleCount <= 0) {
+                $velocityPace = $streakDays > 0 ? 'Building baseline' : 'Not started';
                 $projectedRank = $calibrationMessage;
-                $consistencyIndex = 0;
-            } elseif ($streakDays >= 7 || $testsCompleted >= 3) {
-                $velocityPace = 'Strong Pace';
-                $projectedRank = !empty($rawDreamMeta['projected_air_label']) ? (string) $rawDreamMeta['projected_air_label'] : (max(1, (int) round($targetAirGoal * 0.6)) . ' - ' . max(50, (int) round($targetAirGoal * 1.2)));
-                $consistencyIndex = min(99, 85 + $streakDays);
-            } elseif ($streakDays >= 3 || $testsCompleted >= 1) {
-                $velocityPace = 'Steady Pace';
-                $projectedRank = !empty($rawDreamMeta['projected_air_label']) ? (string) $rawDreamMeta['projected_air_label'] : (max(1, (int) round($targetAirGoal * 0.8)) . ' - ' . max(100, (int) round($targetAirGoal * 1.6)));
-                $consistencyIndex = min(95, 74 + ($streakDays * 3));
+                $consistencyIndex = $activeDaysCount > 0 ? min(100, (int) round(($activeDaysCount / 7) * 100)) : 0;
             } else {
-                $velocityPace = 'Steady Pace';
-                $projectedRank = !empty($rawDreamMeta['projected_air_label']) ? (string) $rawDreamMeta['projected_air_label'] : ('Target ≤ ' . $targetAirGoal);
-                $consistencyIndex = max(35, min(85, 45 + ($streakDays * 8) + ($testsCompleted * 10)));
+                $velocityPace = $streakDays >= 7 ? 'Strong Pace' : 'Steady Pace';
+                $predBand = trim((string) ($dto->predictedRankBand ?? ''));
+                $predConf = trim((string) ($dto->predictedRankConfidence ?? $rankConfidenceLabel));
+                $projectedRank = $predBand !== ''
+                    ? sprintf('%s (%s · Estimate · based on %d %s)', $predBand, $predConf, $rankSampleCount, $rankSampleCount === 1 ? 'mock' : 'mocks')
+                    : sprintf('Estimate calibrating (%s · based on %d %s)', $rankConfidenceLabel, $rankSampleCount, $rankSampleCount === 1 ? 'mock' : 'mocks');
+                $consistencyIndex = min(100, max(0, (int) round(($activeDaysCount / 7) * 100)));
             }
 
             // Unlockable Marks & Error DNA extraction
@@ -249,7 +247,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 : (!empty($dto->savedLessonProgress['lesson_title']) ? ('Resume: ' . $dto->savedLessonProgress['lesson_title']) : 'Complete Today’s Anchor Study Block')));
             $smartMoveReason = (string) ($smartMove['reason'] ?? 'Highest mark-recovery ROI based on your recent checkpoint & review history.');
             $smartMoveMins = (int) ($smartMove['est_minutes'] ?? 20);
-            $smartMoveRoi = (string) ($smartMove['roi_marks_label'] ?? ($recoverableMarks > 0 ? ('+' . min(16, max(4, $recoverableMarks)) . ' Marks ROI') : '+4 to +8 Marks ROI'));
+            $smartMoveRoi = (string) ($smartMove['roi_marks_label'] ?? ($recoverableMarks > 0 ? ('+' . min(16, max(4, $recoverableMarks)) . ' Marks ROI') : '0 Marks Gap Logged'));
             $smartMoveUrl = (string) ($smartMove['url'] ?? $defaultNextUrl);
 
             // Wave 2: Daily Tactical Coach Briefing (StudentPulseService::getTacticalBriefing with safe SSR fallback)
@@ -364,12 +362,16 @@ if (current_user_can('manage_options') && $switchedStudentId):
                 $ovStrokeOffset = round($ovStrokeDash * (1 - ($ovXpPct / 100)), 2);
                 $ovMultiplier = ($streakDays >= 30) ? '1.5x' : (($streakDays >= 14) ? '1.4x' : (($streakDays >= 7) ? '1.25x' : (($streakDays >= 3) ? '1.15x' : '1.0x')));
                 $ovSubjectPower = is_array($pulseSnapshot['subject_power'] ?? null) ? $pulseSnapshot['subject_power'] : [
-                    ['name' => 'Physics', 'ovr' => max(35, min(99, (int) ($readinessPct ?: 52)))],
-                    ['name' => 'Chemistry', 'ovr' => max(35, min(99, (int) (($readinessPct ?: 55) + 4)))],
-                    ['name' => $isNeet ? 'Biology' : 'Mathematics', 'ovr' => max(35, min(99, (int) (($readinessPct ?: 50) + 2)))],
+                    ['name' => 'Physics', 'ovr' => (int) $readinessPct],
+                    ['name' => 'Chemistry', 'ovr' => (int) $readinessPct],
+                    ['name' => $isNeet ? 'Biology' : 'Mathematics', 'ovr' => (int) $readinessPct],
                 ];
-                $ovLeagueLabel = (string) ($pulseSnapshot['league_summary']['league_label'] ?? 'Bronze League');
-                $ovLeagueRank = (int) ($pulseSnapshot['league_summary']['rank'] ?? 0);
+                $ovLeagueSummary = is_array($pulseSnapshot['league_summary'] ?? null) ? $pulseSnapshot['league_summary'] : [];
+                $ovLeagueLabel = (string) ($ovLeagueSummary['league_label'] ?? 'Bronze League');
+                $ovLeagueRank = (int) ($ovLeagueSummary['rank'] ?? 0);
+                $ovCohortUnlocked = !empty($ovLeagueSummary['cohort_unlocked']);
+                $ovCohortActive = (int) ($ovLeagueSummary['active_cohort_size'] ?? 0);
+                $ovCohortMin = (int) ($ovLeagueSummary['min_cohort_size'] ?? 30);
                 $ovRankMomentum = (int) ($pulseSnapshot['xp_momentum_score'] ?? 0);
 
                 // Visual Telemetry Hydration (strictly read-only on GET, safe fallback if engine method not loaded yet)
@@ -566,8 +568,13 @@ if (current_user_can('manage_options') && $switchedStudentId):
 
                         <a href="<?php echo esc_url(site_url('/dashboard/arena')); ?>" class="cnm-hud-stat-card">
                             <span class="cnm-hud-stat-card__label">Weekly Cohort League</span>
-                            <span class="cnm-hud-stat-card__val"><?php echo $ovLeagueRank > 0 ? ('#' . $ovLeagueRank . ' · ' . esc_html($ovLeagueLabel)) : esc_html($ovLeagueLabel); ?></span>
-                            <span class="cnm-hud-stat-card__sub">Open Arena &amp; Rival Board &rarr;</span>
+                            <?php if ($ovCohortUnlocked): ?>
+                                <span class="cnm-hud-stat-card__val"><?php echo $ovLeagueRank > 0 ? ('#' . $ovLeagueRank . ' · ' . esc_html($ovLeagueLabel)) : esc_html($ovLeagueLabel); ?></span>
+                                <span class="cnm-hud-stat-card__sub">Open Arena &amp; Rival Board &rarr;</span>
+                            <?php else: ?>
+                                <span class="cnm-hud-stat-card__val"><?php echo esc_html($ovLeagueLabel); ?></span>
+                                <span class="cnm-hud-stat-card__sub"><?php echo esc_html(sprintf('Unlocks at %d active students (%d/%d)', $ovCohortMin, $ovCohortActive, $ovCohortMin)); ?></span>
+                            <?php endif; ?>
                         </a>
 
                         <a href="<?php echo esc_url(site_url('/dashboard/refocus/rank-snapshot')); ?>" class="cnm-hud-stat-card">
@@ -1133,8 +1140,8 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             <div class="cnm-velocity-projection">
                                 <div>
                                     <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #BBC7D8; margin-bottom: 2px;">Trajectory Status</div>
-                                    <div class="cnm-velocity-air" <?php echo $isCalibrating ? 'style="font-size: 13.5px; font-weight: 600; color: #BBC7D8; line-height: 1.4;"' : ''; ?>>
-                                        <?php if (!$isCalibrating): ?>AIR <?php endif; ?><strong id="cnmHudProjectedAir" data-calibrating="<?php echo $isCalibrating ? '1' : '0'; ?>"><?php echo esc_html($projectedRank); ?></strong>
+                                    <div class="cnm-velocity-air" <?php echo ($isCalibrating || $rankSampleCount <= 0) ? 'style="font-size: 13.5px; font-weight: 600; color: #BBC7D8; line-height: 1.4;"' : ''; ?>>
+                                        <?php if (!$isCalibrating && $rankSampleCount > 0 && stripos($projectedRank, 'AIR') === false && stripos($projectedRank, 'Estimate') === false): ?>AIR <?php endif; ?><strong id="cnmHudProjectedAir" data-calibrating="<?php echo ($isCalibrating || $rankSampleCount <= 0) ? '1' : '0'; ?>"><?php echo esc_html($projectedRank); ?></strong>
                                     </div>
                                 </div>
                                 <div class="cnm-velocity-index">
@@ -1716,11 +1723,15 @@ if (current_user_can('manage_options') && $switchedStudentId):
 
                 <div class="courses">
                     <?php if (!empty($dto->accessibleCourses)): ?>
-                        <?php 
-                        $titleCounts = array_count_values(array_map(fn($c) => trim(is_array($c) ? ($c['title'] ?? '') : ($c->title ?? '')), $dto->accessibleCourses));
-                        foreach (array_slice($dto->accessibleCourses, 0, 6) as $crs): 
+                        <?php
+                        $visibleAccessibleCourses = array_values(array_filter(
+                            $dto->accessibleCourses,
+                            static fn($c): bool => !\CNM\Dashboard\Database\CourseRepository::isFixtureLikeCourseRow((array) $c)
+                        ));
+                        $titleCounts = array_count_values(array_map(fn($c) => trim(is_array($c) ? ($c['title'] ?? '') : ($c->title ?? '')), $visibleAccessibleCourses));
+                        foreach (array_slice($visibleAccessibleCourses, 0, 6) as $crs): 
                             $crsId = is_array($crs) ? (int)($crs['id'] ?? 0) : (int)($crs->id ?? 0);
-                            $rawTitle = trim((string) preg_replace('/\s*\[Founder Demo\]/i', '', (string) (is_array($crs) ? ($crs['title'] ?? 'Course') : ($crs->title ?? 'Course'))));
+                            $rawTitle = trim((string) (is_array($crs) ? ($crs['title'] ?? 'Course') : ($crs->title ?? 'Course')));
                             $hasCollision = ($titleCounts[$rawTitle] ?? 0) > 1;
                             $crsTitle = $hasCollision ? "{$rawTitle} (#{$crsId})" : $rawTitle;
                             $prodCode = is_array($crs) ? ($crs['product_code'] ?? 'RECONNECT') : ($crs->product_code ?? 'RECONNECT');
@@ -2325,7 +2336,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                             <div>
                                 <div class="cnm-os-program-badges">
                                     <span class="cnm-os-code-pill cnm-os-code-pill--rise">05 · RISE</span>
-                                    <span class="cnm-os-telemetry-pill">🎯 <?php echo esc_html($targetExamLabel); ?> · Projected AIR <?php echo esc_html($projectedRank); ?> · <?php echo (int) $testsCompleted; ?> Tests</span>
+                                    <span class="cnm-os-telemetry-pill">🎯 <?php echo esc_html($targetExamLabel); ?> · <?php echo esc_html($rankSampleCount > 0 ? ('Estimate: ' . $projectedRank) : 'Awaiting first mock'); ?> · <?php echo (int) $testsCompleted; ?> Tests</span>
                                 </div>
                                 <strong class="cnm-os-program-title">RISE — Pro CBT Exam Cockpit, 3-Round Strategy &amp; Rank-Jump Simulator</strong>
                                 <p class="cnm-os-program-desc">Rehearse under authentic NTA/JEE/NEET CBT conditions, allocate 180-minute 3-round paper tactics, and convert lost marks via 4-quadrant pace-vs-accuracy analytics.</p>

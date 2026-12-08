@@ -50,7 +50,7 @@ class IdentityRepository {
         try {
             $bytes = random_bytes(6);
         } catch (\Throwable $e) {
-            $bytes = openssl_random_pseudo_bytes(6) ?: substr(md5(uniqid((string)mt_rand(), true)), 0, 6);
+            $bytes = openssl_random_pseudo_bytes(6) ?: substr(md5(uniqid((string) random_int(100000, 999999), true)), 0, 6);
         }
 
         return $leadPrefix . strtoupper(bin2hex($bytes));

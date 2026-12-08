@@ -183,17 +183,45 @@ try {
     cnm_assert($mom['pillars']['learn']['cap_limit'] === 2450, 'Per-pillar anti-spam cap strictly equals 35% (2,450 XP) of 7,000 benchmark');
 
     // -------------------------------------------------------------------------
-    // TEST 4: Weekly Cohort Leaderboards — Exam Segmentation, Privacy & Zero PII
+    // TEST 4: Weekly Cohort Leaderboards — <30 Cohort Gate, Exam Segmentation, Privacy & Zero PII
     // -------------------------------------------------------------------------
     $xpEngine->recordAction($neetId, 'focus_block', 'neet_fb_1', ['duration_seconds' => 1800, 'planned_duration_seconds' => 1800]);
     $lbSvc = new LeaderboardService($wpdb);
 
+    // Below 30 active students: leaderboard must be locked with an honest threshold notice
+    $smallJeeBoard = $lbSvc->getLeaderboard($jeeId, 'weekly_xp');
+    cnm_assert(
+        empty($smallJeeBoard['cohort_unlocked'])
+        && empty($smallJeeBoard['entries'])
+        && (int) ($smallJeeBoard['my_rank'] ?? 0) === 0
+        && (int) ($smallJeeBoard['active_cohort_size'] ?? 0) < 30
+        && !empty($smallJeeBoard['threshold_notice']),
+        'Leaderboard stays hidden with honest threshold notice when active JEE cohort < 30'
+    );
+
+    // Seed 29 more active opted-in JEE users to reach the 30-student minimum threshold
+    for ($cIdx = 1; $cIdx <= 29; $cIdx++) {
+        $peerId = wp_create_user("dual_jee_peer_{$cIdx}_{$suffix}", 'TestPass!1234', "dual_jee_peer_{$cIdx}_{$suffix}@cnm-local-test.internal");
+        if (is_wp_error($peerId)) {
+            throw new \RuntimeException('Failed to create JEE cohort peer user.');
+        }
+        $peerId = (int) $peerId;
+        $createdUserIds[] = $peerId;
+        $pu = new WP_User($peerId);
+        $pu->set_role('subscriber');
+        update_user_meta($peerId, 'cnm_test_allow_leaderboard', 1);
+        update_user_meta($peerId, 'cnm_target_exam', 'JEE Advanced');
+        $xpEngine->recordAction($peerId, 'focus_block', "peer_fb_{$cIdx}", ['duration_seconds' => 1500, 'planned_duration_seconds' => 1500]);
+    }
+
     $jeeBoard = $lbSvc->getLeaderboard($jeeId, 'weekly_xp');
     $jeeHandles = array_column($jeeBoard['entries'], 'callsign');
+    cnm_assert(!empty($jeeBoard['cohort_unlocked']) && (int) ($jeeBoard['active_cohort_size'] ?? 0) >= 30, 'JEE leaderboard unlocks once >= 30 active students participate');
     cnm_assert($jeeBoard['exam_track'] === 'jee' && in_array('Photon_Hero99', $jeeHandles, true), 'JEE student appears in JEE Weekly Pod under privacy-safe Callsign');
 
     $neetBoard = $lbSvc->getLeaderboard($neetId, 'weekly_xp');
     $neetHandles = array_column($neetBoard['entries'], 'callsign');
+    cnm_assert(empty($neetBoard['cohort_unlocked']) && empty($neetBoard['entries']), 'NEET leaderboard remains gated while NEET cohort < 30');
     cnm_assert($neetBoard['exam_track'] === 'neet' && !in_array('Photon_Hero99', $neetHandles, true), 'Cohort isolation: JEE student NEVER leaks into NEET pod');
 
     // Zero PII check

@@ -61,7 +61,7 @@ class PredictedRankCalculator {
 
         $tier = self::mapPercentileToTier($p, $stream);
         $rankLabel = sprintf(
-            '%s (%.2f %%ile · %s)',
+            '%s (%.2f %%ile · %s · Heuristic Estimate)',
             $cal['estimated_air_band'],
             $p,
             str_replace('_', ' ', $stream)
@@ -74,8 +74,10 @@ class PredictedRankCalculator {
             'estimated_percentile' => $p,
             'estimated_air'        => (int) $cal['estimated_air'],
             'estimated_air_band'   => (string) $cal['estimated_air_band'],
+            'heuristic_band'       => (string) $cal['estimated_air_band'],
             'predicted_rank'       => $rankLabel,
             'preparation_tier'     => $tier,
+            'is_heuristic'         => true,
         ];
     }
 
@@ -298,6 +300,11 @@ class PredictedRankCalculator {
                 'prediction_explanation'  => 'Complete verified CBT or mock tests to unlock your exam-calibrated rank projection.',
                 'rank_score'              => 0,
                 'prediction_confidence'   => 'Prediction Locked',
+                'confidence_label'        => 'Locked (< 3 mocks)',
+                'sample_size'             => 0,
+                'sample_size_label'       => 'Estimate · based on 0 mocks',
+                'heuristic_band'          => 'Insufficient Data',
+                'is_heuristic'            => true,
                 'last_calculated_at'      => current_time('mysql'),
             ];
         }
@@ -340,6 +347,11 @@ class PredictedRankCalculator {
                 'prediction_explanation'  => 'Predicted Rank requires at least 3 verified CBT/mock exam scores. Habit consistency is tracked separately as Consistency Index.',
                 'rank_score'              => 0,
                 'prediction_confidence'   => 'Prediction Locked',
+                'confidence_label'        => 'Locked (< 3 mocks)',
+                'sample_size'             => $attemptsCount,
+                'sample_size_label'       => sprintf('Estimate · based on %d %s', $attemptsCount, $attemptsCount === 1 ? 'mock' : 'mocks'),
+                'heuristic_band'          => 'Locked (< 3 verified mocks)',
+                'is_heuristic'            => true,
                 'predicted_rank_unlocked' => 0,
                 'potential_rank_unlocked' => 0,
                 'last_calculated_at'      => current_time('mysql'),
@@ -420,9 +432,16 @@ class PredictedRankCalculator {
             ? 'Verified mock exam score gap'
             : (($stabilityPoints <= 5) ? 'High score volatility across recent mocks' : 'Sustain full-length mock cadence');
 
-        $predictionExplanation = sprintf(
-            'Based strictly on your %d verified mock/CBT scores (avg %.1f%%, calibrated to %.1f/%d on the %s curve), your projected band is %s. Non-exam habits and XP are tracked separately (Consistency Index: %d/100).',
+        $sampleSizeLabel = sprintf(
+            'Estimate · based on %d %s',
             $attemptsCount,
+            $attemptsCount === 1 ? 'mock' : 'mocks'
+        );
+        $confidenceLabel = $predictionConfidence . ' Confidence';
+        $predictionExplanation = sprintf(
+            '%s (%s): avg %.1f%%, calibrated to %.1f/%d on the heuristic %s curve -> %s. Non-exam habits and XP are tracked separately (Consistency Index: %d/100).',
+            $sampleSizeLabel,
+            $confidenceLabel,
             $academicScorePct,
             $calibrated['scaled_score'],
             (int) $calibrated['canonical_max_marks'],
@@ -437,6 +456,7 @@ class PredictedRankCalculator {
             'student_id'              => $studentId,
             'exam_stream'             => $examStream,
             'predicted_rank'          => $predictedRank,
+            'heuristic_band'          => $calibrated['estimated_air_band'],
             'preparation_tier'        => $preparationTier,
             'potential_rank'          => $potentialCal['predicted_rank'],
             'potential_tier'          => $potentialCal['preparation_tier'],
@@ -446,6 +466,8 @@ class PredictedRankCalculator {
             'estimated_air_band'      => $calibrated['estimated_air_band'],
             'consistency_index'       => $consistencyIndex,
             'verified_exam_count'     => $attemptsCount,
+            'sample_size'             => $attemptsCount,
+            'sample_size_label'       => $sampleSizeLabel,
             'stability_points'        => $stabilityPoints,
             'trajectory'              => $trajectory,
             'strongest_driver'        => $strongestDriver,
@@ -453,6 +475,8 @@ class PredictedRankCalculator {
             'prediction_explanation'  => $predictionExplanation,
             'rank_score'              => $rankScore,
             'prediction_confidence'   => $predictionConfidence,
+            'confidence_label'        => $confidenceLabel,
+            'is_heuristic'            => true,
             'predicted_rank_unlocked' => 1,
             'last_calculated_at'      => current_time('mysql'),
         ];
