@@ -882,7 +882,7 @@ if (current_user_can('manage_options') && $switchedStudentId):
                                         <p class="cnm-tb-move-reason"><?php echo esc_html($tbMove['reason']); ?></p>
                                     <?php endif; ?>
                                 </div>
-                                <a class="cnm-tb-launch" href="<?php echo esc_url($tbMove['url']); ?>" aria-label="<?php echo esc_attr('Start move ' . ($tbIdx + 1) . ': ' . $tbMove['title']); ?>">
+                                <a class="cnm-tb-launch" href="<?php echo esc_url($tbMove['url']); ?>" aria-label="<?php echo esc_attr(($tbIdx === 0 ? 'Start #1' : 'Go') . ' — move ' . ($tbIdx + 1) . ': ' . $tbMove['title']); ?>">
                                     <?php echo $tbIdx === 0 ? 'Start #1 &rarr;' : 'Go &rarr;'; ?>
                                 </a>
                             </li>

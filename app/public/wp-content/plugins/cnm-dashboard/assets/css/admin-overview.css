@@ -25,8 +25,8 @@ main.cnm-adm-ov-shell,
     overflow-x: clip;
 }
 
-html[data-cnm-admin-theme="light"] main.cnm-adm-ov-shell,
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell,
+html[data-cnm-admin-theme="light"] main.cnm-adm-ov-shell, html[data-cnm-theme="light"] main.cnm-adm-ov-shell,
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell, html[data-cnm-theme="light"] .cnm-adm-ov-shell,
 html[data-cnm-theme="light"] main.cnm-adm-ov-shell,
 html[data-cnm-theme="light"] .cnm-adm-ov-shell {
     background-color: var(--cnm-os-canvas);
@@ -157,7 +157,7 @@ aside.cnm-os-drawer[hidden],
     flex-shrink: 0;
 }
 
-html[data-cnm-admin-theme="light"] .cnm-lab-live-dot {
+html[data-cnm-admin-theme="light"] .cnm-lab-live-dot , html[data-cnm-theme="light"] .cnm-lab-live-dot {
     background: var(--cnm-emerald);
     box-shadow: 0 0 6px rgba(5, 150, 105, 0.45);
 }
@@ -310,7 +310,7 @@ html[data-cnm-admin-theme="light"] .cnm-lab-live-dot {
     box-shadow: var(--cnm-os-specular, inset 0 1px 0 rgba(255, 255, 255, 0.08)), 0 4px 14px rgba(0, 0, 0, 0.16);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-kpi-card {
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-kpi-card , html[data-cnm-theme="light"] .cnm-adm-ov-kpi-card {
     box-shadow: var(--cnm-os-specular, inset 0 1px 0 var(--cnm-white)), 0 1px 3px rgba(15, 23, 42, 0.05);
 }
 
@@ -428,8 +428,8 @@ html[data-cnm-admin-theme="light"] .cnm-adm-ov-kpi-card {
     box-shadow: var(--cnm-os-specular, inset 0 1px 0 rgba(255, 255, 255, 0.08)), 0 4px 14px rgba(0, 0, 0, 0.16);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-5r-pipeline-card,
-html[data-cnm-admin-theme="light"] .cnm-lab-signal-panel {
+html[data-cnm-admin-theme="light"] .cnm-5r-pipeline-card, html[data-cnm-theme="light"] .cnm-5r-pipeline-card,
+html[data-cnm-admin-theme="light"] .cnm-lab-signal-panel , html[data-cnm-theme="light"] .cnm-lab-signal-panel {
     box-shadow: var(--cnm-os-specular, inset 0 1px 0 var(--cnm-white)), 0 1px 3px rgba(15, 23, 42, 0.05);
 }
 
@@ -476,13 +476,13 @@ html[data-cnm-admin-theme="light"] .cnm-lab-signal-panel {
 
 .cnm-lab-signal-engine.is-refocus { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.35); color: var(--cnm-status-warning); }
 .cnm-lab-signal-engine.is-rise { background: rgba(244, 63, 94, 0.14); border-color: rgba(244, 63, 94, 0.35); color: var(--cnm-rose-bright); }
-.cnm-lab-signal-engine.is-reinforce { background: rgba(99, 102, 241, 0.15); border-color: rgba(129, 140, 248, 0.35); color: var(--cnm-indigo); }
+.cnm-lab-signal-engine.is-reinforce { background: rgba(99, 102, 241, 0.15); border-color: rgba(129, 140, 248, 0.35); color: var(--cnm-purple-text); }
 .cnm-lab-signal-engine.is-triage { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.35); color: var(--cnm-status-info-text); }
 
-html[data-cnm-admin-theme="light"] .cnm-lab-signal-engine.is-refocus { background: var(--cnm-gold-bg-tint); border-color: var(--cnm-gold-text-strong); color: var(--cnm-amber); }
-html[data-cnm-admin-theme="light"] .cnm-lab-signal-engine.is-rise { background: var(--cnm-status-error-bg-tint); border-color: var(--cnm-rose-text); color: var(--cnm-rose); }
-html[data-cnm-admin-theme="light"] .cnm-lab-signal-engine.is-reinforce { background: var(--cnm-purple-bg); border-color: var(--cnm-purple-border); color: var(--cnm-indigo); }
-html[data-cnm-admin-theme="light"] .cnm-lab-signal-engine.is-triage { background: var(--cnm-status-info-bg-tint); border-color: var(--cnm-status-info-border); color: var(--cnm-status-info); }
+html[data-cnm-admin-theme="light"] .cnm-lab-signal-engine.is-refocus , html[data-cnm-theme="light"] .cnm-lab-signal-engine.is-refocus { background: var(--cnm-gold-bg-tint); border-color: var(--cnm-gold-text-strong); color: var(--cnm-amber); }
+html[data-cnm-admin-theme="light"] .cnm-lab-signal-engine.is-rise , html[data-cnm-theme="light"] .cnm-lab-signal-engine.is-rise { background: var(--cnm-status-error-bg-tint); border-color: var(--cnm-rose-text); color: var(--cnm-rose); }
+html[data-cnm-admin-theme="light"] .cnm-lab-signal-engine.is-reinforce , html[data-cnm-theme="light"] .cnm-lab-signal-engine.is-reinforce { background: var(--cnm-purple-bg); border-color: var(--cnm-purple-border); color: var(--cnm-indigo); }
+html[data-cnm-admin-theme="light"] .cnm-lab-signal-engine.is-triage , html[data-cnm-theme="light"] .cnm-lab-signal-engine.is-triage { background: var(--cnm-status-info-bg-tint); border-color: var(--cnm-status-info-border); color: var(--cnm-status-info); }
 
 .cnm-lab-signal-copy {
     min-width: 0;
@@ -580,7 +580,7 @@ html[data-cnm-admin-theme="light"] .cnm-lab-signal-engine.is-triage { background
     color: var(--cnm-status-success);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-kpi-val.is-emerald {
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-kpi-val.is-emerald , html[data-cnm-theme="light"] .cnm-adm-ov-kpi-val.is-emerald {
     color: var(--cnm-status-success);
 }
 
@@ -741,7 +741,7 @@ a.cnm-kpi-queue-link.is-warn {
     transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 
-html[data-cnm-admin-theme="light"] .cnm-console-card {
+html[data-cnm-admin-theme="light"] .cnm-console-card , html[data-cnm-theme="light"] .cnm-console-card {
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
@@ -753,8 +753,8 @@ html[data-cnm-admin-theme="light"] .cnm-console-card {
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-console-card:hover,
-html[data-cnm-admin-theme="light"] .cnm-console-card:focus-visible {
+html[data-cnm-admin-theme="light"] .cnm-console-card:hover, html[data-cnm-theme="light"] .cnm-console-card:hover,
+html[data-cnm-admin-theme="light"] .cnm-console-card:focus-visible , html[data-cnm-theme="light"] .cnm-console-card:focus-visible {
     background: var(--cnm-surface-card);
     border-color: var(--cnm-os-accent);
     box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
@@ -856,7 +856,7 @@ html[data-cnm-admin-theme="light"] .cnm-console-card:focus-visible {
     box-shadow: 0 6px 22px rgba(0, 0, 0, 0.18);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-panel {
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-panel , html[data-cnm-theme="light"] .cnm-adm-ov-panel {
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
@@ -918,10 +918,10 @@ html[data-cnm-admin-theme="light"] .cnm-adm-ov-panel {
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-os-seg-tab.is-active,
-html[data-cnm-admin-theme="light"] .cnm-os-seg-tab[aria-selected="true"],
-html[data-cnm-admin-theme="light"] .cnm-os-cohort-btn.is-active,
-html[data-cnm-admin-theme="light"] .cnm-os-cohort-btn[aria-pressed="true"] {
+html[data-cnm-admin-theme="light"] .cnm-os-seg-tab.is-active, html[data-cnm-theme="light"] .cnm-os-seg-tab.is-active,
+html[data-cnm-admin-theme="light"] .cnm-os-seg-tab[aria-selected="true"], html[data-cnm-theme="light"] .cnm-os-seg-tab[aria-selected="true"],
+html[data-cnm-admin-theme="light"] .cnm-os-cohort-btn.is-active, html[data-cnm-theme="light"] .cnm-os-cohort-btn.is-active,
+html[data-cnm-admin-theme="light"] .cnm-os-cohort-btn[aria-pressed="true"] , html[data-cnm-theme="light"] .cnm-os-cohort-btn[aria-pressed="true"] {
     background: var(--cnm-surface-card);
     border-color: var(--cnm-surface-border);
     color: var(--cnm-ink-primary);
@@ -1021,10 +1021,10 @@ html[data-cnm-admin-theme="light"] .cnm-os-cohort-btn[aria-pressed="true"] {
     width: auto;
 }
 
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell input.cnm-adm-ov-input,
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell select.cnm-adm-ov-select,
-html[data-cnm-admin-theme="light"] .cnm-os-drawer-backdrop input.cnm-adm-ov-input,
-html[data-cnm-admin-theme="light"] .cnm-os-drawer-backdrop select.cnm-adm-ov-select {
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell input.cnm-adm-ov-input, html[data-cnm-theme="light"] .cnm-adm-ov-shell input.cnm-adm-ov-input,
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell select.cnm-adm-ov-select, html[data-cnm-theme="light"] .cnm-adm-ov-shell select.cnm-adm-ov-select,
+html[data-cnm-admin-theme="light"] .cnm-os-drawer-backdrop input.cnm-adm-ov-input, html[data-cnm-theme="light"] .cnm-os-drawer-backdrop input.cnm-adm-ov-input,
+html[data-cnm-admin-theme="light"] .cnm-os-drawer-backdrop select.cnm-adm-ov-select , html[data-cnm-theme="light"] .cnm-os-drawer-backdrop select.cnm-adm-ov-select {
     background: var(--cnm-surface-card) !important;
     color: var(--cnm-ink-primary) !important;
     border-color: var(--cnm-surface-border) !important;
@@ -1036,7 +1036,7 @@ html[data-cnm-admin-theme="light"] .cnm-os-drawer-backdrop select.cnm-adm-ov-sel
     opacity: 0.85;
 }
 
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell input.cnm-adm-ov-input::placeholder {
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell input.cnm-adm-ov-input::placeholder , html[data-cnm-theme="light"] .cnm-adm-ov-shell input.cnm-adm-ov-input::placeholder {
     color: var(--cnm-ink-muted) !important;
     opacity: 1;
 }
@@ -1055,10 +1055,10 @@ html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell input.cnm-adm-ov-input::pla
     box-shadow: 0 0 0 2px var(--cnm-os-accent-soft, rgba(242, 184, 75, 0.20));
 }
 
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell input.cnm-adm-ov-input:focus,
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell select.cnm-adm-ov-select:focus,
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell input.cnm-adm-ov-input:focus-visible,
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell select.cnm-adm-ov-select:focus-visible {
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell input.cnm-adm-ov-input:focus, html[data-cnm-theme="light"] .cnm-adm-ov-shell input.cnm-adm-ov-input:focus,
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell select.cnm-adm-ov-select:focus, html[data-cnm-theme="light"] .cnm-adm-ov-shell select.cnm-adm-ov-select:focus,
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell input.cnm-adm-ov-input:focus-visible, html[data-cnm-theme="light"] .cnm-adm-ov-shell input.cnm-adm-ov-input:focus-visible,
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell select.cnm-adm-ov-select:focus-visible , html[data-cnm-theme="light"] .cnm-adm-ov-shell select.cnm-adm-ov-select:focus-visible {
     background: var(--cnm-surface-card) !important;
     border-color: var(--cnm-os-accent) !important;
     box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.14);
@@ -1069,13 +1069,13 @@ html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell select.cnm-adm-ov-select:fo
     color: var(--cnm-os-text);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell select.cnm-adm-ov-select option {
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell select.cnm-adm-ov-select option , html[data-cnm-theme="light"] .cnm-adm-ov-shell select.cnm-adm-ov-select option {
     background: var(--cnm-surface-card);
     color: var(--cnm-ink-primary);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-adm-icon-btn,
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-adm-ov-toggle-pill:not(.is-active):not([aria-pressed="true"]) {
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-adm-icon-btn, html[data-cnm-theme="light"] .cnm-adm-ov-shell .cnm-adm-icon-btn,
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-adm-ov-toggle-pill:not(.is-active):not([aria-pressed="true"]) , html[data-cnm-theme="light"] .cnm-adm-ov-shell .cnm-adm-ov-toggle-pill:not(.is-active):not([aria-pressed="true"]) {
     background: var(--cnm-surface-card);
     color: var(--cnm-ink-secondary);
     border-color: var(--cnm-surface-border);
@@ -1152,14 +1152,14 @@ html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-adm-ov-toggle-pill:not
     filter: brightness(1.06);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-adm-btn-primary {
+html[data-cnm-admin-theme="light"] .cnm-adm-btn-primary , html[data-cnm-theme="light"] .cnm-adm-btn-primary {
     background: var(--cnm-os-primary-bg, var(--cnm-os-primary-btn-bg));
     color: var(--cnm-os-primary-fg, var(--cnm-os-primary-btn-fg));
     border-color: var(--cnm-os-primary-bg, var(--cnm-os-primary-btn-bg));
 }
 
-html[data-cnm-admin-theme="light"] .cnm-adm-btn-primary:hover,
-html[data-cnm-admin-theme="light"] .cnm-adm-btn-primary:focus-visible {
+html[data-cnm-admin-theme="light"] .cnm-adm-btn-primary:hover, html[data-cnm-theme="light"] .cnm-adm-btn-primary:hover,
+html[data-cnm-admin-theme="light"] .cnm-adm-btn-primary:focus-visible , html[data-cnm-theme="light"] .cnm-adm-btn-primary:focus-visible {
     background: var(--cnm-slate-800);
     border-color: var(--cnm-slate-800);
     color: var(--cnm-white);
@@ -1196,14 +1196,14 @@ html[data-cnm-admin-theme="light"] .cnm-adm-btn-primary:focus-visible {
     color: var(--cnm-os-text);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-adm-btn-ghost {
+html[data-cnm-admin-theme="light"] .cnm-adm-btn-ghost , html[data-cnm-theme="light"] .cnm-adm-btn-ghost {
     background: var(--cnm-surface-card);
     color: var(--cnm-ink-secondary);
     border-color: var(--cnm-surface-border);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-adm-btn-ghost:hover,
-html[data-cnm-admin-theme="light"] .cnm-adm-btn-ghost:focus-visible {
+html[data-cnm-admin-theme="light"] .cnm-adm-btn-ghost:hover, html[data-cnm-theme="light"] .cnm-adm-btn-ghost:hover,
+html[data-cnm-admin-theme="light"] .cnm-adm-btn-ghost:focus-visible , html[data-cnm-theme="light"] .cnm-adm-btn-ghost:focus-visible {
     background: var(--cnm-surface-elevated);
     color: var(--cnm-ink-primary);
     border-color: var(--cnm-surface-border-strong);
@@ -1304,7 +1304,7 @@ html[data-cnm-admin-theme="light"] .cnm-adm-btn-ghost:focus-visible {
     background: var(--cnm-os-surface-elevated);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-os-table tbody tr:hover {
+html[data-cnm-admin-theme="light"] .cnm-os-table tbody tr:hover , html[data-cnm-theme="light"] .cnm-os-table tbody tr:hover {
     background: var(--cnm-surface-elevated);
 }
 
@@ -1352,12 +1352,12 @@ html[data-cnm-admin-theme="light"] .cnm-os-table tbody tr:hover {
 .cnm-os-avatar[data-tone="4"] { background: rgba(251, 113, 133, 0.15); color: var(--cnm-rose-bright); border-color: rgba(251, 113, 133, 0.34); }
 .cnm-os-avatar[data-tone="5"] { background: rgba(45, 212, 191, 0.15); color: var(--cnm-teal-bright); border-color: rgba(45, 212, 191, 0.34); }
 
-html[data-cnm-admin-theme="light"] .cnm-os-avatar[data-tone="0"] { background: var(--cnm-gold-bg-tint); color: var(--cnm-amber); border-color: var(--cnm-gold-text-strong); }
-html[data-cnm-admin-theme="light"] .cnm-os-avatar[data-tone="1"] { background: var(--cnm-status-info-bg-tint); color: var(--cnm-status-info); border-color: var(--cnm-status-info-border); }
-html[data-cnm-admin-theme="light"] .cnm-os-avatar[data-tone="2"] { background: var(--cnm-status-success-bg); color: var(--cnm-status-success); border-color: var(--cnm-status-success-border); }
-html[data-cnm-admin-theme="light"] .cnm-os-avatar[data-tone="3"] { background: var(--cnm-purple-bg); color: var(--cnm-indigo); border-color: var(--cnm-purple-border); }
-html[data-cnm-admin-theme="light"] .cnm-os-avatar[data-tone="4"] { background: var(--cnm-status-error-bg-tint); color: var(--cnm-rose); border-color: var(--cnm-rose-text); }
-html[data-cnm-admin-theme="light"] .cnm-os-avatar[data-tone="5"] { background: var(--cnm-status-info-bg-tint); color: var(--cnm-teal); border-color: var(--cnm-teal-bright); }
+html[data-cnm-admin-theme="light"] .cnm-os-avatar[data-tone="0"] , html[data-cnm-theme="light"] .cnm-os-avatar[data-tone="0"] { background: var(--cnm-gold-bg-tint); color: var(--cnm-amber); border-color: var(--cnm-gold-text-strong); }
+html[data-cnm-admin-theme="light"] .cnm-os-avatar[data-tone="1"] , html[data-cnm-theme="light"] .cnm-os-avatar[data-tone="1"] { background: var(--cnm-status-info-bg-tint); color: var(--cnm-status-info); border-color: var(--cnm-status-info-border); }
+html[data-cnm-admin-theme="light"] .cnm-os-avatar[data-tone="2"] , html[data-cnm-theme="light"] .cnm-os-avatar[data-tone="2"] { background: var(--cnm-status-success-bg); color: var(--cnm-status-success); border-color: var(--cnm-status-success-border); }
+html[data-cnm-admin-theme="light"] .cnm-os-avatar[data-tone="3"] , html[data-cnm-theme="light"] .cnm-os-avatar[data-tone="3"] { background: var(--cnm-purple-bg); color: var(--cnm-indigo); border-color: var(--cnm-purple-border); }
+html[data-cnm-admin-theme="light"] .cnm-os-avatar[data-tone="4"] , html[data-cnm-theme="light"] .cnm-os-avatar[data-tone="4"] { background: var(--cnm-status-error-bg-tint); color: var(--cnm-rose); border-color: var(--cnm-rose-text); }
+html[data-cnm-admin-theme="light"] .cnm-os-avatar[data-tone="5"] , html[data-cnm-theme="light"] .cnm-os-avatar[data-tone="5"] { background: var(--cnm-status-info-bg-tint); color: var(--cnm-teal); border-color: var(--cnm-teal-bright); }
 
 .cnm-student-identity {
     min-width: 0;
@@ -1542,17 +1542,17 @@ html[data-cnm-admin-theme="light"] .cnm-os-avatar[data-tone="5"] { background: v
     font-weight: 600;
 }
 
-html[data-cnm-admin-theme="light"] .cnm-pulse-pill.is-linked {
+html[data-cnm-admin-theme="light"] .cnm-pulse-pill.is-linked , html[data-cnm-theme="light"] .cnm-pulse-pill.is-linked {
     background: var(--cnm-status-success-bg);
     border-color: var(--cnm-status-success-border);
     color: var(--cnm-status-success);
 }
-html[data-cnm-admin-theme="light"] .cnm-pulse-pill.is-sky {
+html[data-cnm-admin-theme="light"] .cnm-pulse-pill.is-sky , html[data-cnm-theme="light"] .cnm-pulse-pill.is-sky {
     background: var(--cnm-status-info-bg-tint);
     border-color: var(--cnm-status-info-border);
     color: var(--cnm-status-info);
 }
-html[data-cnm-admin-theme="light"] .cnm-pulse-pill.is-warn {
+html[data-cnm-admin-theme="light"] .cnm-pulse-pill.is-warn , html[data-cnm-theme="light"] .cnm-pulse-pill.is-warn {
     background: var(--cnm-gold-bg-tint);
     border-color: var(--cnm-gold-text-strong);
     color: var(--cnm-amber);
@@ -1593,13 +1593,13 @@ html[data-cnm-admin-theme="light"] .cnm-pulse-pill.is-warn {
     color: var(--cnm-os-text-muted);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-calib-badge.is-flow {
+html[data-cnm-admin-theme="light"] .cnm-calib-badge.is-flow , html[data-cnm-theme="light"] .cnm-calib-badge.is-flow {
     background: var(--cnm-status-success-bg); border-color: var(--cnm-status-success-border); color: var(--cnm-status-success);
 }
-html[data-cnm-admin-theme="light"] .cnm-calib-badge.is-triage {
+html[data-cnm-admin-theme="light"] .cnm-calib-badge.is-triage , html[data-cnm-theme="light"] .cnm-calib-badge.is-triage {
     background: var(--cnm-gold-bg-tint); border-color: var(--cnm-gold-text-strong); color: var(--cnm-amber);
 }
-html[data-cnm-admin-theme="light"] .cnm-calib-badge.is-calibrating {
+html[data-cnm-admin-theme="light"] .cnm-calib-badge.is-calibrating , html[data-cnm-theme="light"] .cnm-calib-badge.is-calibrating {
     background: var(--cnm-status-info-bg-tint); border-color: var(--cnm-status-info-border); color: var(--cnm-status-info);
 }
 
@@ -1737,44 +1737,44 @@ html[data-cnm-admin-theme="light"] .cnm-calib-badge.is-calibrating {
 /* ==========================================================================
    7. Daylight Mode Semantic Badge Contrast Overrides (WCAG AAA)
    ========================================================================== */
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-badge.is-student,
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-ent-pill:not(.is-full):not(.is-expiring):not(.is-expired):not(.is-none),
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-pulse-pill.is-linked,
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-console-metric.is-emerald,
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-console-metric.is-clear,
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-adm-btn-emerald,
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-adm-ov-alert.is-success {
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-badge.is-student, html[data-cnm-theme="light"] .cnm-adm-ov-shell .cnm-badge.is-student,
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-ent-pill:not(.is-full):not(.is-expiring):not(.is-expired):not(.is-none), html[data-cnm-theme="light"] .cnm-adm-ov-shell .cnm-ent-pill:not(.is-full):not(.is-expiring):not(.is-expired):not(.is-none),
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-pulse-pill.is-linked, html[data-cnm-theme="light"] .cnm-adm-ov-shell .cnm-pulse-pill.is-linked,
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-console-metric.is-emerald, html[data-cnm-theme="light"] .cnm-adm-ov-shell .cnm-console-metric.is-emerald,
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-console-metric.is-clear, html[data-cnm-theme="light"] .cnm-adm-ov-shell .cnm-console-metric.is-clear,
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-adm-btn-emerald, html[data-cnm-theme="light"] .cnm-adm-ov-shell .cnm-adm-btn-emerald,
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-adm-ov-alert.is-success , html[data-cnm-theme="light"] .cnm-adm-ov-shell .cnm-adm-ov-alert.is-success {
     color: var(--cnm-status-success);
     background: var(--cnm-status-success-bg);
     border-color: var(--cnm-status-success-border);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-badge.is-fixture,
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-ent-pill.is-full,
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-ent-pill.is-expiring,
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-pulse-pill.is-warn,
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-console-metric.is-warn,
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell a.cnm-kpi-queue-link.is-warn,
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-sponsor-rel-pill,
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-os-seg-count {
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-badge.is-fixture, html[data-cnm-theme="light"] .cnm-adm-ov-shell .cnm-badge.is-fixture,
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-ent-pill.is-full, html[data-cnm-theme="light"] .cnm-adm-ov-shell .cnm-ent-pill.is-full,
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-ent-pill.is-expiring, html[data-cnm-theme="light"] .cnm-adm-ov-shell .cnm-ent-pill.is-expiring,
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-pulse-pill.is-warn, html[data-cnm-theme="light"] .cnm-adm-ov-shell .cnm-pulse-pill.is-warn,
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-console-metric.is-warn, html[data-cnm-theme="light"] .cnm-adm-ov-shell .cnm-console-metric.is-warn,
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell a.cnm-kpi-queue-link.is-warn, html[data-cnm-theme="light"] .cnm-adm-ov-shell a.cnm-kpi-queue-link.is-warn,
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-sponsor-rel-pill, html[data-cnm-theme="light"] .cnm-adm-ov-shell .cnm-sponsor-rel-pill,
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-os-seg-count , html[data-cnm-theme="light"] .cnm-adm-ov-shell .cnm-os-seg-count {
     color: var(--cnm-amber);
     background: var(--cnm-gold-bg-tint);
     border-color: var(--cnm-gold-text-strong);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-badge.is-disabled,
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-ent-pill.is-expired,
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-adm-ov-alert.is-error,
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-inline-error {
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-badge.is-disabled, html[data-cnm-theme="light"] .cnm-adm-ov-shell .cnm-badge.is-disabled,
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-ent-pill.is-expired, html[data-cnm-theme="light"] .cnm-adm-ov-shell .cnm-ent-pill.is-expired,
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-adm-ov-alert.is-error, html[data-cnm-theme="light"] .cnm-adm-ov-shell .cnm-adm-ov-alert.is-error,
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-inline-error , html[data-cnm-theme="light"] .cnm-adm-ov-shell .cnm-inline-error {
     color: var(--cnm-rose);
     background: var(--cnm-status-error-bg-tint);
     border-color: var(--cnm-rose-text);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-badge.is-exam,
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-badge.is-class,
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-pulse-pill.is-sky,
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-adm-ov-alert.is-info {
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-badge.is-exam, html[data-cnm-theme="light"] .cnm-adm-ov-shell .cnm-badge.is-exam,
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-badge.is-class, html[data-cnm-theme="light"] .cnm-adm-ov-shell .cnm-badge.is-class,
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-pulse-pill.is-sky, html[data-cnm-theme="light"] .cnm-adm-ov-shell .cnm-pulse-pill.is-sky,
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-adm-ov-alert.is-info , html[data-cnm-theme="light"] .cnm-adm-ov-shell .cnm-adm-ov-alert.is-info {
     color: var(--cnm-status-info);
     background: var(--cnm-status-info-bg-tint);
     border-color: var(--cnm-status-info-border);
@@ -1795,7 +1795,7 @@ html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell .cnm-adm-ov-alert.is-info {
     align-items: stretch;
 }
 
-html[data-cnm-admin-theme="light"] .cnm-os-drawer-backdrop {
+html[data-cnm-admin-theme="light"] .cnm-os-drawer-backdrop , html[data-cnm-theme="light"] .cnm-os-drawer-backdrop {
     background: rgba(15, 23, 42, 0.38);
 }
 
@@ -1826,9 +1826,9 @@ aside.cnm-os-drawer,
     animation: cnmDrawerSlideIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell aside.cnm-os-drawer,
-html[data-cnm-admin-theme="light"] aside.cnm-os-drawer,
-html[data-cnm-admin-theme="light"] .cnm-os-drawer {
+html[data-cnm-admin-theme="light"] .cnm-adm-ov-shell aside.cnm-os-drawer, html[data-cnm-theme="light"] .cnm-adm-ov-shell aside.cnm-os-drawer,
+html[data-cnm-admin-theme="light"] aside.cnm-os-drawer, html[data-cnm-theme="light"] aside.cnm-os-drawer,
+html[data-cnm-admin-theme="light"] .cnm-os-drawer , html[data-cnm-theme="light"] .cnm-os-drawer {
     background: var(--cnm-surface-card) !important;
     color: var(--cnm-ink-primary) !important;
     border-left-color: var(--cnm-surface-border) !important;
@@ -1927,8 +1927,8 @@ html[data-cnm-admin-theme="light"] .cnm-os-drawer {
     color: var(--cnm-os-text);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-os-drawer-tab.is-active,
-html[data-cnm-admin-theme="light"] .cnm-os-drawer-tab[aria-selected="true"] {
+html[data-cnm-admin-theme="light"] .cnm-os-drawer-tab.is-active, html[data-cnm-theme="light"] .cnm-os-drawer-tab.is-active,
+html[data-cnm-admin-theme="light"] .cnm-os-drawer-tab[aria-selected="true"] , html[data-cnm-theme="light"] .cnm-os-drawer-tab[aria-selected="true"] {
     background: var(--cnm-surface-card);
     border-color: var(--cnm-surface-border);
     color: var(--cnm-ink-primary);
@@ -2190,7 +2190,7 @@ html[data-cnm-admin-theme="light"] .cnm-os-drawer-tab[aria-selected="true"] {
     box-shadow: 0 20px 48px rgba(0, 0, 0, 0.45);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-adm-modal-dialog {
+html[data-cnm-admin-theme="light"] .cnm-adm-modal-dialog , html[data-cnm-theme="light"] .cnm-adm-modal-dialog {
     background: var(--cnm-surface-card);
     border-color: var(--cnm-surface-border);
 }
@@ -2218,7 +2218,7 @@ html[data-cnm-admin-theme="light"] .cnm-adm-modal-dialog {
     font-weight: 600;
 }
 
-html[data-cnm-admin-theme="light"] .cnm-adm-modal-body ul {
+html[data-cnm-admin-theme="light"] .cnm-adm-modal-body ul , html[data-cnm-theme="light"] .cnm-adm-modal-body ul {
     color: var(--cnm-rose);
 }
 
@@ -2311,7 +2311,7 @@ html[data-cnm-admin-theme="light"] .cnm-adm-modal-body ul {
         background: var(--cnm-os-surface-subtle);
     }
 
-    html[data-cnm-admin-theme="light"] .cnm-os-table tbody tr {
+    html[data-cnm-admin-theme="light"] .cnm-os-table tbody tr , html[data-cnm-theme="light"] .cnm-os-table tbody tr {
         background: var(--cnm-surface-card);
     }
 

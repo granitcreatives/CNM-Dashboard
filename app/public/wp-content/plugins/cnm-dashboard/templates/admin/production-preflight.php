@@ -139,7 +139,8 @@ html[data-cnm-admin-theme="dark"] {
     --cnm-pf-code-bg: #050912;
     --cnm-pf-code-fg: #E2E8F0;
 }
-html[data-cnm-admin-theme="light"] {
+html[data-cnm-admin-theme="light"],
+html[data-cnm-theme="light"] {
     --cnm-pf-green-bg: #DCFCE7;
     --cnm-pf-green-border: #86EFAC;
     --cnm-pf-green-fg: #14532D;
@@ -615,7 +616,7 @@ html[data-cnm-admin-theme="light"] .cnm-pf-live-meta {
             <p class="cnm-pf-snippet-desc">
                 Dynamically lists <strong>only</strong> constants currently missing or unconfigured using safe placeholder syntax. Never stores or outputs real secrets.
             </p>
-            <pre class="cnm-pf-pre" id="cnmMissingWpConfigPre"><?php echo esc_html($missingConfigSnippet); ?></pre>
+            <pre class="cnm-pf-pre" id="cnmMissingWpConfigPre" tabindex="0"><?php echo esc_html($missingConfigSnippet); ?></pre>
         </article>
 
         <article class="cnm-pf-snippet-card">
@@ -633,8 +634,8 @@ html[data-cnm-admin-theme="light"] .cnm-pf-live-meta {
             <p class="cnm-pf-snippet-desc">
                 Use <code>wp cnm preflight --strict</code> in deployment pipelines to fail closed when any required check is unready, and run the transactional outbox worker via OS cron.
             </p>
-            <pre class="cnm-pf-pre" id="cnmCliStrictPre"><?php echo esc_html($cliStrictSnippet); ?></pre>
-            <pre class="cnm-pf-pre" id="cnmCrontabPre"><?php echo esc_html($crontabSnippet); ?></pre>
+            <pre class="cnm-pf-pre" id="cnmCliStrictPre" tabindex="0"><?php echo esc_html($cliStrictSnippet); ?></pre>
+            <pre class="cnm-pf-pre" id="cnmCrontabPre" tabindex="0"><?php echo esc_html($crontabSnippet); ?></pre>
         </article>
     </section>
 </main>

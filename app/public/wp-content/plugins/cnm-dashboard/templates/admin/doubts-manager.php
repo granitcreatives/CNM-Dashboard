@@ -18,20 +18,21 @@ $tutors = get_users(['role__in' => ['administrator', 'tutor', 'cnm_tutor', 'ment
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo esc_html($title ?? 'Doubt Resolution Inbox - CNM Staff'); ?></title>
+    <?php if (function_exists('cnm_enqueue_print_style')) { cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens'); } ?>
     <style>
         :root {
-            --bg-dark: #0b1120;
-            --bg-card: #1e293b;
-            --bg-card-alt: #162032;
-            --border: rgba(255, 255, 255, 0.1);
-            --gold: #D6AF36;
-            --text-light: #f1f5f9;
-            --text-muted: #94a3b8;
-            --success: #10b981;
-            --warning: #f59e0b;
-            --info: #3b82f6;
-            --danger: #ef4444;
-            --purple: #a855f7;
+            --bg-dark: var(--cnm-os-bg);
+            --bg-card: var(--cnm-os-surface);
+            --bg-card-alt: var(--cnm-os-surface-subtle);
+            --border: var(--cnm-os-border-strong);
+            --gold: var(--cnm-gold-text);
+            --text-light: var(--cnm-ink-primary);
+            --text-muted: var(--cnm-ink-muted);
+            --success: var(--cnm-emerald-text);
+            --warning: var(--cnm-gold-text);
+            --info: var(--cnm-status-info);
+            --danger: var(--cnm-error-text);
+            --purple: var(--cnm-purple-text);
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
@@ -52,11 +53,11 @@ $tutors = get_users(['role__in' => ['administrator', 'tutor', 'cnm_tutor', 'ment
             gap: 16px;
         }
         .header-left { display: flex; align-items: center; gap: 16px; }
-        .header-title { font-size: 22px; font-weight: 700; color: #fff; }
+        .header-title { font-size: 22px; font-weight: 700; color: var(--text-light); }
         .header-actions { display: flex; gap: 10px; align-items: center; }
         .btn {
-            background: rgba(255, 255, 255, 0.08);
-            color: #fff;
+            background: var(--bg-card-alt);
+            color: var(--text-light);
             border: 1px solid var(--border);
             padding: 8px 16px;
             border-radius: 6px;
@@ -69,14 +70,14 @@ $tutors = get_users(['role__in' => ['administrator', 'tutor', 'cnm_tutor', 'ment
             gap: 6px;
             transition: all 0.2s;
         }
-        .btn:hover { background: rgba(255, 255, 255, 0.15); }
+        .btn:hover { background: var(--cnm-surface-hover); }
         .btn-gold {
-            background: var(--gold);
-            color: #000;
+            background: var(--cnm-gold);
+            color: var(--cnm-gold-ink);
             border: none;
             font-weight: 700;
         }
-        .btn-gold:hover { background: #e5c158; }
+        .btn-gold:hover { background: var(--cnm-gold-hover); }
         .btn-sm { padding: 5px 10px; font-size: 12px; }
 
         /* KPI cards */
@@ -93,7 +94,7 @@ $tutors = get_users(['role__in' => ['administrator', 'tutor', 'cnm_tutor', 'ment
             padding: 16px 20px;
         }
         .stat-label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; font-weight: 600; margin-bottom: 6px; }
-        .stat-value { font-size: 26px; font-weight: 700; color: #fff; }
+        .stat-value { font-size: 26px; font-weight: 700; color: var(--text-light); }
 
         /* Filters */
         .controls-card {
@@ -120,15 +121,15 @@ $tutors = get_users(['role__in' => ['administrator', 'tutor', 'cnm_tutor', 'ment
             cursor: pointer;
         }
         .tab-btn.active {
-            background: rgba(214, 175, 54, 0.15);
-            border-color: var(--gold);
+            background: var(--cnm-gold-bg-soft);
+            border-color: var(--cnm-gold-border);
             color: var(--gold);
         }
         .filter-inputs { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
         .search-input, .select-input {
-            background: rgba(0, 0, 0, 0.3);
+            background: var(--cnm-surface-input);
             border: 1px solid var(--border);
-            color: #fff;
+            color: var(--text-light);
             padding: 7px 12px;
             border-radius: 6px;
             font-size: 13px;
@@ -153,7 +154,7 @@ $tutors = get_users(['role__in' => ['administrator', 'tutor', 'cnm_tutor', 'ment
             gap: 12px;
             flex-wrap: wrap;
         }
-        .doubt-title { font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+        .doubt-title { font-size: 16px; font-weight: 700; color: var(--text-light); margin-bottom: 4px; }
         .doubt-meta { font-size: 12.5px; color: var(--text-muted); display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
         .badge {
             padding: 3px 8px;
@@ -162,20 +163,20 @@ $tutors = get_users(['role__in' => ['administrator', 'tutor', 'cnm_tutor', 'ment
             font-weight: 700;
             text-transform: uppercase;
         }
-        .badge-open { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
-        .badge-answered { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
-        .badge-resolved { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
-        .badge-reopened { background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); }
-        .badge-ref { background: rgba(255, 255, 255, 0.08); color: #cbd5e1; border: 1px solid var(--border); }
+        .badge-open { background: var(--cnm-gold-bg-soft); color: var(--cnm-gold-text); border: 1px solid var(--cnm-gold-border); }
+        .badge-answered { background: var(--cnm-status-info-bg); color: var(--cnm-status-info-text); border: 1px solid var(--cnm-status-info-border); }
+        .badge-resolved { background: var(--cnm-status-success-bg); color: var(--cnm-emerald-text); border: 1px solid var(--cnm-status-success-border); }
+        .badge-reopened { background: var(--cnm-purple-bg); color: var(--cnm-purple-text); border: 1px solid var(--cnm-purple-border); }
+        .badge-ref { background: var(--bg-card-alt); color: var(--cnm-ink-secondary); border: 1px solid var(--border); }
 
         .doubt-content {
-            background: rgba(0, 0, 0, 0.2);
+            background: var(--bg-card-alt);
             border-radius: 6px;
             padding: 12px 16px;
             margin-bottom: 16px;
             font-size: 13.5px;
             line-height: 1.5;
-            color: #cbd5e1;
+            color: var(--cnm-ink-secondary);
         }
 
         /* Reply thread */
@@ -218,9 +219,9 @@ $tutors = get_users(['role__in' => ['administrator', 'tutor', 'cnm_tutor', 'ment
         }
         .reply-textarea {
             width: 100%;
-            background: rgba(0, 0, 0, 0.3);
+            background: var(--cnm-surface-input);
             border: 1px solid var(--border);
-            color: #fff;
+            color: var(--text-light);
             padding: 10px 12px;
             border-radius: 6px;
             font-size: 13px;
@@ -237,7 +238,7 @@ $tutors = get_users(['role__in' => ['administrator', 'tutor', 'cnm_tutor', 'ment
             border-radius: 8px;
             color: var(--text-muted);
         }
-        .empty-state h4 { color: #fff; font-size: 16px; margin-bottom: 8px; }
+        .empty-state h4 { color: var(--text-light); font-size: 16px; margin-bottom: 8px; }
 
         .banner {
             padding: 12px 16px;
@@ -302,7 +303,7 @@ include __DIR__ . '/nav-header.php';
         </div>
         <div class="filter-inputs">
             <input type="text" id="filter-search" class="search-input" placeholder="🔍 Search doubts, students, topics...">
-            <select id="filter-tutor" class="select-input">
+            <select id="filter-tutor" aria-label="Filter by Tutor" class="select-input">
                 <option value="">All Tutors</option>
                 <?php foreach ($tutors as $tut): ?>
                     <option value="<?php echo esc_attr($tut->ID); ?>"><?php echo esc_html($tut->display_name); ?></option>
@@ -448,7 +449,7 @@ window.cnm_doubt_admin = {
             html += '    <div class="cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-xa6798b">';
             html += '      <div class="cnm-u-flex cnm-u-gap-2 cnm-u-items-center">';
             html += '        <label class="cnm-u-x7a4594 cnm-u-xbf4b67">Assigned Tutor:</label>';
-            html += '        <select class="select-input cnm-u-xc19378 cnm-u-x7a4594" id="tutor-select-' + safeId + '">' + tutorOptions + '</select>';
+            html += '        <select aria-label="Assign Tutor" class="select-input cnm-u-xc19378 cnm-u-x7a4594" id="tutor-select-' + safeId + '">' + tutorOptions + '</select>';
             html += '        <button class="btn btn-sm" onclick="assignTutor(' + safeId + ')">Save</button>';
             html += '        <button class="btn btn-sm" onclick="toggleThread(' + safeId + ')">💬 View Thread (' + (parseInt(d.replies_count, 10) || 0) + ')</button>';
             html += '      </div>';

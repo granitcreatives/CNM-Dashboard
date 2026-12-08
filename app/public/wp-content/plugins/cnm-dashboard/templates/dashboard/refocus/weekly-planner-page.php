@@ -596,8 +596,7 @@ $renderNavIcon = static function (string $key): string {
                                         <div class="cnm-wp-cal-day-head__top">
                                             <button type="button"
                                                     class="cnm-wp-cal-day-select-btn"
-                                                    data-wp-select-day="<?php echo esc_attr((string) $wDay['date']); ?>"
-                                                    aria-label="Select <?php echo esc_attr((string) $wDay['full_day_label']); ?>">
+                                                    data-wp-select-day="<?php echo esc_attr((string) $wDay['date']); ?>">
                                                 <span class="cnm-wp-cal-day-name"><?php echo esc_html((string) $wDay['day_short']); ?></span>
                                                 <span class="cnm-wp-cal-day-date"><?php echo esc_html((string) $wDay['header_date_label']); ?></span>
                                             </button>

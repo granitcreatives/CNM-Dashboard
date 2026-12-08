@@ -40,7 +40,7 @@ body.cnm-refocus-theme {
     left: -9999px;
     top: 8px;
     z-index: 2000;
-    background: var(--rh-gold);
+    background: var(--cnm-gold);
     color: var(--rh-gold-ink);
     padding: 12px 18px;
     border-radius: var(--rh-radius-sm);
@@ -390,14 +390,14 @@ body.cnm-refocus-theme {
     cursor: not-allowed;
 }
 .cnm-wp-btn--gold {
-    background: var(--rh-gold);
-    border-color: var(--rh-gold);
+    background: var(--cnm-gold);
+    border-color: var(--cnm-gold);
     color: var(--rh-gold-ink);
     font-weight: 800;
 }
 .cnm-wp-btn--gold:hover:not(:disabled) {
-    background: var(--rh-gold-hover);
-    border-color: var(--rh-gold-hover);
+    background: var(--cnm-gold-hover);
+    border-color: var(--cnm-gold-hover);
 }
 .cnm-wp-btn--subtle {
     background: rgba(17, 26, 43, 0.72);
@@ -747,7 +747,7 @@ body.cnm-refocus-theme {
     cursor: pointer;
 }
 .cnm-wp-view-tab.is-active {
-    background: var(--rh-gold);
+    background: var(--cnm-gold);
     color: var(--rh-gold-ink);
 }
 
@@ -846,7 +846,7 @@ body.cnm-refocus-theme {
     flex-shrink: 0;
 }
 .cnm-wp-cal-day-add-btn:hover {
-    background: var(--rh-gold);
+    background: var(--cnm-gold);
     color: var(--rh-gold-ink);
 }
 .cnm-wp-cal-day-alloc {
@@ -1094,7 +1094,7 @@ body.cnm-refocus-theme {
 }
 .cnm-wp-cal-block.is-conflict-window {
     border-style: dashed;
-    border-color: var(--rh-gold);
+    border-color: var(--cnm-gold);
 }
 .cnm-wp-cal-block.is-saving-move {
     opacity: 0.65;
@@ -1472,8 +1472,8 @@ body.cnm-refocus-theme {
     border-color: var(--cnm-status-info);
 }
 .cnm-wp-mobile-day-pill.is-selected {
-    background: var(--rh-gold);
-    border-color: var(--rh-gold);
+    background: var(--cnm-gold);
+    border-color: var(--cnm-gold);
     color: var(--rh-gold-ink);
 }
 .cnm-wp-mobile-day-pill.is-selected .cnm-wp-mobile-day-pill__dow {
@@ -1734,7 +1734,7 @@ body.cnm-refocus-theme {
 }
 .cnm-wp-preset-btn.is-selected {
     background: var(--rh-gold-soft);
-    border-color: var(--rh-gold);
+    border-color: var(--cnm-gold);
     color: var(--rh-attention-text);
 }
 

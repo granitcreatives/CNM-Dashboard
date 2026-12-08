@@ -1451,8 +1451,8 @@ $renderSubjectBadge = static function (?string $subjectName, ?string $subjectKey
 
                 <a class="cnm-rh-top-avatar"
                    href="<?php echo esc_url((string) $backWorkspace['url']); ?>"
-                   aria-label="<?php echo esc_attr($studentName . ' — Student workspace'); ?>">
-                    <span aria-hidden="true"><?php echo esc_html($studentInitials); ?></span>
+                   title="<?php echo esc_attr($studentName . ' — Student workspace'); ?>">
+                    <span aria-hidden="true"><?php echo esc_html($studentInitials); ?></span><span class="cnm-sr-only"><?php echo esc_html($studentName . ' — Student workspace'); ?></span>
                 </a>
             </div>
         </header>

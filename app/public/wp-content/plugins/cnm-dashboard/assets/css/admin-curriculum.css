@@ -245,7 +245,7 @@
 .cnm-adm-subj-chip.is-math { border-color: var(--cnm-blue-border-soft); background: var(--cnm-blue-bg-soft); color: var(--cnm-blue-bright); }
 .cnm-adm-subj-chip.is-bio { border-color: var(--cnm-cur-emerald-border); background: var(--cnm-cur-emerald-bg); color: var(--cnm-cur-emerald-fg); }
 
-html[data-cnm-admin-theme="light"] .cnm-adm-subj-chip.is-math {
+html[data-cnm-admin-theme="light"] .cnm-adm-subj-chip.is-math , html[data-cnm-theme="light"] .cnm-adm-subj-chip.is-math {
     color: var(--cnm-blue);
     background: var(--cnm-blue-bg-soft);
     border-color: var(--cnm-blue-border-soft);
@@ -1533,7 +1533,7 @@ html[data-cnm-admin-theme="light"] .cnm-adm-subj-chip.is-math {
     color: var(--cnm-blue-bright);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-subject-stream-pill.is-math {
+html[data-cnm-admin-theme="light"] .cnm-subject-stream-pill.is-math , html[data-cnm-theme="light"] .cnm-subject-stream-pill.is-math {
     color: var(--cnm-blue);
     border-color: var(--cnm-blue-border-soft);
 }

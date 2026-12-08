@@ -51,7 +51,7 @@
 }
 
 .cnm-acc-mode-pill.is-active {
-    background: var(--cnm-refocus-gold);
+    background: var(--cnm-gold);
     color: var(--cnm-refocus-gold-ink);
 }
 

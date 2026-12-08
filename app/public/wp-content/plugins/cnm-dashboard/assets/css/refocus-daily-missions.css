@@ -40,7 +40,7 @@ body.cnm-refocus-theme {
     left: -9999px;
     top: 8px;
     z-index: 2000;
-    background: var(--rh-gold);
+    background: var(--cnm-gold);
     color: var(--rh-gold-ink);
     padding: 12px 18px;
     border-radius: var(--rh-radius-sm);
@@ -417,15 +417,15 @@ body.cnm-refocus-theme {
 }
 
 .cnm-dm-btn--gold {
-    background: var(--rh-gold);
-    border-color: var(--rh-gold);
+    background: var(--cnm-gold);
+    border-color: var(--cnm-gold);
     color: var(--rh-gold-ink);
     font-weight: 800;
 }
 
 .cnm-dm-btn--gold:hover {
-    background: var(--rh-gold-hover);
-    border-color: var(--rh-gold-hover);
+    background: var(--cnm-gold-hover);
+    border-color: var(--cnm-gold-hover);
     color: var(--rh-gold-ink);
 }
 
@@ -855,7 +855,7 @@ body.cnm-refocus-theme {
     height: 26px;
     padding: 0 8px;
     border-radius: 999px;
-    background: var(--rh-gold);
+    background: var(--cnm-gold);
     color: var(--rh-gold-ink);
     font-size: 13px;
     font-weight: 800;
@@ -1505,7 +1505,7 @@ body.cnm-refocus-theme {
 .cnm-dm-choice-card.is-selected,
 .cnm-dm-choice-card:has(input:checked) {
     background: var(--rh-gold-soft);
-    border-color: var(--rh-gold);
+    border-color: var(--cnm-gold);
 }
 
 .cnm-dm-choice-title {

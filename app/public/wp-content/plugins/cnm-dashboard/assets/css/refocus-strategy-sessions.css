@@ -41,7 +41,7 @@ body.cnm-refocus-theme {
     left: -9999px;
     top: 8px;
     z-index: 2000;
-    background: var(--rh-gold);
+    background: var(--cnm-gold);
     color: var(--rh-gold-ink);
     padding: 12px 18px;
     border-radius: var(--rh-radius-sm);

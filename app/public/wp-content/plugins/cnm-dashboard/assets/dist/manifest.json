@@ -2,26 +2,26 @@
   "version": 1,
   "builder": "esbuild",
   "esbuild_version": "0.28.2",
-  "built_at": "2026-12-08T06:53:39.830Z",
-  "source_bytes": 3833110,
-  "dist_bytes": 2340819,
-  "saved_bytes": 1492291,
-  "savings_pct": 38.93,
+  "built_at": "2026-12-08T07:09:27.744Z",
+  "source_bytes": 3846745,
+  "dist_bytes": 2352538,
+  "saved_bytes": 1494207,
+  "savings_pct": 38.84,
   "stats": {
     "files_count": 57,
     "js_count": 31,
     "css_count": 26,
-    "source_bytes": 3833110,
-    "dist_bytes": 2340819,
-    "saved_bytes": 1492291,
-    "savings_pct": 38.93,
+    "source_bytes": 3846745,
+    "dist_bytes": 2352538,
+    "saved_bytes": 1494207,
+    "savings_pct": 38.84,
     "js_source_bytes": 2457188,
     "js_dist_bytes": 1346665,
     "js_savings_pct": 45.19,
-    "css_source_bytes": 1375922,
-    "css_dist_bytes": 994154,
-    "css_savings_pct": 27.75,
-    "duration_ms": 1009
+    "css_source_bytes": 1389557,
+    "css_dist_bytes": 1005873,
+    "css_savings_pct": 27.61,
+    "duration_ms": 863
   },
   "assets": {
     "js/admin-os-shell.js": "dist/js/admin-os-shell.bc45b5db.min.js",
@@ -55,32 +55,32 @@
     "js/refocus-weekly-review.js": "dist/js/refocus-weekly-review.e5c29595.min.js",
     "js/study-planner.js": "dist/js/study-planner.8a0673b6.min.js",
     "js/universal-tool-framework.js": "dist/js/universal-tool-framework.e66dd92b.min.js",
-    "css/admin-curriculum.css": "dist/css/admin-curriculum.35ae0fcc.min.css",
-    "css/admin-mentoring.css": "dist/css/admin-mentoring.71f0da23.min.css",
-    "css/admin-os-shell.css": "dist/css/admin-os-shell.e7114c3f.min.css",
-    "css/admin-overview.css": "dist/css/admin-overview.1ecfc049.min.css",
-    "css/app.css": "dist/css/app.8fa5384d.min.css",
-    "css/cnm-design-tokens.css": "dist/css/cnm-design-tokens.58da3689.min.css",
+    "css/admin-curriculum.css": "dist/css/admin-curriculum.0d7498f8.min.css",
+    "css/admin-mentoring.css": "dist/css/admin-mentoring.c8ef1c03.min.css",
+    "css/admin-os-shell.css": "dist/css/admin-os-shell.e71d9727.min.css",
+    "css/admin-overview.css": "dist/css/admin-overview.eeb860eb.min.css",
+    "css/app.css": "dist/css/app.bf5587b0.min.css",
+    "css/cnm-design-tokens.css": "dist/css/cnm-design-tokens.78b93da2.min.css",
     "css/cnm-gamified-charts.css": "dist/css/cnm-gamified-charts.87aa3af5.min.css",
     "css/cnm-mode-gamified.css": "dist/css/cnm-mode-gamified.708ccbfd.min.css",
     "css/cnm-mode-simple.css": "dist/css/cnm-mode-simple.004c818d.min.css",
     "css/lesson-player.css": "dist/css/lesson-player.7ecc23bf.min.css",
-    "css/reconnect-authoring.css": "dist/css/reconnect-authoring.6537b6d4.min.css",
-    "css/refocus-daily-missions.css": "dist/css/refocus-daily-missions.237f4c6c.min.css",
-    "css/refocus-focus-blocks.css": "dist/css/refocus-focus-blocks.0f346c51.min.css",
-    "css/refocus-mock-autopsy.css": "dist/css/refocus-mock-autopsy.fd164707.min.css",
-    "css/refocus-progress-wins.css": "dist/css/refocus-progress-wins.642a476f.min.css",
-    "css/refocus-strategy-sessions.css": "dist/css/refocus-strategy-sessions.6cc4ed33.min.css",
-    "css/refocus-theme.css": "dist/css/refocus-theme.542de7d4.min.css",
-    "css/refocus-weekly-planner.css": "dist/css/refocus-weekly-planner.57bbe13c.min.css",
-    "css/refocus-weekly-review.css": "dist/css/refocus-weekly-review.a2860c5a.min.css",
-    "css/refocus-zen.css": "dist/css/refocus-zen.175337d2.min.css",
+    "css/reconnect-authoring.css": "dist/css/reconnect-authoring.50af74b6.min.css",
+    "css/refocus-daily-missions.css": "dist/css/refocus-daily-missions.ebb847f7.min.css",
+    "css/refocus-focus-blocks.css": "dist/css/refocus-focus-blocks.cfe43e37.min.css",
+    "css/refocus-mock-autopsy.css": "dist/css/refocus-mock-autopsy.16a70b8f.min.css",
+    "css/refocus-progress-wins.css": "dist/css/refocus-progress-wins.118ee8c1.min.css",
+    "css/refocus-strategy-sessions.css": "dist/css/refocus-strategy-sessions.20228518.min.css",
+    "css/refocus-theme.css": "dist/css/refocus-theme.b0e1d4b1.min.css",
+    "css/refocus-weekly-planner.css": "dist/css/refocus-weekly-planner.9b668984.min.css",
+    "css/refocus-weekly-review.css": "dist/css/refocus-weekly-review.d40e80b3.min.css",
+    "css/refocus-zen.css": "dist/css/refocus-zen.78ef1206.min.css",
     "css/reinforce.css": "dist/css/reinforce.5fe62b8b.min.css",
     "css/rewire.css": "dist/css/rewire.51350bb6.min.css",
     "css/rise.css": "dist/css/rise.b1a2388d.min.css",
-    "css/student-account.css": "dist/css/student-account.499333a9.min.css",
-    "css/student-settings.css": "dist/css/student-settings.bbc4d28f.min.css",
-    "css/student-upgrade.css": "dist/css/student-upgrade.a3dce597.min.css"
+    "css/student-account.css": "dist/css/student-account.5b8d6637.min.css",
+    "css/student-settings.css": "dist/css/student-settings.2b770476.min.css",
+    "css/student-upgrade.css": "dist/css/student-upgrade.013dde8a.min.css"
   },
   "files": {
     "js/admin-os-shell.js": {
@@ -301,45 +301,45 @@
       "savings_pct": 46.44
     },
     "css/admin-curriculum.css": {
-      "dist": "dist/css/admin-curriculum.35ae0fcc.min.css",
-      "hash": "35ae0fcc",
-      "source_bytes": 48944,
-      "dist_bytes": 35792,
-      "savings_pct": 26.87
+      "dist": "dist/css/admin-curriculum.0d7498f8.min.css",
+      "hash": "0d7498f8",
+      "source_bytes": 49066,
+      "dist_bytes": 35906,
+      "savings_pct": 26.82
     },
     "css/admin-mentoring.css": {
-      "dist": "dist/css/admin-mentoring.71f0da23.min.css",
-      "hash": "71f0da23",
-      "source_bytes": 19796,
-      "dist_bytes": 14892,
-      "savings_pct": 24.77
+      "dist": "dist/css/admin-mentoring.c8ef1c03.min.css",
+      "hash": "c8ef1c03",
+      "source_bytes": 21082,
+      "dist_bytes": 16088,
+      "savings_pct": 23.69
     },
     "css/admin-os-shell.css": {
-      "dist": "dist/css/admin-os-shell.e7114c3f.min.css",
-      "hash": "e7114c3f",
-      "source_bytes": 42426,
-      "dist_bytes": 30821,
-      "savings_pct": 27.35
+      "dist": "dist/css/admin-os-shell.e71d9727.min.css",
+      "hash": "e71d9727",
+      "source_bytes": 46820,
+      "dist_bytes": 34959,
+      "savings_pct": 25.33
     },
     "css/admin-overview.css": {
-      "dist": "dist/css/admin-overview.1ecfc049.min.css",
-      "hash": "1ecfc049",
-      "source_bytes": 68518,
-      "dist_bytes": 49906,
-      "savings_pct": 27.16
+      "dist": "dist/css/admin-overview.eeb860eb.min.css",
+      "hash": "eeb860eb",
+      "source_bytes": 73935,
+      "dist_bytes": 54931,
+      "savings_pct": 25.7
     },
     "css/app.css": {
-      "dist": "dist/css/app.8fa5384d.min.css",
-      "hash": "8fa5384d",
-      "source_bytes": 86817,
-      "dist_bytes": 58172,
-      "savings_pct": 32.99
+      "dist": "dist/css/app.bf5587b0.min.css",
+      "hash": "bf5587b0",
+      "source_bytes": 86801,
+      "dist_bytes": 58156,
+      "savings_pct": 33
     },
     "css/cnm-design-tokens.css": {
-      "dist": "dist/css/cnm-design-tokens.58da3689.min.css",
-      "hash": "58da3689",
-      "source_bytes": 124019,
-      "dist_bytes": 99202,
+      "dist": "dist/css/cnm-design-tokens.78b93da2.min.css",
+      "hash": "78b93da2",
+      "source_bytes": 124029,
+      "dist_bytes": 99212,
       "savings_pct": 20.01
     },
     "css/cnm-gamified-charts.css": {
@@ -371,74 +371,74 @@
       "savings_pct": 19.78
     },
     "css/reconnect-authoring.css": {
-      "dist": "dist/css/reconnect-authoring.6537b6d4.min.css",
-      "hash": "6537b6d4",
-      "source_bytes": 75393,
-      "dist_bytes": 53213,
-      "savings_pct": 29.42
+      "dist": "dist/css/reconnect-authoring.50af74b6.min.css",
+      "hash": "50af74b6",
+      "source_bytes": 77437,
+      "dist_bytes": 53913,
+      "savings_pct": 30.38
     },
     "css/refocus-daily-missions.css": {
-      "dist": "dist/css/refocus-daily-missions.237f4c6c.min.css",
-      "hash": "237f4c6c",
-      "source_bytes": 41303,
-      "dist_bytes": 29320,
+      "dist": "dist/css/refocus-daily-missions.ebb847f7.min.css",
+      "hash": "ebb847f7",
+      "source_bytes": 41310,
+      "dist_bytes": 29327,
       "savings_pct": 29.01
     },
     "css/refocus-focus-blocks.css": {
-      "dist": "dist/css/refocus-focus-blocks.0f346c51.min.css",
-      "hash": "0f346c51",
-      "source_bytes": 32486,
-      "dist_bytes": 23536,
+      "dist": "dist/css/refocus-focus-blocks.cfe43e37.min.css",
+      "hash": "cfe43e37",
+      "source_bytes": 32487,
+      "dist_bytes": 23537,
       "savings_pct": 27.55
     },
     "css/refocus-mock-autopsy.css": {
-      "dist": "dist/css/refocus-mock-autopsy.fd164707.min.css",
-      "hash": "fd164707",
-      "source_bytes": 43307,
-      "dist_bytes": 30900,
+      "dist": "dist/css/refocus-mock-autopsy.16a70b8f.min.css",
+      "hash": "16a70b8f",
+      "source_bytes": 43308,
+      "dist_bytes": 30901,
       "savings_pct": 28.65
     },
     "css/refocus-progress-wins.css": {
-      "dist": "dist/css/refocus-progress-wins.642a476f.min.css",
-      "hash": "642a476f",
+      "dist": "dist/css/refocus-progress-wins.118ee8c1.min.css",
+      "hash": "118ee8c1",
       "source_bytes": 34473,
-      "dist_bytes": 23867,
-      "savings_pct": 30.77
+      "dist_bytes": 23840,
+      "savings_pct": 30.84
     },
     "css/refocus-strategy-sessions.css": {
-      "dist": "dist/css/refocus-strategy-sessions.6cc4ed33.min.css",
-      "hash": "6cc4ed33",
-      "source_bytes": 36603,
-      "dist_bytes": 25651,
+      "dist": "dist/css/refocus-strategy-sessions.20228518.min.css",
+      "hash": "20228518",
+      "source_bytes": 36604,
+      "dist_bytes": 25652,
       "savings_pct": 29.92
     },
     "css/refocus-theme.css": {
-      "dist": "dist/css/refocus-theme.542de7d4.min.css",
-      "hash": "542de7d4",
-      "source_bytes": 197650,
-      "dist_bytes": 141640,
-      "savings_pct": 28.34
+      "dist": "dist/css/refocus-theme.b0e1d4b1.min.css",
+      "hash": "b0e1d4b1",
+      "source_bytes": 197976,
+      "dist_bytes": 142026,
+      "savings_pct": 28.26
     },
     "css/refocus-weekly-planner.css": {
-      "dist": "dist/css/refocus-weekly-planner.57bbe13c.min.css",
-      "hash": "57bbe13c",
-      "source_bytes": 48944,
-      "dist_bytes": 34759,
+      "dist": "dist/css/refocus-weekly-planner.9b668984.min.css",
+      "hash": "9b668984",
+      "source_bytes": 48955,
+      "dist_bytes": 34770,
       "savings_pct": 28.98
     },
     "css/refocus-weekly-review.css": {
-      "dist": "dist/css/refocus-weekly-review.a2860c5a.min.css",
-      "hash": "a2860c5a",
-      "source_bytes": 29904,
-      "dist_bytes": 20530,
-      "savings_pct": 31.35
+      "dist": "dist/css/refocus-weekly-review.d40e80b3.min.css",
+      "hash": "d40e80b3",
+      "source_bytes": 29918,
+      "dist_bytes": 20544,
+      "savings_pct": 31.33
     },
     "css/refocus-zen.css": {
-      "dist": "dist/css/refocus-zen.175337d2.min.css",
-      "hash": "175337d2",
-      "source_bytes": 56068,
-      "dist_bytes": 40030,
-      "savings_pct": 28.6
+      "dist": "dist/css/refocus-zen.78ef1206.min.css",
+      "hash": "78ef1206",
+      "source_bytes": 56125,
+      "dist_bytes": 40228,
+      "savings_pct": 28.32
     },
     "css/reinforce.css": {
       "dist": "dist/css/reinforce.5fe62b8b.min.css",
@@ -462,24 +462,24 @@
       "savings_pct": 29.6
     },
     "css/student-account.css": {
-      "dist": "dist/css/student-account.499333a9.min.css",
-      "hash": "499333a9",
-      "source_bytes": 9773,
-      "dist_bytes": 7291,
-      "savings_pct": 25.4
+      "dist": "dist/css/student-account.5b8d6637.min.css",
+      "hash": "5b8d6637",
+      "source_bytes": 9765,
+      "dist_bytes": 7283,
+      "savings_pct": 25.42
     },
     "css/student-settings.css": {
-      "dist": "dist/css/student-settings.bbc4d28f.min.css",
-      "hash": "bbc4d28f",
-      "source_bytes": 15822,
-      "dist_bytes": 11624,
-      "savings_pct": 26.53
+      "dist": "dist/css/student-settings.2b770476.min.css",
+      "hash": "2b770476",
+      "source_bytes": 15798,
+      "dist_bytes": 11600,
+      "savings_pct": 26.57
     },
     "css/student-upgrade.css": {
-      "dist": "dist/css/student-upgrade.a3dce597.min.css",
-      "hash": "a3dce597",
-      "source_bytes": 24429,
-      "dist_bytes": 18340,
+      "dist": "dist/css/student-upgrade.013dde8a.min.css",
+      "hash": "013dde8a",
+      "source_bytes": 24421,
+      "dist_bytes": 18332,
       "savings_pct": 24.93
     }
   }
