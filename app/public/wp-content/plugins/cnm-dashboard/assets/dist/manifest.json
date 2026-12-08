@@ -2,26 +2,26 @@
   "version": 1,
   "builder": "esbuild",
   "esbuild_version": "0.28.2",
-  "built_at": "2026-12-08T08:30:11.700Z",
-  "source_bytes": 3894535,
-  "dist_bytes": 2402737,
-  "saved_bytes": 1491798,
-  "savings_pct": 38.3,
+  "built_at": "2026-12-08T08:33:14.132Z",
+  "source_bytes": 3940749,
+  "dist_bytes": 2431140,
+  "saved_bytes": 1509609,
+  "savings_pct": 38.31,
   "stats": {
-    "files_count": 61,
-    "js_count": 34,
-    "css_count": 27,
-    "source_bytes": 3894535,
-    "dist_bytes": 2402737,
-    "saved_bytes": 1491798,
-    "savings_pct": 38.3,
-    "js_source_bytes": 2486072,
-    "js_dist_bytes": 1383958,
-    "js_savings_pct": 44.33,
-    "css_source_bytes": 1408463,
-    "css_dist_bytes": 1018779,
-    "css_savings_pct": 27.67,
-    "duration_ms": 670
+    "files_count": 65,
+    "js_count": 37,
+    "css_count": 28,
+    "source_bytes": 3940749,
+    "dist_bytes": 2431140,
+    "saved_bytes": 1509609,
+    "savings_pct": 38.31,
+    "js_source_bytes": 2512868,
+    "js_dist_bytes": 1396528,
+    "js_savings_pct": 44.42,
+    "css_source_bytes": 1427881,
+    "css_dist_bytes": 1034612,
+    "css_savings_pct": 27.54,
+    "duration_ms": 726
   },
   "assets": {
     "js/admin-audit.js": "dist/js/admin-audit.807b5c9f.min.js",
@@ -47,6 +47,8 @@
     "js/lesson-player-checkpoint.js": "dist/js/lesson-player-checkpoint.36c45a3c.min.js",
     "js/lesson-player-core.js": "dist/js/lesson-player-core.e4848e27.min.js",
     "js/lesson-player-tabs.js": "dist/js/lesson-player-tabs.4495d5b7.min.js",
+    "js/parent-otp-signup.js": "dist/js/parent-otp-signup.f092988d.min.js",
+    "js/parent-portal.js": "dist/js/parent-portal.4d7fd94b.min.js",
     "js/refocus-blueprint.js": "dist/js/refocus-blueprint.dbaed6af.min.js",
     "js/refocus-daily-missions.js": "dist/js/refocus-daily-missions.a47aab4d.min.js",
     "js/refocus-focus-blocks.js": "dist/js/refocus-focus-blocks.17cf8675.min.js",
@@ -56,6 +58,7 @@
     "js/refocus-strategy-sessions.js": "dist/js/refocus-strategy-sessions.4b75698e.min.js",
     "js/refocus-weekly-planner.js": "dist/js/refocus-weekly-planner.7388e3f6.min.js",
     "js/refocus-weekly-review.js": "dist/js/refocus-weekly-review.e5c29595.min.js",
+    "js/student-parent-privacy.js": "dist/js/student-parent-privacy.67572ed9.min.js",
     "js/study-planner.js": "dist/js/study-planner.8a0673b6.min.js",
     "js/universal-tool-framework.js": "dist/js/universal-tool-framework.e66dd92b.min.js",
     "css/admin-curriculum.css": "dist/css/admin-curriculum.f35639d6.min.css",
@@ -69,6 +72,7 @@
     "css/cnm-mode-gamified.css": "dist/css/cnm-mode-gamified.708ccbfd.min.css",
     "css/cnm-mode-simple.css": "dist/css/cnm-mode-simple.004c818d.min.css",
     "css/lesson-player.css": "dist/css/lesson-player.7ecc23bf.min.css",
+    "css/parent-portal.css": "dist/css/parent-portal.5bfa71d2.min.css",
     "css/reconnect-authoring.css": "dist/css/reconnect-authoring.50af74b6.min.css",
     "css/refocus-daily-missions.css": "dist/css/refocus-daily-missions.ebb847f7.min.css",
     "css/refocus-focus-blocks.css": "dist/css/refocus-focus-blocks.dc365233.min.css",
@@ -248,6 +252,20 @@
       "dist_bytes": 123001,
       "savings_pct": 53.18
     },
+    "js/parent-otp-signup.js": {
+      "dist": "dist/js/parent-otp-signup.f092988d.min.js",
+      "hash": "f092988d",
+      "source_bytes": 4542,
+      "dist_bytes": 2068,
+      "savings_pct": 54.47
+    },
+    "js/parent-portal.js": {
+      "dist": "dist/js/parent-portal.4d7fd94b.min.js",
+      "hash": "4d7fd94b",
+      "source_bytes": 16594,
+      "dist_bytes": 7871,
+      "savings_pct": 52.57
+    },
     "js/refocus-blueprint.js": {
       "dist": "dist/js/refocus-blueprint.dbaed6af.min.js",
       "hash": "dbaed6af",
@@ -310,6 +328,13 @@
       "source_bytes": 147987,
       "dist_bytes": 80700,
       "savings_pct": 45.47
+    },
+    "js/student-parent-privacy.js": {
+      "dist": "dist/js/student-parent-privacy.67572ed9.min.js",
+      "hash": "67572ed9",
+      "source_bytes": 5660,
+      "dist_bytes": 2631,
+      "savings_pct": 53.52
     },
     "js/study-planner.js": {
       "dist": "dist/js/study-planner.8a0673b6.min.js",
@@ -401,6 +426,13 @@
       "source_bytes": 45371,
       "dist_bytes": 36396,
       "savings_pct": 19.78
+    },
+    "css/parent-portal.css": {
+      "dist": "dist/css/parent-portal.5bfa71d2.min.css",
+      "hash": "5bfa71d2",
+      "source_bytes": 19418,
+      "dist_bytes": 15833,
+      "savings_pct": 18.46
     },
     "css/reconnect-authoring.css": {
       "dist": "dist/css/reconnect-authoring.50af74b6.min.css",

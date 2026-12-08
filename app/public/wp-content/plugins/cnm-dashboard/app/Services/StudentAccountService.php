@@ -164,7 +164,7 @@ class StudentAccountService
     }
 
     /**
-     * Regenerate parent observer link code (e.g., CNM-XXXXXX).
+     * Regenerate single-use parent observer link code (e.g., CNM-XXXXXX).
      *
      * @param int $studentId
      * @return array
@@ -176,19 +176,7 @@ class StudentAccountService
             throw new InvalidArgumentException('Valid student ID required.', 400);
         }
 
-        $chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-        $randStr = '';
-        for ($i = 0; $i < 6; $i++) {
-            $randStr .= $chars[random_int(0, strlen($chars) - 1)];
-        }
-        $code = 'CNM-' . $randStr;
-
-        update_user_meta($studentId, 'cnm_student_share_code', $code);
-
-        return [
-            'success'    => true,
-            'share_code' => $code,
-            'message'    => 'Parent observer share code regenerated successfully.',
-        ];
+        $onboarding = new \CNM\Dashboard\Services\Parent\ParentOnboardingAndConsentService();
+        return $onboarding->generateSingleUseShareCode($studentId);
     }
 }

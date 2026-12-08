@@ -734,17 +734,88 @@ $disabledAttr = $isReadOnly ? 'disabled aria-disabled="true"' : '';
                     </div>
                 </div>
 
-                <div class="cnm-set-card">
+                <?php
+                $visData = class_exists(\CNM\Dashboard\Services\Parent\ParentOnboardingAndConsentService::class)
+                    ? (new \CNM\Dashboard\Services\Parent\ParentOnboardingAndConsentService())->getStudentVisibilityOverview($targetStudentId)
+                    : ['share_code' => '', 'linked_parents' => [], 'pending_requests' => [], 'assigned_mentor' => null];
+                $visShareCode = (string) ($visData['share_code'] ?? '');
+                $visParents   = is_array($visData['linked_parents'] ?? null) ? $visData['linked_parents'] : [];
+                $visPending   = is_array($visData['pending_requests'] ?? null) ? $visData['pending_requests'] : [];
+                $visMentor    = is_array($visData['assigned_mentor'] ?? null) ? $visData['assigned_mentor'] : null;
+                ?>
+                <div class="cnm-set-card" id="who-can-see-my-data"
+                     data-nonce="<?php echo esc_attr(wp_create_nonce('wp_rest')); ?>"
+                     data-gen-url="<?php echo esc_attr(rest_url('cnm-dashboard/v1/student/parent-links/generate-code')); ?>"
+                     data-base-url="<?php echo esc_attr(rest_url('cnm-dashboard/v1/student/parent-links')); ?>">
                     <div class="cnm-set-card-head">
                         <div>
-                            <h2 class="cnm-set-card-title">Parent Observer Transparency</h2>
-                            <p class="cnm-set-card-desc">What linked parents can and cannot see in your student account.</p>
+                            <h2 class="cnm-set-card-title">Who Can See My Data</h2>
+                            <p class="cnm-set-card-desc">Review and control every parent and mentor linked to your account. Your private REWIRE reflections, daily notes, and doubts remain strictly private.</p>
                         </div>
+                        <span class="cnm-set-lock-badge">REWIRE Private</span>
                     </div>
+
+                    <?php if (!$isReadOnly): ?>
+                        <div class="cnm-u-mb-3">
+                            <p class="cnm-set-card-desc">
+                                Single-use Parent Share Code:
+                                <strong id="cnmWhoSeeShareCode" data-no-i18n="1"><?php echo esc_html($visShareCode !== '' ? $visShareCode : 'Not generated'); ?></strong>
+                            </p>
+                            <button type="button" class="cnm-set-btn-secondary" id="cnmWhoSeeGenCodeBtn">Generate Single-Use Share Code</button>
+                        </div>
+                    <?php endif; ?>
+
+                    <?php if (!empty($visPending)): ?>
+                        <div class="cnm-u-mb-3" id="cnmWhoSeePendingList">
+                            <strong class="cnm-u-block cnm-u-mb-2">Pending Parent Link Approvals</strong>
+                            <?php foreach ($visPending as $pr): ?>
+                                <div class="cnm-set-share-row" data-request-id="<?php echo (int) $pr['id']; ?>">
+                                    <div>
+                                        <strong data-no-i18n="1"><?php echo esc_html((string) ($pr['parent_name'] ?: ('Parent #' . (int) $pr['parent_id']))); ?></strong>
+                                        <small><?php echo esc_html((string) ($pr['relationship_type'] ?? 'Parent')); ?> · <?php echo esc_html((string) ($pr['status'] ?? 'pending')); ?></small>
+                                    </div>
+                                    <?php if (!$isReadOnly && ($pr['status'] ?? '') === 'pending_student_approval'): ?>
+                                        <div class="cnm-u-flex cnm-u-gap-2">
+                                            <button type="button" class="cnm-set-btn-primary" data-approve-link-id="<?php echo (int) $pr['id']; ?>">Approve</button>
+                                            <button type="button" class="cnm-set-btn-danger" data-reject-link-id="<?php echo (int) $pr['id']; ?>">Decline</button>
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+
+                    <div class="cnm-u-mb-3" id="cnmWhoSeeActiveParents">
+                        <strong class="cnm-u-block cnm-u-mb-2">Active Linked Parents (Read-Only Academic Overview)</strong>
+                        <?php if (empty($visParents)): ?>
+                            <p class="cnm-set-card-desc">No parent accounts currently have access.</p>
+                        <?php else: ?>
+                            <?php foreach ($visParents as $lp): ?>
+                                <div class="cnm-set-share-row" data-parent-id="<?php echo (int) $lp['parent_id']; ?>">
+                                    <div>
+                                        <strong data-no-i18n="1"><?php echo esc_html((string) ($lp['display_name'] ?? 'Parent Observer')); ?></strong>
+                                        <small>Linked <?php echo esc_html((string) ($lp['linked_at'] ?? '')); ?></small>
+                                    </div>
+                                    <?php if (!$isReadOnly): ?>
+                                        <button type="button" class="cnm-set-btn-danger" data-revoke-parent-id="<?php echo (int) $lp['parent_id']; ?>">Revoke Access</button>
+                                    <?php endif; ?>
+                                </div>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </div>
+
                     <p class="cnm-set-card-desc cnm-u-xc9e8b9">
-                        Linked parents can view aggregate progress metrics only (completed tasks, study consistency, and test scores). Your private REWIRE reflections, daily notes, and individual doubt discussions remain strictly private to you.
+                        <?php if ($visMentor): ?>
+                            Assigned Mentor: <strong data-no-i18n="1"><?php echo esc_html((string) $visMentor['display_name']); ?></strong> (sees only weekly reviews you explicitly share).
+                        <?php else: ?>
+                            No assigned mentor yet. Mentors only see weekly reviews you explicitly share.
+                        <?php endif; ?>
                     </p>
+                    <div class="cnm-set-feedback-msg" id="cnmWhoSeeFeedback" role="status" aria-live="polite" hidden></div>
                 </div>
+                <?php if (function_exists('cnm_enqueue_print_script')) {
+                    cnm_enqueue_print_script('js/student-parent-privacy.js', 'cnm-student-parent-privacy', [], true);
+                } ?>
 
                 <div class="cnm-set-card">
                     <div class="cnm-set-card-head">

@@ -475,6 +475,12 @@ html[data-cnm-theme="light"] #cnmResetSuccessBanner {
                 </div>
             <?php endif; ?>
 
+            <div class="cnm-u-text-center cnm-u-mt-4">
+                <a href="<?php echo esc_url(home_url('/parent/signup')); ?>" class="cnm-text-body cnm-u-font-semi cnm-u-x38ae72 cnm-u-xbc605c">
+                    Are you a Parent? Sign up / Sign in with Mobile OTP &rarr;
+                </a>
+            </div>
+
             <script>
             function togglePasswordVisibility(fieldId, button) {
                 const input = document.getElementById(fieldId);

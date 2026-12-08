@@ -7,7 +7,7 @@ use CNM\Dashboard\App\Container;
  * Database Table Installer orchestrating plugin activation setup.
  */
 class TableInstaller {
-    public const TARGET_SCHEMA_VERSION = '8.34.6';
+    public const TARGET_SCHEMA_VERSION = '8.35.0';
 
     public static function getTargetVersion(): string {
         return self::TARGET_SCHEMA_VERSION;
@@ -124,6 +124,8 @@ class TableInstaller {
             $migrator->registerMigration($adminCoreMigration);
             $adminAuditMigration = new \CNM\Dashboard\Database\Migrations\AddAdminGovernanceAuditLogMigration();
             $migrator->registerMigration($adminAuditMigration);
+            $parentV2Migration = new \CNM\Dashboard\Database\Migrations\AddParentPortalV2TablesMigration();
+            $migrator->registerMigration($parentV2Migration);
 
             // Run migrations to target version
             $targetVersion = self::TARGET_SCHEMA_VERSION;
@@ -156,6 +158,9 @@ class TableInstaller {
             }
             if (!$adminAuditMigration->isInstalled()) {
                 $adminAuditMigration->up();
+            }
+            if (!$parentV2Migration->isInstalled()) {
+                $parentV2Migration->up();
             }
         } catch (\Throwable $e) {
             error_log('CNM Database Installer Error: ' . $e->getMessage());
