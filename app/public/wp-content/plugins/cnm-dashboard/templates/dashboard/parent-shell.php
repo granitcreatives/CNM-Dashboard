@@ -66,14 +66,14 @@ $parentJsCfg = [
     'digestRunUrl'   => rest_url('cnm-dashboard/v1/parent/digest/run'),
 ];
 ?>
-<a href="#main-content" class="cnm-skip-link"><?php echo cnm_esc_t('Skip to main content', $activeLang); ?></a>
+<a href="#main-content" class="cnm-skip-link"><?php echo esc_html(cnm_t('Skip to main content', $activeLang)); ?></a>
 <div class="cnm-app-wrapper cnm-parent-exec-shell" data-parent-lang="<?php echo esc_attr($activeLang); ?>">
     <?php include __DIR__ . '/parent/partials/header-and-nav.php'; ?>
 
     <div class="cnm-workspace">
         <header class="cnm-navbar">
             <div class="cnm-navbar-left cnm-parent-toolbar-group">
-                <button type="button" class="cnm-mobile-toggle" id="mobileToggle" aria-label="<?php echo cnm_esc_t('Toggle navigation', $activeLang); ?>">
+                <button type="button" class="cnm-mobile-toggle" id="mobileToggle" aria-label="<?php echo esc_attr(cnm_t('Toggle navigation', $activeLang)); ?>">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <line x1="4" y1="12" x2="20" y2="12"></line>
                         <line x1="4" y1="6" x2="20" y2="6"></line>
@@ -82,8 +82,8 @@ $parentJsCfg = [
                 </button>
 
                 <div class="cnm-parent-child-controls">
-                    <label for="cnmParentChildSwitcher" class="sr-only"><?php echo cnm_esc_t('Select Child', $activeLang); ?></label>
-                    <select id="cnmParentChildSwitcher" class="cnm-parent-child-select" aria-label="<?php echo cnm_esc_t('Switch active child', $activeLang); ?>">
+                    <label for="cnmParentChildSwitcher" class="sr-only"><?php echo esc_html(cnm_t('Select Child', $activeLang)); ?></label>
+                    <select id="cnmParentChildSwitcher" class="cnm-parent-child-select" aria-label="<?php echo esc_attr(cnm_t('Switch active child', $activeLang)); ?>">
                         <?php foreach ($linkedChildren as $child): ?>
                             <option value="<?php echo (int) $child['student_id']; ?>" <?php selected((int) $child['student_id'], $activeChildId); ?>>
                                 <?php echo esc_html((string) $child['display_name'] . ' · ' . ($child['target_exam'] ?? '')); ?>
@@ -91,7 +91,7 @@ $parentJsCfg = [
                         <?php endforeach; ?>
                     </select>
                     <button type="button" id="cnmBtnOpenLinkChildModal" class="cnm-parent-action-btn">
-                        <?php echo cnm_esc_t('+ Link Another Child', $activeLang); ?>
+                        <?php echo esc_html(cnm_t('+ Link Another Child', $activeLang)); ?>
                     </button>
                 </div>
             </div>
@@ -119,8 +119,8 @@ $parentJsCfg = [
                     </div>
                 </div>
 
-                <a href="<?php echo esc_url(wp_logout_url(home_url('/login'))); ?>" class="cnm-parent-action-btn" aria-label="<?php echo cnm_esc_t('Sign Out', $activeLang); ?>">
-                    <?php echo cnm_esc_t('Sign Out', $activeLang); ?>
+                <a href="<?php echo esc_url(wp_logout_url(home_url('/login'))); ?>" class="cnm-parent-action-btn" aria-label="<?php echo esc_attr(cnm_t('Sign Out', $activeLang)); ?>">
+                    <?php echo esc_html(cnm_t('Sign Out', $activeLang)); ?>
                 </a>
             </div>
         </header>
@@ -129,15 +129,15 @@ $parentJsCfg = [
             <div class="cnm-parent-header-row">
                 <div>
                     <p class="cnm-parent-digest-eyebrow">
-                        <?php echo cnm_esc_t('Weekly Parent Digest', $activeLang); ?> &middot; <?php echo esc_html(date('d M Y', strtotime($weekStartDate))); ?>
+                        <?php echo esc_html(cnm_t('Weekly Parent Digest', $activeLang)); ?> &middot; <?php echo esc_html(date('d M Y', strtotime($weekStartDate))); ?>
                     </p>
                     <h1 class="cnm-title-dashboard cnm-u-m-0" id="pageTitle">
-                        <?php echo esc_html((string) $dto->userName); ?> &mdash; <?php echo cnm_esc_t('Parent Overview', $activeLang); ?>
+                        <?php echo esc_html((string) $dto->userName); ?> &mdash; <?php echo esc_html(cnm_t('Parent Overview', $activeLang)); ?>
                     </h1>
                 </div>
                 <div class="cnm-parent-toolbar-group cnm-parent-no-print">
                     <a href="<?php echo esc_url($checkoutChildUrl); ?>" id="cnmParentRenewUpgradeCta" class="cnm-parent-action-btn is-gold">
-                        <?php echo cnm_esc_t('Renew / Upgrade for', $activeLang); ?> <?php echo esc_html((string) $dto->userName); ?> &rarr;
+                        <?php echo esc_html(cnm_t('Renew / Upgrade for', $activeLang)); ?> <?php echo esc_html((string) $dto->userName); ?> &rarr;
                     </a>
                 </div>
             </div>
@@ -153,7 +153,6 @@ $parentJsCfg = [
 <?php include __DIR__ . '/parent/partials/link-child-modal.php'; ?>
 <?php include __DIR__ . '/parent/partials/mobile-bottom-nav.php'; ?>
 
-<script>
-window.CNM_PARENT_CONFIG = <?php echo wp_json_encode($parentJsCfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
-</script>
+<script type="application/json" id="cnmParentConfigJson"><?php echo wp_json_encode($parentJsCfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
+<?php cnm_enqueue_print_script('js/public-chrome.js', 'cnm-public-chrome-js', [], false, false); ?>
 <?php cnm_enqueue_print_script('js/parent-portal.js', 'cnm-parent-portal-js', [], true); ?>

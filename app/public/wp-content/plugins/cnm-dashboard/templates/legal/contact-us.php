@@ -21,23 +21,9 @@ $tokensVer = is_file(dirname(__DIR__, 2) . '/assets/css/cnm-design-tokens.css') 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Contact Us &amp; Grievance Officer — CNM Student Dashboard</title>
     <?php cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens'); ?>
-    <style>
-        body { margin: 0; font-family: var(--cnm-font-sans); background: var(--cnm-surface-page); color: var(--cnm-ink-primary); line-height: 1.65; }
-        .cnm-legal-wrap { max-width: 880px; margin: 0 auto; padding: 32px 20px 64px; }
-        .cnm-legal-nav { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--cnm-surface-border); }
-        .cnm-legal-links { display: flex; flex-wrap: wrap; gap: 8px; }
-        .cnm-legal-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--cnm-surface-border); color: var(--cnm-ink-secondary); text-decoration: none; font-size: 13px; font-weight: 600; }
-        .cnm-legal-links a.is-active, .cnm-legal-links a:hover { border-color: var(--cnm-gold); color: var(--cnm-gold-text); }
-        .cnm-legal-card { background: var(--cnm-surface-card); border: 1px solid var(--cnm-surface-border); border-radius: 16px; padding: 32px; }
-        .cnm-contact-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 22px; }
-        .cnm-contact-box { background: var(--cnm-surface-elevated); border: 1px solid var(--cnm-surface-border); border-radius: 12px; padding: 20px; }
-        .cnm-contact-box h2 { margin: 0 0 10px; font-size: 17px; color: var(--cnm-gold-text); }
-        .cnm-contact-box p { margin: 6px 0; font-size: 14.5px; color: var(--cnm-ink-secondary); }
-        .cnm-contact-box a { color: var(--cnm-gold-text); font-weight: 600; }
-        @media (max-width: 720px) { .cnm-contact-grid { grid-template-columns: 1fr; } .cnm-legal-card { padding: 20px; } }
-    </style>
+    <?php cnm_enqueue_print_style('css/public-chrome.css', 'cnm-public-chrome'); ?>
 </head>
-<body>
+<body class="cnm-legal-doc-page">
     <a href="#main-content" class="cnm-skip-link">Skip to main content</a>
     <div class="cnm-legal-wrap">
         <nav class="cnm-legal-nav" aria-label="Legal navigation">

@@ -34,11 +34,11 @@ $isAlreadyReviewed = $revItem && !empty($revItem['latest_recall_result']);
 <div class="cnm-content-page" id="page-revision">
     <div class="title-row">
         <div>
-            <div class="eyebrow">REFOCUS / REVISION · SPACED ACTIVE RECALL DECK</div>
-            <h1>Bring it back to mind.</h1>
-            <p>Retrieve before revealing. Rate your recall honestly to lock the optimal spaced interval.</p>
+            <div class="eyebrow"><?php echo esc_html(cnm_t('REFOCUS / REVISION · SPACED ACTIVE RECALL DECK')); ?></div>
+            <h1><?php echo esc_html(cnm_t('Bring it back to mind.')); ?></h1>
+            <p><?php echo esc_html(cnm_t('Retrieve before revealing. Rate your recall honestly to lock the optimal spaced interval.')); ?></p>
         </div>
-        <div class="date"><?php echo esc_html($dto->configuredDateFormatted); ?><br><span class="tag">Active Recall</span></div>
+        <div class="date"><?php echo esc_html($dto->configuredDateFormatted); ?><br><span class="tag"><?php echo esc_html(cnm_t('Active Recall')); ?></span></div>
     </div>
 
     <div class="cnm-revision-deck-hud" id="cnmRevisionDeckHud" role="region" aria-label="Tactile Active Recall Deck Controls">
@@ -85,14 +85,14 @@ $isAlreadyReviewed = $revItem && !empty($revItem['latest_recall_result']);
                         <div class="feedback">Review recorded as self-reported recall. Next review: <strong><?php echo esc_html($readableNextDate); ?></strong>.</div>
                         <a class="btn primary cnm-mt-3" href="#today">Back to your day →</a>
                     <?php else: ?>
-                        <button type="button" class="btn primary cnm-reveal-card-btn" id="btnRevealExplanation" data-action="reveal"><span>Reveal explanation</span><kbd class="cnm-recall-key-hint" aria-hidden="true">Space</kbd></button>
+                        <button type="button" class="btn primary cnm-reveal-card-btn" id="btnRevealExplanation" data-action="reveal"><span><?php echo esc_html(cnm_t('Reveal explanation')); ?></span><kbd class="cnm-recall-key-hint" aria-hidden="true">Space</kbd></button>
                         <div id="revealedExplanation" class="cnm-u-hidden cnm-u-mt-5">
                             <div class="feedback" id="revisionShortNote"><?php echo esc_html($revItem['short_note'] ?: 'Static friction adjusts to oppose slipping, up to its maximum μₛN.'); ?></div>
-                            <p class="mini cnm-u-mt-4">How did your recall go? This is your own assessment.</p>
+                            <p class="mini cnm-u-mt-4"><?php echo esc_html(cnm_t('How did your recall go? This is your own assessment.')); ?></p>
                             <div class="cnm-recall-actions">
-                                <button type="button" class="btn primary cnm-recall-rate-btn cnm-recall-rate-btn--strong" data-action="record-recall" data-result="recalled_independently" data-uid="<?php echo esc_attr($revItem['item_uid']); ?>"><span class="cnm-recall-btn-label">I recalled it</span><span class="cnm-recall-interval-pill">+7d+</span><kbd class="cnm-recall-key-hint" aria-hidden="true">1</kbd></button>
-                                <button type="button" class="btn cnm-recall-rate-btn cnm-recall-rate-btn--partial" data-action="record-recall" data-result="partly_recalled" data-uid="<?php echo esc_attr($revItem['item_uid']); ?>"><span class="cnm-recall-btn-label">Partly recalled</span><span class="cnm-recall-interval-pill">+3d</span><kbd class="cnm-recall-key-hint" aria-hidden="true">2</kbd></button>
-                                <button type="button" class="btn cnm-recall-rate-btn cnm-recall-rate-btn--again" data-action="record-recall" data-result="could_not_recall" data-uid="<?php echo esc_attr($revItem['item_uid']); ?>"><span class="cnm-recall-btn-label">Needed the explanation</span><span class="cnm-recall-interval-pill">+1d</span><kbd class="cnm-recall-key-hint" aria-hidden="true">3</kbd></button>
+                                <button type="button" class="btn primary cnm-recall-rate-btn cnm-recall-rate-btn--strong" data-action="record-recall" data-result="recalled_independently" data-uid="<?php echo esc_attr($revItem['item_uid']); ?>"><span class="cnm-recall-btn-label"><?php echo esc_html(cnm_t('I recalled it')); ?></span><span class="cnm-recall-interval-pill">+7d+</span><kbd class="cnm-recall-key-hint" aria-hidden="true">1</kbd></button>
+                                <button type="button" class="btn cnm-recall-rate-btn cnm-recall-rate-btn--partial" data-action="record-recall" data-result="partly_recalled" data-uid="<?php echo esc_attr($revItem['item_uid']); ?>"><span class="cnm-recall-btn-label"><?php echo esc_html(cnm_t('Partly recalled')); ?></span><span class="cnm-recall-interval-pill">+3d</span><kbd class="cnm-recall-key-hint" aria-hidden="true">2</kbd></button>
+                                <button type="button" class="btn cnm-recall-rate-btn cnm-recall-rate-btn--again" data-action="record-recall" data-result="could_not_recall" data-uid="<?php echo esc_attr($revItem['item_uid']); ?>"><span class="cnm-recall-btn-label"><?php echo esc_html(cnm_t('Needed the explanation')); ?></span><span class="cnm-recall-interval-pill">+1d</span><kbd class="cnm-recall-key-hint" aria-hidden="true">3</kbd></button>
                             </div>
                         </div>
                     <?php endif; ?>

@@ -32,36 +32,9 @@ if (!is_array($invPayload)) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GST Tax Invoice — <?php echo esc_html((string) ($taxInvoice['invoice_number'] ?? $order['order_number'] ?? 'CNM')); ?></title>
     <?php cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens'); ?>
-    <style>
-        body { margin: 0; font-family: var(--cnm-font-sans); background: var(--cnm-surface-page); color: var(--cnm-ink-primary); padding: 24px 16px 56px; }
-        .cnm-inv-actions { max-width: 860px; margin: 0 auto 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-        .cnm-inv-btn { min-height: 44px; padding: 10px 18px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; border: 1px solid var(--cnm-surface-border-strong); background: var(--cnm-surface-card); color: var(--cnm-ink-primary); text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
-        .cnm-inv-btn-gold { background: var(--cnm-gold); color: var(--cnm-gold-ink); border-color: transparent; }
-        .cnm-inv-sheet { max-width: 860px; margin: 0 auto 24px; background: var(--cnm-surface-card); border: 1px solid var(--cnm-surface-border); border-radius: 14px; padding: 32px; box-shadow: var(--cnm-shadow-md); }
-        .cnm-inv-head { display: flex; justify-content: space-between; gap: 20px; border-bottom: 2px solid var(--cnm-gold); padding-bottom: 18px; margin-bottom: 22px; flex-wrap: wrap; }
-        .cnm-inv-parties { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-bottom: 22px; }
-        .cnm-inv-box { background: var(--cnm-surface-elevated); border: 1px solid var(--cnm-surface-border); border-radius: 10px; padding: 14px 16px; font-size: 13.5px; line-height: 1.55; }
-        .cnm-inv-box h2 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--cnm-gold-text); }
-        table.cnm-inv-table { width: 100%; border-collapse: collapse; margin: 18px 0; font-size: 13.5px; }
-        table.cnm-inv-table th, table.cnm-inv-table td { padding: 11px 12px; border: 1px solid var(--cnm-surface-border); text-align: left; }
-        table.cnm-inv-table th { background: var(--cnm-surface-elevated); color: var(--cnm-ink-muted); font-size: 12px; text-transform: uppercase; }
-        .num { text-align: right !important; font-variant-numeric: tabular-nums; }
-        .cnm-inv-totals { max-width: 360px; margin-left: auto; font-size: 14px; }
-        .cnm-inv-totals-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--cnm-surface-border); }
-        .cnm-inv-totals-row.is-grand { font-size: 17px; font-weight: 800; color: var(--cnm-gold-text); border-bottom: none; padding-top: 10px; }
-        .cnm-inv-foot { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--cnm-surface-border); font-size: 12px; color: var(--cnm-ink-muted); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-        @media (max-width: 680px) { .cnm-inv-parties { grid-template-columns: 1fr; } .cnm-inv-sheet { padding: 18px; } }
-        @media print {
-            body { background: #FFFFFF !important; color: #0F172A !important; padding: 0 !important; }
-            .cnm-inv-actions { display: none !important; }
-            .cnm-inv-sheet { background: #FFFFFF !important; color: #0F172A !important; border: 1px solid #CBD5E1 !important; box-shadow: none !important; page-break-after: always; }
-            .cnm-inv-box, table.cnm-inv-table th { background: #F8FAFC !important; color: #0F172A !important; border-color: #CBD5E1 !important; }
-            .cnm-inv-box h2, .cnm-inv-totals-row.is-grand { color: #0F172A !important; }
-            table.cnm-inv-table td { border-color: #CBD5E1 !important; color: #0F172A !important; }
-        }
-    </style>
+    <?php cnm_enqueue_print_style('css/public-chrome.css', 'cnm-public-chrome'); ?>
 </head>
-<body>
+<body class="cnm-gst-invoice-page">
     <a href="#main-content" class="cnm-skip-link">Skip to main content</a>
     <div class="cnm-inv-actions">
         <a href="<?php echo esc_url(home_url('/checkout/result/' . rawurlencode((string) ($order['order_number'] ?? '')))); ?>" class="cnm-inv-btn">&larr; Back to Order Summary</a>

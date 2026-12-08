@@ -77,15 +77,15 @@ $mvdDetail = ($totalTasks === 1 && $completedTasks === 1)
 <section class="cnm-rh-card" id="cnmStrategicQueueCard">
     <div class="section-head cnm-u-flex cnm-u-justify-between cnm-u-items-center cnm-u-flex-wrap cnm-u-gap-2 cnm-mb-3">
         <div>
-            <div class="cnm-rh-card-eyebrow">DAILY CHECKLIST</div>
-            <h2 class="cnm-rh-card-title-sm cnm-u-m-0">Today’s Plan</h2>
+            <div class="cnm-rh-card-eyebrow"><?php echo esc_html(cnm_t('DAILY CHECKLIST')); ?></div>
+            <h2 class="cnm-rh-card-title-sm cnm-u-m-0"><?php echo esc_html(cnm_t('Today’s Plan')); ?></h2>
         </div>
         <div class="cnm-u-iflex cnm-u-items-center cnm-gap-2">
             <span class="tag cnm-fs-xs cnm-u-font-bold cnm-pad-badge cnm-radius-pill cnm-bg-gold-soft cnm-u-text-gold cnm-border-gold">
-                <span id="taskCompletedCount"><?php echo (int) $completedTasks; ?></span> / <span id="taskTotalCount"><?php echo (int) $totalTasks; ?></span> done
+                <span id="taskCompletedCount"><?php echo (int) $completedTasks; ?></span> / <span id="taskTotalCount"><?php echo (int) $totalTasks; ?></span> <?php echo esc_html(cnm_t('done')); ?>
             </span>
             <?php if (!$isParentObserver): ?>
-                <button type="button" class="btn text cnm-fs-md cnm-text-gold cnm-bg-transparent cnm-border-none cnm-u-cursor-pointer cnm-u-font-semi cnm-u-minh-44" data-action="adjust">Adjust today &#8599;</button>
+                <button type="button" class="btn text cnm-fs-md cnm-text-gold cnm-bg-transparent cnm-border-none cnm-u-cursor-pointer cnm-u-font-semi cnm-u-minh-44" data-action="adjust"><?php echo esc_html(cnm_t('Adjust today')); ?> &#8599;</button>
             <?php endif; ?>
         </div>
     </div>
@@ -168,7 +168,7 @@ $mvdDetail = ($totalTasks === 1 && $completedTasks === 1)
         <div class="cnm-rh-col">
             <section class="cnm-tactical-briefing" id="cnmTacticalBriefingCard" aria-labelledby="cnmTbHeadline">
                 <div class="cnm-tb-head">
-                    <div class="cnm-tb-head-copy"><span class="cnm-tb-eyebrow">NEXT MOVES</span><h3 class="cnm-tb-headline" id="cnmTbHeadline"><?php echo esc_html($tbHeadline); ?></h3><p class="cnm-tb-subheadline" id="cnmTbSubheadline"><?php echo esc_html($tbSubheadline); ?></p></div>
+                    <div class="cnm-tb-head-copy"><span class="cnm-tb-eyebrow"><?php echo esc_html(cnm_t('NEXT MOVES')); ?></span><h3 class="cnm-tb-headline" id="cnmTbHeadline"><?php echo esc_html($tbHeadline); ?></h3><p class="cnm-tb-subheadline" id="cnmTbSubheadline"><?php echo esc_html($tbSubheadline); ?></p></div>
                     <div class="cnm-tb-meta"><span class="cnm-tb-pill <?php echo esc_attr($tbTrendClass); ?>" id="cnmTbTrend"><?php echo esc_html($tbTrendLabel); ?></span><span class="cnm-tb-pill" id="cnmTbTotalMins">~<?php echo (int) $tbTotalMinutes; ?> min</span></div>
                 </div>
                 <ol class="cnm-tb-moves" id="cnmTbMoves">
@@ -176,24 +176,24 @@ $mvdDetail = ($totalTasks === 1 && $completedTasks === 1)
                         <li class="cnm-tb-move cnm-tb-move--<?php echo esc_attr(strtolower($tbMove['program'])); ?><?php echo $tbIdx === 0 ? ' is-primary' : ''; ?>" data-rank="<?php echo (int) $tbMove['rank']; ?>">
                             <span class="cnm-tb-rank" aria-hidden="true"><?php echo (int) ($tbIdx + 1); ?></span>
                             <div class="cnm-tb-move-body">
-                                <?php if ($tbIdx === 1): ?><div class="cnm-tb-mvd-optional-hint">Optional</div><?php endif; ?>
+                                <?php if ($tbIdx === 1): ?><div class="cnm-tb-mvd-optional-hint"><?php echo esc_html(cnm_t('Optional')); ?></div><?php endif; ?>
                                 <div class="cnm-tb-move-tags"><span class="cnm-tb-program"><?php echo esc_html($tbMove['program']); ?></span><?php if ($tbMove['est_minutes'] > 0): ?><span class="cnm-tb-mins"><?php echo (int) $tbMove['est_minutes']; ?> min</span><?php endif; ?><?php if ($tbMove['roi_badge'] !== ''): ?><span class="cnm-tb-roi"><?php echo esc_html($tbMove['roi_badge']); ?></span><?php endif; ?></div>
                                 <h4 class="cnm-tb-move-title"><?php echo esc_html($tbMove['title']); ?></h4>
                                 <?php if ($tbMove['reason'] !== ''): ?><p class="cnm-tb-move-reason"><?php echo esc_html($tbMove['reason']); ?></p><?php endif; ?>
                             </div>
-                            <a class="cnm-tb-launch" href="<?php echo esc_url($tbMove['url']); ?>" aria-label="<?php echo esc_attr(($tbIdx === 0 ? 'Start #1' : 'Go') . ' — move ' . ($tbIdx + 1) . ': ' . $tbMove['title']); ?>"><?php echo $tbIdx === 0 ? 'Start #1 &rarr;' : 'Go &rarr;'; ?></a>
+                            <a class="cnm-tb-launch" href="<?php echo esc_url($tbMove['url']); ?>" aria-label="<?php echo esc_attr(($tbIdx === 0 ? cnm_t('Start #1') : cnm_t('Go')) . ' — move ' . ($tbIdx + 1) . ': ' . $tbMove['title']); ?>"><?php echo $tbIdx === 0 ? (esc_html(cnm_t('Start #1')) . ' &rarr;') : (esc_html(cnm_t('Go')) . ' &rarr;'); ?></a>
                         </li>
                     <?php endforeach; ?>
                 </ol>
                 <?php if (count($tbMoves) > 1): $bonusMovesCount = count($tbMoves) - 1; ?>
-                    <button type="button" class="cnm-tb-bonus-toggle" id="cnmTbBonusMovesToggle" aria-expanded="false" aria-controls="cnmTbMoves" data-bonus-count="<?php echo (int) $bonusMovesCount; ?>">After #1: Show <?php echo (int) $bonusMovesCount; ?> optional bonus move<?php echo $bonusMovesCount === 1 ? '' : 's'; ?> &#9662;</button>
+                    <button type="button" class="cnm-tb-bonus-toggle" id="cnmTbBonusMovesToggle" aria-expanded="false" aria-controls="cnmTbMoves" data-bonus-count="<?php echo (int) $bonusMovesCount; ?>"><?php echo esc_html(cnm_t('After #1: Show {n} optional bonus moves', null, ['n' => $bonusMovesCount])); ?> &#9662;</button>
                 <?php endif; ?>
             </section>
 
             <div class="cnm-progressive-drawer" id="cnmTodayVaultTrajectoryDrawer" data-drawer-id="today-vault-trajectory">
                 <button type="button" class="cnm-progressive-drawer__toggle" aria-expanded="false" aria-controls="cnmTodayVaultTrajectoryDrawerBody">
-                    <span class="cnm-progressive-drawer__label">Recoverable Marks Vault &amp; Target Trajectory</span>
-                    <span class="cnm-progressive-drawer__caret" aria-hidden="true">Expand &#9662;</span>
+                    <span class="cnm-progressive-drawer__label"><?php echo esc_html(cnm_t('Recoverable Marks Vault & Target Trajectory')); ?></span>
+                    <span class="cnm-progressive-drawer__caret" aria-hidden="true"><?php echo esc_html(cnm_t('Expand')); ?> &#9662;</span>
                 </button>
                 <div class="cnm-progressive-drawer__body" id="cnmTodayVaultTrajectoryDrawerBody">
                     <?php require __DIR__ . '/overview-today-vault-hud.php'; ?>
@@ -203,34 +203,34 @@ $mvdDetail = ($totalTasks === 1 && $completedTasks === 1)
 
         <div class="cnm-rh-col">
             <section class="cnm-rh-card">
-                <div class="cnm-rh-card-eyebrow">DEEP FOCUS</div>
-                <h3 class="cnm-rh-card-title-sm">Focus Sprint</h3>
+                <div class="cnm-rh-card-eyebrow"><?php echo esc_html(cnm_t('DEEP FOCUS')); ?></div>
+                <h3 class="cnm-rh-card-title-sm"><?php echo esc_html(cnm_t('Focus Sprint')); ?></h3>
                 <?php $fbBaseUrl = $isParentObserver ? add_query_arg('student_id', $targetStudentId, site_url('/dashboard/refocus/focus-blocks')) : site_url('/dashboard/refocus/focus-blocks'); ?>
                 <?php if (!empty($dto->hasActiveSession)): ?>
                     <div class="cnm-bg-success-soft cnm-border-success cnm-radius-ctrl cnm-pad-card-sm cnm-u-mt-3 cnm-u-flex cnm-u-items-center cnm-u-justify-between cnm-gap-2">
-                        <div><span class="cnm-text-success cnm-fs-md cnm-u-font-bold cnm-u-block">Active Focus Session in Progress</span><span class="cnm-text-secondary cnm-fs-sm">Timer running in REFOCUS Cockpit</span></div>
-                        <a href="<?php echo esc_url($fbBaseUrl); ?>" class="cnm-rh-btn cnm-rh-btn-primary cnm-u-minh-44 cnm-pad-btn-sm cnm-fs-md">Resume &rarr;</a>
+                        <div><span class="cnm-text-success cnm-fs-md cnm-u-font-bold cnm-u-block"><?php echo esc_html(cnm_t('Active Focus Session in Progress')); ?></span><span class="cnm-text-secondary cnm-fs-sm"><?php echo esc_html(cnm_t('Timer running in REFOCUS Cockpit')); ?></span></div>
+                        <a href="<?php echo esc_url($fbBaseUrl); ?>" class="cnm-rh-btn cnm-rh-btn-primary cnm-u-minh-44 cnm-pad-btn-sm cnm-fs-md"><?php echo esc_html(cnm_t('Resume')); ?> &rarr;</a>
                     </div>
                 <?php else: ?>
-                    <p class="cnm-rh-card-sub cnm-mt-2 cnm-u-mb-0 cnm-fs-md">Choose a structured timebox for uninterrupted deliberate practice.</p>
-                    <div class="cnm-rh-focus-presets" role="radiogroup" aria-label="Select Focus Sprint Duration">
-                        <button type="button" class="cnm-rh-focus-preset-btn cnm-u-minh-44" role="radio" aria-checked="false" data-focus-preset="25"><span class="cnm-rh-focus-preset-mins">25m</span><span class="cnm-rh-focus-preset-label">Sprint</span></button>
-                        <button type="button" class="cnm-rh-focus-preset-btn is-selected cnm-u-minh-44" role="radio" aria-checked="true" data-focus-preset="50"><span class="cnm-rh-focus-preset-mins">50m</span><span class="cnm-rh-focus-preset-label">Standard</span></button>
-                        <button type="button" class="cnm-rh-focus-preset-btn cnm-u-minh-44" role="radio" aria-checked="false" data-focus-preset="90"><span class="cnm-rh-focus-preset-mins">90m</span><span class="cnm-rh-focus-preset-label">Deep Dive</span></button>
+                    <p class="cnm-rh-card-sub cnm-mt-2 cnm-u-mb-0 cnm-fs-md"><?php echo esc_html(cnm_t('Choose a structured timebox for uninterrupted deliberate practice.')); ?></p>
+                    <div class="cnm-rh-focus-presets" role="radiogroup" aria-label="<?php echo esc_attr(cnm_t('Select Focus Sprint Duration')); ?>">
+                        <button type="button" class="cnm-rh-focus-preset-btn cnm-u-minh-44" role="radio" aria-checked="false" data-focus-preset="25"><span class="cnm-rh-focus-preset-mins">25m</span><span class="cnm-rh-focus-preset-label"><?php echo esc_html(cnm_t('Sprint')); ?></span></button>
+                        <button type="button" class="cnm-rh-focus-preset-btn is-selected cnm-u-minh-44" role="radio" aria-checked="true" data-focus-preset="50"><span class="cnm-rh-focus-preset-mins">50m</span><span class="cnm-rh-focus-preset-label"><?php echo esc_html(cnm_t('Standard')); ?></span></button>
+                        <button type="button" class="cnm-rh-focus-preset-btn cnm-u-minh-44" role="radio" aria-checked="false" data-focus-preset="90"><span class="cnm-rh-focus-preset-mins">90m</span><span class="cnm-rh-focus-preset-label"><?php echo esc_html(cnm_t('Deep Dive')); ?></span></button>
                     </div>
                     <?php
                     $focusContextTopic = trim((string) preg_replace('/^(?:Spaced Recall|Weakest-Link Sprint|Revisit Bookmark):\s*/i', '', (string) ($primaryNextAction['title'] ?? '')));
                     $fbLaunchHref = add_query_arg('preset', '50', $fbBaseUrl);
                     if (!$isParentObserver && $focusContextTopic !== '') { $fbLaunchHref = add_query_arg('topic', substr($focusContextTopic, 0, 80), $fbLaunchHref); }
                     ?>
-                    <a href="<?php echo esc_url($fbLaunchHref); ?>" id="cnmLaunchFocusBlockBtn" aria-live="polite" data-base-url="<?php echo esc_url($fbBaseUrl); ?>" class="cnm-rh-btn cnm-rh-btn-outline-gold cnm-rh-btn-full cnm-u-w-full cnm-u-minh-44">Launch 50m Focus Block &rarr;</a>
+                    <a href="<?php echo esc_url($fbLaunchHref); ?>" id="cnmLaunchFocusBlockBtn" aria-live="polite" data-base-url="<?php echo esc_url($fbBaseUrl); ?>" class="cnm-rh-btn cnm-rh-btn-outline-gold cnm-rh-btn-full cnm-u-w-full cnm-u-minh-44"><?php echo esc_html(cnm_t('Launch 50m Focus Block')); ?> &rarr;</a>
                 <?php endif; ?>
             </section>
 
             <div class="cnm-progressive-drawer" id="cnmTodayConsistencyDrawer" data-drawer-id="today-consistency">
                 <button type="button" class="cnm-progressive-drawer__toggle" aria-expanded="false" aria-controls="cnmTodayConsistencyDrawerBody">
-                    <span class="cnm-progressive-drawer__label">28-Day Consistency &amp; Rhythm Heatmap</span>
-                    <span class="cnm-progressive-drawer__caret" aria-hidden="true">Expand &#9662;</span>
+                    <span class="cnm-progressive-drawer__label"><?php echo esc_html(cnm_t('28-Day Consistency & Rhythm Heatmap')); ?></span>
+                    <span class="cnm-progressive-drawer__caret" aria-hidden="true"><?php echo esc_html(cnm_t('Expand')); ?> &#9662;</span>
                 </button>
                 <div class="cnm-progressive-drawer__body" id="cnmTodayConsistencyDrawerBody">
                     <?php require __DIR__ . '/overview-today-consistency.php'; ?>
@@ -239,10 +239,10 @@ $mvdDetail = ($totalTasks === 1 && $completedTasks === 1)
         </div>
     </div>
 
-    <div class="cnm-simple-desk-quickrow" aria-label="Study shortcuts">
-        <a href="<?php echo esc_url(site_url('/dashboard/courses')); ?>" class="cnm-simple-desk-tile"><span class="cnm-simple-desk-tile__title">Learn</span><span class="cnm-simple-desk-tile__meta">Chapters &amp; lessons</span></a>
-        <a href="<?php echo esc_url(site_url('/dashboard/reinforce')); ?>" class="cnm-simple-desk-tile"><span class="cnm-simple-desk-tile__title">Practice</span><span class="cnm-simple-desk-tile__meta">Solve topic sets</span></a>
-        <a href="<?php echo esc_url(site_url('/dashboard/rewire/logs?tab=ledger')); ?>" class="cnm-simple-desk-tile"><span class="cnm-simple-desk-tile__title">Mistake Log</span><span class="cnm-simple-desk-tile__meta">Review wrong answers</span></a>
-        <a href="<?php echo esc_url(site_url('/dashboard/courses/doubts')); ?>" class="cnm-simple-desk-tile"><span class="cnm-simple-desk-tile__title">Study Guide &amp; Doubts</span><span class="cnm-simple-desk-tile__meta">5R guide &amp; mentor help</span></a>
+    <div class="cnm-simple-desk-quickrow" aria-label="<?php echo esc_attr(cnm_t('Study shortcuts')); ?>">
+        <a href="<?php echo esc_url(site_url('/dashboard/courses')); ?>" class="cnm-simple-desk-tile"><span class="cnm-simple-desk-tile__title"><?php echo esc_html(cnm_t('Learn')); ?></span><span class="cnm-simple-desk-tile__meta"><?php echo esc_html(cnm_t('Chapters & lessons')); ?></span></a>
+        <a href="<?php echo esc_url(site_url('/dashboard/reinforce')); ?>" class="cnm-simple-desk-tile"><span class="cnm-simple-desk-tile__title"><?php echo esc_html(cnm_t('Practice')); ?></span><span class="cnm-simple-desk-tile__meta"><?php echo esc_html(cnm_t('Solve topic sets')); ?></span></a>
+        <a href="<?php echo esc_url(site_url('/dashboard/rewire/logs?tab=ledger')); ?>" class="cnm-simple-desk-tile"><span class="cnm-simple-desk-tile__title"><?php echo esc_html(cnm_t('Mistake Log')); ?></span><span class="cnm-simple-desk-tile__meta"><?php echo esc_html(cnm_t('Review wrong answers')); ?></span></a>
+        <a href="<?php echo esc_url(site_url('/dashboard/courses/doubts')); ?>" class="cnm-simple-desk-tile"><span class="cnm-simple-desk-tile__title"><?php echo esc_html(cnm_t('Study Guide & Doubts')); ?></span><span class="cnm-simple-desk-tile__meta"><?php echo esc_html(cnm_t('5R guide & mentor help')); ?></span></a>
     </div>
 </section>

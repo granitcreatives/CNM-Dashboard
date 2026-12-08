@@ -8,44 +8,9 @@ $cnmI18nVer    = is_file(dirname(__DIR__, 2) . '/assets/js/cnm-i18n.js') ? (stri
 <?php
 cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens');
 cnm_enqueue_print_style('css/refocus-zen.css', 'cnm-refocus-zen');
+cnm_enqueue_print_style('css/public-chrome.css', 'cnm-public-chrome');
 ?>
-<style>
-.cnm-skip-link {
-    position: absolute;
-    top: -100px;
-    left: 12px;
-    z-index: 9999;
-    padding: 10px 16px;
-    border-radius: 8px;
-    background: #F2B84B;
-    color: #17120A;
-    font-weight: 700;
-    font-size: 14px;
-    text-decoration: none;
-}
-.cnm-skip-link:focus {
-    top: 12px;
-    outline: 2px solid #FFFFFF;
-    outline-offset: 2px;
-}
-.cnm-auth-card-topbar {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    margin-bottom: 14px;
-}
-@media (min-width: 961px) {
-    .cnm-auth-shell > .cnm-auth-arch-panel {
-        grid-column: 1;
-        grid-row: 1;
-    }
-    .cnm-auth-shell > .cnm-auth-card {
-        grid-column: 2;
-        grid-row: 1;
-    }
-}
-</style>
-<a href="#main-content" class="cnm-skip-link">Skip to main content</a>
+<a href="#main-content" class="cnm-skip-link"><?php echo esc_html(cnm_t('Skip to main content', $cnmAuthLang)); ?></a>
 <main id="main-content" class="cnm-auth-stage" tabindex="-1">
     <div class="cnm-auth-shell">
         <div class="cnm-card cnm-glass-card cnm-auth-card cnm-u-w-full cnm-max-w-sm cnm-p-10 cnm-radius-lg">
@@ -82,38 +47,7 @@ cnm_enqueue_print_style('css/refocus-zen.css', 'cnm-refocus-zen');
                 <button type="submit" class="cnm-btn cnm-btn-primary cnm-u-w-full cnm-h-avatar cnm-fs-body cnm-u-mt-2">Send Reset Link</button>
             </form>
 
-            <script>
-            function validateForgotPasswordForm(form) {
-                let isValid = true;
-                const emailField = form.user_login;
-                const errorEmail = document.getElementById('error-forgot-email');
-                errorEmail.style.display = 'none';
-                errorEmail.textContent = '';
-                emailField.removeAttribute('aria-invalid');
-                emailField.removeAttribute('aria-describedby');
-
-                const emailInput = emailField.value.trim();
-                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-                if (!emailInput) {
-                    errorEmail.textContent = 'Email address is required.';
-                    errorEmail.style.display = 'block';
-                    emailField.setAttribute('aria-invalid', 'true');
-                    emailField.setAttribute('aria-describedby', 'error-forgot-email');
-                    isValid = false;
-                } else if (!emailRegex.test(emailInput)) {
-                    errorEmail.textContent = 'Please enter a valid email address.';
-                    errorEmail.style.display = 'block';
-                    emailField.setAttribute('aria-invalid', 'true');
-                    emailField.setAttribute('aria-describedby', 'error-forgot-email');
-                    isValid = false;
-                }
-                if (!isValid && typeof emailField.focus === 'function') {
-                    emailField.focus();
-                }
-                return isValid;
-            }
-            </script>
+            <?php cnm_enqueue_print_script('js/public-chrome.js', 'cnm-public-chrome-js', [], false, true); ?>
 
             <div class="cnm-u-text-center cnm-mt-6 cnm-border-t cnm-pt-6">
                 <p class="cnm-text-body cnm-fs-base"><a href="<?php echo esc_url(home_url('/login')); ?>" class="cnm-auth-link-hit cnm-text-gold cnm-no-underline cnm-u-font-semi">Return to Sign In</a></p>

@@ -30,31 +30,9 @@ $privacyRequests = is_array($privacyRequests ?? null) ? $privacyRequests : [];
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Privacy &amp; DPDP Data Hub — CNM Student Dashboard</title>
     <?php cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens'); ?>
-    <style>
-        body { margin: 0; font-family: var(--cnm-font-sans); background: var(--cnm-surface-page); color: var(--cnm-ink-primary); line-height: 1.6; }
-        .cnm-priv-wrap { max-width: 1020px; margin: 0 auto; padding: 28px 20px 64px; }
-        .cnm-priv-topbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--cnm-surface-border); }
-        .cnm-priv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-bottom: 24px; }
-        .cnm-priv-card { background: var(--cnm-surface-card); border: 1px solid var(--cnm-surface-border); border-radius: 14px; padding: 24px; }
-        .cnm-priv-card h2 { margin: 0 0 8px; font-size: 18px; color: var(--cnm-gold-text); }
-        .cnm-priv-card p { margin: 0 0 14px; font-size: 14px; color: var(--cnm-ink-secondary); }
-        .cnm-priv-btn { min-height: 44px; padding: 10px 18px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; border: 1px solid transparent; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
-        .cnm-priv-btn-gold { background: var(--cnm-gold); color: var(--cnm-gold-ink); }
-        .cnm-priv-btn-danger { background: var(--cnm-danger-bg); color: var(--cnm-danger-ink); }
-        .cnm-priv-btn-ghost { background: var(--cnm-surface-elevated); border-color: var(--cnm-surface-border-strong); color: var(--cnm-ink-primary); }
-        .cnm-priv-input, .cnm-priv-textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--cnm-surface-border-strong); background: var(--cnm-surface-input); color: var(--cnm-ink-primary); font-family: inherit; font-size: 14px; }
-        .cnm-priv-table-wrap { overflow-x: auto; }
-        table.cnm-priv-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-        table.cnm-priv-table th, table.cnm-priv-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--cnm-surface-border); }
-        table.cnm-priv-table th { color: var(--cnm-ink-muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
-        .cnm-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; text-transform: uppercase; }
-        .cnm-pill-ok { background: var(--cnm-status-success-bg); color: var(--cnm-status-success); }
-        .cnm-pill-warn { background: var(--cnm-status-warning-bg); color: var(--cnm-status-warning); }
-        .cnm-pill-err { background: var(--cnm-status-error-bg); color: var(--cnm-status-error); }
-        @media (max-width: 768px) { .cnm-priv-grid { grid-template-columns: 1fr; } }
-    </style>
+    <?php cnm_enqueue_print_style('css/public-chrome.css', 'cnm-public-chrome'); ?>
 </head>
-<body>
+<body class="cnm-privacy-hub-page">
     <a href="#main-content" class="cnm-skip-link">Skip to main content</a>
     <div class="cnm-priv-wrap">
         <div class="cnm-priv-topbar">
@@ -208,120 +186,10 @@ $privacyRequests = is_array($privacyRequests ?? null) ? $privacyRequests : [];
     </div>
 
     <?php cnm_enqueue_print_script('js/cnm-ui-primitives.js', 'cnm-ui-primitives', [], false, false); ?>
-    <script>
-        (function () {
-            const restBase = <?php echo wp_json_encode((string) ($restBaseUrl ?? ''), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
-            const restNonce = <?php echo wp_json_encode((string) ($restNonce ?? ''), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
-
-            function notify(msg, tone) {
-                if (window.CNMUI && typeof window.CNMUI.toast === 'function') {
-                    window.CNMUI.toast(msg, tone || 'info');
-                }
-                const box = document.getElementById('cnmPrivAlert');
-                if (box) {
-                    box.textContent = msg;
-                    box.style.display = 'block';
-                    box.style.background = tone === 'error' ? 'var(--cnm-status-error-bg)' : 'var(--cnm-status-success-bg)';
-                    box.style.color = tone === 'error' ? 'var(--cnm-status-error)' : 'var(--cnm-status-success)';
-                    box.style.border = '1px solid ' + (tone === 'error' ? 'var(--cnm-status-error)' : 'var(--cnm-status-success)');
-                }
-            }
-
-            const btnExport = document.getElementById('cnmBtnExportJson');
-            if (btnExport) {
-                btnExport.addEventListener('click', async function () {
-                    btnExport.disabled = true;
-                    try {
-                        const res = await fetch(restBase + '/export', {
-                            method: 'GET',
-                            headers: { 'X-WP-Nonce': restNonce }
-                        });
-                        const data = await res.json();
-                        if (!res.ok || !data.success) {
-                            notify(data.error || 'Could not export personal data.', 'error');
-                            return;
-                        }
-                        const blob = new Blob([JSON.stringify(data.export, null, 2)], { type: 'application/json;charset=utf-8;' });
-                        const url = URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url;
-                        a.download = 'cnm-dpdp-personal-data-export.json';
-                        document.body.appendChild(a);
-                        a.click();
-                        a.remove();
-                        URL.revokeObjectURL(url);
-                        notify('Personal data JSON archive downloaded.', 'success');
-                    } catch (e) {
-                        notify('Network error exporting personal data.', 'error');
-                    } finally {
-                        btnExport.disabled = false;
-                    }
-                });
-            }
-
-            const btnErasure = document.getElementById('cnmBtnSubmitErasure');
-            if (btnErasure) {
-                btnErasure.addEventListener('click', async function () {
-                    const reqType = (document.getElementById('cnmPrivacyReqType')?.value || 'erasure');
-                    const notes = (document.getElementById('cnmPrivacyReqNotes')?.value || '').trim();
-                    const confirmText = reqType === 'erasure'
-                        ? 'Submit an official DPDP Data Erasure request? Our Data Protection Officer will process deletion of personal records (anonymizing statutory GST tax invoices) within 72 hours.'
-                        : 'Submit a DPDP Data Correction request to our Data Protection Officer?';
-
-                    const ok = (window.CNMUI && typeof window.CNMUI.confirm === 'function')
-                        ? await window.CNMUI.confirm(confirmText, { title: 'Confirm DPDP Privacy Request', confirmText: 'Submit Request', cancelText: 'Cancel', tone: reqType === 'erasure' ? 'danger' : 'info' })
-                        : true;
-                    if (!ok) return;
-
-                    btnErasure.disabled = true;
-                    try {
-                        const res = await fetch(restBase + '/erasure-request', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
-                            body: JSON.stringify({ request_type: reqType, notes: notes })
-                        });
-                        const data = await res.json();
-                        if (res.ok && data.success) {
-                            notify(data.message || 'Privacy request submitted.', 'success');
-                            setTimeout(() => window.location.reload(), 900);
-                        } else {
-                            notify(data.error || 'Could not submit privacy request.', 'error');
-                        }
-                    } catch (e) {
-                        notify('Network error submitting privacy request.', 'error');
-                    } finally {
-                        btnErasure.disabled = false;
-                    }
-                });
-            }
-
-            const btnResend = document.getElementById('cnmBtnResendParental');
-            if (btnResend) {
-                btnResend.addEventListener('click', async function () {
-                    const gName = (document.getElementById('cnmPcGuardianName')?.value || '').trim();
-                    const gEmail = (document.getElementById('cnmPcGuardianEmail')?.value || '').trim();
-                    btnResend.disabled = true;
-                    try {
-                        const res = await fetch(restBase + '/parental-consent/resend', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
-                            body: JSON.stringify({ guardian_name: gName, guardian_email: gEmail })
-                        });
-                        const data = await res.json();
-                        if (res.ok && data.success) {
-                            notify(data.message || 'Verification link sent.', 'success');
-                            setTimeout(() => window.location.reload(), 900);
-                        } else {
-                            notify(data.error || 'Could not send verification link.', 'error');
-                        }
-                    } catch (e) {
-                        notify('Network error dispatching verification link.', 'error');
-                    } finally {
-                        btnResend.disabled = false;
-                    }
-                });
-            }
-        })();
-    </script>
+    <script type="application/json" id="cnmPrivacyHubCfgJson"><?php echo wp_json_encode([
+        'restBase'  => (string) ($restBaseUrl ?? ''),
+        'restNonce' => (string) ($restNonce ?? ''),
+    ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
+    <?php cnm_enqueue_print_script('js/public-chrome.js', 'cnm-public-chrome-js', [], false, true); ?>
 </body>
 </html>

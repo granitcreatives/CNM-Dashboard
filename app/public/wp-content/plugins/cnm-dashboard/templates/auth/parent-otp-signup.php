@@ -9,6 +9,7 @@ if (!defined('ABSPATH')) {
 cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens');
 cnm_enqueue_print_style('css/refocus-zen.css', 'cnm-refocus-zen');
 cnm_enqueue_print_style('css/parent-portal.css', 'cnm-parent-portal');
+cnm_enqueue_print_style('css/public-chrome.css', 'cnm-public-chrome');
 if (!defined('CNM_UI_PRIMITIVES_RENDERED')) {
     define('CNM_UI_PRIMITIVES_RENDERED', true);
     cnm_enqueue_print_script('js/cnm-ui-primitives.js', 'cnm-ui-primitives', [], false, false);
@@ -62,7 +63,8 @@ $otpCfg = [
     </section>
 </main>
 
-<script>
-window.CNM_PARENT_OTP_CFG = <?php echo wp_json_encode($otpCfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
-</script>
-<?php cnm_enqueue_print_script('js/parent-otp-signup.js', 'cnm-parent-otp-js', [], true); ?>
+<script type="application/json" id="cnmParentOtpCfgJson"><?php echo wp_json_encode($otpCfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
+<?php
+cnm_enqueue_print_script('js/public-chrome.js', 'cnm-public-chrome-js', [], false, true);
+cnm_enqueue_print_script('js/parent-otp-signup.js', 'cnm-parent-otp-js', [], true);
+?>

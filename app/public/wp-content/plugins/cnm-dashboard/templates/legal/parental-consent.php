@@ -22,25 +22,9 @@ $status = is_array($record ?? null) ? (string) ($record['status'] ?? '') : 'inva
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Verifiable Parental Consent (DPDP Act 2023) — CNM Student Dashboard</title>
     <?php cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens'); ?>
-    <style>
-        body { margin: 0; font-family: var(--cnm-font-sans); background: var(--cnm-surface-page); color: var(--cnm-ink-primary); min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 16px; line-height: 1.6; }
-        .cnm-pc-card { max-width: 620px; width: 100%; background: var(--cnm-surface-card); border: 1px solid var(--cnm-surface-border); border-radius: 16px; padding: 32px; box-shadow: var(--cnm-shadow-md); }
-        .cnm-pc-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; background: var(--cnm-status-info-bg); color: var(--cnm-status-info); margin-bottom: 12px; }
-        .cnm-pc-details { background: var(--cnm-surface-elevated); border: 1px solid var(--cnm-surface-border); border-radius: 12px; padding: 16px 18px; margin: 18px 0; font-size: 14px; }
-        .cnm-pc-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--cnm-surface-border); }
-        .cnm-pc-row:last-child { border-bottom: none; }
-        .cnm-pc-alert { padding: 14px 16px; border-radius: 10px; font-size: 14px; margin-bottom: 18px; }
-        .cnm-pc-alert-ok { background: var(--cnm-status-success-bg); border: 1px solid var(--cnm-status-success); color: var(--cnm-status-success); }
-        .cnm-pc-alert-err { background: var(--cnm-status-error-bg); border: 1px solid var(--cnm-status-error); color: var(--cnm-status-error); }
-        .cnm-pc-alert-warn { background: var(--cnm-status-warning-bg); border: 1px solid var(--cnm-status-warning); color: var(--cnm-status-warning); }
-        .cnm-pc-btn-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
-        .cnm-pc-btn { min-height: 44px; padding: 10px 20px; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; border: 1px solid transparent; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
-        .cnm-pc-btn-primary { background: var(--cnm-gold); color: var(--cnm-gold-ink); }
-        .cnm-pc-btn-danger { background: transparent; border-color: var(--cnm-status-error); color: var(--cnm-status-error); }
-        .cnm-pc-btn-secondary { background: var(--cnm-surface-elevated); border-color: var(--cnm-surface-border-strong); color: var(--cnm-ink-primary); }
-    </style>
+    <?php cnm_enqueue_print_style('css/public-chrome.css', 'cnm-public-chrome'); ?>
 </head>
-<body>
+<body class="cnm-parental-consent-page">
     <a href="#main-content" class="cnm-skip-link">Skip to main content</a>
     <main id="main-content" class="cnm-pc-card" tabindex="-1">
         <span class="cnm-pc-badge">India DPDP Act 2023 &middot; Section 9</span>
