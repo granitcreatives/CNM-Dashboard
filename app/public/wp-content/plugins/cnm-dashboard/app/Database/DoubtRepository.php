@@ -742,10 +742,11 @@ class DoubtRepository extends BaseRepository {
     }
 
     /**
-     * Get inbox for staff/tutors with filtering.
+     * Build shared inbox WHERE clause and parameters.
+     *
+     * @return array{where: array<int,string>, params: array<int,mixed>}
      */
-    public function getDoubtsInbox(array $filters = [], int $limit = 50, int $offset = 0): array {
-        $table = $this->getTableName();
+    protected function buildInboxWhereClause(array $filters = []): array {
         $where = ["1=1"];
         $params = [];
 
@@ -765,6 +766,28 @@ class DoubtRepository extends BaseRepository {
             $where[] = "subject_name = %s";
             $params[] = sanitize_text_field((string) $filters['subject_name']);
         }
+        if (!empty($filters['priority']) && in_array(strtolower((string) $filters['priority']), ['urgent', 'high', 'normal', 'low'], true)) {
+            $where[] = "priority = %s";
+            $params[] = strtolower((string) $filters['priority']);
+        }
+        if (isset($filters['sla_breached']) && $filters['sla_breached'] !== '' && $filters['sla_breached'] !== null) {
+            $where[] = "sla_breached = %d";
+            $params[] = !empty($filters['sla_breached']) ? 1 : 0;
+        }
+        if (!empty($filters['ageing'])) {
+            $now = current_time('mysql');
+            if ($filters['ageing'] === 'lt_4h') {
+                $where[] = "TIMESTAMPDIFF(HOUR, created_at, %s) < 4";
+                $params[] = $now;
+            } elseif ($filters['ageing'] === 'lt_24h') {
+                $where[] = "TIMESTAMPDIFF(HOUR, created_at, %s) >= 4 AND TIMESTAMPDIFF(HOUR, created_at, %s) < 24";
+                $params[] = $now;
+                $params[] = $now;
+            } elseif ($filters['ageing'] === 'overdue_24h') {
+                $where[] = "TIMESTAMPDIFF(HOUR, created_at, %s) >= 24";
+                $params[] = $now;
+            }
+        }
         if (!empty($filters['search'])) {
             $search = '%' . $this->wpdb->esc_like(trim((string) $filters['search'])) . '%';
             $where[] = "(title LIKE %s OR content LIKE %s OR topic_name LIKE %s)";
@@ -773,7 +796,32 @@ class DoubtRepository extends BaseRepository {
             $params[] = $search;
         }
 
-        $whereClause = implode(" AND ", $where);
+        return ['where' => $where, 'params' => $params];
+    }
+
+    /**
+     * Count total doubts matching inbox filters.
+     */
+    public function countDoubtsInbox(array $filters = []): int {
+        $table = $this->getTableName();
+        $built = $this->buildInboxWhereClause($filters);
+        $whereClause = implode(" AND ", $built['where']);
+        $sql = "SELECT COUNT(*) FROM {$table} WHERE {$whereClause}";
+        if (empty($built['params'])) {
+            return (int) $this->wpdb->get_var($sql);
+        }
+        return (int) $this->wpdb->get_var($this->wpdb->prepare($sql, $built['params']));
+    }
+
+    /**
+     * Get inbox for staff/tutors with filtering.
+     */
+    public function getDoubtsInbox(array $filters = [], int $limit = 50, int $offset = 0): array {
+        $table = $this->getTableName();
+        $built = $this->buildInboxWhereClause($filters);
+        $whereClause = implode(" AND ", $built['where']);
+        $params = $built['params'];
+
         $fetchLimit = !empty($filters['doubt_type']) ? max(200, $limit * 4) : $limit;
         $fetchOffset = !empty($filters['doubt_type']) ? 0 : $offset;
 
@@ -1138,6 +1186,22 @@ class DoubtRepository extends BaseRepository {
             'reopened_by'             => !empty($row['reopened_by']) ? (int) $row['reopened_by'] : null,
             'product_code'            => $productCode,
             'doubt_type'              => $doubtType,
+            'priority'                => (string) ($row['priority'] ?? 'normal'),
+            'sla_target_hours'        => isset($row['sla_target_hours']) ? (int) $row['sla_target_hours'] : 24,
+            'sla_due_at'              => $row['sla_due_at'] ?? null,
+            'sla_breached'            => !empty($row['sla_breached']),
+            'escalated_at'            => $row['escalated_at'] ?? null,
+            'escalation_level'        => (int) ($row['escalation_level'] ?? 0),
+            'assigned_by'             => isset($row['assigned_by']) ? (int) $row['assigned_by'] : null,
+            'assigned_at'             => $row['assigned_at'] ?? null,
+            'first_response_at'       => $row['first_response_at'] ?? null,
+            'age_hours'               => max(0, (int) floor((time() - (strtotime((string) $row['created_at']) ?: time())) / 3600)),
+            'age_bucket'              => (static function (string $createdAt): string {
+                $hrs = max(0, (time() - (strtotime($createdAt) ?: time())) / 3600);
+                if ($hrs < 4) return 'lt_4h';
+                if ($hrs < 24) return 'lt_24h';
+                return 'overdue_24h';
+            })((string) $row['created_at']),
             'last_activity_at'        => (string) $row['last_activity_at'],
             'created_at'              => (string) $row['created_at'],
             'updated_at'              => (string) $row['updated_at'],

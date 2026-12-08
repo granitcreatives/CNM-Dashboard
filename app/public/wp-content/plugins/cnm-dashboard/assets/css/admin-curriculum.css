@@ -1915,3 +1915,202 @@ html[data-cnm-admin-theme="light"] .cnm-subject-stream-pill.is-math , html[data-
         width: 100%;
     }
 }
+
+/* ==========================================================================
+   10. Pilot Readiness Dashboard, Media Status Pill & Workflow Modal (Tokenized)
+   ========================================================================== */
+.cnm-media-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    border: 1px solid var(--cnm-gold-border);
+    background: var(--cnm-gold-bg-soft);
+    color: var(--cnm-gold-text);
+}
+
+.cnm-media-status-pill.is-hls {
+    border-color: var(--cnm-status-success-border);
+    background: var(--cnm-status-success-bg);
+    color: var(--cnm-emerald-text);
+}
+
+#cnmPilotReadinessCard {
+    margin: 16px 0 18px;
+    padding: 18px 20px;
+    border-radius: 14px;
+    border: 1px solid var(--cnm-os-border-strong);
+    background: var(--cnm-os-surface);
+    color: var(--cnm-ink-primary);
+    box-shadow: var(--cnm-shadow-md);
+}
+
+.cnm-pr-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.cnm-pr-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--cnm-gold-text);
+}
+
+#cnmPilotReadinessCard h2.cnm-pr-title {
+    margin: 3px 0 2px;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--cnm-ink-primary);
+}
+
+.cnm-pr-sub {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--cnm-ink-muted);
+}
+
+.cnm-pr-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.cnm-pr-bars-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.cnm-pr-metric {
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--cnm-os-surface-subtle);
+    border: 1px solid var(--cnm-os-border);
+}
+
+.cnm-pr-metric-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.cnm-pr-metric-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--cnm-ink-primary);
+}
+
+.cnm-pr-metric-val {
+    font-size: 13px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--cnm-ink-primary);
+}
+
+.cnm-pr-track {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--cnm-surface-border);
+    overflow: hidden;
+    margin-bottom: 6px;
+}
+
+.cnm-pr-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.3s ease;
+}
+
+.cnm-pr-fill.is-amber { background: var(--cnm-gold); }
+.cnm-pr-fill.is-emerald { background: var(--cnm-emerald); }
+.cnm-pr-fill.is-sky { background: var(--cnm-status-info); }
+.cnm-pr-fill.is-violet { background: var(--cnm-purple-text); }
+
+.cnm-pr-metric-note {
+    font-size: 11.5px;
+    color: var(--cnm-ink-muted);
+    line-height: 1.35;
+}
+
+.cnm-pr-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--cnm-os-border);
+}
+
+.cnm-pr-subj-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+
+.cnm-pr-subj-pill {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: var(--cnm-os-surface-subtle);
+    border: 1px solid var(--cnm-os-border-strong);
+    color: var(--cnm-ink-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.cnm-pr-hls-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+#cnm-pilot-hls-status-box {
+    display: none;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    background: var(--cnm-status-info-bg);
+    border: 1px solid var(--cnm-status-info-border);
+    color: var(--cnm-status-info-text);
+    word-break: break-word;
+}
+
+.cnm-wf-revisions-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 280px;
+    overflow-y: auto;
+    margin-top: 10px;
+}
+
+.cnm-wf-rev-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--cnm-os-surface-subtle);
+    border: 1px solid var(--cnm-os-border);
+    flex-wrap: wrap;
+}

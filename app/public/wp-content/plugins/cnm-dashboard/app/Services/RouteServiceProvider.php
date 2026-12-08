@@ -40,6 +40,7 @@ class RouteServiceProvider extends ServiceProvider {
             'starter-pyq.php',
             'admin-core.php',
             'student-learning.php',
+            'admin-ops.php',
         ];
 
         foreach ($routeFiles as $routeFile) {

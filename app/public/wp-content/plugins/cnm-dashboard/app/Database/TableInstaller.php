@@ -124,6 +124,12 @@ class TableInstaller {
             $migrator->registerMigration($learningMigration);
             $adminCoreMigration = new \CNM\Dashboard\Database\Migrations\AddAdminCoreScaleAndCrmTablesMigration();
             $migrator->registerMigration($adminCoreMigration);
+            $doubtSlaMigration = new \CNM\Dashboard\Database\Migrations\AddDoubtSlaAndEscalationMigration();
+            $migrator->registerMigration($doubtSlaMigration);
+            $commerceCommsMigration = new \CNM\Dashboard\Database\Migrations\AddCommerceCouponsInstalmentsAndCommsMigration();
+            $migrator->registerMigration($commerceCommsMigration);
+            $revisionsBatchesMigration = new \CNM\Dashboard\Database\Migrations\AddContentRevisionsAndBatchesMigration();
+            $migrator->registerMigration($revisionsBatchesMigration);
             $adminAuditMigration = new \CNM\Dashboard\Database\Migrations\AddAdminGovernanceAuditLogMigration();
             $migrator->registerMigration($adminAuditMigration);
             $parentV2Migration = new \CNM\Dashboard\Database\Migrations\AddParentPortalV2TablesMigration();
@@ -160,6 +166,15 @@ class TableInstaller {
             }
             if (!$adminCoreMigration->isInstalled()) {
                 $adminCoreMigration->up();
+            }
+            if (!$doubtSlaMigration->isInstalled()) {
+                $doubtSlaMigration->up();
+            }
+            if (!$commerceCommsMigration->isInstalled()) {
+                $commerceCommsMigration->up();
+            }
+            if (!$revisionsBatchesMigration->isInstalled()) {
+                $revisionsBatchesMigration->up();
             }
             if (!$adminAuditMigration->isInstalled()) {
                 $adminAuditMigration->up();

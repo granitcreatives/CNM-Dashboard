@@ -282,30 +282,81 @@ class CommerceOrderRepository {
     }
 
     /**
-     * List orders filtered by criteria.
+     * Build shared WHERE clause and params for orders filtering (supports search, product_code, hide_test).
+     *
+     * @return array{where: array<int,string>, params: array<int,mixed>}
      */
-    public function listOrders(array $criteria = [], int $limit = 50, int $offset = 0): array {
+    protected function buildOrderWhereClause(array $criteria = []): array {
         global $wpdb;
         $where = ['1=1'];
         $params = [];
 
         if (!empty($criteria['student_id'])) {
-            $where[] = 'student_id = %d';
+            $where[] = 'o.student_id = %d';
             $params[] = (int) $criteria['student_id'];
         }
-        if (!empty($criteria['payment_status'])) {
-            $where[] = 'payment_status = %s';
-            $params[] = sanitize_text_field($criteria['payment_status']);
+        if (!empty($criteria['payment_status']) && $criteria['payment_status'] !== 'all') {
+            $where[] = 'o.payment_status = %s';
+            $params[] = sanitize_text_field((string) $criteria['payment_status']);
         }
-        if (!empty($criteria['admission_status'])) {
-            $where[] = 'admission_status = %s';
-            $params[] = sanitize_text_field($criteria['admission_status']);
+        if (!empty($criteria['admission_status']) && $criteria['admission_status'] !== 'all') {
+            $where[] = 'o.admission_status = %s';
+            $params[] = sanitize_text_field((string) $criteria['admission_status']);
+        }
+        if (!empty($criteria['product_code']) && $criteria['product_code'] !== 'all') {
+            $where[] = 'LOWER(o.product_code) = %s';
+            $params[] = strtolower(sanitize_text_field((string) $criteria['product_code']));
+        }
+        if (!empty($criteria['search'])) {
+            $rawSearch = trim((string) $criteria['search']);
+            $like = '%' . $wpdb->esc_like($rawSearch) . '%';
+            $numericId = ctype_digit(ltrim($rawSearch, '#')) ? (int) ltrim($rawSearch, '#') : 0;
+            if ($numericId > 0) {
+                $where[] = '(o.order_number LIKE %s OR o.student_id = %d OR u.display_name LIKE %s OR u.user_email LIKE %s)';
+                $params[] = $like;
+                $params[] = $numericId;
+                $params[] = $like;
+                $params[] = $like;
+            } else {
+                $where[] = '(o.order_number LIKE %s OR u.display_name LIKE %s OR u.user_email LIKE %s OR o.offer_code LIKE %s)';
+                $params[] = $like;
+                $params[] = $like;
+                $params[] = $like;
+                $params[] = $like;
+            }
+        }
+        if (!empty($criteria['hide_test'])) {
+            $where[] = "(o.order_number NOT REGEXP '^(ORD-TEST|SMOKE|QA|RF4B)' AND o.offer_code NOT REGEXP '^(TEST|SMOKE|QA|RF4B)' AND COALESCE(u.user_email, '') NOT REGEXP '(@test\\\\b|@example\\\\.|test\\\\.local|test\\\\.internal|\\\\.test$|disposable|smoke|qa_|exploit)')";
         }
 
-        $whereClause = implode(' AND ', $where);
-        $sql = "SELECT * FROM `{$this->table}` WHERE {$whereClause} ORDER BY created_at DESC LIMIT %d OFFSET %d";
-        $params[] = $limit;
-        $params[] = $offset;
+        return ['where' => $where, 'params' => $params];
+    }
+
+    /**
+     * Count orders matching criteria at SQL level.
+     */
+    public function countOrders(array $criteria = []): int {
+        global $wpdb;
+        $built = $this->buildOrderWhereClause($criteria);
+        $whereClause = implode(' AND ', $built['where']);
+        $sql = "SELECT COUNT(*) FROM `{$this->table}` o LEFT JOIN {$wpdb->users} u ON u.ID = o.student_id WHERE {$whereClause}";
+        if (empty($built['params'])) {
+            return (int) $wpdb->get_var($sql);
+        }
+        return (int) $wpdb->get_var($wpdb->prepare($sql, ...$built['params']));
+    }
+
+    /**
+     * List orders filtered by criteria with SQL LIMIT/OFFSET.
+     */
+    public function listOrders(array $criteria = [], int $limit = 50, int $offset = 0): array {
+        global $wpdb;
+        $built = $this->buildOrderWhereClause($criteria);
+        $whereClause = implode(' AND ', $built['where']);
+        $params = $built['params'];
+        $sql = "SELECT o.* FROM `{$this->table}` o LEFT JOIN {$wpdb->users} u ON u.ID = o.student_id WHERE {$whereClause} ORDER BY o.created_at DESC, o.id DESC LIMIT %d OFFSET %d";
+        $params[] = max(1, min(500, $limit));
+        $params[] = max(0, $offset);
 
         $rows = $wpdb->get_results($wpdb->prepare($sql, ...$params), ARRAY_A);
         return $rows ?: [];

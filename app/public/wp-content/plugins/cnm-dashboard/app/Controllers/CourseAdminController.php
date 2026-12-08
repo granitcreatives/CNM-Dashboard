@@ -6,6 +6,8 @@ namespace CNM\Dashboard\App\Controllers;
 use CNM\Dashboard\Database\CourseRepository;
 use CNM\Dashboard\Database\LectureProgressRepository;
 use CNM\Dashboard\Services\Auth\AuthorizationService;
+use CNM\Dashboard\Services\Batch\BatchManagementService;
+use CNM\Dashboard\Services\Curriculum\ContentWorkflowService;
 use CNM\Dashboard\App\View;
 use CNM\Dashboard\App\AssetManager;
 use WP_REST_Request;
@@ -106,7 +108,7 @@ class CourseAdminController {
     }
 
     /**
-     * Check if the authenticated caller has administrative rights.
+     * Check if the authenticated caller has administrative or curriculum editor rights.
      */
     protected function authorizeAdmin(): bool {
         $userId = get_current_user_id();
@@ -114,8 +116,13 @@ class CourseAdminController {
             return false;
         }
 
+        if (method_exists(AuthorizationService::class, 'canManageCurriculum')) {
+            return AuthorizationService::canManageCurriculum();
+        }
+
         return user_can($userId, 'manage_options')
             || current_user_can('manage_options')
+            || user_can($userId, 'manage_cnm_curriculum')
             || $this->auth->hasRole('administrator');
     }
 
@@ -986,6 +993,15 @@ class CourseAdminController {
                 'status'                           => 'published',
                 'enforce_publication_requirements' => true,
             ]));
+            try {
+                (new ContentWorkflowService(null, $this->courseRepo))
+                    ->captureSnapshot('lesson', $lessonId, 'published', (int) get_current_user_id(), 'Published via CourseAdminController');
+            } catch (\Throwable $we) {
+                error_log('CNM content snapshot notice: ' . $we->getMessage());
+            }
+            if (function_exists('do_action')) {
+                do_action('cnm_admin_audit', 'lesson_published', ['lesson_id' => $lessonId, 'actor_id' => (int) get_current_user_id()]);
+            }
             return new WP_REST_Response([
                 'success'   => $updated,
                 'lesson_id' => $lessonId,
@@ -1019,6 +1035,12 @@ class CourseAdminController {
         }
 
         $updated = $this->courseRepo->updateLesson($lessonId, ['status' => 'draft']);
+        try {
+            (new ContentWorkflowService(null, $this->courseRepo))
+                ->captureSnapshot('lesson', $lessonId, 'draft', (int) get_current_user_id(), 'Unpublished to draft');
+        } catch (\Throwable $we) {
+            error_log('CNM content snapshot notice: ' . $we->getMessage());
+        }
         return new WP_REST_Response([
             'success'   => $updated,
             'lesson_id' => $lessonId,
@@ -2073,6 +2095,13 @@ class CourseAdminController {
                 $updatedSection['chapter_inventory'] = $inventory;
             }
 
+            try {
+                (new ContentWorkflowService(null, $this->courseRepo))
+                    ->captureSnapshot('lesson', $lessonId, (string) ($updatedLesson['workflow_state'] ?? ($updatedLesson['status'] ?? 'draft')), (int) get_current_user_id(), 'Quick chapter content saved');
+            } catch (\Throwable $we) {
+                error_log('CNM content snapshot notice: ' . $we->getMessage());
+            }
+
             return new WP_REST_Response([
                 'success'              => true,
                 'status'               => 'ok',
@@ -2106,6 +2135,100 @@ class CourseAdminController {
                 'error'   => 'quick_content_save_failed',
                 'message' => 'Could not save chapter content due to a server error.',
             ]);
+        }
+    }
+
+    /**
+     * POST /courses/lessons/{id}/submit-review
+     * Transition lesson to `review` state and capture revision snapshot.
+     */
+    public function submitLessonForReview(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->authorizeAdmin()) {
+            return new WP_REST_Response(['error' => 'Forbidden: Curriculum editor privileges required.'], 403);
+        }
+        $lessonId = (int) $request->get_param('id');
+        $params = $this->extractParams($request);
+        $summary = sanitize_text_field((string) ($params['summary'] ?? 'Submitted for review'));
+        try {
+            $res = (new ContentWorkflowService(null, $this->courseRepo))
+                ->submitLessonForReview($lessonId, (int) get_current_user_id(), $summary);
+            return new WP_REST_Response($res, 200);
+        } catch (\InvalidArgumentException $e) {
+            return new WP_REST_Response(['success' => false, 'error' => $e->getMessage()], 404);
+        }
+    }
+
+    /**
+     * POST /courses/lessons/{id}/approve-publish
+     * Approve & publish lesson immediately or schedule future publication.
+     */
+    public function approveAndPublishLesson(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->authorizeAdmin()) {
+            return new WP_REST_Response(['error' => 'Forbidden: Curriculum editor privileges required.'], 403);
+        }
+        $lessonId = (int) $request->get_param('id');
+        $params = $this->extractParams($request);
+        $scheduledAt = !empty($params['scheduled_publish_at']) ? sanitize_text_field((string) $params['scheduled_publish_at']) : null;
+        $summary = sanitize_text_field((string) ($params['summary'] ?? ''));
+
+        try {
+            $res = (new ContentWorkflowService(null, $this->courseRepo))
+                ->approveAndPublishLesson($lessonId, (int) get_current_user_id(), $scheduledAt, $summary);
+            if (empty($res['success'])) {
+                return new WP_REST_Response($res, 400);
+            }
+            if (function_exists('do_action')) {
+                do_action('cnm_admin_audit', 'lesson_approved', ['lesson_id' => $lessonId, 'scheduled_at' => $scheduledAt, 'actor_id' => (int) get_current_user_id()]);
+            }
+            return new WP_REST_Response($res, 200);
+        } catch (\InvalidArgumentException $e) {
+            return new WP_REST_Response(['success' => false, 'error' => $e->getMessage()], 404);
+        }
+    }
+
+    /**
+     * POST /courses/admin/publish-scheduled
+     */
+    public function publishScheduledLessons(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->authorizeAdmin()) {
+            return new WP_REST_Response(['error' => 'Forbidden'], 403);
+        }
+        $res = (new ContentWorkflowService(null, $this->courseRepo))
+            ->publishDueScheduledLessons((int) get_current_user_id());
+        return new WP_REST_Response(array_merge(['success' => true], $res), 200);
+    }
+
+    /**
+     * GET /courses/admin/revisions/{entity_type}/{id}
+     */
+    public function listEntityRevisions(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->authorizeAdmin()) {
+            return new WP_REST_Response(['error' => 'Forbidden'], 403);
+        }
+        $entityType = sanitize_key((string) ($request->get_param('entity_type') ?: 'lesson'));
+        $entityId = (int) $request->get_param('id');
+        $revisions = (new ContentWorkflowService(null, $this->courseRepo))
+            ->listRevisions($entityType, $entityId);
+        return new WP_REST_Response(['success' => true, 'revisions' => $revisions], 200);
+    }
+
+    /**
+     * POST /courses/admin/revisions/{revision_id}/rollback
+     */
+    public function rollbackEntityRevision(WP_REST_Request $request): WP_REST_Response {
+        if (!$this->authorizeAdmin()) {
+            return new WP_REST_Response(['error' => 'Forbidden'], 403);
+        }
+        $revisionId = (int) $request->get_param('revision_id');
+        try {
+            $res = (new ContentWorkflowService(null, $this->courseRepo))
+                ->rollbackRevision($revisionId, (int) get_current_user_id());
+            if (function_exists('do_action')) {
+                do_action('cnm_admin_audit', 'content_revision_rollback', ['revision_id' => $revisionId, 'actor_id' => (int) get_current_user_id()]);
+            }
+            return new WP_REST_Response($res, 200);
+        } catch (\InvalidArgumentException $e) {
+            return new WP_REST_Response(['success' => false, 'error' => $e->getMessage()], 404);
         }
     }
 }
