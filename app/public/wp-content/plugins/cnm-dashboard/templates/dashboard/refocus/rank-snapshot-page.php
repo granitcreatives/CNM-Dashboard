@@ -655,13 +655,13 @@ $renderNavIcon = static function (string $key): string {
             transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
         }
         .cnm-rs-btn--gold {
-            background: var(--rh-gold);
-            border: 1.5px solid var(--rh-gold);
-            color: var(--rh-gold-ink);
+            background: var(--cnm-gold);
+            border: 1.5px solid var(--cnm-gold);
+            color: var(--cnm-gold-ink);
         }
         .cnm-rs-btn--gold:hover {
-            background: var(--rh-gold-hover);
-            border-color: var(--rh-gold-hover);
+            background: var(--cnm-gold-hover);
+            border-color: var(--cnm-gold-hover);
         }
         .cnm-rs-btn--outline {
             background: var(--rh-card-elev);
@@ -725,7 +725,7 @@ $renderNavIcon = static function (string $key): string {
             align-items: center;
             padding: 2px 8px;
             border-radius: 999px;
-            background: rgba(7, 14, 27, 0.55);
+            background: var(--rh-inset);
             color: var(--rh-muted);
             font-size: 14px;
             font-weight: 700;
@@ -1132,7 +1132,7 @@ $renderNavIcon = static function (string $key): string {
         .cnm-rs-guide-panel {
             padding: 14px 16px 16px;
             border-top: 1px solid var(--rh-border);
-            background: rgba(7, 14, 27, 0.45);
+            background: var(--rh-card);
         }
         .cnm-rs-guide-grid {
             display: grid;
@@ -1185,7 +1185,7 @@ $renderNavIcon = static function (string $key): string {
             border: 1px solid var(--rh-border);
             border-radius: var(--rh-radius-md);
             overflow: hidden;
-            background: rgba(7, 14, 27, 0.35);
+            background: var(--rh-card);
         }
         .cnm-rs-table {
             width: 100%;

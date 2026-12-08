@@ -119,17 +119,17 @@ $defaultHideTest = ($realOrdersCount > 0 && $testOrdersCount > 0);
     <?php cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens'); ?>
     <style>
         :root {
-            --bg-dark: #070E1B;
-            --bg-card: #111A2B;
-            --bg-card-alt: #0B1322;
-            --border: #23354E;
-            --gold: #F2B84B;
-            --text-light: #F4F7FC;
-            --text-muted: #94A3B8;
-            --success: #34D399;
-            --warning: #FBBF24;
-            --info: #38BDF8;
-            --danger: #F87171;
+            --bg-dark: var(--cnm-os-bg);
+            --bg-card: var(--cnm-os-surface);
+            --bg-card-alt: var(--cnm-os-surface-subtle);
+            --border: var(--cnm-os-border-strong);
+            --gold: var(--cnm-gold-text);
+            --text-light: var(--cnm-ink-primary);
+            --text-muted: var(--cnm-ink-muted);
+            --success: var(--cnm-emerald-text);
+            --warning: var(--cnm-gold-text);
+            --info: var(--cnm-status-info);
+            --danger: var(--cnm-error-text);
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
@@ -163,8 +163,8 @@ $defaultHideTest = ($realOrdersCount > 0 && $testOrdersCount > 0);
             flex-wrap: wrap;
         }
         .header-eyebrow a { color: var(--text-muted); text-decoration: none; }
-        .header-eyebrow a:hover { color: #fff; }
-        h1 { font-size: 25px; font-weight: 800; color: #fff; margin: 0 0 4px 0; letter-spacing: -0.01em; }
+        .header-eyebrow a:hover { color: var(--text-light); }
+        h1 { font-size: 25px; font-weight: 800; color: var(--text-light); margin: 0 0 4px 0; letter-spacing: -0.01em; }
         .header-sub { font-size: 13.5px; color: var(--text-muted); }
         .header-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
@@ -176,7 +176,7 @@ $defaultHideTest = ($realOrdersCount > 0 && $testOrdersCount > 0);
             margin-bottom: 18px;
         }
         .kpi-card {
-            background: linear-gradient(145deg, #111A2B 0%, #0B1322 100%);
+            background: var(--bg-card);
             border: 1px solid var(--border);
             border-radius: 12px;
             padding: 15px 16px;
@@ -191,8 +191,8 @@ $defaultHideTest = ($realOrdersCount > 0 && $testOrdersCount > 0);
         }
         .kpi-card:hover { border-color: rgba(242, 184, 75, 0.5); transform: translateY(-1px); }
         .kpi-card.is-clear { border-color: rgba(52, 211, 153, 0.30); }
-        .kpi-eyebrow { font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #9FB0C7; }
-        .kpi-val { font-size: 24px; font-weight: 800; color: #F4F7FC; line-height: 1.15; font-variant-numeric: tabular-nums; }
+        .kpi-eyebrow { font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+        .kpi-val { font-size: 24px; font-weight: 800; color: var(--text-light); line-height: 1.15; font-variant-numeric: tabular-nums; }
         .kpi-val.is-gold { color: var(--gold); }
         .kpi-val.is-emerald { color: var(--success); }
         .kpi-val.is-amber { color: var(--warning); }
@@ -204,10 +204,10 @@ $defaultHideTest = ($realOrdersCount > 0 && $testOrdersCount > 0);
             position: sticky;
             top: 8px;
             z-index: 40;
-            background: rgba(11, 19, 34, 0.94);
+            background: var(--bg-card);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
-            border: 1px solid #2B3B52;
+            border: 1px solid var(--border);
             border-radius: 12px;
             padding: 12px 14px;
             margin-bottom: 16px;
@@ -242,8 +242,8 @@ $defaultHideTest = ($realOrdersCount > 0 && $testOrdersCount > 0);
         .orders-search-input {
             width: 100%;
             background: var(--bg-dark);
-            border: 1px solid #2B3B52;
-            color: #fff;
+            border: 1px solid var(--border);
+            color: var(--text-light);
             border-radius: 8px;
             padding: 7px 12px 7px 34px;
             font-size: 13px;
@@ -252,8 +252,8 @@ $defaultHideTest = ($realOrdersCount > 0 && $testOrdersCount > 0);
         .orders-search-input:focus { outline: none; border-color: var(--gold); }
         .orders-select {
             background: var(--bg-dark);
-            border: 1px solid #2B3B52;
-            color: #F4F7FC;
+            border: 1px solid var(--border);
+            color: var(--text-light);
             border-radius: 8px;
             padding: 6px 10px;
             font-size: 12.5px;
@@ -267,9 +267,9 @@ $defaultHideTest = ($realOrdersCount > 0 && $testOrdersCount > 0);
             gap: 7px;
             padding: 6px 11px;
             border-radius: 8px;
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid #2B3B52;
-            color: #CBD5E1;
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border);
+            color: var(--cnm-ink-secondary);
             font-size: 12px;
             font-weight: 600;
             cursor: pointer;
@@ -279,9 +279,9 @@ $defaultHideTest = ($realOrdersCount > 0 && $testOrdersCount > 0);
         .toggle-pill input { accent-color: var(--gold); cursor: pointer; }
 
         .btn {
-            background: rgba(255, 255, 255, 0.04);
-            color: #CBD5E1;
-            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: var(--bg-card-alt);
+            color: var(--cnm-ink-secondary);
+            border: 1px solid var(--border);
             padding: 8px 14px;
             border-radius: 7px;
             font-size: 13px;
@@ -294,10 +294,10 @@ $defaultHideTest = ($realOrdersCount > 0 && $testOrdersCount > 0);
             transition: all 0.16s ease;
             white-space: nowrap;
         }
-        .btn:hover { background: rgba(255, 255, 255, 0.10); color: #fff; border-color: rgba(255, 255, 255, 0.24); }
+        .btn:hover { background: var(--cnm-surface-hover); color: var(--text-light); border-color: var(--cnm-surface-border-strong); }
         .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-        .btn-gold { background: var(--gold); color: #070E1B; border: none; font-weight: 700; }
-        .btn-gold:hover { background: #F5C76B; color: #070E1B; }
+        .btn-gold { background: var(--cnm-gold); color: var(--cnm-gold-ink); border: none; font-weight: 700; }
+        .btn-gold:hover { background: var(--cnm-gold-hover); color: var(--cnm-gold-ink); }
         .btn-sm {
             padding: 4px 8px;
             border-radius: 5px;
@@ -311,27 +311,27 @@ $defaultHideTest = ($realOrdersCount > 0 && $testOrdersCount > 0);
             white-space: nowrap;
         }
         .btn-view {
-            background: rgba(255, 255, 255, 0.04);
-            color: #CBD5E1;
-            border: 1px solid rgba(255, 255, 255, 0.11);
+            background: var(--bg-card-alt);
+            color: var(--cnm-ink-secondary);
+            border: 1px solid var(--border);
         }
-        .btn-view:hover { background: rgba(255, 255, 255, 0.10); color: #fff; border-color: rgba(255, 255, 255, 0.24); }
+        .btn-view:hover { background: var(--cnm-surface-hover); color: var(--text-light); border-color: var(--cnm-surface-border-strong); }
         .btn-retry {
-            background: rgba(242, 184, 75, 0.14);
-            color: var(--gold);
-            border: 1px solid rgba(242, 184, 75, 0.36);
+            background: var(--cnm-gold-bg-soft);
+            color: var(--cnm-gold-text);
+            border: 1px solid var(--cnm-gold-border);
             font-weight: 700;
             margin-left: 4px;
         }
-        .btn-retry:hover { background: rgba(242, 184, 75, 0.24); color: #FEF3C7; }
+        .btn-retry:hover { background: var(--cnm-gold-bg-tint); color: var(--cnm-gold-text-strong); }
         .btn-retry-worker {
-            background: rgba(56, 189, 248, 0.14);
-            color: #7DD3FC;
-            border: 1px solid rgba(56, 189, 248, 0.36);
+            background: var(--cnm-status-info-bg);
+            color: var(--cnm-status-info-text);
+            border: 1px solid var(--cnm-status-info-border);
             font-weight: 700;
             margin-left: 4px;
         }
-        .btn-retry-worker:hover { background: rgba(56, 189, 248, 0.24); color: #E0F2FE; }
+        .btn-retry-worker:hover { background: var(--cnm-status-info-bg-tint); color: var(--text-light); }
 
         /* Table */
         .orders-table-wrapper {
@@ -342,9 +342,9 @@ $defaultHideTest = ($realOrdersCount > 0 && $testOrdersCount > 0);
         }
         table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
         th {
-            background: rgba(7, 14, 27, 0.7);
+            background: var(--bg-card-alt);
             padding: 10px 10px;
-            color: #9FB0C7;
+            color: var(--text-muted);
             font-weight: 700;
             font-size: 10.5px;
             text-transform: uppercase;
@@ -354,14 +354,14 @@ $defaultHideTest = ($realOrdersCount > 0 && $testOrdersCount > 0);
         }
         td {
             padding: 10px 10px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-            color: #CBD5E1;
+            border-bottom: 1px solid var(--cnm-os-border);
+            color: var(--cnm-ink-secondary);
             vertical-align: middle;
             font-size: 12px;
         }
         .col-order-num {
             font-weight: 700;
-            color: #F4F7FC;
+            color: var(--text-light);
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-size: 11.5px;
             white-space: nowrap;
@@ -371,7 +371,7 @@ $defaultHideTest = ($realOrdersCount > 0 && $testOrdersCount > 0);
         }
         .col-student-name {
             font-weight: 700;
-            color: #F4F7FC;
+            color: var(--text-light);
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -386,7 +386,7 @@ $defaultHideTest = ($realOrdersCount > 0 && $testOrdersCount > 0);
         .col-amount, .col-created, .col-actions {
             white-space: nowrap;
         }
-        tr:hover td { background: rgba(255, 255, 255, 0.02); }
+        tr:hover td { background: var(--cnm-surface-hover); }
 
         .badge {
             display: inline-flex;
@@ -399,24 +399,24 @@ $defaultHideTest = ($realOrdersCount > 0 && $testOrdersCount > 0);
             white-space: nowrap;
         }
         .badge-admitted, .badge-completed, .badge-captured {
-            background: rgba(52, 211, 153, 0.14);
+            background: var(--cnm-status-success-bg);
             color: var(--success);
-            border: 1px solid rgba(52, 211, 153, 0.30);
+            border: 1px solid var(--cnm-status-success-border);
         }
         .badge-pending, .badge-awaiting_checkout, .badge-requeued, .badge-processing {
-            background: rgba(251, 191, 36, 0.14);
+            background: var(--cnm-gold-bg-soft);
             color: var(--warning);
-            border: 1px solid rgba(251, 191, 36, 0.30);
+            border: 1px solid var(--cnm-gold-border);
         }
         .badge-failed {
-            background: rgba(248, 113, 113, 0.14);
+            background: var(--cnm-status-error-bg);
             color: var(--danger);
-            border: 1px solid rgba(248, 113, 113, 0.32);
+            border: 1px solid var(--cnm-status-error-border);
         }
         .badge-test {
-            background: rgba(148, 163, 184, 0.14);
-            color: #9FB0C7;
-            border: 1px solid rgba(148, 163, 184, 0.28);
+            background: var(--bg-card-alt);
+            color: var(--text-muted);
+            border: 1px solid var(--border);
             font-size: 10px;
             text-transform: uppercase;
             margin-left: 5px;
@@ -683,7 +683,7 @@ include __DIR__ . '/nav-header.php';
                                 <td class="col-created tabular cnm-u-x556be5 cnm-u-xbf4b67"><?php echo esc_html((string) ($order['created_at'] ?? '')); ?></td>
                                 <td class="col-actions">
                                     <div class="cnm-u-iflex cnm-u-items-center cnm-u-gap-1 cnm-u-x4361fe">
-                                        <button type="button" class="btn-sm btn-view" aria-label="<?php echo esc_attr('Inspect order #' . ($order['order_number'] ?? $oid)); ?>" onclick="viewOrderDetailById(<?php echo (int) $oid; ?>)">
+                                        <button type="button" class="btn-sm btn-view" aria-label="<?php echo esc_attr('Details for order #' . ($order['order_number'] ?? $oid)); ?>" onclick="viewOrderDetailById(<?php echo (int) $oid; ?>)">
                                             Details
                                         </button>
                                         <?php if (in_array($payStatus, ['captured', 'refunded', 'disputed'], true)): ?>

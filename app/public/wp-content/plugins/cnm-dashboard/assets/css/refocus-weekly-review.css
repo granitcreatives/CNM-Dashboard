@@ -43,7 +43,7 @@ body.cnm-refocus-theme {
     left: -9999px;
     top: 8px;
     z-index: 2000;
-    background: var(--rh-gold);
+    background: var(--cnm-gold);
     color: var(--rh-gold-ink);
     padding: 12px 18px;
     border-radius: var(--rh-radius-sm);
@@ -503,7 +503,7 @@ body.cnm-refocus-theme {
 .cnm-wr-input:focus,
 .cnm-wr-textarea:focus {
     outline: 2px solid var(--rh-gold);
-    border-color: var(--rh-gold);
+    border-color: var(--cnm-gold);
 }
 
 /* Plan History Notice Banner (Visible on BOTH Desktop and Mobile) */
@@ -594,13 +594,13 @@ body.cnm-refocus-theme {
 }
 
 .cnm-wr-step-tab:hover {
-    border-color: var(--rh-gold);
+    border-color: var(--cnm-gold);
     color: var(--cnm-ink-bright);
 }
 
 .cnm-wr-step-tab.is-active {
     background: var(--rh-gold-soft, rgba(242, 184, 75, 0.16));
-    border-color: var(--rh-gold);
+    border-color: var(--cnm-gold);
     color: var(--cnm-ink-bright);
 }
 
@@ -618,7 +618,7 @@ body.cnm-refocus-theme {
 }
 
 .cnm-wr-step-tab.is-active .cnm-wr-step-num {
-    background: var(--rh-gold);
+    background: var(--cnm-gold);
     color: var(--rh-gold-ink);
 }
 
@@ -650,7 +650,7 @@ body.cnm-refocus-theme {
 }
 
 .cnm-wr-btn:hover:not(:disabled) {
-    border-color: var(--rh-gold);
+    border-color: var(--cnm-gold);
 }
 
 .cnm-wr-btn:disabled {
@@ -659,14 +659,14 @@ body.cnm-refocus-theme {
 }
 
 .cnm-wr-btn-primary {
-    background: var(--rh-gold);
-    border-color: var(--rh-gold);
+    background: var(--cnm-gold);
+    border-color: var(--cnm-gold);
     color: var(--rh-gold-ink);
 }
 
 .cnm-wr-btn-primary:hover:not(:disabled) {
-    background: var(--rh-gold-hover);
-    border-color: var(--rh-gold-hover);
+    background: var(--cnm-gold-hover);
+    border-color: var(--cnm-gold-hover);
 }
 
 .cnm-wr-btn-secondary {
@@ -849,7 +849,7 @@ body.cnm-refocus-theme {
 
 .cnm-wr-blocker-chip.is-selected {
     background: var(--rh-gold-soft, rgba(242, 184, 75, 0.16));
-    border-color: var(--rh-gold);
+    border-color: var(--cnm-gold);
     color: var(--cnm-ink-bright);
 }
 
@@ -873,7 +873,7 @@ body.cnm-refocus-theme {
 }
 
 .cnm-wr-attachment-item.is-selected {
-    border-color: var(--rh-gold);
+    border-color: var(--cnm-gold);
     background: var(--rh-gold-soft, rgba(242, 184, 75, 0.1));
 }
 
@@ -896,7 +896,7 @@ body.cnm-refocus-theme {
 }
 
 .cnm-wr-proposal-card.is-selected {
-    border-color: var(--rh-gold);
+    border-color: var(--cnm-gold);
     background: linear-gradient(180deg, var(--rh-gold-soft, rgba(242, 184, 75, 0.08)) 0%, var(--cnm-surface-card) 100%);
 }
 
@@ -995,7 +995,7 @@ body.cnm-refocus-theme {
 }
 
 .cnm-wr-evidence-toggle:hover {
-    border-color: var(--rh-gold);
+    border-color: var(--cnm-gold);
 }
 
 .cnm-wr-evidence-panel {

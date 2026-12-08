@@ -290,7 +290,7 @@
 }
 
 .cnm-set-seg-btn.is-active {
-    background: var(--cnm-refocus-gold);
+    background: var(--cnm-gold);
     color: var(--cnm-refocus-gold-ink);
     font-weight: 700;
 }
@@ -394,7 +394,7 @@
 }
 
 .cnm-set-switch input:checked + .cnm-set-switch-track {
-    background: var(--cnm-refocus-gold);
+    background: var(--cnm-gold);
     border-color: var(--cnm-refocus-gold);
 }
 
@@ -461,7 +461,7 @@
 }
 
 .cnm-set-btn-primary {
-    background: var(--cnm-refocus-gold);
+    background: var(--cnm-gold);
     color: var(--cnm-refocus-gold-ink);
 }
 

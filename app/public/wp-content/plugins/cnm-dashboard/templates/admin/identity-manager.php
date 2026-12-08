@@ -30,20 +30,21 @@ $ovQueueUnassigned = (int) ($overviewStats['queue_unassigned_count'] ?? 0);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo esc_html($title ?? 'CRM Identity Integration - CNM Staff'); ?></title>
+    <?php if (function_exists('cnm_enqueue_print_style')) { cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens'); } ?>
     <style>
         :root {
-            --bg-dark: #070E1B;
-            --bg-card: #111A2B;
-            --bg-card-alt: #0B1322;
-            --border: #23354E;
-            --gold: #F2B84B;
-            --text-light: #F4F7FC;
-            --text-muted: #94A3B8;
-            --success: #34D399;
-            --warning: #FBBF24;
-            --info: #38BDF8;
-            --danger: #F87171;
-            --purple: #C084FC;
+            --bg-dark: var(--cnm-os-bg);
+            --bg-card: var(--cnm-os-surface);
+            --bg-card-alt: var(--cnm-os-surface-subtle);
+            --border: var(--cnm-os-border-strong);
+            --gold: var(--cnm-gold-text);
+            --text-light: var(--cnm-ink-primary);
+            --text-muted: var(--cnm-ink-muted);
+            --success: var(--cnm-emerald-text);
+            --warning: var(--cnm-gold-text);
+            --info: var(--cnm-status-info);
+            --danger: var(--cnm-error-text);
+            --purple: var(--cnm-purple-text);
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
@@ -76,9 +77,9 @@ $ovQueueUnassigned = (int) ($overviewStats['queue_unassigned_count'] ?? 0);
             margin-bottom: 6px;
             flex-wrap: wrap;
         }
-        .header-eyebrow a { color: #94A3B8; text-decoration: none; }
-        .header-eyebrow a:hover { color: #F4F7FC; }
-        .header-title { font-size: 25px; font-weight: 800; color: #fff; margin: 0 0 4px 0; letter-spacing: -0.01em; }
+        .header-eyebrow a { color: var(--text-muted); text-decoration: none; }
+        .header-eyebrow a:hover { color: var(--text-light); }
+        .header-title { font-size: 25px; font-weight: 800; color: var(--text-light); margin: 0 0 4px 0; letter-spacing: -0.01em; }
         .header-sub { font-size: 13.5px; color: var(--text-muted); }
         .header-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
@@ -90,7 +91,7 @@ $ovQueueUnassigned = (int) ($overviewStats['queue_unassigned_count'] ?? 0);
             margin-bottom: 20px;
         }
         .kpi-card {
-            background: linear-gradient(145deg, #111A2B 0%, #0B1322 100%);
+            background: var(--bg-card);
             border: 1px solid var(--border);
             border-radius: 12px;
             padding: 15px 16px;
@@ -104,11 +105,11 @@ $ovQueueUnassigned = (int) ($overviewStats['queue_unassigned_count'] ?? 0);
             transition: border-color 0.16s ease, transform 0.16s ease;
         }
         .kpi-card:hover { border-color: rgba(242, 184, 75, 0.5); transform: translateY(-1px); }
-        .kpi-eyebrow { font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #9FB0C7; }
-        .kpi-val { font-size: 24px; font-weight: 800; color: #F4F7FC; line-height: 1.15; font-variant-numeric: tabular-nums; }
-        .kpi-val.is-gold { color: #F2B84B; }
-        .kpi-val.is-emerald { color: #34D399; }
-        .kpi-val.is-amber { color: #FBBF24; }
+        .kpi-eyebrow { font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+        .kpi-val { font-size: 24px; font-weight: 800; color: var(--text-light); line-height: 1.15; font-variant-numeric: tabular-nums; }
+        .kpi-val.is-gold { color: var(--gold); }
+        .kpi-val.is-emerald { color: var(--success); }
+        .kpi-val.is-amber { color: var(--warning); }
         .kpi-sub { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
         .nav-tabs {
@@ -120,7 +121,7 @@ $ovQueueUnassigned = (int) ($overviewStats['queue_unassigned_count'] ?? 0);
             flex-wrap: wrap;
         }
         .tab-btn {
-            background: rgba(255, 255, 255, 0.04);
+            background: var(--bg-card-alt);
             color: var(--text-muted);
             border: 1px solid var(--border);
             padding: 8px 16px;
@@ -130,11 +131,11 @@ $ovQueueUnassigned = (int) ($overviewStats['queue_unassigned_count'] ?? 0);
             cursor: pointer;
             transition: all 0.16s ease;
         }
-        .tab-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.09); }
+        .tab-btn:hover { color: var(--text-light); background: var(--cnm-surface-hover); }
         .tab-btn.active {
-            background: rgba(242, 184, 75, 0.14);
+            background: var(--cnm-gold-bg-soft);
             color: var(--gold);
-            border-color: var(--gold);
+            border-color: var(--cnm-gold-border);
             font-weight: 700;
         }
         .tab-content { display: none; }
@@ -150,15 +151,15 @@ $ovQueueUnassigned = (int) ($overviewStats['queue_unassigned_count'] ?? 0);
             font-size: 15.5px;
             font-weight: 700;
             margin-bottom: 14px;
-            color: #F4F7FC;
+            color: var(--text-light);
             display: flex;
             align-items: center;
             gap: 8px;
         }
         .btn {
-            background: rgba(255, 255, 255, 0.05);
-            color: #CBD5E1;
-            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: var(--bg-card-alt);
+            color: var(--cnm-ink-secondary);
+            border: 1px solid var(--border);
             padding: 8px 14px;
             border-radius: 6px;
             font-size: 13px;
@@ -171,26 +172,26 @@ $ovQueueUnassigned = (int) ($overviewStats['queue_unassigned_count'] ?? 0);
             transition: all 0.16s ease;
             white-space: nowrap;
         }
-        .btn:hover { background: rgba(255, 255, 255, 0.11); color: #fff; border-color: rgba(255, 255, 255, 0.24); }
+        .btn:hover { background: var(--cnm-surface-hover); color: var(--text-light); border-color: var(--cnm-surface-border-strong); }
         .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-        .btn-gold { background: var(--gold); color: #070E1B; border: none; font-weight: 700; }
-        .btn-gold:hover { background: #F5C76B; color: #070E1B; }
+        .btn-gold { background: var(--cnm-gold); color: var(--cnm-gold-ink); border: none; font-weight: 700; }
+        .btn-gold:hover { background: var(--cnm-gold-hover); color: var(--cnm-gold-ink); }
         .btn-gold-outline,
         .btn.btn-gold.btn-gold-outline {
-            background: rgba(242, 184, 75, 0.12);
-            color: #F2B84B;
-            border: 1px solid rgba(242, 184, 75, 0.38);
+            background: var(--cnm-gold-bg-soft);
+            color: var(--cnm-gold-text);
+            border: 1px solid var(--cnm-gold-border);
             font-weight: 700;
         }
         .btn-gold-outline:hover,
-        .btn.btn-gold.btn-gold-outline:hover { background: rgba(242, 184, 75, 0.22); border-color: #F2B84B; color: #FEF3C7; }
+        .btn.btn-gold.btn-gold-outline:hover { background: var(--cnm-gold-bg-tint); border-color: var(--cnm-gold); color: var(--cnm-gold-text-strong); }
         .btn-ghost {
-            background: rgba(255, 255, 255, 0.04);
-            color: #CBD5E1;
-            border: 1px solid rgba(255, 255, 255, 0.10);
+            background: var(--bg-card-alt);
+            color: var(--cnm-ink-secondary);
+            border: 1px solid var(--border);
         }
-        .btn-ghost:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.22); color: #fff; }
-        .btn-outline { background: transparent; color: #CBD5E1; border: 1px solid rgba(255, 255, 255, 0.16); }
+        .btn-ghost:hover { background: var(--cnm-surface-hover); border-color: var(--cnm-surface-border-strong); color: var(--text-light); }
+        .btn-outline { background: transparent; color: var(--cnm-ink-secondary); border: 1px solid var(--border); }
         .btn-danger { background: var(--danger); color: #070E1B; border: none; font-weight: 700; }
         .btn-success { background: var(--success); color: #070E1B; border: none; font-weight: 700; }
         .btn-sm { padding: 5px 10px; font-size: 12px; }
@@ -211,9 +212,9 @@ $ovQueueUnassigned = (int) ($overviewStats['queue_unassigned_count'] ?? 0);
         }
         .form-label { font-size: 11px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
         .input-text, .select-input {
-            background: var(--bg-dark);
+            background: var(--cnm-surface-input);
             border: 1px solid var(--border);
-            color: #fff;
+            color: var(--text-light);
             padding: 8px 12px;
             border-radius: 7px;
             font-size: 13px;
@@ -482,8 +483,8 @@ include __DIR__ . '/nav-header.php';
                     <input type="text" id="lookupQuery" class="input-text" placeholder="e.g. CNM-STD-0096, 9811122233, Aarav, student@example.com">
                 </div>
                 <div class="form-group cnm-u-xee3d55">
-                    <label class="form-label">Identity Type</label>
-                    <select id="lookupType" class="select-input">
+                    <label class="form-label" for="lookupType">Identity Type</label>
+                    <select id="lookupType" aria-label="Identity Type" class="select-input">
                         <option value="">All Types</option>
                         <option value="student">Student</option>
                         <option value="parent">Parent</option>
@@ -491,8 +492,8 @@ include __DIR__ . '/nav-header.php';
                     </select>
                 </div>
                 <div class="form-group cnm-u-xee3d55">
-                    <label class="form-label">Status</label>
-                    <select id="lookupStatus" class="select-input">
+                    <label class="form-label" for="lookupStatus">Status</label>
+                    <select id="lookupStatus" aria-label="Status" class="select-input">
                         <option value="">All Statuses</option>
                         <option value="lead">Lead</option>
                         <option value="active">Active</option>

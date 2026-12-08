@@ -7,6 +7,17 @@ if (!defined('ABSPATH')) exit;
 $tutors = get_users(['role__in' => ['administrator', 'editor', 'author']]);
 $restNonce = wp_create_nonce('wp_rest');
 $activeTab = 'live-sessions';
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CNM Admin — Live Sessions &amp; Webinars</title>
+    <?php if (function_exists('cnm_enqueue_print_style')) { cnm_enqueue_print_style('css/cnm-design-tokens.css', 'cnm-design-tokens'); } ?>
+</head>
+<body class="cnm-admin-page">
+<?php
 include __DIR__ . '/nav-header.php';
 ?>
 <div class="wrap cnm-live-admin-wrap cnm-u-x691db8 cnm-u-xc569e1 cnm-u-xb6c20a cnm-u-x1a1048">
@@ -144,7 +155,7 @@ include __DIR__ . '/nav-header.php';
                 Active & Scheduled Live Sessions
             </h3>
             <div class="cnm-u-flex cnm-u-xa6798b">
-                <select id="filterProgram" onchange="loadSessions()" class="cnm-u-x5d9a1b cnm-u-xb38aea cnm-u-x903ce3 cnm-u-x7a4594">
+                <select id="filterProgram" aria-label="Filter by Program" onchange="loadSessions()" class="cnm-u-x5d9a1b cnm-u-xb38aea cnm-u-x903ce3 cnm-u-x7a4594">
                     <option value="">All Programs</option>
                     <option value="rewire">REWIRE</option>
                     <option value="refocus">REFOCUS</option>
@@ -662,3 +673,5 @@ function escapeHtml(str) {
     });
 }
 </script>
+</body>
+</html>

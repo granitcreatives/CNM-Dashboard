@@ -13,10 +13,10 @@
    1. DUAL-THEME SEMANTIC DESIGN TOKENS (Defined in cnm-design-tokens.css)
    ========================================================================== */
 
-html[data-cnm-admin-theme="light"],
-html[data-cnm-admin-theme="light"] body,
-html.has-cnm-admin-os[data-cnm-admin-theme="light"] body.cnm-dashboard-theme,
-html.has-cnm-admin-os[data-cnm-admin-theme="light"] #cnm-dashboard-root {
+html[data-cnm-admin-theme="light"], html[data-cnm-theme="light"],
+html[data-cnm-admin-theme="light"] body, html[data-cnm-theme="light"] body,
+html.has-cnm-admin-os[data-cnm-admin-theme="light"] body.cnm-dashboard-theme, html.has-cnm-admin-os[data-cnm-theme="light"] body.cnm-dashboard-theme,
+html.has-cnm-admin-os[data-cnm-admin-theme="light"] #cnm-dashboard-root , html.has-cnm-admin-os[data-cnm-theme="light"] #cnm-dashboard-root {
     background: var(--cnm-os-canvas) !important;
     color: var(--cnm-os-text);
 }
@@ -367,7 +367,7 @@ a.cnm-admin-nav-item.active {
     border-color: var(--cnm-os-accent-border);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-os-role-badge.is-admin {
+html[data-cnm-admin-theme="light"] .cnm-os-role-badge.is-admin , html[data-cnm-theme="light"] .cnm-os-role-badge.is-admin {
     background: var(--cnm-gold-bg-soft);
     color: var(--cnm-gold-text-strong);
     border-color: var(--cnm-gold-border);
@@ -585,7 +585,7 @@ html[data-cnm-admin-theme="light"] .cnm-os-role-badge.is-admin {
     white-space: nowrap;
 }
 
-html[data-cnm-admin-theme="light"] .cnm-os-engine-pill {
+html[data-cnm-admin-theme="light"] .cnm-os-engine-pill , html[data-cnm-theme="light"] .cnm-os-engine-pill {
     background: var(--cnm-status-success-bg);
     border-color: var(--cnm-status-success-border);
     color: var(--cnm-status-success);
@@ -718,7 +718,7 @@ html[data-cnm-admin-theme="dark"] .cnm-os-switched-pill {
     color: var(--cnm-status-success);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-os-switched-pill {
+html[data-cnm-admin-theme="light"] .cnm-os-switched-pill , html[data-cnm-theme="light"] .cnm-os-switched-pill {
     background: var(--cnm-status-success-bg);
     border-color: var(--cnm-emerald-text);
     color: var(--cnm-status-success);
@@ -780,12 +780,12 @@ html[data-cnm-admin-theme="light"] .cnm-os-switched-pill {
     font-weight: 700;
 }
 
-html[data-cnm-admin-theme="light"] .cnm-os-theme-btn {
+html[data-cnm-admin-theme="light"] .cnm-os-theme-btn , html[data-cnm-theme="light"] .cnm-os-theme-btn {
     color: var(--cnm-ink-secondary);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-os-theme-btn.is-active,
-html[data-cnm-admin-theme="light"] .cnm-os-theme-btn[aria-pressed="true"] {
+html[data-cnm-admin-theme="light"] .cnm-os-theme-btn.is-active, html[data-cnm-theme="light"] .cnm-os-theme-btn.is-active,
+html[data-cnm-admin-theme="light"] .cnm-os-theme-btn[aria-pressed="true"] , html[data-cnm-theme="light"] .cnm-os-theme-btn[aria-pressed="true"] {
     background: var(--cnm-surface-card);
     color: var(--cnm-ink-primary);
     border-color: var(--cnm-surface-border);
@@ -1337,13 +1337,13 @@ html[data-cnm-admin-theme="light"] .cnm-os-theme-btn[aria-pressed="true"] {
 /* ==========================================================================
    6. FULL ALABASTER LIGHT + OBSIDIAN DARK PARITY FOR ALL ADMIN CONSOLES
    ========================================================================== */
-html[data-cnm-admin-theme="light"] .cnm-identities-shell,
-html[data-cnm-admin-theme="light"] .cnm-orders-shell,
-html[data-cnm-admin-theme="light"] .cnm-live-admin-wrap,
-html[data-cnm-admin-theme="light"] .cnm-beta-admin-wrapper,
-html[data-cnm-admin-theme="light"] body:has(.cnm-identities-shell),
-html[data-cnm-admin-theme="light"] body:has(.cnm-orders-shell),
-html[data-cnm-admin-theme="light"] body:has(.doubt-card) {
+html[data-cnm-admin-theme="light"] .cnm-identities-shell, html[data-cnm-theme="light"] .cnm-identities-shell,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell, html[data-cnm-theme="light"] .cnm-orders-shell,
+html[data-cnm-admin-theme="light"] .cnm-live-admin-wrap, html[data-cnm-theme="light"] .cnm-live-admin-wrap,
+html[data-cnm-admin-theme="light"] .cnm-beta-admin-wrapper, html[data-cnm-theme="light"] .cnm-beta-admin-wrapper,
+html[data-cnm-admin-theme="light"] body:has(.cnm-identities-shell), html[data-cnm-theme="light"] body:has(.cnm-identities-shell),
+html[data-cnm-admin-theme="light"] body:has(.cnm-orders-shell), html[data-cnm-theme="light"] body:has(.cnm-orders-shell),
+html[data-cnm-admin-theme="light"] body:has(.doubt-card) , html[data-cnm-theme="light"] body:has(.doubt-card) {
     --bg-dark: var(--cnm-os-canvas);
     --bg-card: var(--cnm-os-surface);
     --bg-card-alt: var(--cnm-os-surface-subtle);
@@ -1360,131 +1360,131 @@ html[data-cnm-admin-theme="light"] body:has(.doubt-card) {
     color: var(--cnm-os-text) !important;
 }
 
-html[data-cnm-admin-theme="light"] .cnm-identities-shell .kpi-card,
-html[data-cnm-admin-theme="light"] .cnm-orders-shell .kpi-card,
-html[data-cnm-admin-theme="light"] .cnm-orders-shell .orders-toolbar,
-html[data-cnm-admin-theme="light"] .cnm-orders-shell .pagination-bar,
-html[data-cnm-admin-theme="light"] .cnm-orders-shell .modal-card,
-html[data-cnm-admin-theme="light"] .cnm-identities-shell .card,
-html[data-cnm-admin-theme="light"] .cnm-identities-shell .table-wrap,
-html[data-cnm-admin-theme="light"] .cnm-identities-shell .modal-card,
-html[data-cnm-admin-theme="light"] .cnm-beta-admin-wrapper .cnm-card,
-html[data-cnm-admin-theme="light"] .container .stat-card,
-html[data-cnm-admin-theme="light"] .container .controls-card,
-html[data-cnm-admin-theme="light"] .container .doubt-card,
-html[data-cnm-admin-theme="light"] .container .empty-state {
+html[data-cnm-admin-theme="light"] .cnm-identities-shell .kpi-card, html[data-cnm-theme="light"] .cnm-identities-shell .kpi-card,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .kpi-card, html[data-cnm-theme="light"] .cnm-orders-shell .kpi-card,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .orders-toolbar, html[data-cnm-theme="light"] .cnm-orders-shell .orders-toolbar,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .pagination-bar, html[data-cnm-theme="light"] .cnm-orders-shell .pagination-bar,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .modal-card, html[data-cnm-theme="light"] .cnm-orders-shell .modal-card,
+html[data-cnm-admin-theme="light"] .cnm-identities-shell .card, html[data-cnm-theme="light"] .cnm-identities-shell .card,
+html[data-cnm-admin-theme="light"] .cnm-identities-shell .table-wrap, html[data-cnm-theme="light"] .cnm-identities-shell .table-wrap,
+html[data-cnm-admin-theme="light"] .cnm-identities-shell .modal-card, html[data-cnm-theme="light"] .cnm-identities-shell .modal-card,
+html[data-cnm-admin-theme="light"] .cnm-beta-admin-wrapper .cnm-card, html[data-cnm-theme="light"] .cnm-beta-admin-wrapper .cnm-card,
+html[data-cnm-admin-theme="light"] .container .stat-card, html[data-cnm-theme="light"] .container .stat-card,
+html[data-cnm-admin-theme="light"] .container .controls-card, html[data-cnm-theme="light"] .container .controls-card,
+html[data-cnm-admin-theme="light"] .container .doubt-card, html[data-cnm-theme="light"] .container .doubt-card,
+html[data-cnm-admin-theme="light"] .container .empty-state , html[data-cnm-theme="light"] .container .empty-state {
     background: var(--cnm-os-surface) !important;
     border-color: var(--cnm-os-border-strong) !important;
     color: var(--cnm-os-text) !important;
     box-shadow: var(--cnm-os-shadow);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-identities-shell .header-title,
-html[data-cnm-admin-theme="light"] .cnm-identities-shell .kpi-val,
-html[data-cnm-admin-theme="light"] .cnm-orders-shell h1,
-html[data-cnm-admin-theme="light"] .cnm-orders-shell .kpi-val,
-html[data-cnm-admin-theme="light"] .container .header-title,
-html[data-cnm-admin-theme="light"] .container .stat-value,
-html[data-cnm-admin-theme="light"] .container .doubt-title,
-html[data-cnm-admin-theme="light"] .container .empty-state h4 {
+html[data-cnm-admin-theme="light"] .cnm-identities-shell .header-title, html[data-cnm-theme="light"] .cnm-identities-shell .header-title,
+html[data-cnm-admin-theme="light"] .cnm-identities-shell .kpi-val, html[data-cnm-theme="light"] .cnm-identities-shell .kpi-val,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell h1, html[data-cnm-theme="light"] .cnm-orders-shell h1,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .kpi-val, html[data-cnm-theme="light"] .cnm-orders-shell .kpi-val,
+html[data-cnm-admin-theme="light"] .container .header-title, html[data-cnm-theme="light"] .container .header-title,
+html[data-cnm-admin-theme="light"] .container .stat-value, html[data-cnm-theme="light"] .container .stat-value,
+html[data-cnm-admin-theme="light"] .container .doubt-title, html[data-cnm-theme="light"] .container .doubt-title,
+html[data-cnm-admin-theme="light"] .container .empty-state h4 , html[data-cnm-theme="light"] .container .empty-state h4 {
     color: var(--cnm-os-text) !important;
 }
 
-html[data-cnm-admin-theme="light"] .cnm-identities-shell .kpi-eyebrow,
-html[data-cnm-admin-theme="light"] .cnm-orders-shell .kpi-eyebrow,
-html[data-cnm-admin-theme="light"] .cnm-identities-shell .header-eyebrow a,
-html[data-cnm-admin-theme="light"] .cnm-orders-shell .header-eyebrow a,
-html[data-cnm-admin-theme="light"] .container .stat-label,
-html[data-cnm-admin-theme="light"] .container .doubt-meta,
-html[data-cnm-admin-theme="light"] .container .reply-meta {
+html[data-cnm-admin-theme="light"] .cnm-identities-shell .kpi-eyebrow, html[data-cnm-theme="light"] .cnm-identities-shell .kpi-eyebrow,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .kpi-eyebrow, html[data-cnm-theme="light"] .cnm-orders-shell .kpi-eyebrow,
+html[data-cnm-admin-theme="light"] .cnm-identities-shell .header-eyebrow a, html[data-cnm-theme="light"] .cnm-identities-shell .header-eyebrow a,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .header-eyebrow a, html[data-cnm-theme="light"] .cnm-orders-shell .header-eyebrow a,
+html[data-cnm-admin-theme="light"] .container .stat-label, html[data-cnm-theme="light"] .container .stat-label,
+html[data-cnm-admin-theme="light"] .container .doubt-meta, html[data-cnm-theme="light"] .container .doubt-meta,
+html[data-cnm-admin-theme="light"] .container .reply-meta , html[data-cnm-theme="light"] .container .reply-meta {
     color: var(--cnm-os-text-muted) !important;
 }
 
-html[data-cnm-admin-theme="light"] .cnm-identities-shell .kpi-val.is-gold,
-html[data-cnm-admin-theme="light"] .cnm-orders-shell .kpi-val.is-gold {
+html[data-cnm-admin-theme="light"] .cnm-identities-shell .kpi-val.is-gold, html[data-cnm-theme="light"] .cnm-identities-shell .kpi-val.is-gold,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .kpi-val.is-gold , html[data-cnm-theme="light"] .cnm-orders-shell .kpi-val.is-gold {
     color: var(--cnm-os-accent) !important;
 }
 
-html[data-cnm-admin-theme="light"] .cnm-identities-shell .kpi-val.is-emerald,
-html[data-cnm-admin-theme="light"] .cnm-orders-shell .kpi-val.is-emerald {
+html[data-cnm-admin-theme="light"] .cnm-identities-shell .kpi-val.is-emerald, html[data-cnm-theme="light"] .cnm-identities-shell .kpi-val.is-emerald,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .kpi-val.is-emerald , html[data-cnm-theme="light"] .cnm-orders-shell .kpi-val.is-emerald {
     color: var(--cnm-status-success) !important;
 }
 
-html[data-cnm-admin-theme="light"] .cnm-identities-shell .kpi-val.is-amber,
-html[data-cnm-admin-theme="light"] .cnm-orders-shell .kpi-val.is-amber {
+html[data-cnm-admin-theme="light"] .cnm-identities-shell .kpi-val.is-amber, html[data-cnm-theme="light"] .cnm-identities-shell .kpi-val.is-amber,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .kpi-val.is-amber , html[data-cnm-theme="light"] .cnm-orders-shell .kpi-val.is-amber {
     color: var(--cnm-status-warning) !important;
 }
 
-html[data-cnm-admin-theme="light"] .cnm-orders-shell .kpi-val.is-danger {
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .kpi-val.is-danger , html[data-cnm-theme="light"] .cnm-orders-shell .kpi-val.is-danger {
     color: var(--cnm-status-error) !important;
 }
 
-html[data-cnm-admin-theme="light"] .container .btn,
-html[data-cnm-admin-theme="light"] .container .tab-btn,
-html[data-cnm-admin-theme="light"] .container .search-input,
-html[data-cnm-admin-theme="light"] .container .select-input,
-html[data-cnm-admin-theme="light"] .container .reply-textarea,
-html[data-cnm-admin-theme="light"] .cnm-identities-shell input:not([type="checkbox"]):not([type="radio"]),
-html[data-cnm-admin-theme="light"] .cnm-identities-shell select,
-html[data-cnm-admin-theme="light"] .cnm-identities-shell textarea,
-html[data-cnm-admin-theme="light"] .cnm-orders-shell input:not([type="checkbox"]):not([type="radio"]),
-html[data-cnm-admin-theme="light"] .cnm-orders-shell select,
-html[data-cnm-admin-theme="light"] .cnm-orders-shell textarea {
+html[data-cnm-admin-theme="light"] .container .btn, html[data-cnm-theme="light"] .container .btn,
+html[data-cnm-admin-theme="light"] .container .tab-btn, html[data-cnm-theme="light"] .container .tab-btn,
+html[data-cnm-admin-theme="light"] .container .search-input, html[data-cnm-theme="light"] .container .search-input,
+html[data-cnm-admin-theme="light"] .container .select-input, html[data-cnm-theme="light"] .container .select-input,
+html[data-cnm-admin-theme="light"] .container .reply-textarea, html[data-cnm-theme="light"] .container .reply-textarea,
+html[data-cnm-admin-theme="light"] .cnm-identities-shell input:not([type="checkbox"]):not([type="radio"]), html[data-cnm-theme="light"] .cnm-identities-shell input:not([type="checkbox"]):not([type="radio"]),
+html[data-cnm-admin-theme="light"] .cnm-identities-shell select, html[data-cnm-theme="light"] .cnm-identities-shell select,
+html[data-cnm-admin-theme="light"] .cnm-identities-shell textarea, html[data-cnm-theme="light"] .cnm-identities-shell textarea,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell input:not([type="checkbox"]):not([type="radio"]), html[data-cnm-theme="light"] .cnm-orders-shell input:not([type="checkbox"]):not([type="radio"]),
+html[data-cnm-admin-theme="light"] .cnm-orders-shell select, html[data-cnm-theme="light"] .cnm-orders-shell select,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell textarea , html[data-cnm-theme="light"] .cnm-orders-shell textarea {
     background: var(--cnm-os-input-bg) !important;
     border-color: var(--cnm-os-border-strong) !important;
     color: var(--cnm-os-text) !important;
 }
 
-html[data-cnm-admin-theme="light"] .container .tab-btn.active {
+html[data-cnm-admin-theme="light"] .container .tab-btn.active , html[data-cnm-theme="light"] .container .tab-btn.active {
     background: var(--cnm-gold-bg-soft) !important;
     border-color: var(--cnm-gold-border) !important;
     color: var(--cnm-gold-text) !important;
 }
 
-html[data-cnm-admin-theme="light"] .container .doubt-content,
-html[data-cnm-admin-theme="light"] .container .reply-student {
+html[data-cnm-admin-theme="light"] .container .doubt-content, html[data-cnm-theme="light"] .container .doubt-content,
+html[data-cnm-admin-theme="light"] .container .reply-student , html[data-cnm-theme="light"] .container .reply-student {
     background: var(--cnm-os-surface-subtle) !important;
     color: var(--cnm-os-text-secondary) !important;
 }
 
-html[data-cnm-admin-theme="light"] .container .badge-open {
+html[data-cnm-admin-theme="light"] .container .badge-open , html[data-cnm-theme="light"] .container .badge-open {
     background: var(--cnm-status-warning-bg);
     color: var(--cnm-status-warning);
     border-color: var(--cnm-status-warning-border);
 }
 
-html[data-cnm-admin-theme="light"] .container .badge-answered {
+html[data-cnm-admin-theme="light"] .container .badge-answered , html[data-cnm-theme="light"] .container .badge-answered {
     background: var(--cnm-status-info-bg);
     color: var(--cnm-status-info-text);
     border-color: var(--cnm-status-info-border);
 }
 
-html[data-cnm-admin-theme="light"] .container .badge-resolved {
+html[data-cnm-admin-theme="light"] .container .badge-resolved , html[data-cnm-theme="light"] .container .badge-resolved {
     background: var(--cnm-status-success-bg);
     color: var(--cnm-status-success);
     border-color: var(--cnm-status-success-border);
 }
 
-html[data-cnm-admin-theme="light"] .container .badge-reopened {
+html[data-cnm-admin-theme="light"] .container .badge-reopened , html[data-cnm-theme="light"] .container .badge-reopened {
     background: var(--cnm-purple-bg);
     color: var(--cnm-purple-text);
     border-color: var(--cnm-purple-border);
 }
 
-html[data-cnm-admin-theme="light"] .container .badge-ref,
-html[data-cnm-admin-theme="light"] .cnm-orders-shell .badge-test {
+html[data-cnm-admin-theme="light"] .container .badge-ref, html[data-cnm-theme="light"] .container .badge-ref,
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .badge-test , html[data-cnm-theme="light"] .cnm-orders-shell .badge-test {
     background: var(--cnm-os-badge-bg);
     color: var(--cnm-os-badge-fg);
     border-color: var(--cnm-os-border-strong);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-orders-shell .order-toast {
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .order-toast , html[data-cnm-theme="light"] .cnm-orders-shell .order-toast {
     background: var(--cnm-os-surface);
     color: var(--cnm-status-success);
     border-color: var(--cnm-status-success);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-orders-shell .order-toast.is-error {
+html[data-cnm-admin-theme="light"] .cnm-orders-shell .order-toast.is-error , html[data-cnm-theme="light"] .cnm-orders-shell .order-toast.is-error {
     color: var(--cnm-status-error);
     border-color: var(--cnm-status-error);
 }

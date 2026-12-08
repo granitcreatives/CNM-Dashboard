@@ -789,7 +789,7 @@ button.btn.text:hover {
     justify-content: center;
     gap: 4px;
     padding: 10px 8px;
-    background: rgba(7, 14, 27, 0.6);
+    background: var(--cnm-surface-inset);
     border: 1px solid var(--cnm-refocus-border);
     border-radius: 8px;
     color: var(--cnm-refocus-text-primary);
@@ -805,9 +805,9 @@ button.btn.text:hover {
 }
 
 .cnm-rh-focus-preset-btn.is-selected {
-    border-color: var(--cnm-refocus-gold);
-    background: rgba(242, 184, 75, 0.12);
-    color: var(--cnm-refocus-gold);
+    border-color: var(--cnm-gold-border);
+    background: var(--cnm-gold-bg-soft);
+    color: var(--cnm-gold-text-strong);
     font-weight: 700;
 }
 
@@ -3834,7 +3834,7 @@ select.cnm-revisit-select,
     min-height: 44px;
     padding: 8px 14px;
     border-radius: 10px;
-    background: rgba(7, 14, 27, 0.65);
+    background: var(--cnm-surface-inset);
     border: 1px solid var(--cnm-surface-border-mid);
     color: var(--cnm-ink-soft);
     font-size: 13px;
@@ -3851,9 +3851,9 @@ select.cnm-revisit-select,
 }
 
 .cnm-vibe-pill.is-active[data-vibe-mode="beast"] {
-    background: rgba(242, 184, 75, 0.18);
-    border-color: var(--cnm-gold);
-    color: var(--cnm-gold-text);
+    background: var(--cnm-gold-bg-soft);
+    border-color: var(--cnm-gold-border);
+    color: var(--cnm-gold-text-strong);
     box-shadow: 0 0 14px rgba(242, 184, 75, 0.22);
     font-weight: 800;
 }
@@ -3867,9 +3867,9 @@ select.cnm-revisit-select,
 }
 
 .cnm-vibe-pill.is-active[data-vibe-mode="mvd"] {
-    background: rgba(168, 85, 247, 0.18);
-    border-color: var(--cnm-purple-bright);
-    color: var(--cnm-purple);
+    background: var(--cnm-purple-bg);
+    border-color: var(--cnm-purple-border);
+    color: var(--cnm-purple-text);
     box-shadow: 0 0 14px rgba(168, 85, 247, 0.22);
     font-weight: 800;
 }
@@ -5012,12 +5012,16 @@ select.cnm-revisit-select,
     letter-spacing: 0.04em;
     max-width: 100%;
 }
-.cnm-tb-program { color: var(--cnm-surface-subtle); background: var(--cnm-ink-faint); }
+.cnm-tb-program { color: var(--cnm-gold-ink); background: var(--cnm-ink-faint); }
 .cnm-tb-move--reinforce .cnm-tb-program { background: var(--cnm-green); }
 .cnm-tb-move--reconnect .cnm-tb-program { background: var(--cnm-status-info); }
 .cnm-tb-move--refocus .cnm-tb-program { background: var(--cnm-gold); }
 .cnm-tb-move--rewire .cnm-tb-program { background: var(--cnm-purple); }
 .cnm-tb-move--rise .cnm-tb-program { background: var(--cnm-rose-bright); }
+html[data-cnm-theme="light"] .cnm-tb-move--reinforce .cnm-tb-program,
+html[data-cnm-theme="light"] .cnm-tb-move--reconnect .cnm-tb-program,
+html[data-cnm-theme="light"] .cnm-tb-move--rewire .cnm-tb-program,
+html[data-cnm-theme="light"] .cnm-tb-move--rise .cnm-tb-program { color: var(--cnm-white); }
 .cnm-tb-mins { color: var(--cnm-ink-soft); background: rgba(255, 255, 255, 0.06); }
 .cnm-tb-roi { color: var(--cnm-green); background: rgba(74, 222, 128, 0.12); }
 .cnm-tb-move-reason { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--cnm-ink-subtle); }
@@ -6113,7 +6117,7 @@ select.cnm-revisit-select,
     min-height: 44px;
     padding: 8px 14px;
     border-radius: 10px;
-    background: rgba(17, 26, 43, 0.85);
+    background: var(--cnm-surface-elevated);
     border: 1px solid var(--cnm-surface-border-mid);
     color: var(--cnm-ink-secondary);
     font-size: 13.5px;

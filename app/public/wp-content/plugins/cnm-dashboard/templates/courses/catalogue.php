@@ -731,7 +731,7 @@ $renderConstellationSection = static function (string $instanceSuffix = 'main') 
                                 default => '#38bdf8',
                             };
                         ?>
-                            <a href="<?php echo esc_url($subjUrl); ?>" class="cnm-subject-start-row cnm-fv-subject-card" data-rcx-subj="<?php echo esc_attr(strtolower((string) $subjName)); ?>" style="display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; background: #070E1B; border: 1px solid <?php echo esc_attr($borderCol); ?>; border-radius: 10px; text-decoration: none; color: #F4F7FC; min-height: 56px; transition: border-color 0.2s ease;">
+                            <a href="<?php echo esc_url($subjUrl); ?>" class="cnm-subject-start-row cnm-fv-subject-card" data-rcx-subj="<?php echo esc_attr(strtolower((string) $subjName)); ?>" style="display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; background: var(--cnm-surface-card); border: 1px solid <?php echo esc_attr($borderCol); ?>; border-radius: 10px; text-decoration: none; color: var(--cnm-ink-primary); min-height: 56px; transition: border-color 0.2s ease;">
                                 <span class="cnm-u-flex cnm-u-items-center cnm-u-x1e4e71 cnm-u-font-semi cnm-u-xb87efa">
                                     <span style="width: 36px; height: 36px; border-radius: 8px; background: <?php echo esc_attr($bgTint); ?>; color: <?php echo esc_attr($textCol); ?>; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
                                         <?php echo $renderReconnectSvg($iconKey); ?>

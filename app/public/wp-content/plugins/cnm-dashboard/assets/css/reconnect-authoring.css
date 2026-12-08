@@ -2807,55 +2807,52 @@ body.cnm-reconnect-cinema-active .cnm-rcx-cinema-exit-pill {
 /* ==========================================================================
    Alabaster Light Mode Baseline (RECONNECT Authoring Studio & Engagement UI)
    ========================================================================== */
-html[data-cnm-admin-theme="light"],
-html[data-cnm-admin-theme="light"] body,
-html[data-cnm-theme="light"] body {
+html[data-cnm-admin-theme="light"], html[data-cnm-theme="light"],
+html[data-cnm-admin-theme="light"] body, html[data-cnm-theme="light"] body {
     background-color: var(--cnm-surface-obsidian) !important;
     color: var(--cnm-ink-primary) !important;
 }
 
-html[data-cnm-admin-theme="light"] .cnm-authoring-container,
-html[data-cnm-theme="light"] .cnm-authoring-container {
+html[data-cnm-admin-theme="light"] .cnm-authoring-container, html[data-cnm-theme="light"] .cnm-authoring-container {
     color: var(--cnm-ink-primary);
     font-family: var(--cnm-font-sans, 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-authoring-header,
-html[data-cnm-theme="light"] .cnm-authoring-header {
+html[data-cnm-admin-theme="light"] .cnm-authoring-header, html[data-cnm-theme="light"] .cnm-authoring-header {
     border-bottom-color: var(--cnm-surface-border);
 }
 
-html[data-cnm-admin-theme="light"] .cnm-auth-card,
-html[data-cnm-admin-theme="light"] .cnm-auth-gates-progress-pill,
-html[data-cnm-admin-theme="light"] .cnm-auth-mcq-choice-row,
-html[data-cnm-admin-theme="light"] .cnm-auth-sequence-row,
-html[data-cnm-admin-theme="light"] .cnm-auth-toggle-row,
-html[data-cnm-admin-theme="light"] .cnm-auth-tree-section,
-html[data-cnm-admin-theme="light"] .cnm-home-search-bar-status,
-html[data-cnm-admin-theme="light"] .cnm-rcx-cinema-exit-pill,
-html[data-cnm-admin-theme="light"] .cnm-rcx-constellation-node,
-html[data-cnm-admin-theme="light"] .cnm-rcx-counter-pill,
-html[data-cnm-admin-theme="light"] .cnm-rcx-hud-btn,
-html[data-cnm-admin-theme="light"] .cnm-rcx-hud-toast,
-html[data-cnm-admin-theme="light"] .cnm-rcx-mastery-celebration,
-html[data-cnm-admin-theme="light"] .cnm-rcx-momentum-bar,
-html[data-cnm-admin-theme="light"] .cnm-rcx-momentum-stat,
-html[data-cnm-admin-theme="light"] .cnm-rcx-momentum-strip,
-html[data-cnm-admin-theme="light"] .cnm-rcx-occlusion-toggle-btn,
-html[data-cnm-admin-theme="light"] .cnm-rcx-recall-cancel-btn,
-html[data-cnm-admin-theme="light"] .cnm-rcx-recall-item,
-html[data-cnm-admin-theme="light"] .cnm-rcx-recall-popover,
-html[data-cnm-admin-theme="light"] .cnm-rcx-recall-toast,
-html[data-cnm-admin-theme="light"] .cnm-rcx-resume-banner,
-html[data-cnm-admin-theme="light"] .cnm-rcx-reveal-pill,
-html[data-cnm-admin-theme="light"] .cnm-rcx-shortcuts-popover,
-html[data-cnm-admin-theme="light"] .cnm-rcx-smart-filter-bar,
-html[data-cnm-admin-theme="light"] .cnm-rcx-smart-pill,
-html[data-cnm-admin-theme="light"] .cnm-rcx-speed-pill,
-html[data-cnm-admin-theme="light"] .cnm-rcx-stage-preview,
-html[data-cnm-admin-theme="light"] .cnm-rcx-subject-pill,
-html[data-cnm-admin-theme="light"] .cnm-udemy-chapter-bar,
-html[data-cnm-admin-theme="light"] .cnm-udemy-resource-pill,
+html[data-cnm-admin-theme="light"] .cnm-auth-card, html[data-cnm-theme="light"] .cnm-auth-card,
+html[data-cnm-admin-theme="light"] .cnm-auth-gates-progress-pill, html[data-cnm-theme="light"] .cnm-auth-gates-progress-pill,
+html[data-cnm-admin-theme="light"] .cnm-auth-mcq-choice-row, html[data-cnm-theme="light"] .cnm-auth-mcq-choice-row,
+html[data-cnm-admin-theme="light"] .cnm-auth-sequence-row, html[data-cnm-theme="light"] .cnm-auth-sequence-row,
+html[data-cnm-admin-theme="light"] .cnm-auth-toggle-row, html[data-cnm-theme="light"] .cnm-auth-toggle-row,
+html[data-cnm-admin-theme="light"] .cnm-auth-tree-section, html[data-cnm-theme="light"] .cnm-auth-tree-section,
+html[data-cnm-admin-theme="light"] .cnm-home-search-bar-status, html[data-cnm-theme="light"] .cnm-home-search-bar-status,
+html[data-cnm-admin-theme="light"] .cnm-rcx-cinema-exit-pill, html[data-cnm-theme="light"] .cnm-rcx-cinema-exit-pill,
+html[data-cnm-admin-theme="light"] .cnm-rcx-constellation-node, html[data-cnm-theme="light"] .cnm-rcx-constellation-node,
+html[data-cnm-admin-theme="light"] .cnm-rcx-counter-pill, html[data-cnm-theme="light"] .cnm-rcx-counter-pill,
+html[data-cnm-admin-theme="light"] .cnm-rcx-hud-btn, html[data-cnm-theme="light"] .cnm-rcx-hud-btn,
+html[data-cnm-admin-theme="light"] .cnm-rcx-hud-toast, html[data-cnm-theme="light"] .cnm-rcx-hud-toast,
+html[data-cnm-admin-theme="light"] .cnm-rcx-mastery-celebration, html[data-cnm-theme="light"] .cnm-rcx-mastery-celebration,
+html[data-cnm-admin-theme="light"] .cnm-rcx-momentum-bar, html[data-cnm-theme="light"] .cnm-rcx-momentum-bar,
+html[data-cnm-admin-theme="light"] .cnm-rcx-momentum-stat, html[data-cnm-theme="light"] .cnm-rcx-momentum-stat,
+html[data-cnm-admin-theme="light"] .cnm-rcx-momentum-strip, html[data-cnm-theme="light"] .cnm-rcx-momentum-strip,
+html[data-cnm-admin-theme="light"] .cnm-rcx-occlusion-toggle-btn, html[data-cnm-theme="light"] .cnm-rcx-occlusion-toggle-btn,
+html[data-cnm-admin-theme="light"] .cnm-rcx-recall-cancel-btn, html[data-cnm-theme="light"] .cnm-rcx-recall-cancel-btn,
+html[data-cnm-admin-theme="light"] .cnm-rcx-recall-item, html[data-cnm-theme="light"] .cnm-rcx-recall-item,
+html[data-cnm-admin-theme="light"] .cnm-rcx-recall-popover, html[data-cnm-theme="light"] .cnm-rcx-recall-popover,
+html[data-cnm-admin-theme="light"] .cnm-rcx-recall-toast, html[data-cnm-theme="light"] .cnm-rcx-recall-toast,
+html[data-cnm-admin-theme="light"] .cnm-rcx-resume-banner, html[data-cnm-theme="light"] .cnm-rcx-resume-banner,
+html[data-cnm-admin-theme="light"] .cnm-rcx-reveal-pill, html[data-cnm-theme="light"] .cnm-rcx-reveal-pill,
+html[data-cnm-admin-theme="light"] .cnm-rcx-shortcuts-popover, html[data-cnm-theme="light"] .cnm-rcx-shortcuts-popover,
+html[data-cnm-admin-theme="light"] .cnm-rcx-smart-filter-bar, html[data-cnm-theme="light"] .cnm-rcx-smart-filter-bar,
+html[data-cnm-admin-theme="light"] .cnm-rcx-smart-pill, html[data-cnm-theme="light"] .cnm-rcx-smart-pill,
+html[data-cnm-admin-theme="light"] .cnm-rcx-speed-pill, html[data-cnm-theme="light"] .cnm-rcx-speed-pill,
+html[data-cnm-admin-theme="light"] .cnm-rcx-stage-preview, html[data-cnm-theme="light"] .cnm-rcx-stage-preview,
+html[data-cnm-admin-theme="light"] .cnm-rcx-subject-pill, html[data-cnm-theme="light"] .cnm-rcx-subject-pill,
+html[data-cnm-admin-theme="light"] .cnm-udemy-chapter-bar, html[data-cnm-theme="light"] .cnm-udemy-chapter-bar,
+html[data-cnm-admin-theme="light"] .cnm-udemy-resource-pill, html[data-cnm-theme="light"] .cnm-udemy-resource-pill,
 html[data-cnm-theme="light"] .cnm-auth-card,
 html[data-cnm-theme="light"] .cnm-rcx-cinema-exit-pill,
 html[data-cnm-theme="light"] .cnm-rcx-constellation-node,
@@ -2880,13 +2877,13 @@ html[data-cnm-theme="light"] .cnm-udemy-resource-pill {
     color: var(--cnm-ink-primary) !important;
 }
 
-html[data-cnm-admin-theme="light"] .cnm-auth-input,
-html[data-cnm-admin-theme="light"] .cnm-auth-select,
-html[data-cnm-admin-theme="light"] .cnm-auth-textarea,
-html[data-cnm-admin-theme="light"] .cnm-auth-tree-search,
-html[data-cnm-admin-theme="light"] .cnm-rcx-recall-input,
-html[data-cnm-admin-theme="light"] .cnm-rcx-recall-textarea,
-html[data-cnm-admin-theme="light"] .cnm-rcx-smart-sort-select,
+html[data-cnm-admin-theme="light"] .cnm-auth-input, html[data-cnm-theme="light"] .cnm-auth-input,
+html[data-cnm-admin-theme="light"] .cnm-auth-select, html[data-cnm-theme="light"] .cnm-auth-select,
+html[data-cnm-admin-theme="light"] .cnm-auth-textarea, html[data-cnm-theme="light"] .cnm-auth-textarea,
+html[data-cnm-admin-theme="light"] .cnm-auth-tree-search, html[data-cnm-theme="light"] .cnm-auth-tree-search,
+html[data-cnm-admin-theme="light"] .cnm-rcx-recall-input, html[data-cnm-theme="light"] .cnm-rcx-recall-input,
+html[data-cnm-admin-theme="light"] .cnm-rcx-recall-textarea, html[data-cnm-theme="light"] .cnm-rcx-recall-textarea,
+html[data-cnm-admin-theme="light"] .cnm-rcx-smart-sort-select, html[data-cnm-theme="light"] .cnm-rcx-smart-sort-select,
 html[data-cnm-theme="light"] .cnm-auth-input,
 html[data-cnm-theme="light"] .cnm-auth-select,
 html[data-cnm-theme="light"] .cnm-auth-textarea,

@@ -266,7 +266,7 @@ p {
     border-color: var(--cnm-surface-border-strong);
 }
 .btn.primary {
-    background: var(--gold);
+    background: var(--cnm-gold);
     border-color: var(--gold);
     color: var(--cnm-gold-ink);
     font-weight: 600;
@@ -666,7 +666,7 @@ p {
 }
 .chart i {
     display: block;
-    background: var(--gold);
+    background: var(--cnm-gold);
     border-radius: 4px 4px 0 0;
     width: 65%;
     margin: auto auto 10px;
@@ -1596,7 +1596,7 @@ body.sidebar-collapsed .shell {
 
 .cnm-progress-fill {
     height: 100%;
-    background-color: var(--primary-gold);
+    background-color: var(--cnm-gold);
     border-radius: var(--progress-radius);
 }
 
@@ -1705,7 +1705,7 @@ body.sidebar-collapsed .shell {
     right: 12px;
     width: 6px;
     height: 6px;
-    background-color: var(--primary-gold);
+    background-color: var(--cnm-gold);
     border-radius: 50%;
 }
 
@@ -1832,7 +1832,7 @@ body.sidebar-collapsed .shell {
 }
 
 .cnm-btn-primary:hover {
-    background-color: var(--gold-hover);
+    background-color: var(--cnm-gold-hover);
     transform: translateY(-2px);
 }
 
@@ -2571,7 +2571,7 @@ body.cnm-dashboard-theme {
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background: var(--primary-gold);
+    background: var(--cnm-gold);
     color: var(--cnm-black);
     font-weight: 900;
     font-size: 16px;
@@ -2634,7 +2634,7 @@ body.cnm-dashboard-theme {
     justify-content: center;
 }
 .cnm-step-item.active .cnm-step-num {
-    background: var(--primary-gold);
+    background: var(--cnm-gold);
     color: var(--cnm-black);
 }
 .cnm-step-title { font-size: 13px; font-weight: 800; color: var(--cnm-white); display: block; }
@@ -2715,7 +2715,7 @@ select.cnm-input option {
 }
 
 .cnm-table-fixed-body::-webkit-scrollbar-thumb {
-    background: var(--primary-gold);
+    background: var(--cnm-gold);
     border-radius: 4px;
 }
 
@@ -2806,7 +2806,7 @@ select.cnm-input option {
 }
 
 .cnm-step-item.active .cnm-step-num {
-    background: var(--primary-gold);
+    background: var(--cnm-gold);
     border-color: var(--primary-gold);
     color: var(--cnm-black);
 }
@@ -3307,7 +3307,7 @@ dialog select:focus-visible {
 }
 .cnm-scrubber-fill {
     height: 100%;
-    background: var(--primary-gold);
+    background: var(--cnm-gold);
     border-radius: 3px;
     transition: width 0.08s linear;
 }
