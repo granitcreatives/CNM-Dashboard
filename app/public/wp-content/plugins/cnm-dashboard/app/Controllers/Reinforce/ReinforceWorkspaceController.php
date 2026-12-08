@@ -359,10 +359,11 @@ class ReinforceWorkspaceController {
         } catch (Throwable $e) {
             error_log('[REINFORCE Workspace REST Error] ' . $e->getMessage());
             $code = ($e->getCode() >= 400 && $e->getCode() < 600) ? (int) $e->getCode() : 500;
+            $msg = $code >= 500 ? 'An unexpected server error occurred. Please try again.' : $e->getMessage();
             return new WP_REST_Response([
                 'status'     => 'error',
                 'error_code' => 'workspace_error',
-                'message'    => $e->getMessage(),
+                'message'    => $msg,
             ], $code);
         }
     }
@@ -397,10 +398,11 @@ class ReinforceWorkspaceController {
         } catch (Throwable $e) {
             error_log('[REINFORCE Reveal Hint Error] ' . $e->getMessage());
             $code = ($e->getCode() >= 400 && $e->getCode() < 600) ? (int) $e->getCode() : 500;
+            $msg = $code >= 500 ? 'An unexpected server error occurred. Please try again.' : $e->getMessage();
             return new WP_REST_Response([
                 'status'     => 'error',
                 'error_code' => 'reveal_hint_error',
-                'message'    => $e->getMessage(),
+                'message'    => $msg,
             ], $code);
         }
     }
@@ -436,10 +438,11 @@ class ReinforceWorkspaceController {
         } catch (Throwable $e) {
             error_log('[REINFORCE Reveal Solution Error] ' . $e->getMessage());
             $code = ($e->getCode() >= 400 && $e->getCode() < 600) ? (int) $e->getCode() : 500;
+            $msg = $code >= 500 ? 'An unexpected server error occurred. Please try again.' : $e->getMessage();
             return new WP_REST_Response([
                 'status'     => 'error',
                 'error_code' => 'reveal_solution_error',
-                'message'    => $e->getMessage(),
+                'message'    => $msg,
             ], $code);
         }
     }
@@ -475,10 +478,11 @@ class ReinforceWorkspaceController {
         } catch (Throwable $e) {
             error_log('[REINFORCE Record Answer Error] ' . $e->getMessage());
             $code = ($e->getCode() >= 400 && $e->getCode() < 600) ? (int) $e->getCode() : 500;
+            $msg = $code >= 500 ? 'An unexpected server error occurred. Please try again.' : $e->getMessage();
             return new WP_REST_Response([
                 'status'     => 'error',
                 'error_code' => 'record_answer_error',
-                'message'    => $e->getMessage(),
+                'message'    => $msg,
             ], $code);
         }
     }
@@ -514,10 +518,11 @@ class ReinforceWorkspaceController {
         } catch (Throwable $e) {
             error_log('[REINFORCE Submit Set Error] ' . $e->getMessage());
             $code = ($e->getCode() >= 400 && $e->getCode() < 600) ? (int) $e->getCode() : 500;
+            $msg = $code >= 500 ? 'An unexpected server error occurred. Please try again.' : $e->getMessage();
             return new WP_REST_Response([
                 'status'     => 'error',
                 'error_code' => 'submit_error',
-                'message'    => $e->getMessage(),
+                'message'    => $msg,
             ], $code);
         }
     }

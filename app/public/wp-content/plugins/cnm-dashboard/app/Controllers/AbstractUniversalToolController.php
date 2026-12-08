@@ -1635,6 +1635,9 @@ abstract class AbstractUniversalToolController {
             return new WP_REST_Response(['error' => $e->getMessage()], 400);
         } catch (\Throwable $e) {
             $code = in_array((int) $e->getCode(), [400, 403, 404, 409], true) ? (int) $e->getCode() : 500;
+            if ($code >= 500) {
+                return cnm_server_error_response($e, __METHOD__);
+            }
             return new WP_REST_Response(['error' => $e->getMessage()], $code);
         }
     }

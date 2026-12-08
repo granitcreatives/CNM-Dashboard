@@ -829,10 +829,10 @@ class CourseStudentController {
                 'progress' => $prog,
             ], 200);
         } catch (Throwable $e) {
-            return new WP_REST_Response([
+            return cnm_server_error_response($e, __METHOD__, [
                 'error'   => 'Failed to record playback progress.',
-                'message' => $e->getMessage(),
-            ], 500);
+                'message' => 'An unexpected server error occurred while saving playback progress. Please try again.',
+            ]);
         }
     }
 
@@ -895,10 +895,10 @@ class CourseStudentController {
 
             return new WP_REST_Response($result, 200);
         } catch (Throwable $e) {
-            return new WP_REST_Response([
+            return cnm_server_error_response($e, __METHOD__, [
                 'error'   => 'Failed to complete lesson.',
-                'message' => $e->getMessage(),
-            ], 500);
+                'message' => 'An unexpected server error occurred while completing the lesson. Please try again.',
+            ]);
         }
     }
 
