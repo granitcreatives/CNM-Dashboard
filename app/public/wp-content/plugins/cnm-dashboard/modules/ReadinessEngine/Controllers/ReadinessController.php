@@ -66,7 +66,7 @@ class ReadinessController {
 
             return new WP_REST_Response($responseArray, 200);
         } catch (Exception $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 

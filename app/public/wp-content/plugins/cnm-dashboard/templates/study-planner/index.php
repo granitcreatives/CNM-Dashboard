@@ -95,10 +95,10 @@ window.cnmAcademicTopics = <?php echo json_encode($topics); ?>;
                     $tag = "Science"; // default fallback for physics/chem/bio
                     $duration = 30;
                     ?>
-                    <div class="suggestion-chip" onclick="populateSuggestion('<?php echo esc_js($title); ?>', '<?php echo esc_js($tag); ?>', <?php echo $duration; ?>)" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px 16px; min-width: 260px; cursor: pointer; flex-shrink: 0; transition: all 0.2s;" onmouseover="this.style.borderColor='var(--primary-purple)'" onmouseout="this.style.borderColor='var(--border-color)'">
+                    <div class="suggestion-chip" onclick="populateSuggestion('<?php echo esc_js($title); ?>', '<?php echo esc_js($tag); ?>', <?php echo (int) $duration; ?>)" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px 16px; min-width: 260px; cursor: pointer; flex-shrink: 0; transition: all 0.2s;" onmouseover="this.style.borderColor='var(--primary-purple)'" onmouseout="this.style.borderColor='var(--border-color)'">
                         <span style="font-size: 10px; color: var(--primary-purple); font-weight: 700; text-transform: uppercase;">⚠️ Weakness repair</span>
                         <strong style="display: block; font-size: 13px; color: #fff; margin-top: 4px;"><?php echo esc_html($title); ?></strong>
-                        <span style="font-size: 11px; color: var(--text-muted); display: block; margin-top: 6px;">🎯 Budget: <?php echo $duration; ?> mins</span>
+                        <span style="font-size: 11px; color: var(--text-muted); display: block; margin-top: 6px;">🎯 Budget: <?php echo (int) $duration; ?> mins</span>
                     </div>
                 <?php endforeach; ?>
             <?php endif; ?>

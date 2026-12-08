@@ -452,10 +452,10 @@ $goalState = cnm_resolve_daily_goal( $studentId );
                 <div style="margin-top:14px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                         <span style="font-size:11px; color:#94a3b8; font-weight:700; text-transform:uppercase;">Focus Blocks Today</span>
-                        <strong style="font-size:14px; color:#fbbf24;" id="tm-done-label"><?php echo $cappedDone; ?> / <?php echo $DAILY_TARGET; ?></strong>
+                        <strong style="font-size:14px; color:#fbbf24;" id="tm-done-label"><?php echo (int) $cappedDone; ?> / <?php echo (int) $DAILY_TARGET; ?></strong>
                     </div>
                     <div style="height:6px; background:rgba(255,255,255,0.06); border-radius:3px; overflow:hidden;">
-                        <div id="tm-progress-bar" style="height:100%; width:<?php echo $progressPct; ?>%; background: linear-gradient(90deg, #fbbf24, #f59e0b); border-radius:3px; transition: width 0.5s ease;"></div>
+                        <div id="tm-progress-bar" style="height:100%; width:<?php echo (int) $progressPct; ?>%; background: linear-gradient(90deg, #fbbf24, #f59e0b); border-radius:3px; transition: width 0.5s ease;"></div>
                     </div>
                 </div>
 
@@ -464,13 +464,13 @@ $goalState = cnm_resolve_daily_goal( $studentId );
                     <span style="font-size:18px;">🔥</span>
                     <div>
                         <div style="font-size:10px; color:#94a3b8; font-weight:700; text-transform:uppercase;">Current Streak</div>
-                        <div style="font-size:16px; font-weight:800; color:#fff;" id="tm-streak-val"><?php echo $todayStreak; ?> Days</div>
+                        <div style="font-size:16px; font-weight:800; color:#fff;" id="tm-streak-val"><?php echo (int) $todayStreak; ?> Days</div>
                     </div>
                 </div>
 
                 <!-- Next Goal / Achievement panel -->
-                <div id="tm-goal-panel" style="margin-top:12px; padding:10px 12px; background:<?php echo $nextGoalBg; ?>; border:1px solid <?php echo $nextGoalBorder; ?>; border-radius:8px;">
-                    <div style="font-size:10px; color:<?php echo $nextGoalColor; ?>; font-weight:700; text-transform:uppercase; margin-bottom:4px;" id="tm-goal-label"><?php echo esc_html($nextGoalLabel); ?></div>
+                <div id="tm-goal-panel" style="margin-top:12px; padding:10px 12px; background:<?php echo esc_attr($nextGoalBg); ?>; border:1px solid <?php echo esc_attr($nextGoalBorder); ?>; border-radius:8px;">
+                    <div style="font-size:10px; color:<?php echo esc_attr($nextGoalColor); ?>; font-weight:700; text-transform:uppercase; margin-bottom:4px;" id="tm-goal-label"><?php echo esc_html($nextGoalLabel); ?></div>
                     <div style="font-size:12px; color:#cbd5e1; line-height:1.5;" id="tm-next-goal"><?php echo esc_html($nextGoalText); ?></div>
                 </div>
             </div>
@@ -492,19 +492,19 @@ $goalState = cnm_resolve_daily_goal( $studentId );
                 <div style="display:flex; flex-direction:column; gap:8px; margin-top:14px; font-size:12px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06); border-radius:8px; transition:background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.04)'" onmouseout="this.style.background='rgba(255,255,255,0.02)'">
                         <span style="color:#94a3b8; font-weight:700;">Readiness</span>
-                        <strong style="color:#38bdf8;"><?php echo $readinessPct; ?>%</strong>
+                        <strong style="color:#38bdf8;"><?php echo (int) $readinessPct; ?>%</strong>
                     </div>
                     <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06); border-radius:8px; transition:background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.04)'" onmouseout="this.style.background='rgba(255,255,255,0.02)'">
                         <span style="color:#94a3b8; font-weight:700;">XP Earned Today</span>
-                        <strong style="color:#a855f7;" id="rm-xp-today">+<?php echo $xpToday; ?> XP</strong>
+                        <strong style="color:#a855f7;" id="rm-xp-today">+<?php echo (int) $xpToday; ?> XP</strong>
                     </div>
                     <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06); border-radius:8px; transition:background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.04)'" onmouseout="this.style.background='rgba(255,255,255,0.02)'">
                         <span style="color:#94a3b8; font-weight:700;">Weekly Consistency</span>
-                        <strong style="color:#fbbf24;"><?php echo $weekConsistency; ?>%</strong>
+                        <strong style="color:#fbbf24;"><?php echo (int) $weekConsistency; ?>%</strong>
                     </div>
                     <div style="padding:10px 12px; background:rgba(<?php echo $momentum==='Improving' ? '16,185,129' : ($momentum==='Needs Attention' ? '248,113,113' : '251,191,36'); ?>,0.07); border:1px solid rgba(<?php echo $momentum==='Improving' ? '16,185,129' : ($momentum==='Needs Attention' ? '248,113,113' : '251,191,36'); ?>,0.25); border-radius:8px; text-align:center;">
                         <div style="font-size:11px; color:#94a3b8; font-weight:700; text-transform:uppercase; margin-bottom:4px;">Momentum</div>
-                        <div style="font-size:15px; font-weight:800; color:<?php echo $momentumColor; ?>;" id="rm-momentum-val"><?php echo $momentumIcon; ?> <?php echo esc_html($momentum); ?></div>
+                        <div style="font-size:15px; font-weight:800; color:<?php echo esc_attr($momentumColor); ?>;" id="rm-momentum-val"><?php echo esc_html((string) $momentumIcon); ?> <?php echo esc_html($momentum); ?></div>
                     </div>
                 </div>
             </div>
@@ -566,7 +566,7 @@ $goalState = cnm_resolve_daily_goal( $studentId );
                                 <td><strong style="color:#fff;"><?php echo esc_html($subj); ?></strong></td>
                                 <td style="color:#cbd5e1;"><?php echo esc_html($topic); ?></td>
                                 <td style="color:#fbbf24; font-weight:700;"><?php echo (int)$dur; ?> Mins</td>
-                                <td><span style="background:rgba(255,255,255,0.03); color:<?php echo $statusColor; ?>; border:1px solid <?php echo $statusColor; ?>; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:800;"><?php echo $statusIcon; ?> <?php echo esc_html($statusLbl); ?></span></td>
+                                <td><span style="background:rgba(255,255,255,0.03); color:<?php echo esc_attr($statusColor); ?>; border:1px solid <?php echo esc_attr($statusColor); ?>; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:800;"><?php echo esc_html((string) $statusIcon); ?> <?php echo esc_html($statusLbl); ?></span></td>
                             </tr>
                             <?php endforeach; ?>
                         <?php else: ?>

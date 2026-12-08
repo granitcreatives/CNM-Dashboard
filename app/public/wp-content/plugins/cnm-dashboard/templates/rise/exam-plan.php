@@ -185,7 +185,7 @@ $avgPace    = (int)($analytics['time_allocation']['avg_seconds_per_q'] ?? 0);
                             <span class="cnm-rise-step-num"><?php echo $i + 1; ?></span>
                             <div class="cnm-rise-step-info">
                                 <strong><?php echo esc_html($subj); ?></strong>
-                                <span class="cnm-rise-subtle-hint"><?php echo $budgetMin; ?> mins</span>
+                                <span class="cnm-rise-subtle-hint"><?php echo (int) $budgetMin; ?> mins</span>
                             </div>
                         </div>
                         <?php if ($i < count($order) - 1): ?>

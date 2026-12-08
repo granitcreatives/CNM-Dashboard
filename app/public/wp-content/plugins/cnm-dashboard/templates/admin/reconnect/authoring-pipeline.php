@@ -262,7 +262,7 @@ foreach (($tree ?? []) as $cItem) {
                                 $isFixCourse = !empty($c['is_fixture_like']);
                                 $hideFixClass = ($isFixCourse && !$activeLessonIsFixture) ? ' is-hidden-fixture' : '';
                                 ?>
-                                <div class="cnm-auth-tree-course<?php echo $isFixCourse ? ' is-fixture-course' : ' is-real-course'; ?><?php echo $hideFixClass; ?>"
+                                <div class="cnm-auth-tree-course<?php echo $isFixCourse ? ' is-fixture-course' : ' is-real-course'; ?><?php echo esc_attr($hideFixClass); ?>"
                                      data-course-id="<?php echo (int) $c['id']; ?>"
                                      data-is-fixture="<?php echo $isFixCourse ? '1' : '0'; ?>">
                                     <div class="cnm-auth-tree-course-title"><?php echo esc_html($c['title']); ?></div>

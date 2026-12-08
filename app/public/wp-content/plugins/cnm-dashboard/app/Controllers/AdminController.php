@@ -1723,21 +1723,80 @@ class AdminController {
         }
 
         $studentId = isset($_POST['student_id']) ? (int) $_POST['student_id'] : 0;
+        $actorId = function_exists('get_current_user_id') ? (int) get_current_user_id() : 0;
+        $isSsl = function_exists('is_ssl') && is_ssl();
+        $cookiePath = (defined('COOKIEPATH') && COOKIEPATH) ? COOKIEPATH : '/';
+        $cookieDomain = (defined('COOKIE_DOMAIN') && COOKIE_DOMAIN) ? COOKIE_DOMAIN : '';
 
         if ($studentId > 0) {
             $student = get_userdata($studentId);
             if ($student && in_array('student', $student->roles, true)) {
-                // Set auth cookie for 4 hours
-                setcookie('cnm_admin_switched_student_id', (string) $studentId, time() + 3600 * 4, COOKIEPATH ?: '/', COOKIE_DOMAIN ?: '');
+                $this->recordImpersonationAuditLog($actorId, $studentId, 'switch_start');
+                setcookie('cnm_admin_switched_student_id', (string) $studentId, [
+                    'expires'  => time() + 3600 * 4,
+                    'path'     => $cookiePath,
+                    'domain'   => $cookieDomain,
+                    'secure'   => $isSsl,
+                    'httponly' => true,
+                    'samesite' => 'Lax',
+                ]);
                 wp_redirect(home_url('/dashboard'));
                 exit;
             }
         }
 
         // Switch back/clear switched cookie
-        setcookie('cnm_admin_switched_student_id', '', time() - 3600, COOKIEPATH ?: '/', COOKIE_DOMAIN ?: '');
+        $previousTargetId = isset($_COOKIE['cnm_admin_switched_student_id']) ? (int) $_COOKIE['cnm_admin_switched_student_id'] : 0;
+        $this->recordImpersonationAuditLog($actorId, $previousTargetId, 'switch_clear');
+        setcookie('cnm_admin_switched_student_id', '', [
+            'expires'  => time() - 3600,
+            'path'     => $cookiePath,
+            'domain'   => $cookieDomain,
+            'secure'   => $isSsl,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
         wp_redirect(home_url('/admin'));
         exit;
+    }
+
+    /**
+     * Audit-log admin student impersonation start/clear events with actor, target, timestamp, IP, and User-Agent.
+     */
+    protected function recordImpersonationAuditLog(int $actorId, int $targetStudentId, string $event): void {
+        $timestamp = function_exists('current_time') ? (string) current_time('mysql', true) : gmdate('Y-m-d H:i:s');
+        $ipAddress = function_exists('sanitize_text_field')
+            ? sanitize_text_field((string) ($_SERVER['REMOTE_ADDR'] ?? ''))
+            : substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 64);
+        $rawUa = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+        $userAgent = substr(
+            function_exists('sanitize_text_field') ? sanitize_text_field($rawUa) : $rawUa,
+            0,
+            255
+        );
+
+        $entry = [
+            'event'             => $event,
+            'actor_id'          => $actorId,
+            'target_student_id' => $targetStudentId,
+            'timestamp'         => $timestamp,
+            'ip_address'        => $ipAddress,
+            'user_agent'        => $userAgent,
+        ];
+
+        error_log('[CNM AUDIT] admin_impersonation ' . (string) wp_json_encode($entry));
+
+        if (function_exists('get_option') && function_exists('update_option')) {
+            $logs = get_option('cnm_admin_impersonation_audit_log', []);
+            if (!is_array($logs)) {
+                $logs = [];
+            }
+            $logs[] = $entry;
+            if (count($logs) > 500) {
+                $logs = array_slice($logs, -500);
+            }
+            update_option('cnm_admin_impersonation_audit_log', $logs, false);
+        }
     }
 
     /**

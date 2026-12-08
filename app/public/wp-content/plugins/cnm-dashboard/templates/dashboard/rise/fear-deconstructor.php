@@ -375,7 +375,7 @@ $questions20 = [
             <div class="cnm-step-num">4</div>
             <div>
                 <div class="cnm-step-title">Recovery Plan</div>
-                <div class="cnm-step-sub" id="lblStep4Sub"><?php echo $overallRecoveryPct; ?>% Complete</div>
+                <div class="cnm-step-sub" id="lblStep4Sub"><?php echo (int) $overallRecoveryPct; ?>% Complete</div>
             </div>
         </div>
     </div>
@@ -401,7 +401,7 @@ $questions20 = [
                     <?php foreach ($questions20 as $qid => $qText): ?>
                     <div style="background:rgba(255,255,255,0.02); border:1px solid var(--border-color); border-radius:10px; padding:14px;">
                         <div style="font-size:13px; font-weight:700; color:var(--text-primary); margin-bottom:10px;">
-                            <?php echo $qid; ?>. <?php echo esc_html($qText); ?>
+                            <?php echo (int) $qid; ?>. <?php echo esc_html($qText); ?>
                         </div>
                         <div style="display:grid; grid-template-columns: repeat(5, 1fr); gap:8px;">
                             <?php 
@@ -409,8 +409,8 @@ $questions20 = [
                             foreach ($options as $val => $label): 
                             ?>
                             <label style="display:flex; flex-direction:column; align-items:center; background:rgba(15,23,42,0.8); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:8px 4px; cursor:pointer; font-size:11px; color:var(--text-secondary); transition:all 0.2s ease;" onclick="updateQuestionCounter();">
-                                <input type="radio" name="q_<?php echo $qid; ?>" value="<?php echo $val; ?>" <?php echo (isset($savedAnswers[$qid]) && (int)$savedAnswers[$qid] === $val) ? 'checked' : ''; ?> style="margin-bottom:4px;">
-                                <span><?php echo $label; ?></span>
+                                <input type="radio" name="q_<?php echo (int) $qid; ?>" value="<?php echo (int) $val; ?>" <?php echo (isset($savedAnswers[$qid]) && (int)$savedAnswers[$qid] === $val) ? 'checked' : ''; ?> style="margin-bottom:4px;">
+                                <span><?php echo esc_html((string) $label); ?></span>
                             </label>
                             <?php endforeach; ?>
                         </div>
@@ -419,7 +419,7 @@ $questions20 = [
                 </div>
 
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-top:24px; border-top:1px solid var(--border-color); padding-top:16px;">
-                    <span style="font-size:12px; color:var(--text-muted);">Synthesis: Adaptive Weighting (<?php echo $weightAssessment; ?>% Questionnaire + <?php echo $weightTelemetry; ?>% Telemetry)</span>
+                    <span style="font-size:12px; color:var(--text-muted);">Synthesis: Adaptive Weighting (<?php echo (int) $weightAssessment; ?>% Questionnaire + <?php echo (int) $weightTelemetry; ?>% Telemetry)</span>
                     <button type="submit" id="btnSubmit20Assessment" class="cnm-btn cnm-btn-primary">
                         Generate Study Support Plan →
                     </button>
@@ -450,11 +450,11 @@ $questions20 = [
                 </div>
                 <div style="padding:14px; border-radius:10px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color);">
                     <span style="font-size:10.5px; color:var(--text-muted);">ASSESSMENT CONFIDENCE</span>
-                    <div style="font-size:13px; font-weight:800; color:#10B981; margin-top:4px;"><?php echo $diagnosisConfidencePct; ?>% High Confidence</div>
+                    <div style="font-size:13px; font-weight:800; color:#10B981; margin-top:4px;"><?php echo (int) $diagnosisConfidencePct; ?>% High Confidence</div>
                 </div>
                 <div style="padding:14px; border-radius:10px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color);">
                     <span style="font-size:10.5px; color:var(--text-muted);">ADAPTIVE WEIGHTING</span>
-                    <div style="font-size:13px; font-weight:800; color:var(--primary-gold); margin-top:4px;"><?php echo $weightAssessment; ?>% Questionnaire / <?php echo $weightTelemetry; ?>% Activity Signal</div>
+                    <div style="font-size:13px; font-weight:800; color:var(--primary-gold); margin-top:4px;"><?php echo (int) $weightAssessment; ?>% Questionnaire / <?php echo (int) $weightTelemetry; ?>% Activity Signal</div>
                 </div>
             </div>
 
@@ -492,19 +492,19 @@ $questions20 = [
                 </div>
                 <div style="border-left:1px solid rgba(255,255,255,0.08); padding-left:16px;">
                     <span class="cnm-stat-lbl">FEAR SCORE</span>
-                    <div style="font-size:24px; font-weight:800; color:<?php echo $fearColor; ?>; margin-top:2px;">
-                        <?php echo $fearScore; ?> <span style="font-size:13px; color:var(--text-muted);">/ 100</span>
+                    <div style="font-size:24px; font-weight:800; color:<?php echo esc_attr($fearColor); ?>; margin-top:2px;">
+                        <?php echo (int) $fearScore; ?> <span style="font-size:13px; color:var(--text-muted);">/ 100</span>
                     </div>
-                    <span style="font-size:11px; font-weight:700; color:<?php echo $fearColor; ?>;"><?php echo $fearStatus; ?></span>
+                    <span style="font-size:11px; font-weight:700; color:<?php echo esc_attr($fearColor); ?>;"><?php echo esc_html((string) $fearStatus); ?></span>
                 </div>
                 <div style="border-left:1px solid rgba(255,255,255,0.08); padding-left:16px;">
                     <span class="cnm-stat-lbl">MENTAL ENERGY LOST</span>
-                    <div style="font-size:24px; font-weight:800; color:#EF4444; margin-top:2px;"><?php echo $mentalEnergyLost; ?>%</div>
+                    <div style="font-size:24px; font-weight:800; color:#EF4444; margin-top:2px;"><?php echo (int) $mentalEnergyLost; ?>%</div>
                     <span style="font-size:11px; color:var(--text-muted);">Estimated energy spent overthinking</span>
                 </div>
                 <div style="border-left:1px solid rgba(255,255,255,0.08); padding-left:16px;">
                     <span class="cnm-stat-lbl">CONFIDENCE LOSS</span>
-                    <div style="font-size:24px; font-weight:800; color:#EF4444; margin-top:2px;">−<?php echo $confidenceLoss; ?>%</div>
+                    <div style="font-size:24px; font-weight:800; color:#EF4444; margin-top:2px;">−<?php echo (int) $confidenceLoss; ?>%</div>
                     <span style="font-size:11px; color:var(--text-muted);">Pattern-induced confidence drop</span>
                 </div>
             </div>
@@ -521,7 +521,7 @@ $questions20 = [
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
                         <div>
                             <h3 class="cnm-rise-card-title">SECTION 2 • DYNAMIC FEAR MAP</h3>
-                            <p class="cnm-rise-card-sub">Calculated using Adaptive Weighting (<?php echo $weightAssessment; ?>% Questionnaire + <?php echo $weightTelemetry; ?>% Telemetry).</p>
+                            <p class="cnm-rise-card-sub">Calculated using Adaptive Weighting (<?php echo (int) $weightAssessment; ?>% Questionnaire + <?php echo (int) $weightTelemetry; ?>% Telemetry).</p>
                         </div>
                         <span class="cnm-rise-badge gold">6 Categories</span>
                     </div>
@@ -557,13 +557,13 @@ $questions20 = [
                             $p6 = [150 - (($fJudg/100)*86), 120 - (($fJudg/100)*50)];
                             $ptsStr = "{$p1[0]},{$p1[1]} {$p2[0]},{$p2[1]} {$p3[0]},{$p3[1]} {$p4[0]},{$p4[1]} {$p5[0]},{$p5[1]} {$p6[0]},{$p6[1]}";
                             ?>
-                            <polygon points="<?php echo $ptsStr; ?>" fill="rgba(249, 115, 22, 0.25)" stroke="#F97316" stroke-width="2.5" stroke-linejoin="round"/>
-                            <circle cx="<?php echo $p1[0]; ?>" cy="<?php echo $p1[1]; ?>" r="4.5" fill="#F97316"/>
-                            <circle cx="<?php echo $p2[0]; ?>" cy="<?php echo $p2[1]; ?>" r="4.5" fill="#F97316"/>
-                            <circle cx="<?php echo $p3[0]; ?>" cy="<?php echo $p3[1]; ?>" r="4.5" fill="#F97316"/>
-                            <circle cx="<?php echo $p4[0]; ?>" cy="<?php echo $p4[1]; ?>" r="4.5" fill="#F97316"/>
-                            <circle cx="<?php echo $p5[0]; ?>" cy="<?php echo $p5[1]; ?>" r="4.5" fill="#F97316"/>
-                            <circle cx="<?php echo $p6[0]; ?>" cy="<?php echo $p6[1]; ?>" r="4.5" fill="#F97316"/>
+                            <polygon points="<?php echo esc_attr($ptsStr); ?>" fill="rgba(249, 115, 22, 0.25)" stroke="#F97316" stroke-width="2.5" stroke-linejoin="round"/>
+                            <circle cx="<?php echo (float) $p1[0]; ?>" cy="<?php echo (float) $p1[1]; ?>" r="4.5" fill="#F97316"/>
+                            <circle cx="<?php echo (float) $p2[0]; ?>" cy="<?php echo (float) $p2[1]; ?>" r="4.5" fill="#F97316"/>
+                            <circle cx="<?php echo (float) $p3[0]; ?>" cy="<?php echo (float) $p3[1]; ?>" r="4.5" fill="#F97316"/>
+                            <circle cx="<?php echo (float) $p4[0]; ?>" cy="<?php echo (float) $p4[1]; ?>" r="4.5" fill="#F97316"/>
+                            <circle cx="<?php echo (float) $p5[0]; ?>" cy="<?php echo (float) $p5[1]; ?>" r="4.5" fill="#F97316"/>
+                            <circle cx="<?php echo (float) $p6[0]; ?>" cy="<?php echo (float) $p6[1]; ?>" r="4.5" fill="#F97316"/>
                         </svg>
                     </div>
 
@@ -586,7 +586,7 @@ $questions20 = [
 
                     <div id="accWhyResult" style="display:none; margin-top:14px;">
                         <div style="padding:14px; border-radius:10px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color);">
-                            <h4 style="margin:0 0 10px 0; font-size:13px; color:var(--primary-gold);">Category Calculation Model (Adaptive: <?php echo $weightAssessment; ?>% Questionnaire / <?php echo $weightTelemetry; ?>% Activity Signal)</h4>
+                            <h4 style="margin:0 0 10px 0; font-size:13px; color:var(--primary-gold);">Category Calculation Model (Adaptive: <?php echo (int) $weightAssessment; ?>% Questionnaire / <?php echo (int) $weightTelemetry; ?>% Activity Signal)</h4>
                             <div style="display:flex; flex-direction:column; gap:10px; font-size:11.5px;">
                                 <?php foreach ($dimensions as $catName => $cArr): 
                                     $qScore   = $cArr['q_score'] ?? 50;
@@ -598,11 +598,11 @@ $questions20 = [
                                 <div style="padding:10px; background:rgba(15,23,42,0.6); border:1px solid rgba(255,255,255,0.06); border-radius:8px;">
                                     <div style="font-weight:800; color:var(--text-primary); margin-bottom:4px;"><?php echo esc_html($catName); ?></div>
                                     <div style="color:var(--text-secondary); line-height:1.4;">
-                                        Assessment: <strong><?php echo $qScore; ?>%</strong> × <?php echo $weightAssessment; ?>% = <strong><?php echo $qContrib; ?> pts</strong> | 
-                                        Behavior: <strong><?php echo $bScore; ?>%</strong> × <?php echo $weightTelemetry; ?>% = <strong><?php echo $bContrib; ?> pts</strong>
+                                        Assessment: <strong><?php echo (int) $qScore; ?>%</strong> × <?php echo (int) $weightAssessment; ?>% = <strong><?php echo (float) $qContrib; ?> pts</strong> | 
+                                        Behavior: <strong><?php echo (int) $bScore; ?>%</strong> × <?php echo (int) $weightTelemetry; ?>% = <strong><?php echo (float) $bContrib; ?> pts</strong>
                                     </div>
                                     <div style="margin-top:4px; font-weight:800; color:#F97316;">
-                                        ↓ Final Fear Score: <?php echo $finalVal; ?> / 100
+                                        ↓ Final Fear Score: <?php echo (int) $finalVal; ?> / 100
                                     </div>
                                 </div>
                                 <?php endforeach; ?>
@@ -624,10 +624,10 @@ $questions20 = [
                         <!-- Focus Impact -->
                         <div style="background:rgba(255,255,255,0.02); padding:12px; border-radius:8px; border:1px solid var(--border-color);">
                             <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:4px; cursor:pointer;" onclick="toggleAccordion('expFocusImpact', this);">
-                                <span>Focus Impact — <?php echo $focusImpact; ?>%</span>
+                                <span>Focus Impact — <?php echo (int) $focusImpact; ?>%</span>
                                 <span class="text-red">Expand Reason ↓</span>
                             </div>
-                            <div class="cnm-progress-bar" style="height:8px;"><div class="cnm-progress-fill red" style="width:<?php echo $focusImpact; ?>%;"></div></div>
+                            <div class="cnm-progress-bar" style="height:8px;"><div class="cnm-progress-fill red" style="width:<?php echo (int) $focusImpact; ?>%;"></div></div>
                             <div id="expFocusImpact" style="display:none; margin-top:8px; font-size:11px; color:var(--text-muted); line-height:1.4; border-top:1px solid rgba(255,255,255,0.06); padding-top:6px;">
                                 <strong>Because:</strong> Focus Block consistency dropped 18%, <?php echo esc_html($primaryFear); ?> score is elevated, and student frequently context-switches after mock tests.
                             </div>
@@ -636,10 +636,10 @@ $questions20 = [
                         <!-- Confidence Impact -->
                         <div style="background:rgba(255,255,255,0.02); padding:12px; border-radius:8px; border:1px solid var(--border-color);">
                             <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:4px; cursor:pointer;" onclick="toggleAccordion('expConfImpact', this);">
-                                <span>Confidence Impact — −<?php echo $confImpact; ?>%</span>
+                                <span>Confidence Impact — −<?php echo (int) $confImpact; ?>%</span>
                                 <span class="font-gold">Expand Reason ↓</span>
                             </div>
-                            <div class="cnm-progress-bar" style="height:8px;"><div class="cnm-progress-fill gold" style="width:<?php echo $confImpact; ?>%;"></div></div>
+                            <div class="cnm-progress-bar" style="height:8px;"><div class="cnm-progress-fill gold" style="width:<?php echo (int) $confImpact; ?>%;"></div></div>
                             <div id="expConfImpact" style="display:none; margin-top:8px; font-size:11px; color:var(--text-muted); line-height:1.4; border-top:1px solid rgba(255,255,255,0.06); padding-top:6px;">
                                 <strong>Because:</strong> High score in <?php echo esc_html($primaryFear); ?>, low recovery intervention completion, and recent mock performance anxiety.
                             </div>
@@ -648,10 +648,10 @@ $questions20 = [
                         <!-- Decision Making Impact -->
                         <div style="background:rgba(255,255,255,0.02); padding:12px; border-radius:8px; border:1px solid var(--border-color);">
                             <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:4px; cursor:pointer;" onclick="toggleAccordion('expDecImpact', this);">
-                                <span>Decision Making Impact — <?php echo $decImpact; ?>%</span>
+                                <span>Decision Making Impact — <?php echo (int) $decImpact; ?>%</span>
                                 <span class="text-purple">Expand Reason ↓</span>
                             </div>
-                            <div class="cnm-progress-bar" style="height:8px;"><div class="cnm-progress-fill purple" style="width:<?php echo $decImpact; ?>%;"></div></div>
+                            <div class="cnm-progress-bar" style="height:8px;"><div class="cnm-progress-fill purple" style="width:<?php echo (int) $decImpact; ?>%;"></div></div>
                             <div id="expDecImpact" style="display:none; margin-top:8px; font-size:11px; color:var(--text-muted); line-height:1.4; border-top:1px solid rgba(255,255,255,0.06); padding-top:6px;">
                                 <strong>Because:</strong> Excessive pre-test overthinking, second-guessing correct options under timer pressure, and high future rank uncertainty.
                             </div>
@@ -674,7 +674,7 @@ $questions20 = [
                         <div>
                             <span style="font-size:10px; color:var(--text-muted); font-weight:700; text-transform:uppercase; letter-spacing:0.5px;">ASSESSMENT CONFIDENCE</span>
                             <div style="font-size:22px; font-weight:800; color:#10B981; margin-top:2px;">
-                                <?php echo $diagnosisConfidencePct; ?>% <span style="font-size:12px; font-weight:700;">High Confidence</span>
+                                <?php echo (int) $diagnosisConfidencePct; ?>% <span style="font-size:12px; font-weight:700;">High Confidence</span>
                             </div>
                         </div>
                         <div style="font-size:11.5px; color:var(--text-secondary); line-height:1.4; text-align:right;">
@@ -726,7 +726,7 @@ $questions20 = [
                         <?php echo esc_html($protocolMeta['desc'] ?? "Targeted study support protocol generated from your latest assessment."); ?>
                     </p>
                     <div style="font-size:11.5px; color:var(--text-secondary); margin-bottom:12px;">
-                        Progress: <strong class="text-gold" id="lblSummaryProgressPct"><?php echo $overallRecoveryPct; ?>% Completed (<?php echo $doneRecoveryTasks; ?>/<?php echo $totalRecoveryTasks; ?>)</strong>
+                        Progress: <strong class="text-gold" id="lblSummaryProgressPct"><?php echo (int) $overallRecoveryPct; ?>% Completed (<?php echo (int) $doneRecoveryTasks; ?>/<?php echo (int) $totalRecoveryTasks; ?>)</strong>
                     </div>
 
                     <button type="button" class="cnm-btn cnm-btn-primary" style="width:100%; justify-content:center;" onclick="switchFearStage(4);">
@@ -782,7 +782,7 @@ $questions20 = [
                             $bgStyle = $isCurrent ? 'rgba(245, 158, 11, 0.08)' : 'rgba(255,255,255,0.02)';
                             $hIndex++;
                         ?>
-                        <div style="padding:10px 12px; border-radius:8px; background:<?php echo $bgStyle; ?>; border:<?php echo $borderStyle; ?>;">
+                        <div style="padding:10px 12px; border-radius:8px; background:<?php echo esc_attr($bgStyle); ?>; border:<?php echo esc_attr($borderStyle); ?>;">
                             <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                                 <div>
                                     <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
@@ -790,26 +790,26 @@ $questions20 = [
                                         <?php if ($isCurrent): ?><span class="cnm-rise-badge gold" style="font-size:8.5px; padding:1px 5px;">CURRENT</span><?php endif; ?>
                                         <?php if ($hPct === 100): ?><span class="cnm-rise-badge green" style="font-size:8.5px; padding:1px 5px;">✓ Completed</span><?php endif; ?>
                                     </div>
-                                    <div style="font-size:10.5px; font-weight:700; color:#F97316; margin-top:2px;"><?php echo esc_html($h['primary_fear']); ?> — Score: <?php echo $currentHScore; ?></div>
-                                    <div style="font-size:10px; color:var(--text-muted); margin-top:2px;"><?php echo esc_html($hTitle); ?> • <?php echo $hDone; ?>/<?php echo $hTotal; ?> done (<?php echo $hPct; ?>%)</div>
+                                    <div style="font-size:10.5px; font-weight:700; color:#F97316; margin-top:2px;"><?php echo esc_html($h['primary_fear']); ?> — Score: <?php echo (int) $currentHScore; ?></div>
+                                    <div style="font-size:10px; color:var(--text-muted); margin-top:2px;"><?php echo esc_html($hTitle); ?> • <?php echo (int) $hDone; ?>/<?php echo (int) $hTotal; ?> done (<?php echo (int) $hPct; ?>%)</div>
                                     <?php if ($hReduction !== null): ?>
                                     <div style="font-size:10px; margin-top:3px; color:<?php echo $hReduction > 0 ? '#10B981' : ($hReduction < 0 ? '#EF4444' : 'var(--text-muted)'); ?>; font-weight:700;">
                                         <?php echo $hReduction > 0 ? "▼ −{$hReduction} pts fear reduced" : ($hReduction < 0 ? "▲ +".abs($hReduction)." pts increase" : "→ No change"); ?>
                                     </div>
                                     <?php endif; ?>
                                     <?php if ($hAvgRating > 0): ?>
-                                    <div style="font-size:10px; color:var(--primary-gold); margin-top:2px;">⭐ Avg Rating: <?php echo $hAvgRating; ?>/5</div>
+                                    <div style="font-size:10px; color:var(--primary-gold); margin-top:2px;">⭐ Avg Rating: <?php echo (float) $hAvgRating; ?>/5</div>
                                     <?php endif; ?>
                                 </div>
                                 <div style="display:flex; flex-direction:column; align-items:flex-end; gap:5px;">
-                                    <span class="cnm-rise-badge <?php echo $hPct === 100 ? 'green' : 'gold'; ?>" style="font-size:9.5px;"><?php echo $hPct; ?>%</span>
+                                    <span class="cnm-rise-badge <?php echo $hPct === 100 ? 'green' : 'gold'; ?>" style="font-size:9.5px;"><?php echo (int) $hPct; ?>%</span>
                                     <?php if (!empty($hReport)): ?>
-                                    <button type="button" onclick="toggleHistoryReport('hreport_<?php echo $h['id']; ?>')" style="font-size:9.5px; color:var(--primary-gold); background:none; border:1px solid rgba(245,158,11,0.3); border-radius:5px; cursor:pointer; padding:2px 7px; font-weight:700; white-space:nowrap;">View Report →</button>
+                                    <button type="button" onclick="toggleHistoryReport('hreport_<?php echo (int) $h['id']; ?>')" style="font-size:9.5px; color:var(--primary-gold); background:none; border:1px solid rgba(245,158,11,0.3); border-radius:5px; cursor:pointer; padding:2px 7px; font-weight:700; white-space:nowrap;">View Report →</button>
                                     <?php endif; ?>
                                 </div>
                             </div>
                             <?php if (!empty($hReport)): ?>
-                            <div id="hreport_<?php echo $h['id']; ?>" style="display:none; margin-top:8px; padding:8px 10px; background:rgba(16,185,129,0.07); border-radius:7px; border:1px solid rgba(16,185,129,0.2); font-size:11px;">
+                            <div id="hreport_<?php echo (int) $h['id']; ?>" style="display:none; margin-top:8px; padding:8px 10px; background:rgba(16,185,129,0.07); border-radius:7px; border:1px solid rgba(16,185,129,0.2); font-size:11px;">
                                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
                                     <span style="color:var(--text-muted);">Starting Score</span><strong style="color:#EF4444;"><?php echo (int)($hReport['starting_score'] ?? 0); ?></strong>
                                     <span style="color:var(--text-muted);">Ending Score</span><strong style="color:#10B981;"><?php echo (int)($hReport['ending_score'] ?? 0); ?></strong>
@@ -965,7 +965,7 @@ $questions20 = [
                     <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:8px; text-align:center;">
                         <div style="padding:10px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color);">
                             <span style="font-size:10px; color:var(--text-muted);">PROGRESS</span>
-                            <div style="font-size:16px; font-weight:800; color:<?php echo $overallRecoveryPct === 100 ? '#10B981' : 'var(--primary-gold)'; ?>; margin-top:2px;" id="hdrRecoveryPct"><?php echo $overallRecoveryPct; ?>%</div>
+                            <div style="font-size:16px; font-weight:800; color:<?php echo $overallRecoveryPct === 100 ? '#10B981' : 'var(--primary-gold)'; ?>; margin-top:2px;" id="hdrRecoveryPct"><?php echo (int) $overallRecoveryPct; ?>%</div>
                         </div>
                         <div style="padding:10px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color);">
                             <span style="font-size:10px; color:var(--text-muted);">ASSESSMENTS</span>
@@ -973,7 +973,7 @@ $questions20 = [
                         </div>
                         <div style="padding:10px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color);">
                             <span style="font-size:10px; color:var(--text-muted);">FEAR SCORE</span>
-                            <div style="font-size:16px; font-weight:800; color:#F97316; margin-top:2px;"><?php echo $fearScore; ?> / 100</div>
+                            <div style="font-size:16px; font-weight:800; color:#F97316; margin-top:2px;"><?php echo (int) $fearScore; ?> / 100</div>
                         </div>
                         <div style="padding:10px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color);">
                             <span style="font-size:10px; color:var(--text-muted);">STATUS</span>
@@ -983,7 +983,7 @@ $questions20 = [
                     <?php if ($treatmentConfidence > 0): ?>
                     <div style="margin-top:12px; padding:8px 12px; background:rgba(245,158,11,0.07); border-radius:8px; border:1px solid rgba(245,158,11,0.2); display:flex; justify-content:space-between; align-items:center;">
                         <span style="font-size:10.5px; color:var(--text-muted);">Treatment Confidence</span>
-                        <span style="font-size:14px; font-weight:800; color:var(--primary-gold);"><?php echo $treatmentConfidence; ?>%</span>
+                        <span style="font-size:14px; font-weight:800; color:var(--primary-gold);"><?php echo (int) $treatmentConfidence; ?>%</span>
                     </div>
                     <?php endif; ?>
                 </div>
@@ -1010,16 +1010,16 @@ $questions20 = [
                         <div style="padding:10px 12px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color); font-size:11.5px;">
                             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
                                 <span style="font-weight:700; color:var(--text-primary);"><?php echo esc_html($hFear); ?></span>
-                                <span style="font-weight:800; color:<?php echo $hScore > 65 ? '#EF4444' : ($hScore > 40 ? '#F59E0B' : '#10B981'); ?>;"><?php echo $hScore; ?>/100</span>
+                                <span style="font-weight:800; color:<?php echo $hScore > 65 ? '#EF4444' : ($hScore > 40 ? '#F59E0B' : '#10B981'); ?>;"><?php echo (int) $hScore; ?>/100</span>
                             </div>
                             <div style="display:flex; justify-content:space-between; align-items:center; font-size:10.5px; color:var(--text-muted);">
-                                <span><?php echo $hDate; ?></span>
+                                <span><?php echo esc_html((string) $hDate); ?></span>
                                 <?php if ($hReport): ?>
-                                <button type="button" class="cnm-btn-sm btn-ghost" onclick="toggleHistoryReport('hReport4_<?php echo $hId; ?>')" style="font-size:9.5px; padding:1px 5px;">View Report →</button>
+                                <button type="button" class="cnm-btn-sm btn-ghost" onclick="toggleHistoryReport('hReport4_<?php echo (int) $hId; ?>')" style="font-size:9.5px; padding:1px 5px;">View Report →</button>
                                 <?php endif; ?>
                             </div>
                             <?php if ($hReport): ?>
-                            <div id="hReport4_<?php echo $hId; ?>" style="display:none; margin-top:8px; padding:8px; background:rgba(16,185,129,0.06); border:1px solid rgba(16,185,129,0.2); border-radius:6px; font-size:10.5px;">
+                            <div id="hReport4_<?php echo (int) $hId; ?>" style="display:none; margin-top:8px; padding:8px; background:rgba(16,185,129,0.06); border:1px solid rgba(16,185,129,0.2); border-radius:6px; font-size:10.5px;">
                                 <div style="color:#10B981; font-weight:700; margin-bottom:4px;">Report: <?php echo esc_html($hReport['protocol_title'] ?? ''); ?></div>
                                 <div>Starting: <strong><?php echo $hReport['starting_score'] ?? '-'; ?></strong> | Ending: <strong><?php echo $hReport['ending_score'] ?? '-'; ?></strong></div>
                                 <div style="color:#10B981; font-weight:700;">Reduction: −<?php echo $hReport['fear_reduction'] ?? 0; ?> pts</div>
@@ -1038,7 +1038,7 @@ $questions20 = [
 
 </div>
 <script>
-const currentAssessmentId = <?php echo $assessmentId; ?>;
+const currentAssessmentId = <?php echo (int) $assessmentId; ?>;
 let fearAutosaveTimer = null;
 
 function switchFearStage(stageNum) {
@@ -1116,7 +1116,7 @@ function saveCustomFearToDb(val) {
     const payload = {
         assessment_id: currentAssessmentId,
         custom_fear: val.trim(),
-        student_id: <?php echo $studentId; ?>
+        student_id: <?php echo (int) $studentId; ?>
     };
 
     fetch('/wp-json/cnm-dashboard/v1/dashboard/fear-deconstructor/custom-fear', {
@@ -1193,7 +1193,7 @@ function toggleTaskCompletion(taskKey) {
         assessment_id: currentAssessmentId,
         task_key: taskKey,
         status: nextStatus,
-        student_id: <?php echo $studentId; ?>
+        student_id: <?php echo (int) $studentId; ?>
     };
 
     fetch('/wp-json/cnm-dashboard/v1/dashboard/fear-deconstructor/recovery', {
@@ -1336,7 +1336,7 @@ function rateIntervention(taskKey, rating) {
         assessment_id: currentAssessmentId,
         task_key: taskKey,
         rating: rating,
-        student_id: <?php echo $studentId; ?>
+        student_id: <?php echo (int) $studentId; ?>
     };
 
     fetch('/wp-json/cnm-dashboard/v1/dashboard/fear-deconstructor/rate-task', {
@@ -1395,7 +1395,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             const payload = {
                 answers: answers,
-                student_id: <?php echo $studentId; ?>
+                student_id: <?php echo (int) $studentId; ?>
             };
 
             fetch('/wp-json/cnm-dashboard/v1/dashboard/fear-deconstructor', {

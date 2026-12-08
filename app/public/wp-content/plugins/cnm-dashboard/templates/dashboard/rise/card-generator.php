@@ -8,7 +8,7 @@
  */
 
 $studentId   = $dto->studentId ?? get_current_user_id() ?: 1;
-$studentName = esc_html($dto->userName ?? 'Arjun Sharma');
+$studentNameRaw = (string) ($dto->userName ?? 'Arjun Sharma');
 $targetExam  = get_user_meta($studentId, 'cnm_target_exam', true) ?: 'JEE Main 2025';
 $restNonce   = wp_create_nonce('wp_rest');
 ?>
@@ -121,7 +121,7 @@ $restNonce   = wp_create_nonce('wp_rest');
             <!-- ROW 1 -->
             <div class="cnm-form-group">
                 <label style="font-size:12px; font-weight:700; color:rgba(255,255,255,0.85); display:block; margin-bottom:6px;">Your Name</label>
-                <input type="text" id="riseCardNameInput" class="cnm-input" value="<?php echo $studentName; ?>" style="width:100%; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); color:#FFF; padding:10px 14px; border-radius:8px; font-size:13px; box-sizing:border-box;">
+                <input type="text" id="riseCardNameInput" class="cnm-input" value="<?php echo esc_attr($studentNameRaw); ?>" style="width:100%; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); color:#FFF; padding:10px 14px; border-radius:8px; font-size:13px; box-sizing:border-box;">
             </div>
 
             <div class="cnm-form-group">
@@ -262,7 +262,7 @@ $restNonce   = wp_create_nonce('wp_rest');
                 <div id="pocketCardBackContainer" class="cnm-pocket-card back" style="width:380px; max-width:100%; min-height:230px; background:linear-gradient(145deg, #090E1A 0%, #151D2A 100%); border:1.5px solid rgba(255,255,255,0.2); border-radius:12px; padding:18px; box-shadow:0 12px 32px rgba(0,0,0,0.5); color:#FFFFFF; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; box-sizing:border-box;">
                     
                     <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:6px; margin-bottom:10px;">
-                        <span id="previewCardName" style="font-size:12px; font-weight:800; color:#F59E0B;"><?php echo $studentName; ?></span>
+                        <span id="previewCardName" style="font-size:12px; font-weight:800; color:#F59E0B;"><?php echo esc_html($studentNameRaw); ?></span>
                         <span id="previewCardExam" style="font-size:11px; font-weight:600; color:rgba(255,255,255,0.6);"><?php echo esc_html($targetExam); ?></span>
                     </div>
 
@@ -385,7 +385,7 @@ $restNonce   = wp_create_nonce('wp_rest');
         <div class="cnm-print-card-header">RISE CARD — BACK OPERATING SYSTEM</div>
         <div class="cnm-pocket-card back" style="border:2px solid #000000; padding:16px; background:#FFFFFF; color:#000000;">
             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #000; padding-bottom:6px; margin-bottom:10px;">
-                <span id="printCardName" style="font-size:12px; font-weight:800; color:#000;"><?php echo $studentName; ?></span>
+                <span id="printCardName" style="font-size:12px; font-weight:800; color:#000;"><?php echo esc_html($studentNameRaw); ?></span>
                 <span id="printCardExam" style="font-size:11px; font-weight:600; color:#000;"><?php echo esc_html($targetExam); ?></span>
             </div>
             <div style="display:flex; flex-direction:column; gap:6px; font-size:10.5px; color:#000;">
@@ -468,7 +468,7 @@ $restNonce   = wp_create_nonce('wp_rest');
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const restNonce = '<?php echo $restNonce; ?>';
+    const restNonce = <?php echo wp_json_encode((string) $restNonce, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
     let currentDraftRevision = 1;
     let activeCardState = null;
     let activeIntelligence = null;

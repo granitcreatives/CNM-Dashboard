@@ -442,7 +442,7 @@ $restNonce = wp_create_nonce('wp_rest');
                         $scoreTxt = "Score: " . $t['score_obtained'] . " / " . $t['max_marks'];
                         $dateTxt = esc_html($t['attempt_date']);
                     ?>
-                        <option value="<?php echo $t['score_id']; ?>" <?php echo $isSelected ? 'selected' : ''; ?>>
+                        <option value="<?php echo (int) $t['score_id']; ?>" <?php echo $isSelected ? 'selected' : ''; ?>>
                             <?php echo "{$dateTxt} • {$dispName} ({$scoreTxt})"; ?>
                         </option>
                     <?php endforeach; ?>
@@ -509,7 +509,7 @@ $restNonce = wp_create_nonce('wp_rest');
             <div>
                 <span class="cnm-autopsy-chip-lbl">Score Obtained</span>
                 <div style="font-size: 18px; font-weight: 900; color: #D6AF36; margin-top: 2px;" id="cnmTestScoreVal">
-                    <?php echo $test['score_obtained']; ?> <span style="font-size: 12px; color: #94A3B8; font-weight: 600;">/ <?php echo $test['max_marks']; ?> (<?php echo $test['score_percentage']; ?>%)</span>
+                    <?php echo esc_html((string) $test['score_obtained']); ?> <span style="font-size: 12px; color: #94A3B8; font-weight: 600;">/ <?php echo esc_html((string) $test['max_marks']); ?> (<?php echo esc_html((string) $test['score_percentage']); ?>%)</span>
                 </div>
             </div>
             <div>
@@ -521,9 +521,9 @@ $restNonce = wp_create_nonce('wp_rest');
             <div>
                 <span class="cnm-autopsy-chip-lbl">Recorded Breakdown</span>
                 <div style="font-size: 12.5px; color: #CBD5E1; margin-top: 4px;" id="cnmSavedBreakdownVal">
-                    <span style="color: #34D399; font-weight: 700;"><?php echo $test['correct_count']; ?> Correct</span> • 
-                    <span style="color: #F87171; font-weight: 700;"><?php echo $test['incorrect_count']; ?> Incorrect</span> • 
-                    <span style="color: #FBBF24; font-weight: 700;"><?php echo $test['unattempted_count']; ?> Unattempted</span>
+                    <span style="color: #34D399; font-weight: 700;"><?php echo (int) $test['correct_count']; ?> Correct</span> • 
+                    <span style="color: #F87171; font-weight: 700;"><?php echo (int) $test['incorrect_count']; ?> Incorrect</span> • 
+                    <span style="color: #FBBF24; font-weight: 700;"><?php echo (int) $test['unattempted_count']; ?> Unattempted</span>
                 </div>
             </div>
             <div>
@@ -614,7 +614,7 @@ $restNonce = wp_create_nonce('wp_rest');
                         : 'Unavailable'; 
                 ?></strong>
                 <span style="font-size: 11px; color: #94A3B8;" id="cnmCreditEarnedSub">
-                    (<?php echo $metrics['attempted_awarded_marks_sum']; ?> / <?php echo $metrics['attempted_max_marks_sum']; ?> marks on marked attempts)
+                    (<?php echo esc_html((string) $metrics['attempted_awarded_marks_sum']); ?> / <?php echo esc_html((string) $metrics['attempted_max_marks_sum']); ?> marks on marked attempts)
                 </span>
             </div>
             <div style="font-size: 11px; color: #94A3B8; margin-top: 4px; font-style: italic;">
@@ -626,7 +626,7 @@ $restNonce = wp_create_nonce('wp_rest');
         <div class="cnm-autopsy-card">
             <span class="cnm-autopsy-chip-lbl">Mistakes Reviewed</span>
             <div style="font-size: 24px; font-weight: 900; color: #F87171; margin: 6px 0 2px 0;" id="cnmMistakesCountVal">
-                <?php echo $metrics['mistakes_count']; ?>
+                <?php echo (int) $metrics['mistakes_count']; ?>
             </div>
             <div style="font-size: 11.5px; color: #94A3B8;" id="cnmMistakesSub">
                 <?php echo "{$metrics['reviewed_incorrect']} incorrect • {$metrics['reviewed_partially_correct']} partial • {$metrics['reviewed_unattempted']} unattempted"; ?>
@@ -640,7 +640,7 @@ $restNonce = wp_create_nonce('wp_rest');
         <div class="cnm-autopsy-card">
             <span class="cnm-autopsy-chip-lbl">Corrective Actions</span>
             <div style="font-size: 24px; font-weight: 900; color: #C084FC; margin: 6px 0 2px 0;" id="cnmActionsVal">
-                <?php echo $metrics['published_tasks_count']; ?> <span style="font-size: 14px; color: #94A3B8;">/ <?php echo $metrics['mistakes_count']; ?></span>
+                <?php echo (int) $metrics['published_tasks_count']; ?> <span style="font-size: 14px; color: #94A3B8;">/ <?php echo (int) $metrics['mistakes_count']; ?></span>
             </div>
             <div style="font-size: 11.5px; color: #94A3B8;" id="cnmActionsSub">
                 <?php echo "{$metrics['published_tasks_count']} scheduled in Planner • {$metrics['linked_review_queue_count']} in Review Queue"; ?>
@@ -657,11 +657,11 @@ $restNonce = wp_create_nonce('wp_rest');
             <span>📊</span> Reviewed outcomes:
         </div>
         <div style="display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px;" id="cnmOutcomePillsWrap">
-            <span class="cnm-autopsy-badge cnm-badge-correct" id="pillCorrect">✓ Correct: <?php echo $metrics['reviewed_correct']; ?></span>
-            <span class="cnm-autopsy-badge cnm-badge-partial" id="pillPartial">🌓 Partial Credit: <?php echo $metrics['reviewed_partially_correct']; ?></span>
-            <span class="cnm-autopsy-badge cnm-badge-incorrect" id="pillIncorrect">✗ Incorrect: <?php echo $metrics['reviewed_incorrect']; ?></span>
-            <span class="cnm-autopsy-badge cnm-badge-unattempted" id="pillUnattempted">⏳ Unattempted: <?php echo $metrics['reviewed_unattempted']; ?></span>
-            <span class="cnm-autopsy-badge cnm-badge-unknown" id="pillUnknown">❓ Unknown: <?php echo $metrics['reviewed_unknown']; ?></span>
+            <span class="cnm-autopsy-badge cnm-badge-correct" id="pillCorrect">✓ Correct: <?php echo (int) $metrics['reviewed_correct']; ?></span>
+            <span class="cnm-autopsy-badge cnm-badge-partial" id="pillPartial">🌓 Partial Credit: <?php echo (int) $metrics['reviewed_partially_correct']; ?></span>
+            <span class="cnm-autopsy-badge cnm-badge-incorrect" id="pillIncorrect">✗ Incorrect: <?php echo (int) $metrics['reviewed_incorrect']; ?></span>
+            <span class="cnm-autopsy-badge cnm-badge-unattempted" id="pillUnattempted">⏳ Unattempted: <?php echo (int) $metrics['reviewed_unattempted']; ?></span>
+            <span class="cnm-autopsy-badge cnm-badge-unknown" id="pillUnknown">❓ Unknown: <?php echo (int) $metrics['reviewed_unknown']; ?></span>
         </div>
     </div>
 
@@ -686,17 +686,17 @@ $restNonce = wp_create_nonce('wp_rest');
             <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(214,175,54,0.25); border-radius: 8px; padding: 14px;">
                 <span class="cnm-autopsy-chip-lbl">Difference from full credit</span>
                 <div style="font-size: 26px; font-weight: 900; color: #D6AF36; margin-top: 4px;" id="cnmTotalDiffVal">
-                    <?php echo $marks['total_marks_difference']; ?> <span style="font-size: 13px; color: #94A3B8;">Marks</span>
+                    <?php echo esc_html((string) $marks['total_marks_difference']); ?> <span style="font-size: 13px; color: #94A3B8;">Marks</span>
                 </div>
                 <div style="font-size: 11.5px; color: #94A3B8; margin-top: 2px;" id="cnmTotalDiffSub">
-                    <?php echo $marks['total_unearned_marks']; ?> unearned + <?php echo $marks['total_penalty_marks']; ?> penalty across <?php echo $marks['entries_with_marking']; ?> marked questions
+                    <?php echo esc_html((string) $marks['total_unearned_marks']); ?> unearned + <?php echo esc_html((string) $marks['total_penalty_marks']); ?> penalty across <?php echo (int) $marks['entries_with_marking']; ?> marked questions
                 </div>
             </div>
 
             <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(245,158,11,0.25); border-radius: 8px; padding: 14px;">
                 <span class="cnm-autopsy-chip-lbl">Unearned Marks (Positive Credit Lost)</span>
                 <div style="font-size: 26px; font-weight: 900; color: #F59E0B; margin-top: 4px;" id="cnmUnearnedVal">
-                    <?php echo $marks['total_unearned_marks']; ?> <span style="font-size: 13px; color: #94A3B8;">Marks</span>
+                    <?php echo esc_html((string) $marks['total_unearned_marks']); ?> <span style="font-size: 13px; color: #94A3B8;">Marks</span>
                 </div>
                 <div style="font-size: 11.5px; color: #94A3B8; margin-top: 2px;">
                     Full credit not earned: max(0, max_marks - awarded_marks)
@@ -706,7 +706,7 @@ $restNonce = wp_create_nonce('wp_rest');
             <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(239,68,68,0.25); border-radius: 8px; padding: 14px;">
                 <span class="cnm-autopsy-chip-lbl">Negative Marking Penalty</span>
                 <div style="font-size: 26px; font-weight: 900; color: #EF4444; margin-top: 4px;" id="cnmPenaltyVal">
-                    <?php echo $marks['total_penalty_marks']; ?> <span style="font-size: 13px; color: #94A3B8;">Marks</span>
+                    <?php echo esc_html((string) $marks['total_penalty_marks']); ?> <span style="font-size: 13px; color: #94A3B8;">Marks</span>
                 </div>
                 <div style="font-size: 11.5px; color: #94A3B8; margin-top: 2px;">
                     Deducted from earned score: max(0, -awarded_marks)
@@ -716,7 +716,7 @@ $restNonce = wp_create_nonce('wp_rest');
 
         <?php if ($marks['entries_without_marking'] > 0): ?>
         <div style="font-size: 11.5px; color: #94A3B8; font-style: italic; margin-bottom: 14px; background: rgba(255,255,255,0.02); padding: 6px 12px; border-radius: 6px;">
-            ℹ️ Note: <?php echo $marks['entries_without_marking']; ?> question<?php echo $marks['entries_without_marking'] > 1 ? 's were' : ' was'; ?> reviewed without marking data and excluded from marks arithmetic. No figures are fabricated.
+            ℹ️ Note: <?php echo (int) $marks['entries_without_marking']; ?> question<?php echo $marks['entries_without_marking'] > 1 ? 's were' : ' was'; ?> reviewed without marking data and excluded from marks arithmetic. No figures are fabricated.
         </div>
         <?php endif; ?>
 
@@ -740,11 +740,11 @@ $restNonce = wp_create_nonce('wp_rest');
                     <div style="border-bottom: 1px solid rgba(255,255,255,0.04); padding-bottom: 6px;">
                         <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 2px;">
                             <strong style="color: #FDE047;"><?php echo esc_html($cName); ?></strong>
-                            <span><?php echo $cInfo['count']; ?> Qs • <strong style="color: #D6AF36;"><?php echo $cDiff; ?>m diff</strong></span>
+                            <span><?php echo (int) $cInfo['count']; ?> Qs • <strong style="color: #D6AF36;"><?php echo esc_html((string) $cDiff); ?>m diff</strong></span>
                         </div>
                         <div style="font-size: 11.5px; color: #94A3B8; display: flex; justify-content: space-between;">
-                            <span>Unearned: <?php echo $cUnearned; ?>m</span>
-                            <span>Penalty: <?php echo $cPenalty; ?>m</span>
+                            <span>Unearned: <?php echo esc_html((string) $cUnearned); ?>m</span>
+                            <span>Penalty: <?php echo esc_html((string) $cPenalty); ?>m</span>
                         </div>
                     </div>
                     <?php endforeach; ?>
@@ -770,11 +770,11 @@ $restNonce = wp_create_nonce('wp_rest');
                     <div style="border-bottom: 1px solid rgba(255,255,255,0.04); padding-bottom: 6px;">
                         <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 2px;">
                             <strong style="color: #60A5FA;"><?php echo esc_html($sName); ?></strong>
-                            <span><?php echo $sInfo['mistakes_count']; ?> Mistakes • <strong style="color: #D6AF36;"><?php echo $sInfo['marks_difference']; ?>m diff</strong></span>
+                            <span><?php echo (int) $sInfo['mistakes_count']; ?> Mistakes • <strong style="color: #D6AF36;"><?php echo esc_html((string) $sInfo['marks_difference']); ?>m diff</strong></span>
                         </div>
                         <div style="font-size: 11.5px; color: #94A3B8; display: flex; justify-content: space-between;">
                             <span>Top cause: <em style="color: #FDE047;"><?php echo esc_html($sInfo['top_cause']); ?></em></span>
-                            <span>Unearned: <?php echo $sInfo['marks_unearned']; ?>m • Penalty: <?php echo $sInfo['marks_penalty']; ?>m</span>
+                            <span>Unearned: <?php echo esc_html((string) $sInfo['marks_unearned']); ?>m • Penalty: <?php echo esc_html((string) $sInfo['marks_penalty']); ?>m</span>
                         </div>
                     </div>
                     <?php endforeach; ?>
@@ -852,7 +852,7 @@ $restNonce = wp_create_nonce('wp_rest');
                         <?php echo esc_html($sAction['title']); ?>
                     </div>
                     <div style="font-size: 12px; color: #94A3B8; margin-top: 4px;">
-                        ⏱️ Duration: <strong><?php echo $sAction['duration']; ?> mins</strong> • Slot: <strong><?php echo $sAction['slot']; ?></strong> • Criterion: <?php echo esc_html($sAction['criterion']); ?>
+                        ⏱️ Duration: <strong><?php echo (int) $sAction['duration']; ?> mins</strong> • Slot: <strong><?php echo esc_html((string) $sAction['slot']); ?></strong> • Criterion: <?php echo esc_html($sAction['criterion']); ?>
                     </div>
                 </div>
                 <div>
@@ -924,7 +924,7 @@ $restNonce = wp_create_nonce('wp_rest');
                                 <?php endif; ?>
                             </td>
                             <td>
-                                <span class="cnm-autopsy-badge <?php echo $outcomeBadgeClass; ?>">
+                                <span class="cnm-autopsy-badge <?php echo esc_attr($outcomeBadgeClass); ?>">
                                     <?php echo esc_html(str_replace('_', ' ', $it['outcome'])); ?>
                                 </span>
                                 <?php if ($it['outcome'] === 'unattempted' && !empty($it['unattempted_reason'])): ?>
@@ -946,13 +946,13 @@ $restNonce = wp_create_nonce('wp_rest');
                             <td>
                                 <?php if (!empty($it['has_marking_data'])): ?>
                                     <div style="font-size: 12px; font-weight: 800; color: #D6AF36;">
-                                        Diff: <?php echo $it['marks_difference']; ?>m
+                                        Diff: <?php echo esc_html((string) $it['marks_difference']); ?>m
                                     </div>
                                     <div style="font-size: 11px; color: #94A3B8;">
-                                        Unearned: <?php echo $it['marks_unearned']; ?>m • Pen: <?php echo $it['marks_penalty']; ?>m
+                                        Unearned: <?php echo esc_html((string) $it['marks_unearned']); ?>m • Pen: <?php echo esc_html((string) $it['marks_penalty']); ?>m
                                     </div>
                                     <div style="font-size: 11px; color: #CBD5E1;">
-                                        (<?php echo $it['awarded_marks']; ?> / <?php echo $it['max_marks']; ?>)
+                                        (<?php echo esc_html((string) $it['awarded_marks']); ?> / <?php echo esc_html((string) $it['max_marks']); ?>)
                                     </div>
                                 <?php else: ?>
                                     <span style="font-size: 11.5px; color: #94A3B8; font-style: italic;">Omitted</span>
@@ -1055,8 +1055,8 @@ $restNonce = wp_create_nonce('wp_rest');
                                     <?php echo !empty($fl['is_repeat_of_original']) ? 'Re-solved Original' : 'New Fresh Practice'; ?>
                                 </span>
                             </td>
-                            <td><?php echo $fl['questions_correct']; ?> / <?php echo $fl['questions_attempted']; ?> Qs</td>
-                            <td><strong style="color: #34D399;"><?php echo $pct; ?>%</strong></td>
+                            <td><?php echo (int) $fl['questions_correct']; ?> / <?php echo (int) $fl['questions_attempted']; ?> Qs</td>
+                            <td><strong style="color: #34D399;"><?php echo (float) $pct; ?>%</strong></td>
                             <td style="color: #CBD5E1; font-size: 11.5px;"><?php echo esc_html($fl['notes']); ?></td>
                         </tr>
                         <?php endforeach; ?>

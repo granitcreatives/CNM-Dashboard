@@ -179,17 +179,17 @@ $debriefCardPayload = [
             <!-- Performance Metrics Grid -->
             <div class="cnm-rise-metrics-grid cnm-rise-metrics-results">
                 <div class="cnm-rise-metric-box">
-                    <span class="cnm-rise-metric-num" style="color: #10B981;"><?php echo $correctCount; ?></span>
+                    <span class="cnm-rise-metric-num" style="color: #10B981;"><?php echo (int) $correctCount; ?></span>
                     <span class="cnm-rise-metric-title">Correct Answers</span>
                     <span class="cnm-rise-metric-desc">+4.00 marks each</span>
                 </div>
                 <div class="cnm-rise-metric-box">
-                    <span class="cnm-rise-metric-num" style="color: #F43F5E;"><?php echo $incorrectCount; ?></span>
+                    <span class="cnm-rise-metric-num" style="color: #F43F5E;"><?php echo (int) $incorrectCount; ?></span>
                     <span class="cnm-rise-metric-title">Incorrect Answers</span>
                     <span class="cnm-rise-metric-desc">-1.00 marks each</span>
                 </div>
                 <div class="cnm-rise-metric-box">
-                    <span class="cnm-rise-metric-num" style="color: #8E9CAE;"><?php echo $unattemptedCount; ?></span>
+                    <span class="cnm-rise-metric-num" style="color: #8E9CAE;"><?php echo (int) $unattemptedCount; ?></span>
                     <span class="cnm-rise-metric-title">Unattempted</span>
                     <span class="cnm-rise-metric-desc">0.00 marks</span>
                 </div>

@@ -12,11 +12,12 @@ namespace CNM\Dashboard\Services\Auth;
  */
 class AuthRateLimiter
 {
-    public const ACTION_LOGIN           = 'login';
-    public const ACTION_FORGOT_PASSWORD = 'forgot_password';
-    public const ACTION_OTP_SEND        = 'otp_send';
-    public const ACTION_OTP_VERIFY      = 'otp_verify';
-    public const ACTION_SIGNUP          = 'signup';
+    public const ACTION_LOGIN              = 'login';
+    public const ACTION_FORGOT_PASSWORD    = 'forgot_password';
+    public const ACTION_OTP_SEND           = 'otp_send';
+    public const ACTION_OTP_VERIFY         = 'otp_verify';
+    public const ACTION_SIGNUP             = 'signup';
+    public const ACTION_PARENT_LINK_CHILD  = 'parent_link_child';
 
     /**
      * Default action throttle policies (max attempts per rolling window in seconds).
@@ -24,11 +25,12 @@ class AuthRateLimiter
      * @var array<string, array{max: int, window: int}>
      */
     protected const DEFAULT_POLICIES = [
-        self::ACTION_LOGIN           => ['max' => 10, 'window' => 900],
-        self::ACTION_FORGOT_PASSWORD => ['max' => 5,  'window' => 900],
-        self::ACTION_OTP_SEND        => ['max' => 5,  'window' => 900],
-        self::ACTION_OTP_VERIFY      => ['max' => 8,  'window' => 900],
-        self::ACTION_SIGNUP          => ['max' => 8,  'window' => 900],
+        self::ACTION_LOGIN             => ['max' => 10, 'window' => 900],
+        self::ACTION_FORGOT_PASSWORD   => ['max' => 5,  'window' => 900],
+        self::ACTION_OTP_SEND          => ['max' => 5,  'window' => 900],
+        self::ACTION_OTP_VERIFY        => ['max' => 8,  'window' => 900],
+        self::ACTION_SIGNUP            => ['max' => 8,  'window' => 900],
+        self::ACTION_PARENT_LINK_CHILD => ['max' => 8,  'window' => 900],
     ];
 
     /**

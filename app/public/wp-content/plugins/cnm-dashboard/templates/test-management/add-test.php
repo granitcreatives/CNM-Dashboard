@@ -54,10 +54,10 @@ $historyHref = $isEmbedded ? '#test-history' : esc_url(site_url('/dashboard#test
                         <p class="cnm-test-mgmt-sub">Record offline or external test scores to update your Weakness Radar, Mock Autopsy queue, and RISE rank trajectory.</p>
                     </div>
                     <div class="cnm-test-mgmt-actions">
-                        <a href="<?php echo $backHref; ?>" data-target="practice" onclick="if(window.cnmNavigateTo && document.getElementById('page-practice')){window.cnmNavigateTo('practice');return false;}" class="cnm-rh-btn cnm-rh-btn-secondary">
+                        <a href="<?php echo esc_url((string) $backHref); ?>" data-target="practice" onclick="if(window.cnmNavigateTo && document.getElementById('page-practice')){window.cnmNavigateTo('practice');return false;}" class="cnm-rh-btn cnm-rh-btn-secondary">
                             &larr; Practice Hub
                         </a>
-                        <a href="<?php echo $historyHref; ?>" data-target="test-history" onclick="if(window.cnmNavigateTo && document.getElementById('page-test-history')){window.cnmNavigateTo('test-history');return false;}" class="cnm-rh-btn cnm-rh-btn-primary">
+                        <a href="<?php echo esc_url((string) $historyHref); ?>" data-target="test-history" onclick="if(window.cnmNavigateTo && document.getElementById('page-test-history')){window.cnmNavigateTo('test-history');return false;}" class="cnm-rh-btn cnm-rh-btn-primary">
                             📊 Test History &rarr;
                         </a>
                     </div>

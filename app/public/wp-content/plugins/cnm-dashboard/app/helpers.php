@@ -223,3 +223,108 @@ if (!function_exists('cnm_get_canonical_chapter_taxonomy')) {
     }
 }
 
+if (!function_exists('cnm_ensure_parent_roles_registered')) {
+    /**
+     * Ensure both canonical 'parent' and legacy/alias 'cnm_parent' WordPress roles
+     * are registered with consistent parent dashboard capabilities.
+     */
+    function cnm_ensure_parent_roles_registered(): void {
+        if (!function_exists('get_role') || !function_exists('add_role')) {
+            return;
+        }
+        $caps = [
+            'read'                      => true,
+            'cnm_view_parent_dashboard' => true,
+        ];
+        foreach (['parent' => 'Parent Sponsor', 'cnm_parent' => 'CNM Parent Sponsor'] as $slug => $label) {
+            $role = get_role($slug);
+            if (!$role) {
+                add_role($slug, $label, $caps);
+            } elseif (empty($role->capabilities['cnm_view_parent_dashboard'])) {
+                $role->add_cap('cnm_view_parent_dashboard');
+            }
+        }
+    }
+}
+
+if (!function_exists('cnm_user_has_parent_role')) {
+    /**
+     * Unified check for whether a user holds a parent role ('parent' or 'cnm_parent',
+     * or non-admin capability 'cnm_view_parent_dashboard').
+     *
+     * @param \WP_User|int|null $userOrId Defaults to current user when null.
+     */
+    function cnm_user_has_parent_role($userOrId = null): bool {
+        $user = null;
+        if ($userOrId instanceof \WP_User) {
+            $user = $userOrId;
+        } elseif (is_int($userOrId) && $userOrId > 0 && function_exists('get_userdata')) {
+            $user = get_userdata($userOrId);
+        } elseif (function_exists('wp_get_current_user')) {
+            $user = wp_get_current_user();
+        }
+
+        if (!$user || empty($user->ID)) {
+            return false;
+        }
+
+        $roles = isset($user->roles) ? (array) $user->roles : [];
+        if (in_array('parent', $roles, true) || in_array('cnm_parent', $roles, true)) {
+            return true;
+        }
+
+        if (function_exists('user_can') && !user_can($user, 'manage_options') && user_can($user, 'cnm_view_parent_dashboard')) {
+            return true;
+        }
+
+        return false;
+    }
+}
+
+if (!function_exists('cnm_log_server_exception')) {
+    /**
+     * Log full server-side exception details without exposing internals to HTTP clients.
+     */
+    function cnm_log_server_exception(\Throwable $e, string $context = 'REST'): void {
+        error_log(sprintf(
+            '[CNM %s ERROR] %s: %s in %s:%d',
+            $context,
+            get_class($e),
+            $e->getMessage(),
+            $e->getFile(),
+            $e->getLine()
+        ));
+    }
+}
+
+if (!function_exists('cnm_server_error_response')) {
+    /**
+     * Log full exception server-side and return a generic 500 JSON response.
+     *
+     * @param array<string, mixed> $payload
+     */
+    function cnm_server_error_response(
+        \Throwable $e,
+        string $context,
+        array $payload = ['error' => 'An unexpected server error occurred. Please try again.']
+    ): \WP_REST_Response {
+        cnm_log_server_exception($e, $context);
+        return new \WP_REST_Response($payload, 500);
+    }
+}
+
+if (!function_exists('cnm_server_wp_error')) {
+    /**
+     * Log full exception server-side and return a generic 500 WP_Error.
+     */
+    function cnm_server_wp_error(
+        \Throwable $e,
+        string $context,
+        string $publicMessage = 'An unexpected server error occurred. Please try again.',
+        string $code = 'server_error'
+    ): \WP_Error {
+        cnm_log_server_exception($e, $context);
+        return new \WP_Error($code, $publicMessage, ['status' => 500]);
+    }
+}
+

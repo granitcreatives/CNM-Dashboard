@@ -149,7 +149,7 @@ $nonce = wp_create_nonce('wp_rest');
                 $lessonId = (int) ($d['lesson_id'] ?? 0);
                 $replies = is_array($d['replies'] ?? null) ? $d['replies'] : [];
             ?>
-            <article class="cnm-doubt-card" id="cnm-exec-doubt-<?php echo $dId; ?>" data-doubt-id="<?php echo $dId; ?>" style="background: #111A2B; border: 1px solid <?php echo $isResolved ? '#1E3A2F' : '#223249'; ?>; border-radius: 14px; padding: 20px;">
+            <article class="cnm-doubt-card" id="cnm-exec-doubt-<?php echo (int) $dId; ?>" data-doubt-id="<?php echo (int) $dId; ?>" style="background: #111A2B; border: 1px solid <?php echo $isResolved ? '#1E3A2F' : '#223249'; ?>; border-radius: 14px; padding: 20px;">
                 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px;">
                     <div>
                         <span style="font-size: 12px; font-weight: 700; color: #94A3B8;"><?php echo esc_html($cleanCourseTitle); ?> &middot; <?php echo esc_html($cleanLessonTitle); ?></span>
@@ -178,24 +178,24 @@ $nonce = wp_create_nonce('wp_rest');
                     </a>
                     <?php endif; ?>
 
-                    <button type="button" class="cnm-doubt-toggle-thread-btn" data-thread-toggle="<?php echo $dId; ?>" style="min-height: 44px; padding: 8px 14px; border-radius: 8px; background: transparent; color: #94A3B8; border: 1px solid #223249; font-size: 13px; font-weight: 700; cursor: pointer;">
+                    <button type="button" class="cnm-doubt-toggle-thread-btn" data-thread-toggle="<?php echo (int) $dId; ?>" style="min-height: 44px; padding: 8px 14px; border-radius: 8px; background: transparent; color: #94A3B8; border: 1px solid #223249; font-size: 13px; font-weight: 700; cursor: pointer;">
                         Discussion (<?php echo count($replies); ?>)
                     </button>
 
                     <?php if ($isResolved): ?>
-                    <button type="button" class="cnm-reopen-doubt-btn" data-doubt-id="<?php echo $dId; ?>" style="min-height: 44px; padding: 8px 14px; border-radius: 8px; background: transparent; color: #94A3B8; border: 1px solid #223249; font-size: 13px; font-weight: 700; cursor: pointer; margin-left: auto;">
+                    <button type="button" class="cnm-reopen-doubt-btn" data-doubt-id="<?php echo (int) $dId; ?>" style="min-height: 44px; padding: 8px 14px; border-radius: 8px; background: transparent; color: #94A3B8; border: 1px solid #223249; font-size: 13px; font-weight: 700; cursor: pointer; margin-left: auto;">
                         Reopen Question
                     </button>
                     <?php else: ?>
-                    <button type="button" class="cnm-resolve-doubt-btn" data-doubt-id="<?php echo $dId; ?>" style="min-height: 44px; padding: 8px 14px; border-radius: 8px; background: rgba(16,185,129,0.12); color: #10B981; border: 1px solid rgba(16,185,129,0.3); font-size: 13px; font-weight: 700; cursor: pointer; margin-left: auto;">
+                    <button type="button" class="cnm-resolve-doubt-btn" data-doubt-id="<?php echo (int) $dId; ?>" style="min-height: 44px; padding: 8px 14px; border-radius: 8px; background: rgba(16,185,129,0.12); color: #10B981; border: 1px solid rgba(16,185,129,0.3); font-size: 13px; font-weight: 700; cursor: pointer; margin-left: auto;">
                         &check; Mark Resolved
                     </button>
                     <?php endif; ?>
                 </div>
 
                 <!-- Discussion & Reply Thread (Collapsible) -->
-                <div class="cnm-doubt-thread-pane" id="cnm-thread-<?php echo $dId; ?>" style="display: none; margin-top: 16px; padding-top: 16px; border-top: 1px solid #1A2638;">
-                    <div class="cnm-thread-replies-list" id="cnm-replies-<?php echo $dId; ?>" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px;">
+                <div class="cnm-doubt-thread-pane" id="cnm-thread-<?php echo (int) $dId; ?>" style="display: none; margin-top: 16px; padding-top: 16px; border-top: 1px solid #1A2638;">
+                    <div class="cnm-thread-replies-list" id="cnm-replies-<?php echo (int) $dId; ?>" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px;">
                         <?php if (empty($replies)): ?>
                         <p style="font-size: 13px; color: #64748B; margin: 0;">No replies recorded yet. A faculty mentor will respond here.</p>
                         <?php else: ?>
@@ -215,7 +215,7 @@ $nonce = wp_create_nonce('wp_rest');
                     </div>
 
                     <!-- Post Reply Form -->
-                    <form class="cnm-doubt-reply-form" data-doubt-id="<?php echo $dId; ?>" style="display: flex; flex-direction: column; gap: 8px;">
+                    <form class="cnm-doubt-reply-form" data-doubt-id="<?php echo (int) $dId; ?>" style="display: flex; flex-direction: column; gap: 8px;">
                         <textarea class="cnm-reply-input" name="reply_content" placeholder="Write a follow-up response on your calculation or steps..." rows="2" style="width: 100%; box-sizing: border-box; background: #0B111D; border: 1px solid #223249; border-radius: 8px; color: #F4F7FC; padding: 10px; font-family: inherit; font-size: 13px; resize: vertical;"></textarea>
                         <div style="display: flex; justify-content: flex-end;">
                             <button type="submit" style="min-height: 44px; padding: 8px 16px; border-radius: 8px; background: #10B981; color: #062015; border: none; font-size: 13px; font-weight: 700; cursor: pointer;">

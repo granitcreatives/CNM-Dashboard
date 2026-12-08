@@ -441,22 +441,22 @@ include __DIR__ . '/nav-header.php';
     <section class="kpi-strip" aria-label="CRM Identity & Queue Summary">
         <button type="button" class="kpi-card" onclick="switchTab('lookup')">
             <span class="kpi-eyebrow">Total Identities</span>
-            <span class="kpi-val is-gold"><?php echo $ovIdentitiesTotal; ?></span>
-            <span class="kpi-sub"><?php echo $ovStudents; ?> students &middot; <?php echo $ovParents; ?> parents &middot; <?php echo $ovLeads; ?> leads</span>
+            <span class="kpi-val is-gold"><?php echo (int) $ovIdentitiesTotal; ?></span>
+            <span class="kpi-sub"><?php echo (int) $ovStudents; ?> students &middot; <?php echo (int) $ovParents; ?> parents &middot; <?php echo (int) $ovLeads; ?> leads</span>
         </button>
         <button type="button" class="kpi-card" onclick="switchTab('batches')">
             <span class="kpi-eyebrow">Import Batches</span>
-            <span class="kpi-val"><?php echo $ovBatchesTotal; ?></span>
-            <span class="kpi-sub"><?php echo $ovBatchesCommitted; ?> committed &middot; <?php echo $ovBatchesPreview; ?> preview</span>
+            <span class="kpi-val"><?php echo (int) $ovBatchesTotal; ?></span>
+            <span class="kpi-sub"><?php echo (int) $ovBatchesCommitted; ?> committed &middot; <?php echo (int) $ovBatchesPreview; ?> preview</span>
         </button>
         <button type="button" class="kpi-card" onclick="switchTab('queue')">
             <span class="kpi-eyebrow">Pending Queue Tasks</span>
-            <span class="kpi-val <?php echo $ovQueuePending > 0 ? 'is-amber' : 'is-emerald'; ?>"><?php echo $ovQueuePending; ?></span>
+            <span class="kpi-val <?php echo $ovQueuePending > 0 ? 'is-amber' : 'is-emerald'; ?>"><?php echo (int) $ovQueuePending; ?></span>
             <span class="kpi-sub">Actionable staff follow-ups</span>
         </button>
         <button type="button" class="kpi-card" onclick="switchTab('queue')">
             <span class="kpi-eyebrow">Unassigned Tasks</span>
-            <span class="kpi-val <?php echo $ovQueueUnassigned > 0 ? 'is-amber' : 'is-emerald'; ?>"><?php echo $ovQueueUnassigned; ?></span>
+            <span class="kpi-val <?php echo $ovQueueUnassigned > 0 ? 'is-amber' : 'is-emerald'; ?>"><?php echo (int) $ovQueueUnassigned; ?></span>
             <span class="kpi-sub">Needs mentor / staff owner</span>
         </button>
     </section>

@@ -189,7 +189,7 @@ abstract class AbstractUniversalToolController {
                 'last_updated' => $state->updated_at
             ], 200);
         } catch (Exception $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -395,7 +395,7 @@ abstract class AbstractUniversalToolController {
             return new WP_REST_Response($result, 200);
 
         } catch (Exception $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -434,7 +434,7 @@ abstract class AbstractUniversalToolController {
 
             return new WP_REST_Response($result, 200);
         } catch (Exception $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -476,7 +476,7 @@ abstract class AbstractUniversalToolController {
                 'message' => 'State recovered successfully.'
             ], 200);
         } catch (Exception $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -538,7 +538,7 @@ abstract class AbstractUniversalToolController {
 
             return new WP_REST_Response($data, 200);
         } catch (Exception $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -571,7 +571,7 @@ abstract class AbstractUniversalToolController {
             }
             return new WP_REST_Response(['error' => 'Recommendation service unavailable.'], 500);
         } catch (Exception $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -604,7 +604,7 @@ abstract class AbstractUniversalToolController {
             }
             return new WP_REST_Response(['error' => 'Operator profile service unavailable.'], 500);
         } catch (Exception $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -638,7 +638,7 @@ abstract class AbstractUniversalToolController {
             }
             return new WP_REST_Response(['error' => 'Progress radar service unavailable.'], 500);
         } catch (\Exception $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -967,7 +967,7 @@ abstract class AbstractUniversalToolController {
             $data = $repo->getItemsForStudent($targetStudentId, $includeArchived);
             return new WP_REST_Response(array_merge(['success' => true], $data), 200);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -1074,7 +1074,7 @@ abstract class AbstractUniversalToolController {
         } catch (\InvalidArgumentException $e) {
             return new WP_REST_Response(['error' => $e->getMessage()], 400);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -1145,7 +1145,7 @@ abstract class AbstractUniversalToolController {
             $success = $repo->archiveItem($itemUid, $targetStudentId, $isArchived);
             return new WP_REST_Response(['success' => $success, 'is_archived' => $isArchived], 200);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -1223,6 +1223,9 @@ abstract class AbstractUniversalToolController {
             return new WP_REST_Response(['error' => $e->getMessage()], 400);
         } catch (\Throwable $e) {
             $status = in_array((int) $e->getCode(), [400, 403, 404, 409], true) ? (int) $e->getCode() : 500;
+            if ($status >= 500) {
+                return cnm_server_error_response($e, __METHOD__);
+            }
             return new WP_REST_Response(['error' => $e->getMessage()], $status);
         }
     }
@@ -1290,7 +1293,7 @@ abstract class AbstractUniversalToolController {
             $statusCode = !empty($result['success']) ? 200 : (!empty($result['code']) ? $result['code'] : 400);
             return new WP_REST_Response($result, $statusCode);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -1316,7 +1319,7 @@ abstract class AbstractUniversalToolController {
             $tests = $repo->getStudentTests($targetStudentId);
             return new WP_REST_Response(['success' => true, 'tests' => $tests], 200);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -1372,9 +1375,12 @@ abstract class AbstractUniversalToolController {
             return new WP_REST_Response(array_merge(['success' => true], $detail), 200);
         } catch (\Exception $e) {
             $code = $e->getCode() === 403 ? 403 : 500;
+            if ($code >= 500) {
+                return cnm_server_error_response($e, __METHOD__);
+            }
             return new WP_REST_Response(['error' => $e->getMessage()], $code);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -1420,9 +1426,12 @@ abstract class AbstractUniversalToolController {
             return new WP_REST_Response(['error' => $e->getMessage()], 400);
         } catch (\Exception $e) {
             $code = $e->getCode() === 403 ? 403 : 500;
+            if ($code >= 500) {
+                return cnm_server_error_response($e, __METHOD__);
+            }
             return new WP_REST_Response(['error' => $e->getMessage()], $code);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -1455,9 +1464,12 @@ abstract class AbstractUniversalToolController {
             return new WP_REST_Response(['success' => $deleted, 'entry_uid' => $entryUid], 200);
         } catch (\Exception $e) {
             $code = $e->getCode() === 403 ? 403 : 500;
+            if ($code >= 500) {
+                return cnm_server_error_response($e, __METHOD__);
+            }
             return new WP_REST_Response(['error' => $e->getMessage()], $code);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -1493,9 +1505,12 @@ abstract class AbstractUniversalToolController {
             return new WP_REST_Response(['success' => true, 'autopsy' => $autopsy], 200);
         } catch (\Exception $e) {
             $code = $e->getCode() === 403 ? 403 : 500;
+            if ($code >= 500) {
+                return cnm_server_error_response($e, __METHOD__);
+            }
             return new WP_REST_Response(['error' => $e->getMessage()], $code);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -1525,9 +1540,12 @@ abstract class AbstractUniversalToolController {
             return new WP_REST_Response(['error' => $e->getMessage()], 400);
         } catch (\Exception $e) {
             $code = $e->getCode() === 403 ? 403 : 500;
+            if ($code >= 500) {
+                return cnm_server_error_response($e, __METHOD__);
+            }
             return new WP_REST_Response(['error' => $e->getMessage()], $code);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -1569,9 +1587,12 @@ abstract class AbstractUniversalToolController {
             return new WP_REST_Response(['error' => $e->getMessage()], 400);
         } catch (\Exception $e) {
             $code = $e->getCode() === 403 ? 403 : 500;
+            if ($code >= 500) {
+                return cnm_server_error_response($e, __METHOD__);
+            }
             return new WP_REST_Response(['error' => $e->getMessage()], $code);
         } catch (\Throwable $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -1717,7 +1738,7 @@ abstract class AbstractUniversalToolController {
                 ], 200);
             }
         } catch (\Throwable $e) {
-            return new \WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -1921,7 +1942,7 @@ abstract class AbstractUniversalToolController {
                 'new_date'    => $targetDate
             ], 200);
         } catch (\Throwable $e) {
-            return new \WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 }

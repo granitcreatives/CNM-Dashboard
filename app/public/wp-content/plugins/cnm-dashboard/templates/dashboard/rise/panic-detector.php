@@ -150,7 +150,7 @@ $questions20 = [
         </div>
         <div class="cnm-rise-header-right" style="display:flex; align-items:center; gap:10px;">
             <?php if ($hasCompletedAssessment): ?>
-            <span class="cnm-rise-badge" style="background:rgba(255,255,255,0.05); color:<?php echo $panicColor; ?>; border:1px solid <?php echo $panicColor; ?>; font-weight:800;">Score: <?php echo $panicScore; ?>/100</span>
+            <span class="cnm-rise-badge" style="background:rgba(255,255,255,0.05); color:<?php echo esc_attr($panicColor); ?>; border:1px solid <?php echo esc_attr($panicColor); ?>; font-weight:800;">Score: <?php echo (int) $panicScore; ?>/100</span>
             <button type="button" class="cnm-btn-sm btn-gold" onclick="switchPanicStage(1);">+ Re-Assess</button>
             <?php else: ?>
             <span class="cnm-rise-badge red">Assessment Required</span>
@@ -187,7 +187,7 @@ $questions20 = [
             <div class="cnm-step-num">4</div>
             <div>
                 <div class="cnm-step-title">Panic Reset Plan</div>
-                <div class="cnm-step-sub" id="lblPanicStep4Sub"><?php echo $resetCompletionPct; ?>% Complete</div>
+                <div class="cnm-step-sub" id="lblPanicStep4Sub"><?php echo (int) $resetCompletionPct; ?>% Complete</div>
             </div>
         </div>
     </div>
@@ -213,15 +213,15 @@ $questions20 = [
                     <?php foreach ($questions20 as $qid => $qText): ?>
                     <div style="background:rgba(255,255,255,0.02); border:1px solid var(--border-color); border-radius:10px; padding:14px;">
                         <div style="font-size:13px; font-weight:700; color:var(--text-primary); margin-bottom:10px;">
-                            <span style="color:var(--primary-gold); font-weight:800; margin-right:6px;">Q<?php echo $qid; ?>.</span><?php echo esc_html($qText); ?>
+                            <span style="color:var(--primary-gold); font-weight:800; margin-right:6px;">Q<?php echo (int) $qid; ?>.</span><?php echo esc_html($qText); ?>
                         </div>
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                             <span style="font-size:11px; color:var(--text-muted);">1 = Never</span>
                             <div style="display:flex; gap:14px;">
                                 <?php for ($val = 1; $val <= 5; $val++): ?>
                                 <label style="display:flex; align-items:center; gap:4px; font-size:12px; cursor:pointer; color:var(--text-secondary);">
-                                    <?php $isPanicChecked = (isset($savedAnswers[$qid]) && (int)$savedAnswers[$qid] === $val); ?><input type="radio" name="panic_q<?php echo $qid; ?>" value="<?php echo $val; ?>" <?php echo $isPanicChecked ? 'checked' : ''; ?> required onchange="updatePanicQuestionCounter();" style="accent-color:var(--primary-gold);">
-                                    <?php echo $val; ?>
+                                    <?php $isPanicChecked = (isset($savedAnswers[$qid]) && (int)$savedAnswers[$qid] === $val); ?><input type="radio" name="panic_q<?php echo (int) $qid; ?>" value="<?php echo (int) $val; ?>" <?php echo $isPanicChecked ? 'checked' : ''; ?> required onchange="updatePanicQuestionCounter();" style="accent-color:var(--primary-gold);">
+                                    <?php echo (int) $val; ?>
                                 </label>
                                 <?php endfor; ?>
                             </div>
@@ -297,8 +297,8 @@ $questions20 = [
                 <div class="cnm-stat-icon">🚨</div>
                 <div class="cnm-stat-info">
                     <span class="cnm-stat-lbl">PANIC RESPONSE INDEX (PRI)</span>
-                    <div class="cnm-stat-val" style="color:<?php echo $panicColor; ?>;"><?php echo $panicScore; ?> / 100</div>
-                    <span class="cnm-stat-sub" style="color:<?php echo $panicColor; ?>;"><?php echo esc_html($panicLevel); ?></span>
+                    <div class="cnm-stat-val" style="color:<?php echo esc_attr($panicColor); ?>;"><?php echo (int) $panicScore; ?> / 100</div>
+                    <span class="cnm-stat-sub" style="color:<?php echo esc_attr($panicColor); ?>;"><?php echo esc_html($panicLevel); ?></span>
                 </div>
             </div>
 
@@ -324,7 +324,7 @@ $questions20 = [
                 <div class="cnm-stat-icon">🛡️</div>
                 <div class="cnm-stat-info">
                     <span class="cnm-stat-lbl">CONTROL SCORE</span>
-                    <div class="cnm-stat-val text-emerald"><?php echo $controlScore; ?>%</div>
+                    <div class="cnm-stat-val text-emerald"><?php echo (int) $controlScore; ?>%</div>
                     <span class="cnm-stat-sub text-green">Stress Resilience</span>
                 </div>
             </div>
@@ -356,12 +356,12 @@ $questions20 = [
                             $impColor = $impClass === 'red' ? '#EF4444' : ($impClass === 'purple' ? '#8B5CF6' : '#F59E0B');
                         ?>
                         <div style="padding:14px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border-color); display:flex; align-items:center; gap:12px;">
-                            <span style="font-size:16px; font-weight:800; color:<?php echo $impColor; ?>; min-width:24px; text-align:center;"><?php echo $num; ?></span>
+                            <span style="font-size:16px; font-weight:800; color:<?php echo esc_attr($impColor); ?>; min-width:24px; text-align:center;"><?php echo (int) $num; ?></span>
                             <div style="flex:1;">
                                 <div style="font-size:13.5px; font-weight:700; color:var(--text-primary);"><?php echo esc_html($sit['title']); ?></div>
                                 <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;"><?php echo esc_html($sit['sub']); ?></div>
                             </div>
-                            <span class="cnm-rise-badge" style="font-size:10px; padding:3px 8px; background:rgba(255,255,255,0.05); color:<?php echo $impColor; ?>; border:1px solid <?php echo $impColor; ?>40;">
+                            <span class="cnm-rise-badge" style="font-size:10px; padding:3px 8px; background:rgba(255,255,255,0.05); color:<?php echo esc_attr($impColor); ?>; border:1px solid <?php echo esc_attr($impColor); ?>40;">
                                 <?php echo esc_html($sit['frequency']); ?>
                             </span>
                         </div>
@@ -468,10 +468,10 @@ $questions20 = [
                         <div>
                             <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
                                 <span style="color:var(--text-secondary);"><?php echo esc_html($cName); ?></span>
-                                <span style="font-weight:700; color:var(--primary-gold);"><?php echo $cPct; ?>%</span>
+                                <span style="font-weight:700; color:var(--primary-gold);"><?php echo (int) $cPct; ?>%</span>
                             </div>
                             <div class="cnm-progress-bar" style="height:7px;">
-                                <div class="cnm-progress-fill <?php echo $cBarColor; ?>" style="width:<?php echo $cPct; ?>%;"></div>
+                                <div class="cnm-progress-fill <?php echo esc_attr($cBarColor); ?>" style="width:<?php echo (int) $cPct; ?>%;"></div>
                             </div>
                         </div>
                         <?php endforeach; ?>
@@ -510,9 +510,9 @@ $questions20 = [
                         <div style="padding:10px 12px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color); font-size:11.5px;">
                             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
                                 <span style="font-weight:700; color:var(--text-primary);"><?php echo esc_html($hTrig); ?></span>
-                                <span style="font-weight:800; color:<?php echo $hScore > 75 ? '#EF4444' : ($hScore > 50 ? '#F59E0B' : '#10B981'); ?>;"><?php echo $hScore; ?>/100</span>
+                                <span style="font-weight:800; color:<?php echo $hScore > 75 ? '#EF4444' : ($hScore > 50 ? '#F59E0B' : '#10B981'); ?>;"><?php echo (int) $hScore; ?>/100</span>
                             </div>
-                            <div style="font-size:10.5px; color:var(--text-muted);"><?php echo $hDate; ?></div>
+                            <div style="font-size:10.5px; color:var(--text-muted);"><?php echo esc_html((string) $hDate); ?></div>
                         </div>
                         <?php endforeach; ?>
                         <?php endif; ?>
@@ -552,10 +552,10 @@ $questions20 = [
                     <div style="margin-bottom:16px;">
                         <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:6px;">
                             <span>Reset Protocol Execution</span>
-                            <span style="color:#10B981;" id="lblResetProgressPct"><?php echo $resetCompletionPct; ?>% Complete</span>
+                            <span style="color:#10B981;" id="lblResetProgressPct"><?php echo (int) $resetCompletionPct; ?>% Complete</span>
                         </div>
                         <div class="cnm-progress-bar" style="height:10px;">
-                            <div class="cnm-progress-fill green" id="barResetProgress" style="width:<?php echo $resetCompletionPct; ?>%;"></div>
+                            <div class="cnm-progress-fill green" id="barResetProgress" style="width:<?php echo (int) $resetCompletionPct; ?>%;"></div>
                         </div>
                     </div>
 
@@ -568,17 +568,17 @@ $questions20 = [
                             $sIcon  = $sp['icon'] ?? '⏸️';
                             $sDone  = (($sp['status'] ?? '') === 'Completed');
                         ?>
-                        <div style="padding:16px; border-radius:12px; background:<?php echo $sDone ? 'rgba(16,185,129,0.08)' : 'rgba(255,255,255,0.03)'; ?>; border:1px solid <?php echo $sDone ? 'rgba(16,185,129,0.3)' : 'var(--border-color)'; ?>; display:flex; align-items:flex-start; gap:14px;" id="cardPanicStep_<?php echo $sNum; ?>">
-                            <span style="font-size:22px; line-height:1; min-width:28px; text-align:center;"><?php echo $sIcon; ?></span>
+                        <div style="padding:16px; border-radius:12px; background:<?php echo $sDone ? 'rgba(16,185,129,0.08)' : 'rgba(255,255,255,0.03)'; ?>; border:1px solid <?php echo $sDone ? 'rgba(16,185,129,0.3)' : 'var(--border-color)'; ?>; display:flex; align-items:flex-start; gap:14px;" id="cardPanicStep_<?php echo (int) $sNum; ?>">
+                            <span style="font-size:22px; line-height:1; min-width:28px; text-align:center;"><?php echo esc_html((string) $sIcon); ?></span>
                             <div style="flex:1;">
                                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                                    <h4 style="margin:0; font-size:14px; font-weight:700; color:var(--text-primary);">Step <?php echo $sNum; ?>: <?php echo esc_html($sTitle); ?></h4>
-                                    <span class="cnm-rise-badge <?php echo $sDone ? 'green' : 'gold'; ?>" style="font-size:9.5px;" id="badgePanicStep_<?php echo $sNum; ?>">
+                                    <h4 style="margin:0; font-size:14px; font-weight:700; color:var(--text-primary);">Step <?php echo (int) $sNum; ?>: <?php echo esc_html($sTitle); ?></h4>
+                                    <span class="cnm-rise-badge <?php echo $sDone ? 'green' : 'gold'; ?>" style="font-size:9.5px;" id="badgePanicStep_<?php echo (int) $sNum; ?>">
                                         <?php echo $sDone ? 'Completed ✓' : 'Pending'; ?>
                                     </span>
                                 </div>
                                 <p style="margin:0 0 10px 0; font-size:12px; color:var(--text-muted); line-height:1.45;"><?php echo esc_html($sDesc); ?></p>
-                                <button type="button" class="cnm-btn-sm <?php echo $sDone ? 'btn-ghost' : 'btn-gold'; ?>" onclick="togglePanicStepCompletion(<?php echo $sNum; ?>);" id="btnPanicStep_<?php echo $sNum; ?>">
+                                <button type="button" class="cnm-btn-sm <?php echo $sDone ? 'btn-ghost' : 'btn-gold'; ?>" onclick="togglePanicStepCompletion(<?php echo (int) $sNum; ?>);" id="btnPanicStep_<?php echo (int) $sNum; ?>">
                                     <?php echo $sDone ? 'Undo ↩' : 'Mark Complete ✓'; ?>
                                 </button>
                             </div>
@@ -614,11 +614,11 @@ $questions20 = [
                     <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:8px; text-align:center;">
                         <div style="padding:10px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color);">
                             <span style="font-size:10px; color:var(--text-muted);">PANIC SCORE</span>
-                            <div style="font-size:16px; font-weight:800; color:<?php echo $panicColor; ?>; margin-top:2px;"><?php echo $panicScore; ?>/100</div>
+                            <div style="font-size:16px; font-weight:800; color:<?php echo esc_attr($panicColor); ?>; margin-top:2px;"><?php echo (int) $panicScore; ?>/100</div>
                         </div>
                         <div style="padding:10px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color);">
                             <span style="font-size:10px; color:var(--text-muted);">CONTROL SCORE</span>
-                            <div style="font-size:16px; font-weight:800; color:#10B981; margin-top:2px;"><?php echo $controlScore; ?>%</div>
+                            <div style="font-size:16px; font-weight:800; color:#10B981; margin-top:2px;"><?php echo (int) $controlScore; ?>%</div>
                         </div>
                         <div style="padding:10px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color);">
                             <span style="font-size:10px; color:var(--text-muted);">FREQUENCY</span>
@@ -651,9 +651,9 @@ $questions20 = [
                         <div style="padding:10px 12px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color); font-size:11.5px;">
                             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
                                 <span style="font-weight:700; color:var(--text-primary);"><?php echo esc_html($hTrig); ?></span>
-                                <span style="font-weight:800; color:<?php echo $hScore > 75 ? '#EF4444' : ($hScore > 50 ? '#F59E0B' : '#10B981'); ?>;"><?php echo $hScore; ?>/100</span>
+                                <span style="font-weight:800; color:<?php echo $hScore > 75 ? '#EF4444' : ($hScore > 50 ? '#F59E0B' : '#10B981'); ?>;"><?php echo (int) $hScore; ?>/100</span>
                             </div>
-                            <div style="font-size:10.5px; color:var(--text-muted);"><?php echo $hDate; ?></div>
+                            <div style="font-size:10.5px; color:var(--text-muted);"><?php echo esc_html((string) $hDate); ?></div>
                         </div>
                         <?php endforeach; ?>
                         <?php endif; ?>
@@ -742,7 +742,7 @@ function togglePanicStepCompletion(stepNum) {
     fetch('/wp-json/cnm-dashboard/v1/dashboard/panic-detector/step', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': '<?php echo wp_create_nonce("wp_rest"); ?>' },
-        body: JSON.stringify({ student_id: <?php echo $studentId; ?>, step_num: stepNum, status: newStatus })
+        body: JSON.stringify({ student_id: <?php echo (int) $studentId; ?>, step_num: stepNum, status: newStatus })
     }).catch(function(err) {
         console.error('[Panic Detector Step Save Error]', { error: err.message || String(err), step: stepNum, timestamp: new Date().toISOString() });
     });
@@ -757,7 +757,7 @@ function savePanicNoteText() {
     fetch('/wp-json/cnm-dashboard/v1/dashboard/panic-detector/note', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': '<?php echo wp_create_nonce("wp_rest"); ?>' },
-        body: JSON.stringify({ student_id: <?php echo $studentId; ?>, note: txt.value })
+        body: JSON.stringify({ student_id: <?php echo (int) $studentId; ?>, note: txt.value })
     }).then(res => res.json()).then(data => {
         if (badge) badge.textContent = 'Saved ✓';
     }).catch(function(err) {
@@ -787,7 +787,7 @@ document.addEventListener('DOMContentLoaded', function() {
             fetch('/wp-json/cnm-dashboard/v1/dashboard/panic-detector', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': '<?php echo wp_create_nonce("wp_rest"); ?>' },
-                body: JSON.stringify({ student_id: <?php echo $studentId; ?>, answers: answers })
+                body: JSON.stringify({ student_id: <?php echo (int) $studentId; ?>, answers: answers })
             })
             .then(async res => {
                 const text = await res.text();

@@ -318,7 +318,7 @@ $hubUrl   = site_url('/dashboard/reinforce/drills') . $qs();
                         $rLessonId = (int) ($r['lesson_id'] ?? $drillLessonId);
                         $rMissed = (($r['status'] ?? '') !== 'correct');
                         ?>
-                        <div class="cnm-drill-result-item" data-question-id="<?php echo $rQid; ?>">
+                        <div class="cnm-drill-result-item" data-question-id="<?php echo (int) $rQid; ?>">
                             <div class="cnm-drill-result-row cnm-drill-<?php echo esc_attr($r['status']); ?>">
                                 <span class="cnm-drill-badge"><?php echo esc_html(strtoupper($r['status'])); ?></span>
                                 <span class="cnm-drill-result-text" data-no-i18n="1"><?php echo esc_html($r['question_text']); ?></span>
@@ -326,8 +326,8 @@ $hubUrl   = site_url('/dashboard/reinforce/drills') . $qs();
                             </div>
                             <?php if ($rQid > 0 && $rLessonId > 0): ?>
                                 <div class="cnm-dna-tagger-bar cnm-dna-tagger-compact <?php echo $rMissed ? 'is-missed' : ''; ?>"
-                                     data-question-id="<?php echo $rQid; ?>"
-                                     data-lesson-id="<?php echo $rLessonId; ?>"
+                                     data-question-id="<?php echo (int) $rQid; ?>"
+                                     data-lesson-id="<?php echo (int) $rLessonId; ?>"
                                      data-q-label="Q<?php echo (int) ($rIdx + 1); ?>">
                                     <div class="cnm-dna-tagger-head">
                                         <span class="cnm-dna-tagger-label">🧬 Tag Error DNA (Q<?php echo (int) ($rIdx + 1); ?>)</span>
@@ -411,16 +411,16 @@ $hubUrl   = site_url('/dashboard/reinforce/drills') . $qs();
                                 ?>
                                 <div class="cnm-drill-card"
                                      data-lesson-id="<?php echo (int) $s['lesson_id']; ?>"
-                                     data-sectional-mins="<?php echo $secMins; ?>"
-                                     data-speed-mins="<?php echo $spdMins; ?>"
-                                     data-question-count="<?php echo $qCnt; ?>">
+                                     data-sectional-mins="<?php echo (int) $secMins; ?>"
+                                     data-speed-mins="<?php echo (int) $spdMins; ?>"
+                                     data-question-count="<?php echo (int) $qCnt; ?>">
                                     <div class="cnm-drill-card-main">
                                         <strong><?php echo esc_html($s['title']); ?></strong>
-                                        <span class="cnm-meta-text"><?php echo esc_html($s['subject_name']); ?> · <?php echo esc_html($s['chapter_name']); ?> · <?php echo $qCnt; ?> Qs</span>
+                                        <span class="cnm-meta-text"><?php echo esc_html($s['subject_name']); ?> · <?php echo esc_html($s['chapter_name']); ?> · <?php echo (int) $qCnt; ?> Qs</span>
                                     </div>
                                     <div class="cnm-drill-card-actions">
-                                        <button type="button" class="cnm-btn cnm-btn-outline cnm-drill-start" data-type="sectional" data-lesson-id="<?php echo (int) $s['lesson_id']; ?>">Sectional · <?php echo $secMins; ?> min</button>
-                                        <button type="button" class="cnm-btn cnm-btn-primary cnm-drill-start" data-type="speed" data-lesson-id="<?php echo (int) $s['lesson_id']; ?>">Speed · <?php echo $spdMins; ?> min</button>
+                                        <button type="button" class="cnm-btn cnm-btn-outline cnm-drill-start" data-type="sectional" data-lesson-id="<?php echo (int) $s['lesson_id']; ?>">Sectional · <?php echo (int) $secMins; ?> min</button>
+                                        <button type="button" class="cnm-btn cnm-btn-primary cnm-drill-start" data-type="speed" data-lesson-id="<?php echo (int) $s['lesson_id']; ?>">Speed · <?php echo (int) $spdMins; ?> min</button>
                                     </div>
                                 </div>
                             <?php endforeach; ?>

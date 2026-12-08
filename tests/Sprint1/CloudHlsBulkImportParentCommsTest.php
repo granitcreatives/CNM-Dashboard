@@ -537,13 +537,22 @@ try {
     wp_set_current_user($student1Id);
     $stuLinkReq = new WP_REST_Request('POST', '/cnm-dashboard/v1/parent/link-child');
     $stuLinkReq->set_header('Content-Type', 'application/json');
+    $stuLinkReq->set_header('X-WP-Nonce', wp_create_nonce('wp_rest'));
     $stuLinkReq->set_body((string) wp_json_encode(['parent_share_code' => $child2ShareCode]));
     assertTrackC($dashCtrl->linkChild($stuLinkReq)->get_status() === 403, 'Student cannot call POST /parent/link-child (HTTP 403)');
 
-    // Parent links child2 via verified cnm_parent_share_code -> 201
+    // Parent missing nonce -> 403
     wp_set_current_user($parentId);
+    $noNonceReq = new WP_REST_Request('POST', '/cnm-dashboard/v1/parent/link-child');
+    $noNonceReq->set_header('Content-Type', 'application/json');
+    $noNonceReq->set_body((string) wp_json_encode(['parent_share_code' => $child2ShareCode]));
+    assertTrackC($dashCtrl->linkChild($noNonceReq)->get_status() === 403, 'Parent POST /parent/link-child without CSRF nonce is rejected (HTTP 403)');
+
+    // Parent links child2 via verified cnm_parent_share_code -> 201
+    $parNonce = wp_create_nonce('wp_rest');
     $parLinkReq = new WP_REST_Request('POST', '/cnm-dashboard/v1/parent/link-child');
     $parLinkReq->set_header('Content-Type', 'application/json');
+    $parLinkReq->set_header('X-WP-Nonce', $parNonce);
     $parLinkReq->set_body((string) wp_json_encode(['parent_share_code' => $child2ShareCode]));
     $parLinkResp = $dashCtrl->linkChild($parLinkReq);
     assertTrackC($parLinkResp->get_status() === 201 && (int) $parLinkResp->get_data()['student_id'] === $student2Id, 'Parent successfully links 2nd child via cnm_parent_share_code (HTTP 201)');
@@ -555,6 +564,7 @@ try {
     // Unknown share code -> 404
     $badCodeReq = new WP_REST_Request('POST', '/cnm-dashboard/v1/parent/link-child');
     $badCodeReq->set_header('Content-Type', 'application/json');
+    $badCodeReq->set_header('X-WP-Nonce', $parNonce);
     $badCodeReq->set_body((string) wp_json_encode(['parent_share_code' => 'CNM-NOPE99']));
     assertTrackC($dashCtrl->linkChild($badCodeReq)->get_status() === 404, 'Unknown parent_share_code returns HTTP 404');
 

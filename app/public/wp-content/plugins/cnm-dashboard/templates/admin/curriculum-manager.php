@@ -501,16 +501,16 @@ $cnmMediaStatus = class_exists('\CNM\Dashboard\Services\Media\MediaProviderFacto
                 $unsecPend = (int) $stats['real_unsectioned_lessons'];
                 ?>
                 <button type="button" id="cnm-attn-chip-live-degraded" class="cnm-adm-attn-chip <?php echo $liveDeg > 0 ? 'is-danger' : 'is-clear'; ?>" data-attn-filter="live_degraded">
-                    <?php echo $liveDeg === 0 ? '✓ ' : ''; ?>Live w/ Gaps: <?php echo $liveDeg; ?>
+                    <?php echo $liveDeg === 0 ? '✓ ' : ''; ?>Live w/ Gaps: <?php echo (int) $liveDeg; ?>
                 </button>
                 <button type="button" id="cnm-attn-chip-video" class="cnm-adm-attn-chip <?php echo $vidPend > 0 ? 'is-danger' : 'is-clear'; ?>" data-attn-filter="video_pending">
-                    <?php echo $vidPend === 0 ? '✓ ' : ''; ?>Video Pending: <?php echo $vidPend; ?>
+                    <?php echo $vidPend === 0 ? '✓ ' : ''; ?>Video Pending: <?php echo (int) $vidPend; ?>
                 </button>
                 <button type="button" id="cnm-attn-chip-mapping" class="cnm-adm-attn-chip <?php echo $mapPend > 0 ? '' : 'is-clear'; ?>" data-attn-filter="mapping_pending">
-                    <?php echo $mapPend === 0 ? '✓ ' : ''; ?>Subtopic Pending: <?php echo $mapPend; ?>
+                    <?php echo $mapPend === 0 ? '✓ ' : ''; ?>Subtopic Pending: <?php echo (int) $mapPend; ?>
                 </button>
                 <button type="button" id="cnm-attn-chip-unsectioned" class="cnm-adm-attn-chip <?php echo $unsecPend > 0 ? '' : 'is-clear'; ?>" data-attn-filter="unsectioned">
-                    <?php echo $unsecPend === 0 ? '✓ ' : ''; ?>Unsectioned: <?php echo $unsecPend; ?>
+                    <?php echo $unsecPend === 0 ? '✓ ' : ''; ?>Unsectioned: <?php echo (int) $unsecPend; ?>
                 </button>
             </div>
             <div class="cnm-adm-health-sub">Click any chip to isolate courses needing action.</div>
@@ -1710,8 +1710,8 @@ $cnmMediaStatus = class_exists('\CNM\Dashboard\Services\Media\MediaProviderFacto
                 $realTotal = (int) $stats['real_courses_count'];
                 $allTotal = count($courses);
                 ?>
-                <button type="button" class="cnm-filter-pill active" data-filter="all" data-label="All Programs" data-real-count="<?php echo $realTotal; ?>" data-all-count="<?php echo $allTotal; ?>">
-                    All Programs (<?php echo $realTotal; ?>)
+                <button type="button" class="cnm-filter-pill active" data-filter="all" data-label="All Programs" data-real-count="<?php echo (int) $realTotal; ?>" data-all-count="<?php echo (int) $allTotal; ?>">
+                    All Programs (<?php echo (int) $realTotal; ?>)
                 </button>
                 <?php
                 $programs = [
@@ -1726,13 +1726,13 @@ $cnmMediaStatus = class_exists('\CNM\Dashboard\Services\Media\MediaProviderFacto
                     $realCount = (int) ($stats['program_real_counts'][$code] ?? 0);
                     $allCount = (int) ($stats['program_all_counts'][$code] ?? 0);
                 ?>
-                    <button type="button" class="cnm-filter-pill<?php echo $realCount === 0 ? ' is-zero' : ''; ?>" data-filter="<?php echo esc_attr($code); ?>" data-label="<?php echo esc_attr($label); ?>" data-real-count="<?php echo $realCount; ?>" data-all-count="<?php echo $allCount; ?>">
-                        <?php echo esc_html($label); ?> (<?php echo $realCount; ?>)
+                    <button type="button" class="cnm-filter-pill<?php echo $realCount === 0 ? ' is-zero' : ''; ?>" data-filter="<?php echo esc_attr($code); ?>" data-label="<?php echo esc_attr($label); ?>" data-real-count="<?php echo (int) $realCount; ?>" data-all-count="<?php echo (int) $allCount; ?>">
+                        <?php echo esc_html($label); ?> (<?php echo (int) $realCount; ?>)
                     </button>
                 <?php endforeach; ?>
             </div>
             <span id="cnm-curriculum-results-count" class="cnm-adm-results-meta" aria-live="polite">
-                Showing <?php echo $realTotal; ?> of <?php echo $realTotal; ?> courses
+                Showing <?php echo (int) $realTotal; ?> of <?php echo (int) $realTotal; ?> courses
             </span>
         </div>
 
@@ -1873,14 +1873,14 @@ $cnmMediaStatus = class_exists('\CNM\Dashboard\Services\Media\MediaProviderFacto
                     <?php endif; ?>
                     <?php if ($isReconnectCourse && $gatesPassed !== null): ?>
                         <span class="cnm-gates-pill <?php echo $gatesPassed >= $gatesTotal ? 'is-complete' : ''; ?>" title="<?php echo esc_attr($gatesPassed >= $gatesTotal ? 'All 6 RECONNECT authoring gates passed' : ('Missing gates: ' . implode(', ', $missingGates))); ?>">
-                            Gates: <?php echo $gatesPassed; ?>/<?php echo $gatesTotal; ?>
+                            Gates: <?php echo (int) $gatesPassed; ?>/<?php echo (int) $gatesTotal; ?>
                         </span>
                     <?php endif; ?>
                     <?php if ($hasCaptions): ?>
                         <span class="cnm-chip-badge is-sky">CC .vtt</span>
                     <?php endif; ?>
                     <?php if ($visualsCount > 0): ?>
-                        <span class="cnm-chip-badge is-gold"><?php echo $adminSvgIcon('image', 12); ?><span><?php echo $visualsCount; ?> Visual<?php echo $visualsCount > 1 ? 's' : ''; ?></span></span>
+                        <span class="cnm-chip-badge is-gold"><?php echo $adminSvgIcon('image', 12); ?><span><?php echo (int) $visualsCount; ?> Visual<?php echo $visualsCount > 1 ? 's' : ''; ?></span></span>
                     <?php endif; ?>
                     <?php if ($hasFormulaChart): ?>
                         <span class="cnm-chip-badge is-purple"><?php echo $adminSvgIcon('sliders', 12); ?><span>Formula Chart</span></span>
@@ -2139,7 +2139,7 @@ $cnmMediaStatus = class_exists('\CNM\Dashboard\Services\Media\MediaProviderFacto
                                         <?php echo esc_html($streamBadgeText); ?>
                                     </span>
                                     <span class="cnm-adm-tabular cnm-course-meta-counts">
-                                        #<?php echo esc_html($c['id']); ?> &middot; <?php echo $secCountNum; ?> <?php echo $secCountNum === 1 ? 'Chapter' : 'Chapters'; ?> &middot; <?php echo $totalLessons; ?> <?php echo $totalLessons === 1 ? 'Lesson' : 'Lessons'; ?>
+                                        #<?php echo esc_html($c['id']); ?> &middot; <?php echo (int) $secCountNum; ?> <?php echo $secCountNum === 1 ? 'Chapter' : 'Chapters'; ?> &middot; <?php echo (int) $totalLessons; ?> <?php echo $totalLessons === 1 ? 'Lesson' : 'Lessons'; ?>
                                     </span>
                                     <span class="cnm-readiness-pill <?php echo esc_attr($readinessClass); ?>">
                                         <?php echo esc_html($readinessLabel); ?>
@@ -2217,7 +2217,7 @@ $cnmMediaStatus = class_exists('\CNM\Dashboard\Services\Media\MediaProviderFacto
                                                     <?php echo esc_html($chInv['weightage_display']); ?>
                                                 </span>
                                                 <span class="cnm-adm-tabular cnm-section-order-meta">
-                                                    (Order: <span class="cnm-sec-order-num"><?php echo esc_html($sec['sort_order'] ?? ($secIdx + 1)); ?></span> &bull; <?php echo $secLesCount; ?> <?php echo $secLesCount === 1 ? 'Lesson' : 'Lessons'; ?>)
+                                                    (Order: <span class="cnm-sec-order-num"><?php echo esc_html($sec['sort_order'] ?? ($secIdx + 1)); ?></span> &bull; <?php echo (int) $secLesCount; ?> <?php echo $secLesCount === 1 ? 'Lesson' : 'Lessons'; ?>)
                                                 </span>
                                                 <?php if ($secTaxStatus === 'mapped' && $secMappedLabel !== ''): ?>
                                                     <span class="cnm-badge-mapped">

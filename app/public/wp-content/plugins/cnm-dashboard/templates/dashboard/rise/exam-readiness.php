@@ -454,27 +454,27 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
     ════════════════════════════════════════ -->
     <div class="cnm-card cnm-glass-card cnm-rise-hero-card">
         <div class="cnm-rise-hero-gauge">
-            <div class="cnm-gauge-circle" style="border-color: <?php echo $statusColor; ?>;">
-                <span class="cnm-gauge-num" style="color: <?php echo $statusColor; ?>;"><?php echo $readinessDisplay; ?></span>
+            <div class="cnm-gauge-circle" style="border-color: <?php echo esc_attr($statusColor); ?>;">
+                <span class="cnm-gauge-num" style="color: <?php echo esc_attr($statusColor); ?>;"><?php echo esc_html((string) $readinessDisplay); ?></span>
                 <span class="cnm-gauge-den"><?php echo $readinessCount > 0 ? '/ 100' : ''; ?></span>
             </div>
             <div class="cnm-gauge-meta">
                 <div style="display:flex; align-items:center; gap:10px;">
-                    <div class="cnm-gauge-status" style="color: <?php echo $statusColor; ?>;"><?php echo $statusText; ?></div>
+                    <div class="cnm-gauge-status" style="color: <?php echo esc_attr($statusColor); ?>;"><?php echo esc_html((string) $statusText); ?></div>
                     <?php if ($readinessCount > 0): ?>
                     <span style="font-size:11px; font-weight:700; padding:2px 8px; border-radius:4px; background:rgba(255,255,255,0.06); border:1px solid var(--border-color); color:var(--text-secondary);">
                         Trend: <?php echo esc_html($trendText); ?>
                     </span>
                     <?php endif; ?>
                 </div>
-                <p class="cnm-gauge-desc"><?php echo $statusDesc; ?></p>
+                <p class="cnm-gauge-desc"><?php echo esc_html((string) $statusDesc); ?></p>
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px; font-size:12px;">
                     <span class="<?php echo $readinessCount > 0 ? 'text-green' : 'text-muted'; ?> font-bold">
                         <?php echo $readinessCount > 0 ? "Target Benchmark: 80% | Remaining Gap: " . max(0, 80 - $readiness) . "%" : "No preparation logs recorded yet"; ?>
                     </span>
                     <?php if ($readinessCount > 0): ?>
-                    <span style="color:<?php echo $confidenceColor; ?>; font-weight:700;">
-                        Confidence: <?php echo $confidenceLevel; ?>
+                    <span style="color:<?php echo esc_attr($confidenceColor); ?>; font-weight:700;">
+                        Confidence: <?php echo esc_html((string) $confidenceLevel); ?>
                     </span>
                     <?php endif; ?>
                 </div>
@@ -495,8 +495,8 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
             </div>
             <div class="cnm-driver-item">
                 <span class="cnm-driver-lbl">Average Accuracy</span>
-                <div class="cnm-driver-val"><?php echo $avgAccDisplay; ?></div>
-                <div class="cnm-progress-bar"><div class="cnm-progress-fill purple" style="width:<?php echo $avgAccuracyPct; ?>%;"></div></div>
+                <div class="cnm-driver-val"><?php echo esc_html((string) $avgAccDisplay); ?></div>
+                <div class="cnm-progress-bar"><div class="cnm-progress-fill purple" style="width:<?php echo (float) $avgAccuracyPct; ?>%;"></div></div>
             </div>
             <div class="cnm-driver-item">
                 <span class="cnm-driver-lbl">Recall Sessions</span>
@@ -532,10 +532,10 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
                     <div>
                         <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:700; margin-bottom:6px;">
                             <span><?php echo esc_html($sub); ?></span>
-                            <span style="color:<?php echo $barColor; ?>;"><?php echo $isLogged ? $score . '%' : 'Not Enough Data Yet'; ?></span>
+                            <span style="color:<?php echo esc_attr($barColor); ?>;"><?php echo $isLogged ? ((float) $score) . '%' : 'Not Enough Data Yet'; ?></span>
                         </div>
                         <div class="cnm-progress-bar" style="height:10px;">
-                            <div class="cnm-progress-fill" style="width:<?php echo $isLogged ? $score : 0; ?>%; background:<?php echo $barColor; ?>;"></div>
+                            <div class="cnm-progress-fill" style="width:<?php echo $isLogged ? (float) $score : 0; ?>%; background:<?php echo esc_attr($barColor); ?>;"></div>
                         </div>
                     </div>
                     <?php endforeach; ?>
@@ -553,7 +553,7 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
                     <?php else: ?>
                     <?php foreach ($recommendationsList as $rec): ?>
                     <div class="cnm-rise-rec-item">
-                        <span class="cnm-rec-icon"><?php echo $rec['icon']; ?></span>
+                        <span class="cnm-rec-icon"><?php echo esc_html((string) $rec['icon']); ?></span>
                         <div style="flex:1;">
                             <div class="cnm-rec-title"><?php echo esc_html($rec['title']); ?></div>
                             <div class="cnm-rec-sub" style="color:var(--text-secondary); font-size:11.5px; margin-top:2px;"><?php echo esc_html($rec['sub']); ?></div>
@@ -579,20 +579,20 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
                     <?php else: ?>
                     <div class="cnm-check-item <?php echo $syllabusCompletionPct >= 80 ? 'done' : 'pending'; ?>">
                         <span><?php echo $syllabusCompletionPct >= 80 ? '✓' : '⏳'; ?> Syllabus Coverage</span>
-                        <span style="font-size:12px;">Current: <strong><?php echo $syllabusCompletionPct; ?>%</strong> | Target: 80% | Remaining: <strong class="text-gold"><?php echo max(0, 80 - $syllabusCompletionPct); ?>%</strong></span>
+                        <span style="font-size:12px;">Current: <strong><?php echo (float) $syllabusCompletionPct; ?>%</strong> | Target: 80% | Remaining: <strong class="text-gold"><?php echo (float) max(0, 80 - $syllabusCompletionPct); ?>%</strong></span>
                     </div>
                     <div class="cnm-check-item <?php echo $mocksLoggedCount > 0 ? 'done' : 'pending'; ?>">
                         <span><?php echo $mocksLoggedCount > 0 ? '✓' : '⏳'; ?> Mock Tests Logged</span>
-                        <span style="font-size:12px;">Current: <strong><?php echo $mocksLoggedCount; ?></strong> | Target: 20 | Remaining: <strong class="text-gold"><?php echo max(0, 20 - $mocksLoggedCount); ?></strong></span>
+                        <span style="font-size:12px;">Current: <strong><?php echo (int) $mocksLoggedCount; ?></strong> | Target: 20 | Remaining: <strong class="text-gold"><?php echo (int) max(0, 20 - $mocksLoggedCount); ?></strong></span>
                     </div>
                     <div class="cnm-check-item <?php echo $totalRevisions > 0 ? 'done' : 'pending'; ?>">
                         <span><?php echo $totalRevisions > 0 ? '✓' : '⏳'; ?> Revision Index</span>
                         <?php $revPct = min(100, round(($totalRevisions / max(1, $readinessCount)) * 25)); ?>
-                        <span style="font-size:12px;">Current: <strong><?php echo $revPct; ?>%</strong> | Target: 80% | Remaining: <strong class="text-gold"><?php echo max(0, 80 - $revPct); ?>%</strong></span>
+                        <span style="font-size:12px;">Current: <strong><?php echo (float) $revPct; ?>%</strong> | Target: 80% | Remaining: <strong class="text-gold"><?php echo (float) max(0, 80 - $revPct); ?>%</strong></span>
                     </div>
                     <div class="cnm-check-item <?php echo $validRecallSessionsCount > 0 ? 'done' : 'pending'; ?>">
                         <span><?php echo $validRecallSessionsCount > 0 ? '✓' : '⏳'; ?> Valid Recall Sessions</span>
-                        <span style="font-size:12px;">Current: <strong><?php echo $validRecallSessionsCount; ?> Logged</strong> | Target: 10 | Remaining: <strong class="text-gold"><?php echo max(0, 10 - $validRecallSessionsCount); ?></strong></span>
+                        <span style="font-size:12px;">Current: <strong><?php echo (int) $validRecallSessionsCount; ?> Logged</strong> | Target: 10 | Remaining: <strong class="text-gold"><?php echo (int) max(0, 10 - $validRecallSessionsCount); ?></strong></span>
                     </div>
                     <div class="cnm-check-item <?php echo !empty($weakTopicsList) ? 'done' : 'pending'; ?>">
                         <span><?php echo !empty($weakTopicsList) ? '✓' : '⏳'; ?> Weak Topic Review</span>
@@ -623,7 +623,7 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
                                 <span>⚠️</span>
                                 <span><?php echo esc_html($item['chapter']); ?></span>
                             </div>
-                            <span style="font-size:10px; font-weight:800; padding:2px 8px; border-radius:4px; text-transform:uppercase; background:<?php echo $item['prio_bg']; ?>; border:1px solid <?php echo $item['prio_border']; ?>; color:<?php echo $item['prio_color']; ?>;">
+                            <span style="font-size:10px; font-weight:800; padding:2px 8px; border-radius:4px; text-transform:uppercase; background:<?php echo esc_attr($item['prio_bg']); ?>; border:1px solid <?php echo esc_attr($item['prio_border']); ?>; color:<?php echo esc_attr($item['prio_color']); ?>;">
                                 <?php echo esc_html($item['priority']); ?>
                             </span>
                         </div>
@@ -634,7 +634,7 @@ if ($readinessCount > 0 || $brainDumpCount > 0) {
                         </div>
 
                         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:11.5px; padding-top:4px; border-top:1px dashed rgba(255,255,255,0.08);">
-                            <div><span style="color:var(--text-muted);">Current:</span> <strong style="color:<?php echo $item['acc_color']; ?>;"><?php echo esc_html($item['accuracy']); ?></strong></div>
+                            <div><span style="color:var(--text-muted);">Current:</span> <strong style="color:<?php echo esc_attr($item['acc_color']); ?>;"><?php echo esc_html($item['accuracy']); ?></strong></div>
                             <div style="text-align:right;"><span style="color:var(--text-muted);">Improve By:</span> <strong style="color:var(--primary-gold);"><?php echo esc_html($item['gap']); ?></strong></div>
                         </div>
                     </div>
@@ -832,7 +832,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 concept_clarity: parseInt(document.getElementById('prepClarity').value) || 5,
                 time_management: parseInt(document.getElementById('prepTimeMgmt').value) || 5,
                 weak_topic: document.getElementById('prepWeakTopic').value,
-                student_id: <?php echo $studentId; ?>
+                student_id: <?php echo (int) $studentId; ?>
             };
 
             fetch('/wp-json/cnm-dashboard/v1/dashboard/readiness', {

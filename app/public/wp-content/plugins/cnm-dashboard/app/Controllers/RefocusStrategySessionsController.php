@@ -442,11 +442,11 @@ class RefocusStrategySessionsController
                 'error'      => $ie->getMessage(),
             ], 400);
         } catch (Throwable $e) {
-            return new WP_REST_Response([
+            return cnm_server_error_response($e, __METHOD__, [
                 'status'     => 'error',
                 'error_code' => 'authoring_failed',
-                'error'      => $e->getMessage(),
-            ], 500);
+                'error'      => 'Failed to save strategy session due to a server error.',
+            ]);
         }
     }
 

@@ -154,7 +154,7 @@ if ($mostCommonType !== 'None' && $mostCommonTypePct > 0) {
 $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
 ?>
 
-<div class="cnm-desktop-layout" id="rewireBugTrackerWrapper" data-student-id="<?php echo $studentId; ?>">
+<div class="cnm-desktop-layout" id="rewireBugTrackerWrapper" data-student-id="<?php echo (int) $studentId; ?>">
     <div id="bug-proof" style="display:none;" data-proof="production-bug-tracker-active"></div>
 
     <!-- 1. HEADER BAR -->
@@ -175,7 +175,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
         <div class="cnm-card cnm-glass-card cnm-bt-metric-card">
             <div class="cnm-bt-metric-icon cnm-bt-icon--blue">🐛</div>
             <div class="cnm-bt-metric-body">
-                <div class="cnm-bt-metric-val"><?php echo $openCount; ?></div>
+                <div class="cnm-bt-metric-val"><?php echo (int) $openCount; ?></div>
                 <div class="cnm-bt-metric-lbl">Open Bugs</div>
                 <div class="cnm-bt-metric-sub">Need your attention</div>
             </div>
@@ -184,7 +184,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
         <div class="cnm-card cnm-glass-card cnm-bt-metric-card">
             <div class="cnm-bt-metric-icon cnm-bt-icon--gold">🔄</div>
             <div class="cnm-bt-metric-body">
-                <div class="cnm-bt-metric-val"><?php echo $resolvedCount; ?></div>
+                <div class="cnm-bt-metric-val"><?php echo (int) $resolvedCount; ?></div>
                 <div class="cnm-bt-metric-lbl">Resolved Bugs</div>
                 <div class="cnm-bt-metric-sub">Great! Keep going</div>
             </div>
@@ -193,7 +193,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
         <div class="cnm-card cnm-glass-card cnm-bt-metric-card">
             <div class="cnm-bt-metric-icon cnm-bt-icon--blue">📈</div>
             <div class="cnm-bt-metric-body">
-                <div class="cnm-bt-metric-val"><?php echo $fixRatePct; ?>%</div>
+                <div class="cnm-bt-metric-val"><?php echo (int) $fixRatePct; ?>%</div>
                 <div class="cnm-bt-metric-lbl">Fix Rate</div>
                 <div class="cnm-bt-metric-sub">Bugs resolved</div>
             </div>
@@ -202,7 +202,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
         <div class="cnm-card cnm-glass-card cnm-bt-metric-card">
             <div class="cnm-bt-metric-icon cnm-bt-icon--purple">📅</div>
             <div class="cnm-bt-metric-body">
-                <div class="cnm-bt-metric-val"><?php echo $thisWeekCount; ?></div>
+                <div class="cnm-bt-metric-val"><?php echo (int) $thisWeekCount; ?></div>
                 <div class="cnm-bt-metric-lbl">Bugs This Week</div>
                 <div class="cnm-bt-metric-sub">Keep tracking!</div>
             </div>
@@ -219,9 +219,9 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
             <div class="cnm-bt-toolbar">
                 <div class="cnm-bt-tabs">
                     <button type="button" class="cnm-bt-tab active" data-tab="all">All Bugs</button>
-                    <button type="button" class="cnm-bt-tab" data-tab="open">Open <span class="cnm-bt-tab-badge"><?php echo $openCount; ?></span></button>
-                    <button type="button" class="cnm-bt-tab" data-tab="resolved">Resolved <span class="cnm-bt-tab-badge cnm-bt-tab-badge--gold"><?php echo $resolvedCount; ?></span></button>
-                    <button type="button" class="cnm-bt-tab" data-tab="revisited">Revisited <span class="cnm-bt-tab-badge cnm-bt-tab-badge--blue"><?php echo $revisitedCount; ?></span></button>
+                    <button type="button" class="cnm-bt-tab" data-tab="open">Open <span class="cnm-bt-tab-badge"><?php echo (int) $openCount; ?></span></button>
+                    <button type="button" class="cnm-bt-tab" data-tab="resolved">Resolved <span class="cnm-bt-tab-badge cnm-bt-tab-badge--gold"><?php echo (int) $resolvedCount; ?></span></button>
+                    <button type="button" class="cnm-bt-tab" data-tab="revisited">Revisited <span class="cnm-bt-tab-badge cnm-bt-tab-badge--blue"><?php echo (int) $revisitedCount; ?></span></button>
                 </div>
 
                 <div class="cnm-bt-tools">
@@ -284,7 +284,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
                                 };
                             ?>
                             <tr class="cnm-bt-row <?php echo $b === $selectedBug ? 'selected' : ''; ?>" 
-                                data-id="<?php echo $b['db_id']; ?>"
+                                data-id="<?php echo (int) $b['db_id']; ?>"
                                 data-entry-uuid="<?php echo esc_attr($b['entry_uuid']); ?>"
                                 data-bug-id="<?php echo esc_attr($b['bug_id']); ?>"
                                 data-status="<?php echo esc_attr($b['status']); ?>"
@@ -304,9 +304,9 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
                                     <div class="cnm-bt-title-text"><?php echo esc_html($b['title']); ?></div>
                                     <div class="cnm-bt-topic-text"><?php echo esc_html($b['topic']); ?></div>
                                 </td>
-                                <td><span class="cnm-bt-chip <?php echo $typeClass; ?>"><?php echo esc_html($b['type']); ?></span></td>
+                                <td><span class="cnm-bt-chip <?php echo esc_attr($typeClass); ?>"><?php echo esc_html($b['type']); ?></span></td>
                                 <td class="cnm-bt-col-subj"><?php echo esc_html($b['subject']); ?></td>
-                                <td><span class="cnm-bt-status <?php echo $statusClass; ?>"><?php echo ucfirst($b['status']); ?></span></td>
+                                <td><span class="cnm-bt-status <?php echo esc_attr($statusClass); ?>"><?php echo esc_html(ucfirst((string) $b['status'])); ?></span></td>
                                 <td class="cnm-bt-col-date"><?php echo esc_html($b['date']); ?></td>
                                 <td><button type="button" class="cnm-bt-view-btn">View ›</button></td>
                             </tr>
@@ -322,7 +322,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
                 <div class="cnm-card cnm-glass-card cnm-bt-insights-banner">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
                         <div class="cnm-bt-insights-title">Mistake Insights</div>
-                        <span class="cnm-bt-chip" id="btHealthBadge" style="background:rgba(255,255,255,0.06); color:<?php echo $healthColor; ?>; border:1px solid <?php echo $healthColor; ?>;"><?php echo ($totalBugs === 0 ? 'Status: ' : 'Health: ') . esc_html($bugHealthScore); ?></span>
+                        <span class="cnm-bt-chip" id="btHealthBadge" style="background:rgba(255,255,255,0.06); color:<?php echo esc_attr($healthColor); ?>; border:1px solid <?php echo esc_attr($healthColor); ?>;"><?php echo ($totalBugs === 0 ? 'Status: ' : 'Health: ') . esc_html($bugHealthScore); ?></span>
                     </div>
                     <div class="cnm-bt-insights-sub" id="btSmartInsightText"><?php echo esc_html($smartInsightText); ?></div>
                 </div>
@@ -331,7 +331,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
                     <div class="cnm-bt-donut-info">
                         <div class="cnm-bt-donut-lbl">Most Common Type</div>
                         <div class="cnm-bt-donut-val font-gold"><?php echo esc_html($mostCommonType); ?></div>
-                        <div class="cnm-bt-donut-sub"><?php echo $mostCommonTypePct; ?>% of total bugs</div>
+                        <div class="cnm-bt-donut-sub"><?php echo (int) $mostCommonTypePct; ?>% of total bugs</div>
                     </div>
                     <div class="cnm-bt-donut-ring">
                         <svg width="48" height="48" viewBox="0 0 48 48">
@@ -347,7 +347,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
                     <div class="cnm-bt-donut-info">
                         <div class="cnm-bt-donut-lbl">Most Affected Subject</div>
                         <div class="cnm-bt-donut-val font-blue"><?php echo esc_html($mostAffectedSubj); ?></div>
-                        <div class="cnm-bt-donut-sub"><?php echo $mostAffectedSubjPct; ?>% of total bugs</div>
+                        <div class="cnm-bt-donut-sub"><?php echo (int) $mostAffectedSubjPct; ?>% of total bugs</div>
                     </div>
                     <div class="cnm-bt-donut-ring">
                         <svg width="48" height="48" viewBox="0 0 48 48">
@@ -363,7 +363,7 @@ $selectedBug = !empty($bugsList) ? $bugsList[0] : null;
                     <div class="cnm-bt-donut-info">
                         <div class="cnm-bt-donut-lbl">Most Buggy Topic</div>
                         <div class="cnm-bt-donut-val font-gold"><?php echo esc_html($mostBuggyTopic); ?></div>
-                        <div class="cnm-bt-donut-sub"><?php echo $mostBuggyTopicCount; ?> bugs logged</div>
+                        <div class="cnm-bt-donut-sub"><?php echo (int) $mostBuggyTopicCount; ?> bugs logged</div>
                     </div>
                     <div class="cnm-bt-donut-ring">
                         <svg width="48" height="48" viewBox="0 0 48 48">

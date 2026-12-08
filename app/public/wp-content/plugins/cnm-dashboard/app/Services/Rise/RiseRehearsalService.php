@@ -70,7 +70,9 @@ class RiseRehearsalService
         $user = get_userdata($currentUserId);
         $roles = $user ? (array)$user->roles : [];
         $isAdmin = user_can($currentUserId, 'manage_options') || in_array('administrator', $roles, true);
-        $isParent = in_array('parent', $roles, true);
+        $isParent = function_exists('cnm_user_has_parent_role')
+            ? cnm_user_has_parent_role($user)
+            : (in_array('parent', $roles, true) || in_array('cnm_parent', $roles, true));
 
         // Strict parent write protection
         if ($action === 'write' && $isParent && !$isAdmin) {

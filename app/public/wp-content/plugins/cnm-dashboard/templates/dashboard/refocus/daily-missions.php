@@ -165,19 +165,19 @@ $missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $
                     <?php if ($totalMissions === 0): ?>
                         Completed: <strong style="color: var(--primary-gold);">0 / 0 Missions</strong> • <span style="color: var(--text-muted); font-weight: 700;">No missions planned</span>
                     <?php else: ?>
-                        Completed: <strong style="color: var(--primary-gold);"><?php echo $completedCount; ?> / <?php echo $totalMissions; ?> Missions</strong>
+                        Completed: <strong style="color: var(--primary-gold);"><?php echo (int) $completedCount; ?> / <?php echo (int) $totalMissions; ?> Missions</strong>
                         <?php if ($remainingMissions > 0): ?>
-                            • <span style="color: #f59e0b; font-weight: 700;"><?php echo $remainingMissions; ?> Remaining</span>
+                            • <span style="color: #f59e0b; font-weight: 700;"><?php echo (int) $remainingMissions; ?> Remaining</span>
                         <?php else: ?>
                             • <span style="color: #10b981; font-weight: 700;">All Missions Complete! 🎉</span>
                         <?php endif; ?>
                     <?php endif; ?>
                 </span>
             </div>
-            <span style="font-size: 26px; font-weight: 900; color: var(--primary-gold);" id="progressPctText"><?php echo $missionsCompletionPct; ?>%</span>
+            <span style="font-size: 26px; font-weight: 900; color: var(--primary-gold);" id="progressPctText"><?php echo (int) $missionsCompletionPct; ?>%</span>
         </div>
         <div style="height: 8px; background: rgba(255,255,255,0.06); border-radius: 4px; overflow: hidden;">
-            <div id="progressBarFill" style="width: <?php echo $missionsCompletionPct; ?>%; height: 100%; background: linear-gradient(90deg, var(--primary-gold) 0%, var(--primary-emerald) 100%); transition: width 0.3s ease;"></div>
+            <div id="progressBarFill" style="width: <?php echo (int) $missionsCompletionPct; ?>%; height: 100%; background: linear-gradient(90deg, var(--primary-gold) 0%, var(--primary-emerald) 100%); transition: width 0.3s ease;"></div>
         </div>
     </div>
 
@@ -191,7 +191,7 @@ $missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $
             <div class="cnm-card cnm-glass-card" style="padding: 22px;">
                 <div class="cnm-card-header" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 16px;">
                     <h3 class="cnm-title-section" style="font-size: 13.5px;">📋 TODAY'S MISSIONS QUEUE</h3>
-                    <span class="cnm-label-small cnm-badge-gold" id="queueBadgeText"><?php echo $completedCount; ?> / <?php echo $totalMissions; ?> Finished</span>
+                    <span class="cnm-label-small cnm-badge-gold" id="queueBadgeText"><?php echo (int) $completedCount; ?> / <?php echo (int) $totalMissions; ?> Finished</span>
                 </div>
 
                 <div style="display: flex; flex-direction: column; gap: 12px;" id="missionsListContainer">
@@ -214,18 +214,18 @@ $missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $
 
                             $prioColor = ($m['priority'] === 'High') ? '#EF4444' : (($m['priority'] === 'Medium') ? '#F59E0B' : '#06B6D4');
                         ?>
-                        <div class="cnm-mission-card <?php echo $isDone ? 'completed' : ''; ?>" style="border-left: 4px solid <?php echo $subjColor; ?>; background: rgba(255,255,255,0.02); border-radius: 10px; padding: 14px 18px; border-top: 1px solid rgba(255,255,255,0.06); border-right: 1px solid rgba(255,255,255,0.06); border-bottom: 1px solid rgba(255,255,255,0.06);" data-mission-id="<?php echo esc_attr($m['id']); ?>">
+                        <div class="cnm-mission-card <?php echo $isDone ? 'completed' : ''; ?>" style="border-left: 4px solid <?php echo esc_attr($subjColor); ?>; background: rgba(255,255,255,0.02); border-radius: 10px; padding: 14px 18px; border-top: 1px solid rgba(255,255,255,0.06); border-right: 1px solid rgba(255,255,255,0.06); border-bottom: 1px solid rgba(255,255,255,0.06);" data-mission-id="<?php echo esc_attr($m['id']); ?>">
                             
                             <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
                                 <div style="display: flex; align-items: flex-start; gap: 12px; flex: 1; min-width: 220px;">
-                                    <div style="width: 32px; height: 32px; border-radius: 8px; background: <?php echo $subjColor; ?>20; color: <?php echo $subjColor; ?>; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; flex-shrink: 0; margin-top: 2px;">
+                                    <div style="width: 32px; height: 32px; border-radius: 8px; background: <?php echo esc_attr($subjColor); ?>20; color: <?php echo esc_attr($subjColor); ?>; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; flex-shrink: 0; margin-top: 2px;">
                                         #<?php echo $idx + 1; ?>
                                     </div>
                                     <div>
                                         <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
                                             <span class="cnm-badge-gold" style="font-size: 10px; padding: 2px 7px;"><?php echo esc_html($m['subject']); ?></span>
-                                            <span style="font-size: 11px; font-weight: 700; color: <?php echo $subjColor; ?>;"><?php echo esc_html($m['task_type']); ?></span>
-                                            <span style="font-size: 9.5px; font-weight: 800; color: <?php echo $prioColor; ?>; background: <?php echo $prioColor; ?>15; padding: 2px 6px; border-radius: 4px;"><?php echo esc_html($m['priority']); ?> Priority</span>
+                                            <span style="font-size: 11px; font-weight: 700; color: <?php echo esc_attr($subjColor); ?>;"><?php echo esc_html($m['task_type']); ?></span>
+                                            <span style="font-size: 9.5px; font-weight: 800; color: <?php echo esc_attr($prioColor); ?>; background: <?php echo esc_attr($prioColor); ?>15; padding: 2px 6px; border-radius: 4px;"><?php echo esc_html($m['priority']); ?> Priority</span>
                                             <?php if (!empty($m['review_item_uid'])): ?>
                                                 <span class="cnm-badge-gold" style="font-size: 10px; padding: 2px 7px; background: rgba(212, 175, 55, 0.2); color: #FDE047; border: 1px solid rgba(212, 175, 55, 0.4);" title="Linked to Review Queue concept">🔁 Review</span>
                                             <?php endif; ?>
@@ -297,16 +297,16 @@ $missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $
                             if ($tSubj === 'Chemistry') $tColor = '#10B981';
                             if ($tSubj === 'Mathematics' || $tSubj === 'Biology') $tColor = '#8B5CF6';
                         ?>
-                        <div style="background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 12px 14px; border-left: 4px solid <?php echo $tColor; ?>;">
+                        <div style="background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 12px 14px; border-left: 4px solid <?php echo esc_attr($tColor); ?>;">
                             <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 3px;">
-                                <strong style="color: <?php echo $tColor; ?>;"><?php echo esc_html($tSubj); ?></strong>
+                                <strong style="color: <?php echo esc_attr($tColor); ?>;"><?php echo esc_html($tSubj); ?></strong>
                                 <span style="color: var(--text-muted);"><?php echo esc_html($tSlot); ?></span>
                             </div>
                             <div style="font-size: 13px; font-weight: 800; color: #ffffff; line-height: 1.2;">
                                 <?php echo esc_html($tChap); ?>
                             </div>
                             <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">
-                                ⏱️ <?php echo $tDur; ?> mins
+                                ⏱️ <?php echo (int) $tDur; ?> mins
                             </div>
                         </div>
                         <?php endforeach; ?>
@@ -337,7 +337,7 @@ $missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $
                                     style="transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset 0.4s ease;"/>
                         </svg>
                         <div style="position: absolute; text-align: center;">
-                            <span style="font-size: 16px; font-weight: 900; color: var(--primary-gold); display: block; line-height: 1;" id="hrsGaugePctText"><?php echo $hoursCompletionPct; ?>%</span>
+                            <span style="font-size: 16px; font-weight: 900; color: var(--primary-gold); display: block; line-height: 1;" id="hrsGaugePctText"><?php echo (int) $hoursCompletionPct; ?>%</span>
                             <span style="font-size: 8.5px; color: var(--text-muted); text-transform: uppercase;">Executed</span>
                         </div>
                     </div>
@@ -346,15 +346,15 @@ $missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $
                 <div style="display: flex; flex-direction: column; gap: 8px; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 12px; font-size: 12px;">
                     <div style="display: flex; justify-content: space-between;">
                         <span style="color: var(--text-secondary);">Planned Hours:</span>
-                        <strong style="color: #ffffff;" id="hrsPlannedText"><?php echo $todayPlannedHrs; ?>h</strong>
+                        <strong style="color: #ffffff;" id="hrsPlannedText"><?php echo (float) $todayPlannedHrs; ?>h</strong>
                     </div>
                     <div style="display: flex; justify-content: space-between;">
                         <span style="color: var(--text-secondary);">Completed Hours:</span>
-                        <strong style="color: #10b981;" id="hrsCompletedText"><?php echo $todayCompletedHrs; ?>h</strong>
+                        <strong style="color: #10b981;" id="hrsCompletedText"><?php echo (float) $todayCompletedHrs; ?>h</strong>
                     </div>
                     <div style="display: flex; justify-content: space-between;">
                         <span style="color: var(--text-secondary);">Remaining Hours:</span>
-                        <strong style="color: #f59e0b;" id="hrsRemainingText"><?php echo $todayRemainingHrs; ?>h</strong>
+                        <strong style="color: #f59e0b;" id="hrsRemainingText"><?php echo (float) $todayRemainingHrs; ?>h</strong>
                     </div>
                 </div>
             </div>
@@ -384,10 +384,10 @@ $missionsCompletionPct = ($totalMissions > 0) ? (int) round(($completedCount / $
                         <div>
                             <div style="display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 4px;">
                                 <span style="font-weight: 700; color: #ffffff;"><?php echo esc_html($subjName); ?></span>
-                                <span style="color: var(--text-secondary);"><?php echo $sCompHrs; ?>h / <strong><?php echo $sPlannedHrs; ?>h</strong> (<strong style="color: <?php echo $colorHex; ?>;"><?php echo $sPct; ?>%</strong>)</span>
+                                <span style="color: var(--text-secondary);"><?php echo (float) $sCompHrs; ?>h / <strong><?php echo (float) $sPlannedHrs; ?>h</strong> (<strong style="color: <?php echo esc_attr($colorHex); ?>;"><?php echo (int) $sPct; ?>%</strong>)</span>
                             </div>
                             <div style="height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden;">
-                                <div style="width: <?php echo $sPct; ?>%; height: 100%; background: <?php echo $colorHex; ?>; transition: width 0.3s ease;"></div>
+                                <div style="width: <?php echo (int) $sPct; ?>%; height: 100%; background: <?php echo esc_attr($colorHex); ?>; transition: width 0.3s ease;"></div>
                             </div>
                         </div>
                         <?php endforeach; ?>

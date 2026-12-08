@@ -203,7 +203,7 @@ if ($completedCount >= 3) {
             <div style="background:rgba(15,23,42,0.85); border:1px solid rgba(245,158,11,0.3); padding:8px 16px; border-radius:10px; display:flex; align-items:center; gap:14px; box-shadow:0 4px 12px rgba(0,0,0,0.3);">
                 <div>
                     <span style="color:rgba(255,255,255,0.5); display:block; font-size:10px; font-weight:700; text-transform:uppercase;">Student</span>
-                    <strong style="color:#FFF; font-size:13px;"><?php echo $studentName; ?></strong>
+                    <strong style="color:#FFF; font-size:13px;"><?php echo esc_html((string) $studentName); ?></strong>
                 </div>
                 <div style="border-left:1px solid rgba(255,255,255,0.15); padding-left:14px;">
                     <span style="color:rgba(255,255,255,0.5); display:block; font-size:10px; font-weight:700; text-transform:uppercase;">Target Exam</span>
@@ -253,11 +253,11 @@ if ($completedCount >= 3) {
                         FOCUS BLOCK DURATION
                     </h3>
                     <span style="font-size:11px; padding:3px 9px; border-radius:6px; background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.4); color:#F59E0B; font-weight:700;">
-                        Recommended: <?php echo $recDuration; ?> mins
+                        Recommended: <?php echo (int) $recDuration; ?> mins
                     </span>
                 </div>
                 <p style="font-size:12px; color:rgba(255,255,255,0.65); margin:0 0 16px 0; line-height:1.4;">
-                    Select your focus execution block. <?php echo $recReason; ?>
+                    Select your focus execution block. <?php echo esc_html((string) $recReason); ?>
                 </p>
 
                 <!-- DURATION BUTTONS GRID -->
@@ -468,7 +468,7 @@ if ($completedCount >= 3) {
             <div>
                 <span style="font-size:10.5px; font-weight:800; color:#F59E0B; letter-spacing:1px; display:block; margin-bottom:4px; text-transform:uppercase;">TODAY'S EXECUTION</span>
                 <div style="font-size:24px; font-weight:900; color:#FFF;">
-                    <span id="todayBlocksVal"><?php echo $todayCompletedCount; ?></span> <span id="todayBlocksLabel"><?php echo $todayCompletedCount === 1 ? 'Block' : 'Blocks'; ?></span> <span style="font-size:14px; font-weight:600; color:rgba(255,255,255,0.65);">/ <span id="todayMinsVal"><?php echo $todayFocusMins; ?></span> min focused</span>
+                    <span id="todayBlocksVal"><?php echo (int) $todayCompletedCount; ?></span> <span id="todayBlocksLabel"><?php echo $todayCompletedCount === 1 ? 'Block' : 'Blocks'; ?></span> <span style="font-size:14px; font-weight:600; color:rgba(255,255,255,0.65);">/ <span id="todayMinsVal"><?php echo (int) $todayFocusMins; ?></span> min focused</span>
                 </div>
             </div>
             <div style="width:44px; height:44px; border-radius:10px; background:rgba(245,158,11,0.15); border:1px solid #F59E0B; color:#F59E0B; font-size:20px; display:flex; align-items:center; justify-content:center;">
@@ -480,7 +480,7 @@ if ($completedCount >= 3) {
             <div>
                 <span style="font-size:10.5px; font-weight:800; color:#10B981; letter-spacing:1px; display:block; margin-bottom:4px; text-transform:uppercase;">THIS WEEK'S EXECUTION</span>
                 <div style="font-size:24px; font-weight:900; color:#FFF;">
-                    <span id="weekBlocksVal"><?php echo $weekBlocksCount; ?></span> <span id="weekBlocksLabel"><?php echo $weekBlocksCount === 1 ? 'Block' : 'Blocks'; ?></span> <span style="font-size:14px; font-weight:600; color:rgba(255,255,255,0.65);">/ <span id="weekHoursVal"><?php echo $weekFocusHours; ?></span> hrs focused</span>
+                    <span id="weekBlocksVal"><?php echo (int) $weekBlocksCount; ?></span> <span id="weekBlocksLabel"><?php echo $weekBlocksCount === 1 ? 'Block' : 'Blocks'; ?></span> <span style="font-size:14px; font-weight:600; color:rgba(255,255,255,0.65);">/ <span id="weekHoursVal"><?php echo (float) $weekFocusHours; ?></span> hrs focused</span>
                 </div>
             </div>
             <div style="width:44px; height:44px; border-radius:10px; background:rgba(16,185,129,0.15); border:1px solid #10B981; color:#10B981; font-size:20px; display:flex; align-items:center; justify-content:center;">
@@ -522,13 +522,13 @@ if ($completedCount >= 3) {
                     ?>
                         <div style="background:linear-gradient(145deg, rgba(15,23,42,0.95), rgba(30,41,59,0.95)); border:1px solid rgba(245,158,11,0.3); border-radius:10px; padding:16px 18px;">
                             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:8px;">
-                                <span style="font-size:12px; font-weight:800; color:#F59E0B;"><?php echo $plannedMins; ?> MIN BLOCK</span>
-                                <span style="font-size:11px; color:rgba(255,255,255,0.5);"><?php echo $dateStr; ?></span>
+                                <span style="font-size:12px; font-weight:800; color:#F59E0B;"><?php echo (int) $plannedMins; ?> MIN BLOCK</span>
+                                <span style="font-size:11px; color:rgba(255,255,255,0.5);"><?php echo esc_html((string) $dateStr); ?></span>
                             </div>
-                            <div style="font-size:13.5px; font-weight:700; color:#FFF; margin-bottom:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><?php echo $obj; ?></div>
+                            <div style="font-size:13.5px; font-weight:700; color:#FFF; margin-bottom:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><?php echo esc_html((string) $obj); ?></div>
                             <div style="font-size:11.5px; color:rgba(255,255,255,0.85); display:flex; justify-content:space-between;">
-                                <span>Status: <?php echo $statusBadge; ?></span>
-                                <span>Focused: <strong><?php echo $actualMins; ?> mins</strong></span>
+                                <span>Status: <?php echo esc_html((string) $statusBadge); ?></span>
+                                <span>Focused: <strong><?php echo (int) $actualMins; ?> mins</strong></span>
                             </div>
                         </div>
                     <?php endforeach; ?>
@@ -630,7 +630,7 @@ if ($completedCount >= 3) {
     // ═══════════════════════════════════════
     // HARDENED FRONTEND ENGINE (DYNAMIC REST URL & EVENT DELEGATED)
     // ═══════════════════════════════════════
-    const restNonce      = '<?php echo $restNonce; ?>';
+    const restNonce      = <?php echo wp_json_encode((string) $restNonce, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
     const siteUrl        = '<?php echo esc_js($siteUrl); ?>';
     const cnmRestBaseUrl = '<?php echo esc_js($cnmRestBaseUrl); ?>';
     

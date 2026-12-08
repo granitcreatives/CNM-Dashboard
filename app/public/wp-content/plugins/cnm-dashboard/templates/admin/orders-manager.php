@@ -683,7 +683,7 @@ include __DIR__ . '/nav-header.php';
                                 <td class="col-created tabular" style="font-size: 11.5px; color: var(--text-muted);"><?php echo esc_html((string) ($order['created_at'] ?? '')); ?></td>
                                 <td class="col-actions">
                                     <div style="display: inline-flex; align-items: center; gap: 4px; flex-wrap: nowrap;">
-                                        <button type="button" class="btn-sm btn-view" aria-label="<?php echo esc_attr('Inspect order #' . ($order['order_number'] ?? $oid)); ?>" onclick="viewOrderDetailById(<?php echo $oid; ?>)">
+                                        <button type="button" class="btn-sm btn-view" aria-label="<?php echo esc_attr('Inspect order #' . ($order['order_number'] ?? $oid)); ?>" onclick="viewOrderDetailById(<?php echo (int) $oid; ?>)">
                                             Details
                                         </button>
                                         <?php if (in_array($payStatus, ['captured', 'refunded', 'disputed'], true)): ?>
@@ -692,16 +692,16 @@ include __DIR__ . '/nav-header.php';
                                             </a>
                                         <?php endif; ?>
                                         <?php if ($payStatus === 'captured' && $admStatus === 'admitted'): ?>
-                                            <button type="button" class="btn-sm btn-retry" style="border-color: rgba(248,113,113,0.45); color: #FCA5A5;" onclick="refundAndRevokeOrder(<?php echo $oid; ?>)">
+                                            <button type="button" class="btn-sm btn-retry" style="border-color: rgba(248,113,113,0.45); color: #FCA5A5;" onclick="refundAndRevokeOrder(<?php echo (int) $oid; ?>)">
                                                 Refund &amp; Revoke
                                             </button>
                                         <?php endif; ?>
                                         <?php if ($admStatus === 'failed' || ($payStatus === 'captured' && $admStatus !== 'admitted')): ?>
-                                            <button type="button" class="btn-sm btn-retry" onclick="retryOrder(<?php echo $oid; ?>)">
+                                            <button type="button" class="btn-sm btn-retry" onclick="retryOrder(<?php echo (int) $oid; ?>)">
                                                 Retry Admission
                                             </button>
                                         <?php elseif ($admStatus === 'admitted' && $postStatus === 'failed'): ?>
-                                            <button type="button" class="btn-sm btn-retry btn-retry-worker" onclick="retryPostProcessing(<?php echo $oid; ?>)">
+                                            <button type="button" class="btn-sm btn-retry btn-retry-worker" onclick="retryPostProcessing(<?php echo (int) $oid; ?>)">
                                                 Retry Worker
                                             </button>
                                         <?php endif; ?>

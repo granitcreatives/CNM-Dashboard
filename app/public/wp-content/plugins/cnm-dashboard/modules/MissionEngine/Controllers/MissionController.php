@@ -62,7 +62,7 @@ class MissionController {
             $summary = new MissionSummaryDTO($missions, $progress);
             return new WP_REST_Response($summary->toArray(), 200);
         } catch (Exception $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -87,7 +87,7 @@ class MissionController {
             $dto = $this->service->startMission($studentId, $slot, $date);
             return new WP_REST_Response($dto->toArray(), 200);
         } catch (Exception $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -112,7 +112,7 @@ class MissionController {
             $dto = $this->service->completeMission($studentId, $slot, $date);
             return new WP_REST_Response($dto->toArray(), 200);
         } catch (Exception $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 
@@ -138,7 +138,7 @@ class MissionController {
             $summary = new MissionSummaryDTO($missions, $progress);
             return new WP_REST_Response($summary->toArray(), 200);
         } catch (Exception $e) {
-            return new WP_REST_Response(['error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, __METHOD__);
         }
     }
 

@@ -177,7 +177,7 @@ class CommerceController {
         $currentUser = wp_get_current_user();
         $roles = $currentUser ? (array) $currentUser->roles : [];
         $isAdmin = current_user_can('manage_options');
-        $isParent = in_array('parent', $roles, true) && !$isAdmin;
+        $isParent = (function_exists('cnm_user_has_parent_role') ? cnm_user_has_parent_role($currentUser) : (in_array('parent', $roles, true) || in_array('cnm_parent', $roles, true))) && !$isAdmin;
 
         // Parent-Pays-for-Student beneficiary resolution with strict linkage verification
         $requestedBeneficiary = (int) ($request->get_param('beneficiary_student_id') ?: $request->get_param('student_id') ?: 0);
@@ -448,20 +448,20 @@ class CommerceController {
                         } catch (Throwable $ignore) {}
                     }
 
-                    return new WP_REST_Response([
+                    return cnm_server_error_response($e, __METHOD__, [
                         'success'                 => false,
                         'reconciliation_required' => true,
                         'order_id'                => $order ? (int) $order['id'] : null,
                         'order_number'            => $order ? $order['order_number'] : null,
-                        'error'                   => 'Order initialization failed: ' . $e->getMessage(),
-                    ], 500);
+                        'error'                   => 'Order initialization failed due to a server error. Please try again.',
+                    ]);
                 }
             });
         } catch (Throwable $lockEx) {
-            return new WP_REST_Response([
+            return cnm_server_error_response($lockEx, __METHOD__, [
                 'success' => false,
-                'error'   => 'Could not process checkout: ' . $lockEx->getMessage(),
-            ], 500);
+                'error'   => 'Could not process checkout due to a server error. Please try again.',
+            ]);
         }
     }
 
@@ -535,10 +535,10 @@ class CommerceController {
                 'admission'        => $admission,
             ], 200);
         } catch (Throwable $e) {
-            return new WP_REST_Response([
+            return cnm_server_error_response($e, __METHOD__, [
                 'success' => false,
-                'error'   => 'Admission processing failed: ' . $e->getMessage(),
-            ], 500);
+                'error'   => 'Admission processing failed due to a server error. Please try again.',
+            ]);
         }
     }
 
@@ -681,10 +681,10 @@ class CommerceController {
                     'credit_note_number' => $revocation['credit_note_number'] ?? null,
                 ], 200);
             } catch (Throwable $e) {
-                return new WP_REST_Response([
+                return cnm_server_error_response($e, __METHOD__, [
                     'success' => false,
-                    'error'   => 'Webhook revocation failed: ' . $e->getMessage(),
-                ], 500);
+                    'error'   => 'Webhook revocation failed due to a server error.',
+                ]);
             }
         }
 
@@ -727,10 +727,10 @@ class CommerceController {
                 'already_processed' => $admission['already_processed'],
             ], 200);
         } catch (Throwable $e) {
-            return new WP_REST_Response([
+            return cnm_server_error_response($e, __METHOD__, [
                 'success' => false,
-                'error'   => 'Webhook admission failed: ' . $e->getMessage(),
-            ], 500);
+                'error'   => 'Webhook admission failed due to a server error.',
+            ]);
         }
     }
 
@@ -771,10 +771,10 @@ class CommerceController {
             $result = $this->admissionService->retryAdmission($orderId);
             return new WP_REST_Response($result, 200);
         } catch (Throwable $e) {
-            return new WP_REST_Response([
+            return cnm_server_error_response($e, __METHOD__, [
                 'success' => false,
-                'error'   => $e->getMessage(),
-            ], 500);
+                'error'   => 'An unexpected server error occurred. Please try again.',
+            ]);
         }
     }
 
@@ -792,10 +792,10 @@ class CommerceController {
             $result = $this->admissionService->retryPostProcessing($orderId);
             return new WP_REST_Response($result, 200);
         } catch (Throwable $e) {
-            return new WP_REST_Response([
+            return cnm_server_error_response($e, __METHOD__, [
                 'success' => false,
-                'error'   => $e->getMessage(),
-            ], 500);
+                'error'   => 'An unexpected server error occurred. Please try again.',
+            ]);
         }
     }
 
@@ -870,10 +870,10 @@ class CommerceController {
             $result['gateway_refund'] = $gatewayRefund;
             return new WP_REST_Response($result, 200);
         } catch (Throwable $e) {
-            return new WP_REST_Response([
+            return cnm_server_error_response($e, __METHOD__, [
                 'success' => false,
-                'error'   => $e->getMessage(),
-            ], 500);
+                'error'   => 'An unexpected server error occurred. Please try again.',
+            ]);
         }
     }
 
@@ -929,7 +929,10 @@ class CommerceController {
         } catch (\InvalidArgumentException $e) {
             return new WP_REST_Response(['success' => false, 'error' => $e->getMessage()], 422);
         } catch (Throwable $e) {
-            return new WP_REST_Response(['success' => false, 'error' => $e->getMessage()], 500);
+            return cnm_server_error_response($e, 'CommerceController::processOfflineAdmission', [
+                'success' => false,
+                'error'   => 'An unexpected server error occurred while processing admission. Please try again.',
+            ]);
         }
     }
 
@@ -943,7 +946,7 @@ class CommerceController {
         $currentUser = wp_get_current_user();
         $isLoggedIn = $currentUser->exists();
         $roles = $isLoggedIn ? (array) $currentUser->roles : [];
-        $isParent = $isLoggedIn && in_array('parent', $roles, true) && !current_user_can('manage_options');
+        $isParent = $isLoggedIn && (function_exists('cnm_user_has_parent_role') ? cnm_user_has_parent_role($currentUser) : (in_array('parent', $roles, true) || in_array('cnm_parent', $roles, true))) && !current_user_can('manage_options');
         $linkedStudents = $isParent ? $this->getLinkedStudentsForParent((int) $currentUser->ID) : [];
 
         $requestedStudentId = isset($_GET['student_id']) ? (int) $_GET['student_id'] : 0;

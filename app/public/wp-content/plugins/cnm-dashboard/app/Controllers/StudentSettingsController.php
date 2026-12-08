@@ -130,7 +130,7 @@ class StudentSettingsController
         } catch (InvalidArgumentException $e) {
             return new WP_Error('invalid_param', $e->getMessage(), ['status' => 422]);
         } catch (Throwable $e) {
-            return new WP_Error('server_error', $e->getMessage(), ['status' => 500]);
+            return cnm_server_wp_error($e, __METHOD__, 'An unexpected server error occurred. Please try again.');
         }
     }
 
@@ -165,7 +165,7 @@ class StudentSettingsController
         } catch (InvalidArgumentException $e) {
             return new WP_Error('invalid_password', $e->getMessage(), ['status' => (int)$e->getCode() ?: 422]);
         } catch (Throwable $e) {
-            return new WP_Error('server_error', $e->getMessage(), ['status' => 500]);
+            return cnm_server_wp_error($e, __METHOD__, 'An unexpected server error occurred. Please try again.');
         }
     }
 
@@ -193,7 +193,7 @@ class StudentSettingsController
         } catch (InvalidArgumentException $e) {
             return new WP_Error('invalid_request', $e->getMessage(), ['status' => 400]);
         } catch (Throwable $e) {
-            return new WP_Error('server_error', $e->getMessage(), ['status' => 500]);
+            return cnm_server_wp_error($e, __METHOD__, 'An unexpected server error occurred. Please try again.');
         }
     }
 
@@ -227,7 +227,7 @@ class StudentSettingsController
         } catch (InvalidArgumentException $e) {
             return new WP_Error('invalid_param', $e->getMessage(), ['status' => 400]);
         } catch (Throwable $e) {
-            return new WP_Error('server_error', $e->getMessage(), ['status' => 500]);
+            return cnm_server_wp_error($e, __METHOD__, 'An unexpected server error occurred. Please try again.');
         }
     }
 
@@ -255,7 +255,7 @@ class StudentSettingsController
         } catch (InvalidArgumentException $e) {
             return new WP_Error('invalid_request', $e->getMessage(), ['status' => 400]);
         } catch (Throwable $e) {
-            return new WP_Error('server_error', $e->getMessage(), ['status' => 500]);
+            return cnm_server_wp_error($e, __METHOD__, 'An unexpected server error occurred. Please try again.');
         }
     }
 
@@ -308,7 +308,9 @@ class StudentSettingsController
                 // GET request: verify authorized observer (linked parent or admin/switched)
                 if (!$isAdmin && !$isSwitched) {
                     $currentUser = function_exists('wp_get_current_user') ? wp_get_current_user() : null;
-                    $isParentRole = $currentUser && in_array('cnm_parent', (array) $currentUser->roles, true);
+                    $isParentRole = function_exists('cnm_user_has_parent_role')
+                        ? cnm_user_has_parent_role($currentUser)
+                        : ($currentUser && (in_array('cnm_parent', (array) $currentUser->roles, true) || in_array('parent', (array) $currentUser->roles, true)));
 
                     $isAuthorizedParent = false;
                     if ($isParentRole) {
