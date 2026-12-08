@@ -947,16 +947,17 @@ class CourseRepository {
      */
     public static function studentVisibleCourseSqlFilter(string $alias = ''): string {
         $p = $alias !== '' ? rtrim($alias, '.') . '.' : '';
+        // Avoid '%' LIKE wildcards because callers embed this clause inside $wpdb->prepare().
         return " AND ({$p}is_test_fixture = 0 OR {$p}is_test_fixture IS NULL)"
-             . " AND {$p}title NOT LIKE '%[Founder " . "Demo]%'"
-             . " AND {$p}title NOT LIKE '%(Founder Demo)%'"
-             . " AND {$p}title NOT LIKE '%(Demo%'"
-             . " AND {$p}title NOT LIKE '%[Demo]%'"
-             . " AND {$p}title NOT LIKE '%(QA%'"
-             . " AND {$p}title NOT LIKE '%(Test%'"
-             . " AND {$p}title NOT LIKE '%Debug Course%'"
-             . " AND {$p}slug NOT LIKE '%-demo'"
-             . " AND {$p}slug NOT LIKE 'rf4dbg%'";
+             . " AND LOCATE('[founder " . "demo]', LOWER({$p}title)) = 0"
+             . " AND LOCATE('(founder demo)', LOWER({$p}title)) = 0"
+             . " AND LOCATE('(demo', LOWER({$p}title)) = 0"
+             . " AND LOCATE('[demo]', LOWER({$p}title)) = 0"
+             . " AND LOCATE('(qa', LOWER({$p}title)) = 0"
+             . " AND LOCATE('(test', LOWER({$p}title)) = 0"
+             . " AND LOCATE('debug course', LOWER({$p}title)) = 0"
+             . " AND RIGHT(LOWER({$p}slug), 5) <> '-demo'"
+             . " AND LEFT(LOWER({$p}slug), 6) <> 'rf4dbg'";
     }
 
     public function getAllCoursesForAdmin(): array {
