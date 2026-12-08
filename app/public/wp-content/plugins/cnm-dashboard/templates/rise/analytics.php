@@ -419,6 +419,14 @@ $debriefCardPayload = [
         <?php endif; ?>
     </div>
 
+    <?php
+    $speedAccuracy = is_array($cbt_time_analytics ?? null) ? $cbt_time_analytics : [];
+    $speedPanelFile = __DIR__ . '/partials/speed-accuracy-panel.php';
+    if (file_exists($speedPanelFile)) {
+        include $speedPanelFile;
+    }
+    ?>
+
     <!-- Interactive "Marks Left on the Table" & What-If Rank-Jump Simulator -->
     <div class="cnm-rise-card cnm-rise-sim-card cnm-u-mt-6" id="cnmRiseRankSimulator"
          data-base-score="<?php echo esc_attr((string)$simBaseScore); ?>"

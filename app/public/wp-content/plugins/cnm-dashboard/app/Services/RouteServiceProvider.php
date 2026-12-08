@@ -37,6 +37,7 @@ class RouteServiceProvider extends ServiceProvider {
             'ops-health.php',
             'auth-pwa.php',
             'starter-pyq.php',
+            'student-learning.php',
         ];
 
         foreach ($routeFiles as $routeFile) {

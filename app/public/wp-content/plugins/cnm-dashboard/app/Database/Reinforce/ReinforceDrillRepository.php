@@ -566,6 +566,26 @@ class ReinforceDrillRepository {
                     $due
                 );
                 $out[] = ['question_id' => (int) $q['id'], 'reassessment_id' => (int) ($res['reassessment']['id'] ?? 0), 'created' => (bool) $res['created']];
+
+                // Connected Learning Loop: auto-queue missed drill questions as active-recall flashcards
+                try {
+                    $rqRepo = function_exists('cnm_app')
+                        ? cnm_app(\CNM\Dashboard\Database\ReviewQueueRepository::class)
+                        : new \CNM\Dashboard\Database\ReviewQueueRepository();
+                    $qPrompt = trim(wp_strip_all_tags((string) ($q['question_text'] ?? ($q['stem'] ?? 'Drill Question #' . (int) $q['id']))));
+                    $qSolution = trim(wp_strip_all_tags((string) ($q['explanation'] ?? ($q['solution_text'] ?? 'Review the drill solution and re-solve step by step.'))));
+                    $rqRepo->autoQueueMistakeFlashcard((int) $row['student_id'], [
+                        'concept_title'  => mb_substr($qPrompt !== '' ? $qPrompt : ('Drill Q#' . (int) $q['id']), 0, 120),
+                        'subject'        => !empty($row['subject']) ? ucfirst((string) $row['subject']) : 'General',
+                        'chapter_link'   => (string) ($row['chapter_title'] ?? ('lesson:' . (int) $row['lesson_id'])),
+                        'recall_prompt'  => $qPrompt,
+                        'short_note'     => $qSolution,
+                        'source_key'     => 'drill:' . $row['drill_uid'] . ':q' . (int) $q['id'],
+                        'card_type'      => 'mistake_flashcard',
+                    ]);
+                } catch (Throwable $flashEx) {
+                    error_log('[REINFORCE Drill] flashcard auto-queue failed: ' . $flashEx->getMessage());
+                }
             } catch (Throwable $e) {
                 error_log('[REINFORCE Drill] reassessment scheduling failed: ' . $e->getMessage());
             }

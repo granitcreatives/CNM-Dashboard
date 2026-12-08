@@ -2,26 +2,26 @@
   "version": 1,
   "builder": "esbuild",
   "esbuild_version": "0.28.2",
-  "built_at": "2026-12-08T07:22:13.357Z",
-  "source_bytes": 3850334,
-  "dist_bytes": 2355236,
-  "saved_bytes": 1495098,
-  "savings_pct": 38.83,
+  "built_at": "2026-12-08T08:19:19.743Z",
+  "source_bytes": 3901000,
+  "dist_bytes": 2384229,
+  "saved_bytes": 1516771,
+  "savings_pct": 38.88,
   "stats": {
-    "files_count": 57,
-    "js_count": 31,
-    "css_count": 26,
-    "source_bytes": 3850334,
-    "dist_bytes": 2355236,
-    "saved_bytes": 1495098,
-    "savings_pct": 38.83,
-    "js_source_bytes": 2459597,
-    "js_dist_bytes": 1348330,
-    "js_savings_pct": 45.18,
-    "css_source_bytes": 1390737,
-    "css_dist_bytes": 1006906,
+    "files_count": 60,
+    "js_count": 33,
+    "css_count": 27,
+    "source_bytes": 3901000,
+    "dist_bytes": 2384229,
+    "saved_bytes": 1516771,
+    "savings_pct": 38.88,
+    "js_source_bytes": 2492544,
+    "js_dist_bytes": 1364486,
+    "js_savings_pct": 45.26,
+    "css_source_bytes": 1408456,
+    "css_dist_bytes": 1019743,
     "css_savings_pct": 27.6,
-    "duration_ms": 525
+    "duration_ms": 551
   },
   "assets": {
     "js/admin-os-shell.js": "dist/js/admin-os-shell.bc45b5db.min.js",
@@ -34,16 +34,18 @@
     "js/cnm-math-render.js": "dist/js/cnm-math-render.533d3741.min.js",
     "js/cnm-micro-rewards.js": "dist/js/cnm-micro-rewards.146cf577.min.js",
     "js/cnm-mode-lexicon.js": "dist/js/cnm-mode-lexicon.237c4c28.min.js",
-    "js/cnm-offline-pwa.js": "dist/js/cnm-offline-pwa.026c1ece.min.js",
+    "js/cnm-offline-pwa.js": "dist/js/cnm-offline-pwa.36862688.min.js",
     "js/cnm-student-account.js": "dist/js/cnm-student-account.071c559c.min.js",
     "js/cnm-student-prefs.js": "dist/js/cnm-student-prefs.b98ad770.min.js",
     "js/cnm-student-trial.js": "dist/js/cnm-student-trial.acbc94a2.min.js",
     "js/cnm-ui-primitives.js": "dist/js/cnm-ui-primitives.c176caa1.min.js",
     "js/command-palette.js": "dist/js/command-palette.be4f2fea.min.js",
     "js/dopamine-hud.js": "dist/js/dopamine-hud.029292f0.min.js",
+    "js/learning-ledger.js": "dist/js/learning-ledger.b713db38.min.js",
     "js/lesson-player-checkpoint.js": "dist/js/lesson-player-checkpoint.36c45a3c.min.js",
     "js/lesson-player-core.js": "dist/js/lesson-player-core.e4848e27.min.js",
     "js/lesson-player-tabs.js": "dist/js/lesson-player-tabs.4495d5b7.min.js",
+    "js/mentor-chat.js": "dist/js/mentor-chat.06936371.min.js",
     "js/refocus-blueprint.js": "dist/js/refocus-blueprint.dbaed6af.min.js",
     "js/refocus-daily-missions.js": "dist/js/refocus-daily-missions.a47aab4d.min.js",
     "js/refocus-focus-blocks.js": "dist/js/refocus-focus-blocks.17cf8675.min.js",
@@ -79,6 +81,7 @@
     "css/rewire.css": "dist/css/rewire.51350bb6.min.css",
     "css/rise.css": "dist/css/rise.b1a2388d.min.css",
     "css/student-account.css": "dist/css/student-account.5b8d6637.min.css",
+    "css/student-learning.css": "dist/css/student-learning.eba5d6f2.min.css",
     "css/student-settings.css": "dist/css/student-settings.2b770476.min.css",
     "css/student-upgrade.css": "dist/css/student-upgrade.013dde8a.min.css"
   },
@@ -154,11 +157,11 @@
       "savings_pct": 58
     },
     "js/cnm-offline-pwa.js": {
-      "dist": "dist/js/cnm-offline-pwa.026c1ece.min.js",
-      "hash": "026c1ece",
-      "source_bytes": 9019,
-      "dist_bytes": 4431,
-      "savings_pct": 50.87
+      "dist": "dist/js/cnm-offline-pwa.36862688.min.js",
+      "hash": "36862688",
+      "source_bytes": 16703,
+      "dist_bytes": 7870,
+      "savings_pct": 52.88
     },
     "js/cnm-student-account.js": {
       "dist": "dist/js/cnm-student-account.071c559c.min.js",
@@ -202,6 +205,13 @@
       "dist_bytes": 32654,
       "savings_pct": 50.96
     },
+    "js/learning-ledger.js": {
+      "dist": "dist/js/learning-ledger.b713db38.min.js",
+      "hash": "b713db38",
+      "source_bytes": 17439,
+      "dist_bytes": 8702,
+      "savings_pct": 50.1
+    },
     "js/lesson-player-checkpoint.js": {
       "dist": "dist/js/lesson-player-checkpoint.36c45a3c.min.js",
       "hash": "36c45a3c",
@@ -222,6 +232,13 @@
       "source_bytes": 268096,
       "dist_bytes": 123001,
       "savings_pct": 54.12
+    },
+    "js/mentor-chat.js": {
+      "dist": "dist/js/mentor-chat.06936371.min.js",
+      "hash": "06936371",
+      "source_bytes": 7824,
+      "dist_bytes": 4015,
+      "savings_pct": 48.68
     },
     "js/refocus-blueprint.js": {
       "dist": "dist/js/refocus-blueprint.dbaed6af.min.js",
@@ -338,9 +355,9 @@
     "css/cnm-design-tokens.css": {
       "dist": "dist/css/cnm-design-tokens.768e0739.min.css",
       "hash": "768e0739",
-      "source_bytes": 124041,
+      "source_bytes": 125565,
       "dist_bytes": 99224,
-      "savings_pct": 20.01
+      "savings_pct": 20.98
     },
     "css/cnm-gamified-charts.css": {
       "dist": "dist/css/cnm-gamified-charts.87aa3af5.min.css",
@@ -467,6 +484,13 @@
       "source_bytes": 9765,
       "dist_bytes": 7283,
       "savings_pct": 25.42
+    },
+    "css/student-learning.css": {
+      "dist": "dist/css/student-learning.eba5d6f2.min.css",
+      "hash": "eba5d6f2",
+      "source_bytes": 16195,
+      "dist_bytes": 12837,
+      "savings_pct": 20.73
     },
     "css/student-settings.css": {
       "dist": "dist/css/student-settings.2b770476.min.css",

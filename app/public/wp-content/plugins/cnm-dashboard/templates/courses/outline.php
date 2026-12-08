@@ -39,6 +39,28 @@ $isParentReadOnly = !empty($isParentReadOnly)
         </div>
     </div>
 
+    <?php
+    $hiddenPlaceholders = (int) ($course['hidden_placeholder_count'] ?? 0);
+    $readyChapters = (int) ($course['ready_lessons_count'] ?? $totalLessons);
+    $realHdCount = (int) ($course['real_hd_videos_count'] ?? 0);
+    if ($hiddenPlaceholders > 0) :
+        if (function_exists('cnm_enqueue_print_style')) {
+            cnm_enqueue_print_style('css/student-learning.css', 'cnm-student-learning');
+        }
+    ?>
+    <aside class="cnm-coverage-banner" id="cnmOutlineCoverageNotice">
+        <div>
+            <strong>Chapter Readiness:</strong>
+            Showing <?php echo esc_html((string) $readyChapters); ?> provisioned chapters
+            (<?php echo esc_html((string) $realHdCount); ?> HD videos ready).
+            <?php echo esc_html((string) $hiddenPlaceholders); ?> upcoming placeholder chapters are hidden until their study packs are published.
+        </div>
+        <?php if (current_user_can('manage_options') && empty($course['is_admin_preview'])) : ?>
+            <a href="<?php echo esc_url(add_query_arg('preview', '1')); ?>" class="cnm-learning-btn">Preview All Chapters</a>
+        <?php endif; ?>
+    </aside>
+    <?php endif; ?>
+
     <div class="grid">
         <!-- Left: Syllabus Sections & Lessons -->
         <div class="stack">
@@ -162,7 +184,7 @@ $isParentReadOnly = !empty($isParentReadOnly)
             <?php endif; ?>
         </div>
 
-        <!-- Right: Progress Summary & Actions -->
+        <!-- Right: Progress Summary & Offline Study Packs -->
         <div class="stack">
             <div class="card">
                 <div class="section-head">
@@ -172,6 +194,56 @@ $isParentReadOnly = !empty($isParentReadOnly)
                 <div class="bar"><i style="width: <?php echo esc_attr(min(100, max(0, $progressPct))); ?>%;"></i></div>
                 <p class="mini"><?php echo round($progressPct); ?>% curriculum completed. Your progress stays across devices.</p>
             </div>
+
+            <?php
+            $packLessons = [];
+            foreach ($sections as $sec) {
+                foreach (($sec['lessons'] ?? []) as $secLesson) {
+                    if (!empty($secLesson['resource_path']) || !empty($secLesson['resource_url'])) {
+                        $packLessons[] = $secLesson;
+                    }
+                }
+            }
+            foreach ($unsectioned as $uLesson) {
+                if (!empty($uLesson['resource_path']) || !empty($uLesson['resource_url'])) {
+                    $packLessons[] = $uLesson;
+                }
+            }
+            if (!empty($packLessons)) :
+                if (function_exists('cnm_enqueue_print_style')) {
+                    cnm_enqueue_print_style('css/student-learning.css', 'cnm-student-learning');
+                }
+                if (function_exists('cnm_enqueue_print_script')) {
+                    cnm_enqueue_print_script('js/cnm-offline-pwa.js', 'cnm-offline-pwa', [], true);
+                }
+            ?>
+                <div class="card">
+                    <div class="section-head">
+                        <h3>Offline Notes &amp; DPP Packs</h3>
+                    </div>
+                    <div class="cnm-learning-list">
+                        <?php foreach (array_slice($packLessons, 0, 8) as $pLesson) : ?>
+                            <?php
+                            $pLid = (int) ($pLesson['id'] ?? 0);
+                            $pPdfUrl = !empty($pLesson['resource_url'])
+                                ? (string) $pLesson['resource_url']
+                                : home_url('/dashboard/courses/lesson/' . $pLid . '/resource');
+                            $pPackUrls = [$pPdfUrl, home_url('/dashboard/learning/offline-pack/' . $pLid)];
+                            ?>
+                            <div class="cnm-offline-pack-bar"
+                                 data-cnm-offline-pack="<?php echo esc_attr('lesson_' . $pLid); ?>"
+                                 data-cnm-pack-urls="<?php echo esc_attr(wp_json_encode($pPackUrls) ?: '[]'); ?>">
+                                <span data-no-i18n="1"><?php echo esc_html((string) ($pLesson['title'] ?? '')); ?></span>
+                                <div class="cnm-learning-actions">
+                                    <span class="cnm-offline-badge" data-cnm-pack-badge>Online only</span>
+                                    <button type="button" class="cnm-learning-btn" data-cnm-pack-save>Save Offline</button>
+                                    <button type="button" class="cnm-learning-btn cnm-learning-btn--danger is-hidden" data-cnm-pack-delete>Remove</button>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
         </div>
     </div>
 </div>

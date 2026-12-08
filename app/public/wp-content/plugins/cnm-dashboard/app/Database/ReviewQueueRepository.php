@@ -300,6 +300,22 @@ class ReviewQueueRepository extends BaseRepository {
         return $row ?: null;
     }
 
+    /** @var array<string, bool> */
+    private static array $enhancedColumnsCache = [];
+
+    /**
+     * Detect whether migration 8.33.0 additive flashcard/SM-2 columns exist on wp_cnm_review_items.
+     */
+    public function hasEnhancedLearningColumns(): bool {
+        $table = $this->getTableName();
+        if (isset(self::$enhancedColumnsCache[$table])) {
+            return self::$enhancedColumnsCache[$table];
+        }
+        $col = $this->db->get_var("SHOW COLUMNS FROM `{$table}` LIKE 'card_type'");
+        self::$enhancedColumnsCache[$table] = !empty($col);
+        return self::$enhancedColumnsCache[$table];
+    }
+
     /**
      * Create a new Review Item
      */
@@ -323,19 +339,32 @@ class ReviewQueueRepository extends BaseRepository {
         $recallPrompt = trim(sanitize_textarea_field($data['recall_prompt'] ?? ''));
         $shortNote = trim(sanitize_textarea_field($data['short_note'] ?? ''));
         $sourceKey = trim(sanitize_text_field((string) ($data['source_key'] ?? ($data['action_id'] ?? ''))));
+        $rawCardType = trim(sanitize_key((string) ($data['card_type'] ?? 'revision')));
+        $cardType = in_array($rawCardType, ['revision', 'flashcard', 'mistake_flashcard'], true)
+            ? $rawCardType
+            : 'revision';
+        $hasEnhanced = $this->hasEnhancedLearningColumns();
 
         $table = $this->getTableName();
 
         // Idempotent deduplication: avoid duplicate rows on repeated "Review Again" clicks
         if ($sourceKey !== '') {
-            $existingRow = $this->db->get_row($this->db->prepare(
-                "SELECT * FROM {$table} WHERE student_id = %d AND (chapter_link = %s OR chapter_link LIKE %s OR (concept_title = %s AND subject = %s)) ORDER BY id DESC LIMIT 1",
-                $studentId,
-                $sourceKey,
-                '%' . $this->db->esc_like($sourceKey) . '%',
-                $conceptTitle,
-                $subject
-            ), ARRAY_A);
+            if ($hasEnhanced) {
+                $existingRow = $this->db->get_row($this->db->prepare(
+                    "SELECT * FROM {$table} WHERE student_id = %d AND source_key = %s ORDER BY id DESC LIMIT 1",
+                    $studentId,
+                    $sourceKey
+                ), ARRAY_A);
+            } else {
+                $existingRow = $this->db->get_row($this->db->prepare(
+                    "SELECT * FROM {$table} WHERE student_id = %d AND (chapter_link = %s OR chapter_link LIKE %s OR (concept_title = %s AND subject = %s)) ORDER BY id DESC LIMIT 1",
+                    $studentId,
+                    $sourceKey,
+                    '%' . $this->db->esc_like($sourceKey) . '%',
+                    $conceptTitle,
+                    $subject
+                ), ARRAY_A);
+            }
 
             if ($existingRow) {
                 if (!empty($existingRow['is_archived'])) {
@@ -383,11 +412,22 @@ class ReviewQueueRepository extends BaseRepository {
             'created_at'          => $nowMysql,
             'updated_at'          => $nowMysql,
         ];
+        $insertFormats = ['%s', '%d', '%s', '%s', '%d', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%d', '%d', '%d', '%s', '%s'];
+
+        if ($hasEnhanced) {
+            $insertData['card_type'] = $cardType;
+            $insertData['source_key'] = $sourceKey !== '' ? $sourceKey : null;
+            $insertData['ease_factor'] = self::DEFAULT_EASE_FACTOR;
+            $insertData['stability_days'] = 1.00;
+            $insertData['lapse_count'] = 0;
+            $insertData['consecutive_recalls'] = 0;
+            $insertFormats = array_merge($insertFormats, ['%s', '%s', '%f', '%f', '%d', '%d']);
+        }
 
         $res = $this->db->insert(
             $table,
             $insertData,
-            ['%s', '%d', '%s', '%s', '%d', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%d', '%d', '%d', '%s', '%s']
+            $insertFormats
         );
 
         if ($res === false) {
@@ -696,19 +736,30 @@ class ReviewQueueRepository extends BaseRepository {
             $newVersion = ((int) $item['version']) + 1;
             $newTotalReviews = ((int) $item['total_reviews_count']) + 1;
 
+            $itemUpdate = [
+                'interval_index'       => $newIndex,
+                'next_review_date'     => $scheduledNextDate,
+                'latest_recall_result' => $recallResult,
+                'latest_reviewed_at'   => $nowMysql,
+                'total_reviews_count'  => $newTotalReviews,
+                'version'              => $newVersion,
+                'updated_at'           => $nowMysql,
+            ];
+            $itemUpdateFormats = ['%d', '%s', '%s', '%s', '%d', '%d', '%s'];
+
+            if ($this->hasEnhancedLearningColumns()) {
+                $itemUpdate['ease_factor'] = (float) ($adaptive['ease_factor'] ?? self::DEFAULT_EASE_FACTOR);
+                $itemUpdate['stability_days'] = (float) ($adaptive['stability_days'] ?? 1.0);
+                $itemUpdate['lapse_count'] = (int) ($adaptive['lapse_count'] ?? 0);
+                $itemUpdate['consecutive_recalls'] = (int) ($adaptive['consecutive_recalls'] ?? 0);
+                $itemUpdateFormats = array_merge($itemUpdateFormats, ['%f', '%f', '%d', '%d']);
+            }
+
             $updRes = $this->db->update(
                 $itemsTable,
-                [
-                    'interval_index'       => $newIndex,
-                    'next_review_date'     => $scheduledNextDate,
-                    'latest_recall_result' => $recallResult,
-                    'latest_reviewed_at'   => $nowMysql,
-                    'total_reviews_count'  => $newTotalReviews,
-                    'version'              => $newVersion,
-                    'updated_at'           => $nowMysql,
-                ],
+                $itemUpdate,
                 ['item_uid' => $itemUid, 'student_id' => $studentId],
-                ['%d', '%s', '%s', '%s', '%d', '%d', '%s'],
+                $itemUpdateFormats,
                 ['%s', '%d']
             );
 
@@ -918,5 +969,74 @@ class ReviewQueueRepository extends BaseRepository {
             $studentId
         ), ARRAY_A);
         return $rows ?: [];
+    }
+
+    /**
+     * Idempotently auto-queue a missed question or concept into the student's
+     * active-recall flashcard deck (due today by default).
+     */
+    public function autoQueueMistakeFlashcard(int $studentId, array $data): array {
+        if ($studentId <= 0) {
+            throw new \InvalidArgumentException('Valid student ID is required.');
+        }
+
+        $todayStr = (new DateTimeImmutable('now', $this->getTimezone()))->format('Y-m-d');
+        $payload = array_merge([
+            'card_type'        => 'mistake_flashcard',
+            'next_review_date' => $todayStr,
+        ], $data);
+
+        return $this->createItem($studentId, $payload);
+    }
+
+    /**
+     * Return an honest active-recall flashcard deck summary and due queue for a student.
+     */
+    public function getFlashcardDeckSummary(int $studentId): array {
+        $queue = $this->getItemsForStudent($studentId, false);
+        $dueCards = array_merge($queue['overdue'], $queue['today']);
+        $allActive = array_merge($dueCards, $queue['upcoming'], $queue['future']);
+
+        $flashcardCount = 0;
+        $mistakeCardsCount = 0;
+        $masteredCount = 0;
+
+        foreach ($allActive as &$card) {
+            $cardType = (string) ($card['card_type'] ?? 'revision');
+            if ($cardType === 'flashcard') {
+                $flashcardCount++;
+            } elseif ($cardType === 'mistake_flashcard') {
+                $mistakeCardsCount++;
+            }
+            $consecutive = (int) ($card['consecutive_recalls'] ?? 0);
+            $intervalIdx = (int) ($card['interval_index'] ?? 0);
+            if ($consecutive >= 3 || $intervalIdx >= 3) {
+                $masteredCount++;
+            }
+            $card['ease_factor'] = isset($card['ease_factor']) ? (float) $card['ease_factor'] : self::DEFAULT_EASE_FACTOR;
+            $card['stability_days'] = isset($card['stability_days']) ? (float) $card['stability_days'] : 1.0;
+            $card['lapse_count'] = (int) ($card['lapse_count'] ?? 0);
+            $card['consecutive_recalls'] = $consecutive;
+        }
+        unset($card);
+
+        return [
+            'due_cards'     => $dueCards,
+            'all_cards'     => $allActive,
+            'upcoming'      => $queue['upcoming'],
+            'future'        => $queue['future'],
+            'counts'        => [
+                'due_now'            => count($dueCards),
+                'overdue'            => (int) ($queue['counts']['overdue'] ?? 0),
+                'due_today'          => (int) ($queue['counts']['today'] ?? 0),
+                'upcoming_7d'        => (int) ($queue['counts']['upcoming'] ?? 0),
+                'total_active'       => count($allActive),
+                'flashcards'         => $flashcardCount,
+                'mistake_flashcards' => $mistakeCardsCount,
+                'mastered'           => $masteredCount,
+            ],
+            'today_date'    => $queue['today_date'],
+            'timezone'      => $queue['timezone'],
+        ];
     }
 }

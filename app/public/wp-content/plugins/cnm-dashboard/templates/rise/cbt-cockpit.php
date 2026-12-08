@@ -419,6 +419,14 @@ html[data-cnm-theme="light"] .cnm-cbt-pill--neet { background: #D1FAE5; color: #
             </div>
         <?php endif; ?>
 
+        <?php
+        $speedAccuracy = is_array($attempt['speed_accuracy'] ?? null) ? $attempt['speed_accuracy'] : [];
+        $speedPanelFile = __DIR__ . '/partials/speed-accuracy-panel.php';
+        if (file_exists($speedPanelFile)) {
+            include $speedPanelFile;
+        }
+        ?>
+
         <?php if (!empty($attempt['questions'])): ?>
             <div class="cnm-cbt-card" id="cnmCbtReviewList">
                 <h2 class="cnm-cbt-title cnm-u-x7a04c0 cnm-u-x390758">Question-by-Question Solutions &amp; Audit</h2>
@@ -433,7 +441,7 @@ html[data-cnm-theme="light"] .cnm-cbt-pill--neet { background: #D1FAE5; color: #
                     ?>
                     <article data-no-i18n="1" class="cnm-u-x89c9f7 cnm-u-x792aec">
                         <div class="cnm-u-flex cnm-u-justify-between cnm-u-xa6798b cnm-u-flex-wrap cnm-u-mb-2">
-                            <strong>Q<?php echo (int) $q['question_order']; ?> · <?php echo esc_html((string) $q['subject']); ?> · <?php echo esc_html((string) $q['chapter_key']); ?></strong>
+                            <strong>Q<?php echo (int) $q['question_order']; ?> · <?php echo esc_html((string) $q['subject']); ?> · <?php echo esc_html((string) $q['chapter_key']); ?> · <?php echo (int) ($q['time_spent_seconds'] ?? 0); ?>s</strong>
                             <span style="font-weight: 800; color: <?php echo esc_attr($badgeColor); ?>;">
                                 <?php echo esc_html(($mAward > 0 ? '+' : '') . sprintf('%.2f', $mAward) . ' Marks'); ?>
                             </span>

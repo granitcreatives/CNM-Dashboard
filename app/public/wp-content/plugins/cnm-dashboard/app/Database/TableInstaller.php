@@ -120,6 +120,8 @@ class TableInstaller {
             $migrator->registerMigration($commsMigration);
             $entityMetaMigration = new \CNM\Dashboard\Database\Migrations\AddEntityMetaTableMigration();
             $migrator->registerMigration($entityMetaMigration);
+            $learningMigration = new \CNM\Dashboard\Database\Migrations\AddStudentLearningEnhancementsMigration();
+            $migrator->registerMigration($learningMigration);
 
             // Run migrations to target version
             $targetVersion = self::TARGET_SCHEMA_VERSION;
@@ -146,6 +148,9 @@ class TableInstaller {
             }
             if (!$entityMetaMigration->isInstalled()) {
                 $entityMetaMigration->up();
+            }
+            if (!$learningMigration->isInstalled()) {
+                $learningMigration->up();
             }
         } catch (\Throwable $e) {
             error_log('CNM Database Installer Error: ' . $e->getMessage());

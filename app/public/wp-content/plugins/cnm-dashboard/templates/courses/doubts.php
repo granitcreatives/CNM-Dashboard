@@ -205,6 +205,56 @@ $nonce = wp_create_nonce('wp_rest');
     </div>
     <?php endif; ?>
 
+    <?php if (!$isParent): ?>
+    <?php
+    if (function_exists('cnm_enqueue_print_style')) {
+        cnm_enqueue_print_style('css/student-learning.css', 'cnm-student-learning');
+    }
+    if (function_exists('cnm_enqueue_print_script')) {
+        cnm_enqueue_print_script('js/mentor-chat.js', 'cnm-mentor-chat', [], true);
+    }
+    ?>
+    <!-- Direct Student <-> Mentor Chat Thread Panel -->
+    <section class="cnm-learning-card" id="cnmMentorChatPanel"
+             data-api-base="<?php echo esc_url(rest_url('cnm-dashboard/v1/courses/mentor-chat')); ?>"
+             data-rest-nonce="<?php echo esc_attr(wp_create_nonce('wp_rest')); ?>"
+             aria-label="Direct Mentor Chat">
+        <div class="cnm-learning-card__head">
+            <div>
+                <h2 class="cnm-learning-card__title">Student &harr; Mentor Chat Thread</h2>
+                <p class="cnm-learning-header__sub">Direct 1:1 thread with your academic mentor for study strategy &amp; doubt follow-ups.</p>
+            </div>
+        </div>
+
+        <form id="cnmMentorNewThreadForm" class="cnm-learning-form-grid">
+            <input type="text" name="title" class="cnm-learning-input" placeholder="New mentor chat topic..." required />
+            <select name="subject_name" class="cnm-learning-select" aria-label="Mentor chat subject">
+                <option value="Mentorship">Mentorship / Strategy</option>
+                <option value="Physics">Physics</option>
+                <option value="Chemistry">Chemistry</option>
+                <option value="Mathematics">Mathematics</option>
+                <option value="Biology">Biology</option>
+            </select>
+            <input type="text" name="message" class="cnm-learning-input" placeholder="Write opening question for mentor..." required />
+            <button type="submit" class="cnm-learning-btn cnm-learning-btn--primary">Start Mentor Thread</button>
+        </form>
+
+        <div class="cnm-mentor-chat-layout">
+            <div class="cnm-mentor-thread-list" id="cnmMentorThreadList">
+                <div class="cnm-learning-empty"><p>Loading mentor threads...</p></div>
+            </div>
+            <div>
+                <h3 class="cnm-learning-card__title" id="cnmMentorActiveTitle">Select or start a mentor thread</h3>
+                <div class="cnm-mentor-messages" id="cnmMentorMessages"></div>
+                <form id="cnmMentorComposerForm" class="cnm-mentor-composer">
+                    <input type="text" id="cnmMentorMessageInput" class="cnm-learning-input" placeholder="Reply to your mentor..." aria-label="Reply to mentor" required />
+                    <button type="submit" class="cnm-learning-btn cnm-learning-btn--primary">Send Message</button>
+                </form>
+            </div>
+        </div>
+    </section>
+    <?php endif; ?>
+
     <!-- Ask Concept Doubt Modal -->
     <?php if (!$isParent): ?>
     <div id="cnmConceptDoubtModal" role="dialog" aria-modal="true" aria-labelledby="cnmModalTitle" hidden class="cnm-u-x8c08ae cnm-u-xc01d9c cnm-u-xea0732 cnm-u-x25d3ba cnm-u-x6d3863 cnm-u-hidden cnm-u-items-center cnm-u-justify-center cnm-u-x872b66">

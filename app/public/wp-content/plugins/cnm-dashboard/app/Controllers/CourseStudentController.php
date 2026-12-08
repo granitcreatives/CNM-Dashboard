@@ -1168,6 +1168,12 @@ class CourseStudentController {
             : site_url('/dashboard/courses');
 
         $assets = function_exists('cnm_app') ? cnm_app(\CNM\Dashboard\App\AssetManager::class) : null;
+        $pilotReadiness = [];
+        try {
+            $pilotReadiness = (new \CNM\Dashboard\App\Services\Curriculum\PilotReadinessService())->getReadinessReport();
+        } catch (\Throwable $e) {
+            $pilotReadiness = [];
+        }
         echo $this->view->render('courses/catalogue', [
             'title'             => 'CNM RECONNECT · Concept Learning',
             'breadcrumb'        => 'Workspace / RECONNECT / Home',
@@ -1175,6 +1181,7 @@ class CourseStudentController {
             'active_target'     => 'home',
             'chapter_map_url'   => $chapterMapUrl,
             'courses'           => $courses,
+            'pilotReadiness'    => $pilotReadiness,
             'courseOutlines'    => $courseOutlines,
             'summary'           => $summary,
             'activity_status'   => $activityStatus,
@@ -2904,6 +2911,43 @@ class CourseStudentController {
                 } catch (\Throwable $practiceEx) {
                     $result['practice'] = ['error' => 'capture_failed', 'retryable' => true, 'message' => 'Mistake capture will be retried.'];
                 }
+            } elseif (!empty($result['success'])) {
+                // Connected Learning Loop: auto-queue missed RECONNECT checkpoint questions as active-recall flashcards
+                try {
+                    $completed = $this->findAttempt($targetStudentId, $checkpointId, $attemptNumber);
+                    $detailed = is_array($completed['detailed_results'] ?? null) ? $completed['detailed_results'] : [];
+                    $snapshotQs = is_array($completed['snapshot_data']['questions'] ?? null) ? $completed['snapshot_data']['questions'] : [];
+                    $qMap = [];
+                    foreach ($snapshotQs as $sq) {
+                        $qMap[(int) ($sq['id'] ?? 0)] = $sq;
+                    }
+                    $rqRepo = function_exists('cnm_app')
+                        ? cnm_app(\CNM\Dashboard\Database\ReviewQueueRepository::class)
+                        : new \CNM\Dashboard\Database\ReviewQueueRepository();
+                    $queuedCount = 0;
+                    foreach ($detailed as $dr) {
+                        if (!empty($dr['is_correct'])) {
+                            continue;
+                        }
+                        $qid = (int) ($dr['question_id'] ?? 0);
+                        $qObj = $qMap[$qid] ?? [];
+                        $prompt = trim(wp_strip_all_tags((string) ($qObj['question_text'] ?? ($qObj['prompt'] ?? ($dr['question_text'] ?? ($lesson->title . ' Question #' . $qid))))));
+                        $note = trim(wp_strip_all_tags((string) ($qObj['explanation'] ?? ($dr['explanation'] ?? 'Review the concept explanation and re-solve independently.'))));
+                        $rqRepo->autoQueueMistakeFlashcard($targetStudentId, [
+                            'concept_title' => mb_substr($prompt !== '' ? $prompt : ($lesson->title . ' Mistake #' . $qid), 0, 120),
+                            'subject'       => (string) ($lesson->subject ?? 'General'),
+                            'chapter_link'  => (string) ($lesson->title ?? ('lesson:' . (int) $lesson->id)),
+                            'recall_prompt' => $prompt,
+                            'short_note'    => $note,
+                            'source_key'    => 'checkpoint:' . $checkpointId . ':q' . $qid,
+                            'card_type'     => 'mistake_flashcard',
+                        ]);
+                        $queuedCount++;
+                    }
+                    $result['auto_flashcards_queued'] = $queuedCount;
+                } catch (\Throwable $fcEx) {
+                    $result['auto_flashcards_queued'] = 0;
+                }
             }
             return new WP_REST_Response($result, 200);
         } catch (\InvalidArgumentException $e) {
@@ -3275,6 +3319,7 @@ class CourseStudentController {
                 'chapter_link'        => $chapterLink,
                 'recall_prompt'       => $prompt,
                 'short_note'          => $shortNote,
+                'card_type'           => 'mistake_flashcard',
             ]);
 
             // Record into Learning Ledger atomically
